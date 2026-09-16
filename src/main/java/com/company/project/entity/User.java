@@ -1,0 +1,101 @@
+package com.company.project.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import com.company.project.entity.enums.UserStatus;
+
+@Entity
+@Table(name = "users")
+@Getter @Setter @Builder
+@NoArgsConstructor @AllArgsConstructor
+public class User extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(nullable = false)
+    private String passwordHash;
+
+    private String fullName;
+
+    private String phone;
+
+    private String avatarUrl;
+
+    @Enumerated(EnumType.STRING)
+    private UserStatus status;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    private List<ClanMembership> memberships = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "inviter", fetch = FetchType.LAZY)
+    private List<Invitation> sentInvitations = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    private List<FamilyMember> familyMembers = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "reporter", fetch = FetchType.LAZY)
+    private List<Report> reports = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "proposer", fetch = FetchType.LAZY)
+    private List<ChangeProposal> proposals = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "reviewer", fetch = FetchType.LAZY)
+    private List<ChangeReview> reviews = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "actor", fetch = FetchType.LAZY)
+    private List<ModificationHistory> modificationHistories = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "author", fetch = FetchType.LAZY)
+    private List<Post> posts = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    private List<NotificationPreference> notificationPreferences = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    private List<Notification> notifications = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "buyer", fetch = FetchType.LAZY)
+    private List<SubscriptionOrder> orders = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "donor", fetch = FetchType.LAZY)
+    private List<Donation> donations = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    private List<SecurityLog> securityLogs = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    private List<AccessLog> accessLogs = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "actor", fetch = FetchType.LAZY)
+    private List<AuditLog> auditLogs = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "member", fetch = FetchType.LAZY)
+    private List<ClanCommitteeMembership> committeeMemberships = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "invitee", fetch = FetchType.LAZY)
+    private List<Invitation> receivedInvitations = new ArrayList<>();
+}

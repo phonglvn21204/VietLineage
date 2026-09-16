@@ -1,0 +1,60 @@
+package com.company.project.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "clans")
+@Getter @Setter @Builder
+@NoArgsConstructor @AllArgsConstructor
+public class Clan extends BaseEntity {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false, unique = true)
+    private String code;
+
+    private String description;
+
+    private String avatarUrl;
+
+    private String coverUrl;
+
+    @Builder.Default
+    @OneToMany(mappedBy = "clan", fetch = FetchType.LAZY)
+    private List<ClanMembership> memberships = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "clan", fetch = FetchType.LAZY)
+    private List<Invitation> invitations = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "clan", fetch = FetchType.LAZY)
+    private List<FamilyTree> familyTrees = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "clan", fetch = FetchType.LAZY)
+    private List<MediaAlbum> mediaAlbums = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "clan", fetch = FetchType.LAZY)
+    private List<Event> events = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "clan", fetch = FetchType.LAZY)
+    private List<Location> locations = new ArrayList<>();
+
+    @Builder.Default
+    @OneToMany(mappedBy = "clan", fetch = FetchType.LAZY)
+    private List<ClanCommitteeTerm> committeeTerms = new ArrayList<>();
+
+    @OneToOne(mappedBy = "clan", fetch = FetchType.LAZY)
+    private ClanWebsite website;
+}

@@ -1,0 +1,35 @@
+package com.company.project.mapper;
+
+import com.company.project.dto.request.CreateUserRequest;
+import com.company.project.dto.response.UserResponse;
+import com.company.project.entity.User;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+@Mapper(componentModel = "spring")
+public interface UserMapper {
+    UserResponse toResponse(User user);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "passwordHash", ignore = true)
+    @Mapping(target = "status", ignore = true)
+    @Mapping(target = "memberships", ignore = true)
+    @Mapping(target = "sentInvitations", ignore = true)
+    @Mapping(target = "familyMembers", ignore = true)
+    @Mapping(target = "reports", ignore = true)
+    @Mapping(target = "proposals", ignore = true)
+    @Mapping(target = "reviews", ignore = true)
+    @Mapping(target = "modificationHistories", ignore = true)
+    @Mapping(target = "posts", ignore = true)
+    @Mapping(target = "notificationPreferences", ignore = true)
+    @Mapping(target = "notifications", ignore = true)
+    @Mapping(target = "orders", ignore = true)
+    @Mapping(target = "donations", ignore = true)
+    @Mapping(target = "securityLogs", ignore = true)
+    @Mapping(target = "accessLogs", ignore = true)
+    @Mapping(target = "auditLogs", ignore = true)
+    @Mapping(target = "committeeMemberships", ignore = true)
+    @Mapping(target = "receivedInvitations", ignore = true)
+    User toEntity(CreateUserRequest request);
+}
+

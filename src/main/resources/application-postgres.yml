@@ -1,0 +1,28 @@
+# Profile Postgres that dung cho dev that / prod - dung guide muc 13
+# Chay: mvn spring-boot:run -Dspring-boot.run.profiles=postgres
+# hoac IntelliJ: Run Config -> Active profiles = postgres
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/vietlineage}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USER:postgres}
+    password: ${DB_PASS:password}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+  # TẠM TẮT Flyway/validate trong giai đoạn dựng base (schema còn thay đổi nhiều).
+  # Khi schema ổn định + gần deploy thật: viết lại V1__baseline.sql khớp schema cuối cùng
+  # (baseline lại 1 lần, không cần cộng dồn V2/V3 cho từng lần sửa trong giai đoạn này),
+  # rồi bật lại flyway.enabled=true + ddl-auto=validate.
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+  flyway:
+    enabled: false
+    locations: classpath:db/migration
+    baseline-on-migrate: true
