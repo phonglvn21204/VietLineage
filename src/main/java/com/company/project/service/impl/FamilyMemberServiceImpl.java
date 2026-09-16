@@ -15,8 +15,6 @@ import com.company.project.repository.UserRepository;
 import com.company.project.service.FamilyMemberService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +32,6 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "familyMembers", allEntries = true)
     public FamilyMemberResponse createMember(CreateFamilyMemberRequest request) {
         log.info("Creating family member {} in tree {}", request.getFullName(), request.getFamilyTreeId());
         FamilyTree tree = familyTreeRepository.findById(request.getFamilyTreeId())
@@ -54,7 +51,6 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
     }
 
     @Override
-    @Cacheable(value = "familyMembers", key = "#id")
     public FamilyMemberResponse getMemberById(Long id) {
         return familyMemberRepository.findById(id)
                 .map(familyMemberMapper::toResponse)
@@ -72,7 +68,6 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "familyMembers", allEntries = true)
     public void deleteMember(Long id) {
         log.info("Deleting family member id={}", id);
         FamilyMember member = familyMemberRepository.findById(id)

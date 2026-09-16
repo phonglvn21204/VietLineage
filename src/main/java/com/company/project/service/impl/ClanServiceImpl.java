@@ -24,8 +24,6 @@ import com.company.project.repository.UserRepository;
 import com.company.project.service.ClanService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,7 +43,6 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "clans", allEntries = true)
     public ClanResponse createClan(CreateClanRequest request) {
         log.info("Creating clan name={}", request.getName());
         if (request.getCode() != null && clanRepository.existsByCode(request.getCode())) {
@@ -55,7 +52,6 @@ class ClanServiceImpl implements ClanService {
     }
 
     @Override
-    @Cacheable(value = "clans", key = "#id")
     public ClanResponse getClanById(Long id) {
         return clanRepository.findById(id).map(clanMapper::toResponse)
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", id));
@@ -68,7 +64,6 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "clans", allEntries = true)
     public ClanResponse updateClan(Long id, UpdateClanRequest r) {
         Clan c = clanRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Clan", id));
         if (r.getName() != null) c.setName(r.getName());
@@ -80,7 +75,6 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "clans", allEntries = true)
     public void deleteClan(Long id) {
         Clan c = clanRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Clan", id));
         clanRepository.delete(c);
@@ -88,7 +82,6 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "clans", allEntries = true)
     public MembershipResponse addMember(Long clanId, Long userId) {
         Clan c = clanRepository.findById(clanId).orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
         User u = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User", userId));
@@ -102,7 +95,6 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "clans", allEntries = true)
     public MembershipResponse assignRole(Long clanId, Long userId, AssignRoleRequest req) {
         ClanMembership m = membershipRepository.findByUserIdAndClanId(userId, clanId)
                 .orElseThrow(() -> new ResourceNotFoundException("Membership user " + userId + " clan " + clanId));
@@ -134,7 +126,6 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "clans", allEntries = true)
     public ClanRoleResponse createRole(CreateClanRoleRequest request) {
         Clan clan = clanRepository.findById(request.getClanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", request.getClanId()));

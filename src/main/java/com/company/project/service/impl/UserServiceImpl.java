@@ -13,8 +13,6 @@ import com.company.project.repository.UserRepository;
 import com.company.project.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,7 +30,6 @@ class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "users", allEntries = true)
     public UserResponse createUser(CreateUserRequest request) {
         log.info("Creating user with email={}", request.getEmail());
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -45,7 +42,6 @@ class UserServiceImpl implements UserService {
     }
 
     @Override
-    @Cacheable(value = "users", key = "#id")
     public UserResponse getUserById(Long id) {
         return userRepository.findById(id)
                 .map(userMapper::toResponse)
@@ -64,7 +60,6 @@ class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "users", allEntries = true)
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
         log.info("Updating user id={}", id);
         User user = userRepository.findById(id)
@@ -83,7 +78,6 @@ class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "users", allEntries = true)
     public void deactivateUser(Long id) {
         log.info("Deactivating user id={}", id);
         User user = userRepository.findById(id)

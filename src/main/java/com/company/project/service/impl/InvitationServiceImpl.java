@@ -20,8 +20,6 @@ import com.company.project.repository.UserRepository;
 import com.company.project.service.InvitationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,7 +41,6 @@ class InvitationServiceImpl implements InvitationService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "invitations", allEntries = true)
     public InvitationResponse createInvitation(CreateInvitationRequest request) {
         log.info("Creating invitation for {} to clan {}", request.getInviteeEmail(), request.getClanId());
         Clan clan = clanRepository.findById(request.getClanId())
@@ -66,7 +63,6 @@ class InvitationServiceImpl implements InvitationService {
     }
 
     @Override
-    @Cacheable(value = "invitations", key = "#id")
     public InvitationResponse getInvitationById(Long id) {
         return invitationRepository.findById(id)
                 .map(invitationMapper::toResponse)
@@ -95,7 +91,6 @@ class InvitationServiceImpl implements InvitationService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "invitations", allEntries = true)
     public InvitationResponse acceptInvitation(String inviteCode) {
         log.info("Accepting invitation code={}", inviteCode);
         Invitation invitation = invitationRepository.findByInviteCode(inviteCode)
@@ -108,7 +103,6 @@ class InvitationServiceImpl implements InvitationService {
 
     @Override
     @Transactional
-    @CacheEvict(value = "invitations", allEntries = true)
     public InvitationResponse declineInvitation(String inviteCode) {
         log.info("Declining invitation code={}", inviteCode);
         Invitation invitation = invitationRepository.findByInviteCode(inviteCode)
