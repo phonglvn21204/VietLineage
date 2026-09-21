@@ -2,7 +2,9 @@ package com.company.project.controller;
 
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
+import com.company.project.dto.request.RefreshRequest;
 import com.company.project.dto.response.LoginResponse;
+import com.company.project.dto.response.RefreshResponse;
 import com.company.project.dto.response.UserResponse;
 import com.company.project.entity.enums.UserStatus;
 import com.company.project.service.AuthService;
@@ -85,5 +87,26 @@ class AuthControllerTest {
         ArgumentCaptor<LoginRequest> captor = ArgumentCaptor.forClass(LoginRequest.class);
         verify(authService).login(captor.capture());
         assertThat(captor.getValue().getEmail()).isEqualTo("phong2@gmail.com");
+    }
+
+    @Test
+    void refresh_validToken_returnsHttp200() throws Exception {
+        when(authService.refresh(any())).thenReturn(RefreshResponse.builder()
+                .accessToken("new-access").refreshToken("new-refresh")
+                .tokenType("Bearer").expiresIn(900L).build());
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"old-refresh\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.data.accessToken").value("new-access"))
+                .andExpect(jsonPath("$.data.refreshToken").value("new-refresh"))
+                .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.data.expiresIn").value(900));
+
+        ArgumentCaptor<RefreshRequest> captor = ArgumentCaptor.forClass(RefreshRequest.class);
+        verify(authService).refresh(captor.capture());
+        assertThat(captor.getValue().getRefreshToken()).isEqualTo("old-refresh");
     }
 }

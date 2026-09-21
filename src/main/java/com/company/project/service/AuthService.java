@@ -2,10 +2,13 @@ package com.company.project.service;
 
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
+import com.company.project.dto.request.RefreshRequest;
 import com.company.project.dto.response.LoginResponse;
+import com.company.project.dto.response.RefreshResponse;
 import com.company.project.dto.response.UserResponse;
 
 public interface AuthService {
     UserResponse register(CreateUserRequest request);
     LoginResponse login(LoginRequest request);
+    RefreshResponse refresh(RefreshRequest request);
 }
