@@ -1,6 +1,6 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-21 (register trả HTTP 201 + body status 201 qua `ApiResponse.created()` — chỉ AuthController dùng, các endpoint khác giữ `success()`; test controller standalone MockMvc do `@EnableJpaAuditing` làm vỡ `@WebMvcTest` slice; 15/15 test xanh, BUILD SUCCESS)
+> Cập nhật lần cuối: 2026-09-21 (fix @Email chặn mail padded: `TrimmedEmailDeserializer` trim+lowercase trước validation cho Register/Login + `Locale.ROOT` ở service; `JwtSecurityValidator` fail-fast khi profile postgres dùng secret mặc định; 24/24 test xanh, verify sống padded-mail 201)
 
 ## TỔNG QUAN DỰ ÁN
 
@@ -21,15 +21,16 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ✅ Password hash BCrypt (`spring-security-crypto`, bean ở `config/PasswordEncoderConfig`, hash trong `UserServiceImpl.createUser` — mapper KHÔNG đụng `passwordHash`)
 - ✅ `acceptInvitation` tự tạo `ClanMembership (ACTIVE, joinedAt=now)` khi có `invitee`; chưa có `invitee` (chỉ email) thì `log.warn`, không tạo (chờ luồng liên kết sau — chưa code)
 - ✅ Bảng `subscription_orders` (số nhiều, V1 baseline đã đúng tên từ đầu); 17 enum đã tách sang `entity/enums/`
-- ✅ Test: 15/15 xanh (Clan 3, Member 1, Tree 1, Invitation 4, User 3, Auth service 2, Auth controller 1 — Mockito thuần + standalone MockMvc, chưa có test repo/integration; `@WebMvcTest` không dùng được vì `@EnableJpaAuditing` trên app class đòi JPA metamodel trong slice)
-- ✅ Đăng ký public `POST /api/v1/auth/register` (slice `AuthController` → `AuthService` → `AuthServiceImpl`, tái dùng `CreateUserRequest`/`UserService.createUser`): email trim+lowercase chống trùng biến thể, trùng báo 409 chung chung `Email already registered` (không echo địa chỉ), log không ghi PII, response `UserResponse` không chứa passwordHash
+- ✅ Test: 24/24 xanh (Clan 3, Member 1, Tree 1, Invitation 4, User 3, Auth service 7, Auth controller 3, JWT validator 2 — Mockito thuần + standalone MockMvc, chưa có test repo/integration; `@WebMvcTest` không dùng được vì `@EnableJpaAuditing` trên app class đòi JPA metamodel trong slice)
+- ✅ Đăng ký public `POST /api/v1/auth/register` (slice `AuthController` → `AuthService` → `AuthServiceImpl`, tái dùng `CreateUserRequest`/`UserService.createUser`): email trim+lowercase chống trùng biến thể, trùng báo 409 chung chung `Email already registered` (không echo địa chỉ), log không ghi PII, response `UserResponse` không chứa passwordHash, HTTP 201 + body status 201 qua `ApiResponse.created()`
+- ✅ Đăng nhập `POST /api/v1/auth/login` (`LoginRequest`/`LoginResponse`, `JwtTokenProvider` HS256 + claim `type=ACCESS`, hạn 15p qua `JWT_EXPIRATION`, secret qua `JWT_SECRET` env): email trim+lowercase, `matches()` BCrypt, chỉ `ACTIVE`, sai trả 401 `Invalid email or password`, log không PII/token
 - ✅ Gỡ cache: xóa `config/CacheConfig.java`, `@EnableCaching`, mọi `@Cacheable/@CacheEvict` ở 5 impl, dep `starter-cache`, property `spring.cache` — lý do: chưa đo thấy cần, cache cũ không TTL + evict allEntries dễ stale-data
 - ✅ Swagger: `springdoc-openapi-starter-webmvc-ui:2.5.0` (tương thích Boot 3.2.x) + `config/OpenApiConfig.java` (title VietLineage API) — UI `/swagger-ui.html`, JSON `/v3/api-docs`; chưa gắn security scheme (chờ JWT)
 - ✅ ERD `Untitled Diagram.drawio.xml`: 36 node khớp 36 entity; còn thiếu/sai cạnh (xem VIỆC TIẾP THEO)
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
-1. **Security/JWT/login** — tiền điều kiện mọi API (hiện mọi endpoint public; đã xong đăng ký, còn login/JWT/filter — khi làm lấy mẫu ONLEEZ: tách type access/refresh, refresh HttpOnly xoay vòng + blacklist, rate-limit auth, fail-fast prod)
+1. **Security/JWT/login** — tiền điều kiện mọi API (hiện mọi endpoint public trừ auth; đã xong register + login/access-token, còn filter xác thực JWT/refresh/logout/verify-email — khi làm lấy mẫu ONLEEZ: refresh HttpOnly xoay vòng + blacklist, rate-limit auth, fail-fast prod)
 2. **Ổn định schema → viết lại `V1__baseline.sql` khớp cuối cùng → bật lại `flyway.enabled=true` + `ddl-auto:validate`** ở profile postgres (không cộng dồn V2/V3 cho sửa đổi giai đoạn base)
 3. **ERD**: bổ sung cạnh thiếu (CCM ×2, `CLAN→CLAN_ROLE`, `CLAN→DONATION`, `USER(invitee)→INVITATION`) + rà 4 cạnh đỏ — chủ dự án tự làm
 4. **28 entity backlog** theo giá trị nghiệp vụ: `FamilyRelationship` → `Event/Location` → `ChangeProposal/ChangeReview` → `MediaAlbum/MediaAsset` → `Notification*` → `Subscription*/Donation` → còn lại (`Post*`, `AccessCode/Log`, `Report`, `AuditLog/SecurityLog`, `RestorationRequest`, `DuplicateSuggestion`, `SourceEvidence`, `ModificationHistory`, `ClanCommitteeTerm/Membership`)

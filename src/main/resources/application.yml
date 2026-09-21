@@ -42,3 +42,9 @@ logging:
 
 server:
   port: 8080
+
+app:
+  jwt:
+    # Production MUST set JWT_SECRET env (min 32 chars). Default is dev-only.
+    secret: ${JWT_SECRET:dev-only-local-secret-set-JWT_SECRET-in-production-0123456789}
+    expiration: ${JWT_EXPIRATION:900000}
