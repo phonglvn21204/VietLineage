@@ -2,9 +2,11 @@ package com.company.project.repository;
 
 import com.company.project.entity.User;
 import com.company.project.entity.enums.UserStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -14,4 +16,25 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
     Page<User> findByStatus(UserStatus status, Pageable pageable);
+
+    /**
+     * Same lock as {@link #findByIdAndStatus}, looked up by email for login.
+     * Callers must ensure this is the transaction's FIRST touch of the user
+     * entity: a previously loaded (possibly stale) copy in the persistence
+     * context would be returned instead of the freshly locked row. Resolve
+     * existence beforehand with the scalar {@code existsByEmail}, which loads
+     * no entity.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<User> findByEmailAndStatus(String email, UserStatus status);
+
+    /**
+     * Derived query with a row-level write lock on the user row. Used as the
+     * serialization point between change-password and refresh: both lock the
+     * same pre-existing user row first (token rows alone cannot serialize
+     * because a concurrent refresh may insert a successor row invisible to an
+     * already-started SELECT under READ_COMMITTED).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<User> findByIdAndStatus(Long id, UserStatus status);
 }

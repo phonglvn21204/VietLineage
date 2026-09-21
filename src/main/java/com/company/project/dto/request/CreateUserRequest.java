@@ -14,9 +14,8 @@ public class CreateUserRequest {
     @NotBlank @Email @Size(max = 255)
     private String email;
 
-    @NotBlank @Size(min = 8, max = 100)
-    @Pattern(regexp = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d).*$",
-            message = "Password must contain at least one uppercase letter, one lowercase letter and one digit")
+    @NotBlank @Size(min = PasswordPolicy.MIN_LENGTH, max = PasswordPolicy.MAX_LENGTH)
+    @Pattern(regexp = PasswordPolicy.PATTERN, message = PasswordPolicy.MESSAGE)
     private String password;
 
     @NotBlank @Size(min = 2, max = 100)

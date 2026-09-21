@@ -1,6 +1,7 @@
 package com.company.project.service.impl;
 
 import com.company.project.config.JwtTokenProvider;
+import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
@@ -10,6 +11,7 @@ import com.company.project.dto.response.UserResponse;
 import com.company.project.entity.RefreshToken;
 import com.company.project.entity.User;
 import com.company.project.entity.enums.UserStatus;
+import com.company.project.exception.BadRequestException;
 import com.company.project.exception.DuplicateResourceException;
 import com.company.project.exception.UnauthorizedException;
 import com.company.project.mapper.UserMapper;
@@ -30,6 +32,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -64,13 +67,19 @@ class AuthServiceImpl implements AuthService {
     @Transactional
     public LoginResponse login(LoginRequest request) {
         String email = request.getEmail() == null ? null : request.getEmail().trim().toLowerCase(Locale.ROOT);
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UnauthorizedException("Invalid email or password"));
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+        if (!userRepository.existsByEmail(email)) {
             throw new UnauthorizedException("Invalid email or password");
         }
-        if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Account is not active");
+        // Locked FIRST touch of the user entity (see UserRepository): the
+        // password check below and the refresh-token insert run inside one
+        // transaction holding the user-row write lock — the same lock order
+        // (user first) as refresh/change-password — so a concurrent
+        // change-password serializes here and a login that passed the old
+        // password cannot land its session after the revoke.
+        User user = userRepository.findByEmailAndStatus(email, UserStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Account is not active"));
+        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw new UnauthorizedException("Invalid email or password");
         }
         log.info("User logged in");
         return LoginResponse.builder()
@@ -89,16 +98,21 @@ class AuthServiceImpl implements AuthService {
         if (!"REFRESH".equals(claims.get("type", String.class))) {
             throw new UnauthorizedException("Invalid refresh token");
         }
+        // Lock the user row FIRST (same order as changePassword: user, then
+        // token) so a concurrent change-password serializes here. Locking only
+        // token rows would not suffice: a concurrent refresh could insert a
+        // successor row invisible to an already-started SELECT under
+        // READ_COMMITTED. Logout takes only the token lock, so no lock cycle.
+        User user = findActiveUserForUpdate(subjectAsLong(claims));
         // Row-level write lock: concurrent uses of the same token serialize,
         // the loser observes the revoked row.
         RefreshToken stored = refreshTokenRepository.findByTokenHash(sha256Hex(request.getRefreshToken()))
                 .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
-        if (stored.isRevoked() || stored.isExpired()) {
+        if (!stored.getUser().getId().equals(user.getId())) {
             throw new UnauthorizedException("Invalid refresh token");
         }
-        User user = stored.getUser();
-        if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Account is not active");
+        if (stored.isRevoked() || stored.isExpired()) {
+            throw new UnauthorizedException("Invalid refresh token");
         }
         stored.setRevokedAt(Instant.now());
         refreshTokenRepository.save(stored);
@@ -128,6 +142,43 @@ class AuthServiceImpl implements AuthService {
         stored.setRevokedAt(Instant.now());
         refreshTokenRepository.save(stored);
         log.info("User logged out");
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest request) {
+        // Same user-row write lock as refresh (user first, then tokens):
+        // a concurrent refresh serializes here and afterwards observes the
+        // revoked rows, so no successor token escapes revocation.
+        User user = findActiveUserForUpdate(userId);
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new UnauthorizedException("Invalid current password");
+        }
+        if (request.getCurrentPassword().equals(request.getNewPassword())) {
+            throw new BadRequestException("New password must be different from current password");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+        List<RefreshToken> activeTokens = refreshTokenRepository.findByUserId(user.getId()).stream()
+                .filter(token -> !token.isRevoked())
+                .toList();
+        Instant now = Instant.now();
+        activeTokens.forEach(token -> token.setRevokedAt(now));
+        refreshTokenRepository.saveAll(activeTokens);
+        log.info("Password changed");
+    }
+
+    private User findActiveUserForUpdate(Long userId) {
+        return userRepository.findByIdAndStatus(userId, UserStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Account is not active"));
+    }
+
+    private static Long subjectAsLong(Claims claims) {
+        try {
+            return Long.valueOf(claims.getSubject());
+        } catch (NumberFormatException | NullPointerException e) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
     }
 
     private String storeRefreshToken(User user) {

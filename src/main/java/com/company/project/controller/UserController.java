@@ -1,11 +1,13 @@
 package com.company.project.controller;
 
+import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.UpdateUserRequest;
 import com.company.project.dto.response.ApiResponse;
 import com.company.project.dto.response.PageResponse;
 import com.company.project.dto.response.UserResponse;
 import com.company.project.entity.enums.UserStatus;
+import com.company.project.service.AuthService;
 import com.company.project.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Slf4j
 public class UserController {
     private final UserService userService;
+    private final AuthService authService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -43,6 +46,14 @@ public class UserController {
     @GetMapping("/me")
     public ApiResponse<UserResponse> getMe(@AuthenticationPrincipal Long userId) {
         return ApiResponse.success(userService.getUserById(userId));
+    }
+
+    @PutMapping("/me/password")
+    public ApiResponse<Void> changePassword(
+            @AuthenticationPrincipal Long userId,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        authService.changePassword(userId, request);
+        return ApiResponse.success("Password changed", null);
     }
 
     @GetMapping("/{id}")

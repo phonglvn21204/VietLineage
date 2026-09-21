@@ -1,5 +1,6 @@
 package com.company.project.service;
 
+import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
@@ -12,4 +13,5 @@ public interface AuthService {
     LoginResponse login(LoginRequest request);
     RefreshResponse refresh(RefreshRequest request);
     void logout(RefreshRequest request);
+    void changePassword(Long userId, ChangePasswordRequest request);
 }

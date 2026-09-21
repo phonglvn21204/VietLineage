@@ -1,5 +1,6 @@
 package com.company.project.service.impl;
 
+import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
@@ -9,6 +10,7 @@ import com.company.project.dto.response.UserResponse;
 import com.company.project.entity.RefreshToken;
 import com.company.project.entity.User;
 import com.company.project.entity.enums.UserStatus;
+import com.company.project.exception.BadRequestException;
 import com.company.project.exception.DuplicateResourceException;
 import com.company.project.exception.UnauthorizedException;
 import com.company.project.service.UserService;
@@ -28,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -122,7 +125,9 @@ class AuthServiceImplTest {
     void login_success() {
         User user = User.builder().id(1L).email("a@b.com")
                 .passwordHash("hashed").status(UserStatus.ACTIVE).build();
-        when(userRepository.findByEmail("a@b.com")).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail("a@b.com")).thenReturn(true);
+        when(userRepository.findByEmailAndStatus("a@b.com", UserStatus.ACTIVE))
+                .thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Password1", "hashed")).thenReturn(true);
         when(userMapper.toResponse(user))
                 .thenReturn(UserResponse.builder().id(1L).email("a@b.com").build());
@@ -138,7 +143,7 @@ class AuthServiceImplTest {
         assertThat(result.getTokenType()).isEqualTo("Bearer");
         assertThat(result.getExpiresIn()).isEqualTo(900L);
         assertThat(result.getUser().getEmail()).isEqualTo("a@b.com");
-        verify(userRepository).findByEmail("a@b.com");
+        verify(userRepository).findByEmailAndStatus("a@b.com", UserStatus.ACTIVE);
         ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
         verify(refreshTokenRepository).save(captor.capture());
         assertThat(captor.getValue().getTokenHash()).hasSize(64);
@@ -148,7 +153,9 @@ class AuthServiceImplTest {
     void login_wrongPassword_throwsGeneric() {
         User user = User.builder().id(1L).email("a@b.com")
                 .passwordHash("hashed").status(UserStatus.ACTIVE).build();
-        when(userRepository.findByEmail("a@b.com")).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail("a@b.com")).thenReturn(true);
+        when(userRepository.findByEmailAndStatus("a@b.com", UserStatus.ACTIVE))
+                .thenReturn(Optional.of(user));
         when(passwordEncoder.matches("Password1", "hashed")).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login(loginRequest("a@b.com")))
@@ -158,7 +165,7 @@ class AuthServiceImplTest {
 
     @Test
     void login_emailNotFound_throwsGeneric() {
-        when(userRepository.findByEmail("missing@b.com")).thenReturn(Optional.empty());
+        when(userRepository.existsByEmail("missing@b.com")).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login(loginRequest("missing@b.com")))
                 .isInstanceOf(UnauthorizedException.class)
@@ -167,13 +174,13 @@ class AuthServiceImplTest {
 
     @Test
     void login_inactiveAccount_throws() {
-        User user = User.builder().id(1L).email("a@b.com")
-                .passwordHash("hashed").status(UserStatus.INACTIVE).build();
-        when(userRepository.findByEmail("a@b.com")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("Password1", "hashed")).thenReturn(true);
+        when(userRepository.existsByEmail("a@b.com")).thenReturn(true);
+        when(userRepository.findByEmailAndStatus("a@b.com", UserStatus.ACTIVE))
+                .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.login(loginRequest("a@b.com")))
-                .isInstanceOf(UnauthorizedException.class);
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Account is not active");
     }
 
     @Test
@@ -183,7 +190,9 @@ class AuthServiceImplTest {
         try {
             User user = User.builder().id(1L).email("pilot@x.com")
                     .passwordHash("hashed").status(UserStatus.ACTIVE).build();
-            when(userRepository.findByEmail("pilot@x.com")).thenReturn(Optional.of(user));
+            when(userRepository.existsByEmail("pilot@x.com")).thenReturn(true);
+            when(userRepository.findByEmailAndStatus("pilot@x.com", UserStatus.ACTIVE))
+                    .thenReturn(Optional.of(user));
             when(passwordEncoder.matches("Password1", "hashed")).thenReturn(true);
             when(userMapper.toResponse(user))
                     .thenReturn(UserResponse.builder().id(1L).email("pilot@x.com").build());
@@ -193,7 +202,7 @@ class AuthServiceImplTest {
 
             authService.login(loginRequest("  PILOT@X.COM "));
 
-            verify(userRepository).findByEmail("pilot@x.com");
+            verify(userRepository).findByEmailAndStatus("pilot@x.com", UserStatus.ACTIVE);
         } finally {
             Locale.setDefault(previous);
         }
@@ -210,15 +219,27 @@ class AuthServiceImplTest {
         when(claims.get("type", String.class)).thenReturn(type);
         return claims;
     }
+
+    private Claims refreshTypeClaims() {
+        Claims claims = typeClaims("REFRESH");
+        when(claims.getSubject()).thenReturn("1");
+        return claims;
+    }
+
+    private void stubActiveUserForUpdate(User user) {
+        when(userRepository.findByIdAndStatus(1L, UserStatus.ACTIVE))
+                .thenReturn(Optional.of(user));
+    }
     @Test
     void refresh_success_rotatesTokens() {
         User user = User.builder().id(1L).email("a@b.com").status(UserStatus.ACTIVE).build();
         RefreshToken stored = RefreshToken.builder().id(10L).user(user)
                 .tokenHash("old-hash").jti("jti-1")
                 .expiresAt(java.time.Instant.now().plusSeconds(3600)).build();
-        Claims parsed = typeClaims("REFRESH");
+        Claims parsed = refreshTypeClaims();
         Claims renewed = refreshClaims("jti-2");
         when(jwtTokenProvider.parseToken("old-refresh")).thenReturn(parsed);
+        stubActiveUserForUpdate(user);
         when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(stored));
         when(jwtTokenProvider.generateAccessToken(1L)).thenReturn("new-access");
         when(jwtTokenProvider.generateRefreshToken(1L)).thenReturn("new-refresh");
@@ -242,8 +263,9 @@ class AuthServiceImplTest {
                 .tokenHash("old-hash").jti("jti-1")
                 .expiresAt(java.time.Instant.now().plusSeconds(3600))
                 .revokedAt(java.time.Instant.now()).build();
-        Claims parsed = typeClaims("REFRESH");
+        Claims parsed = refreshTypeClaims();
         when(jwtTokenProvider.parseToken("old-refresh")).thenReturn(parsed);
+        stubActiveUserForUpdate(user);
         when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(stored));
 
         assertThatThrownBy(() -> authService.refresh(refreshRequest("old-refresh")))
@@ -253,8 +275,10 @@ class AuthServiceImplTest {
 
     @Test
     void refresh_unknownToken_rejected() {
-        Claims parsed = typeClaims("REFRESH");
+        User user = User.builder().id(1L).email("a@b.com").status(UserStatus.ACTIVE).build();
+        Claims parsed = refreshTypeClaims();
         when(jwtTokenProvider.parseToken("ghost")).thenReturn(parsed);
+        stubActiveUserForUpdate(user);
         when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.refresh(refreshRequest("ghost")))
@@ -363,5 +387,69 @@ class AuthServiceImplTest {
         assertThatThrownBy(() -> authService.logout(refreshRequest("old-refresh")))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Invalid refresh token");
+    }
+
+    private ChangePasswordRequest changePasswordRequest(String current, String next) {
+        ChangePasswordRequest request = new ChangePasswordRequest();
+        request.setCurrentPassword(current);
+        request.setNewPassword(next);
+        return request;
+    }
+
+    @Test
+    void changePassword_success_updatesHashAndRevokesActiveOnly() {
+        User user = User.builder().id(1L).email("a@b.com")
+                .passwordHash("old-hash").status(UserStatus.ACTIVE).build();
+        RefreshToken active = RefreshToken.builder().id(10L).user(user)
+                .tokenHash("h1").jti("jti-1")
+                .expiresAt(java.time.Instant.now().plusSeconds(3600)).build();
+        RefreshToken alreadyRevoked = RefreshToken.builder().id(11L).user(user)
+                .tokenHash("h2").jti("jti-2")
+                .expiresAt(java.time.Instant.now().plusSeconds(3600))
+                .revokedAt(java.time.Instant.now().minusSeconds(60)).build();
+        stubActiveUserForUpdate(user);
+        when(passwordEncoder.matches("Password1", "old-hash")).thenReturn(true);
+        when(passwordEncoder.encode("Password2")).thenReturn("new-hash");
+        when(refreshTokenRepository.findByUserId(1L))
+                .thenReturn(new java.util.ArrayList<>(List.of(active, alreadyRevoked)));
+
+        authService.changePassword(1L, changePasswordRequest("Password1", "Password2"));
+
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        assertThat(active.getRevokedAt()).isNotNull();
+        verify(refreshTokenRepository).saveAll(any());
+    }
+
+    @Test
+    void changePassword_wrongCurrent_rejected() {
+        User user = User.builder().id(1L).email("a@b.com")
+                .passwordHash("old-hash").status(UserStatus.ACTIVE).build();
+        stubActiveUserForUpdate(user);
+        when(passwordEncoder.matches("Wrong1abc", "old-hash")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.changePassword(1L, changePasswordRequest("Wrong1abc", "Password2")))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid current password");
+    }
+
+    @Test
+    void changePassword_samePassword_rejected() {
+        User user = User.builder().id(1L).email("a@b.com")
+                .passwordHash("old-hash").status(UserStatus.ACTIVE).build();
+        stubActiveUserForUpdate(user);
+        when(passwordEncoder.matches("Password1", "old-hash")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.changePassword(1L, changePasswordRequest("Password1", "Password1")))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("New password must be different from current password");
+    }
+
+    @Test
+    void changePassword_inactiveUser_rejected() {
+        when(userRepository.findByIdAndStatus(1L, UserStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.changePassword(1L, changePasswordRequest("Password1", "Password2")))
+                .isInstanceOf(UnauthorizedException.class);
     }
 }
