@@ -39,4 +39,10 @@ public class AuthController {
     public ApiResponse<RefreshResponse> refresh(@Valid @RequestBody RefreshRequest request) {
         return ApiResponse.success(authService.refresh(request));
     }
+
+    @PostMapping("/logout")
+    public ApiResponse<Void> logout(@Valid @RequestBody RefreshRequest request) {
+        authService.logout(request);
+        return ApiResponse.success("Logged out", null);
+    }
 }

@@ -300,4 +300,68 @@ class AuthServiceImplTest {
                 .hasMessage("Invalid refresh token");
         verifyNoInteractions(jwtTokenProvider, refreshTokenRepository);
     }
+
+    @Test
+    void logout_success_revokesRow() {
+        User user = User.builder().id(1L).email("a@b.com").status(UserStatus.ACTIVE).build();
+        RefreshToken stored = RefreshToken.builder().id(10L).user(user)
+                .tokenHash("old-hash").jti("jti-1")
+                .expiresAt(java.time.Instant.now().plusSeconds(3600)).build();
+        Claims parsed = typeClaims("REFRESH");
+        when(jwtTokenProvider.parseToken("old-refresh")).thenReturn(parsed);
+        when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(stored));
+
+        authService.logout(refreshRequest("old-refresh"));
+
+        assertThat(stored.getRevokedAt()).isNotNull();
+        verify(refreshTokenRepository).save(stored);
+    }
+
+    @Test
+    void logout_accessTokenType_rejected() {
+        Claims parsed = typeClaims("ACCESS");
+        when(jwtTokenProvider.parseToken("access-token")).thenReturn(parsed);
+
+        assertThatThrownBy(() -> authService.logout(refreshRequest("access-token")))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid refresh token");
+        verifyNoInteractions(refreshTokenRepository);
+    }
+
+    @Test
+    void logout_tamperedSignature_rejected() {
+        when(jwtTokenProvider.parseToken("tampered"))
+                .thenThrow(new MalformedJwtException("tampered"));
+
+        assertThatThrownBy(() -> authService.logout(refreshRequest("tampered")))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid refresh token");
+    }
+
+    @Test
+    void logout_unknownToken_rejected() {
+        Claims parsed = typeClaims("REFRESH");
+        when(jwtTokenProvider.parseToken("ghost")).thenReturn(parsed);
+        when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.logout(refreshRequest("ghost")))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid refresh token");
+    }
+
+    @Test
+    void logout_revokedToken_rejected() {
+        User user = User.builder().id(1L).email("a@b.com").status(UserStatus.ACTIVE).build();
+        RefreshToken stored = RefreshToken.builder().id(10L).user(user)
+                .tokenHash("old-hash").jti("jti-1")
+                .expiresAt(java.time.Instant.now().plusSeconds(3600))
+                .revokedAt(java.time.Instant.now()).build();
+        Claims parsed = typeClaims("REFRESH");
+        when(jwtTokenProvider.parseToken("old-refresh")).thenReturn(parsed);
+        when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(stored));
+
+        assertThatThrownBy(() -> authService.logout(refreshRequest("old-refresh")))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid refresh token");
+    }
 }

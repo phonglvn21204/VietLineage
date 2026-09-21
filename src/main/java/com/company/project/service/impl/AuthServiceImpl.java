@@ -111,6 +111,25 @@ class AuthServiceImpl implements AuthService {
                 .build();
     }
 
+    @Override
+    @Transactional
+    public void logout(RefreshRequest request) {
+        Claims claims = parseRefreshClaims(request.getRefreshToken());
+        if (!"REFRESH".equals(claims.get("type", String.class))) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+        // Same row-level lock as refresh: a concurrent refresh serializes here,
+        // exactly one of logout/refresh wins and the loser sees a revoked row.
+        RefreshToken stored = refreshTokenRepository.findByTokenHash(sha256Hex(request.getRefreshToken()))
+                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+        if (stored.isRevoked() || stored.isExpired()) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+        stored.setRevokedAt(Instant.now());
+        refreshTokenRepository.save(stored);
+        log.info("User logged out");
+    }
+
     private String storeRefreshToken(User user) {
         String token = jwtTokenProvider.generateRefreshToken(user.getId());
         Claims claims = jwtTokenProvider.parseToken(token);

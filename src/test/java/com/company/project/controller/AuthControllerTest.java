@@ -109,4 +109,17 @@ class AuthControllerTest {
         verify(authService).refresh(captor.capture());
         assertThat(captor.getValue().getRefreshToken()).isEqualTo("old-refresh");
     }
+
+    @Test
+    void logout_validToken_returnsHttp200() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"old-refresh\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200));
+
+        ArgumentCaptor<RefreshRequest> captor = ArgumentCaptor.forClass(RefreshRequest.class);
+        verify(authService).logout(captor.capture());
+        assertThat(captor.getValue().getRefreshToken()).isEqualTo("old-refresh");
+    }
 }

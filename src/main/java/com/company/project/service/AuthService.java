@@ -11,4 +11,5 @@ public interface AuthService {
     UserResponse register(CreateUserRequest request);
     LoginResponse login(LoginRequest request);
     RefreshResponse refresh(RefreshRequest request);
+    void logout(RefreshRequest request);
 }

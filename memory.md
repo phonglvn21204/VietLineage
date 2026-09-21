@@ -1,6 +1,6 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-21 (login bổ sung `@Transactional` read-write — trước đó ăn theo `readOnly` của class; refresh rotation đã verify trên PostgreSQL 16 thật: register/login/refresh 200/rotation/reuse 401 + bảng `refresh_tokens` đủ constraint; 40/40 test xanh)
+> Cập nhật lần cuối: 2026-09-21 (logout `POST /api/v1/auth/logout` tái dùng `RefreshRequest`, set `revokedAt` giữ lịch sử, cùng lock bi quan với refresh; 48/48 test xanh)
 
 ## TỔNG QUAN DỰ ÁN
 
@@ -21,9 +21,10 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ✅ Password hash BCrypt (`spring-security-crypto`, bean ở `config/PasswordEncoderConfig`, hash trong `UserServiceImpl.createUser` — mapper KHÔNG đụng `passwordHash`)
 - ✅ `acceptInvitation` tự tạo `ClanMembership (ACTIVE, joinedAt=now)` khi có `invitee`; chưa có `invitee` (chỉ email) thì `log.warn`, không tạo (chờ luồng liên kết sau — chưa code)
 - ✅ Bảng `subscription_orders` (số nhiều, V1 baseline đã đúng tên từ đầu); 17 enum đã tách sang `entity/enums/`
-- ✅ Test: 40/40 xanh (Clan 3, Member 1, Tree 1, Invitation 4, User 3, Auth service 14, Auth controller 4, JWT validator 2, refresh integration 8 — Mockito + standalone MockMvc + `@SpringBootTest` H2; `@WebMvcTest` không dùng được vì `@EnableJpaAuditing` đòi JPA metamodel trong slice)
+- ✅ Test: 48/48 xanh (Clan 3, Member 1, Tree 1, Invitation 4, User 3, Auth service 19, Auth controller 5, JWT validator 2, refresh integration 10 — Mockito + standalone MockMvc + `@SpringBootTest` H2; `@WebMvcTest` không dùng được vì `@EnableJpaAuditing` đòi JPA metamodel trong slice)
 - ✅ Refresh token rotation `POST /api/v1/auth/refresh` (`RefreshRequest`/`RefreshResponse`, entity `RefreshToken` + `RefreshTokenRepository`): login cấp thêm refresh JWT (`type=REFRESH`, jti ngẫu nhiên, hạn 7 ngày qua `JWT_REFRESH_EXPIRATION`); DB chỉ lưu SHA-256 hash + jti (không plaintext); mỗi refresh thu hồi cũ + cấp mới; khóa bi quan `PESSIMISTIC_WRITE` chống reuse đồng thời; sai/hết hạn/sai type/đã thu hồi/INACTIVE đều 401 chung chung
-- ✅ Test: 40/40 xanh (thêm integration `AuthRefreshIntegrationTest` trên H2 thật: rotation, reuse-401, access-bị-từ-chối, sửa-chữ-ký, row-hết-hạn, INACTIVE, concurrency 1-thắng-1-thua, DB-chỉ-hash, login-persist-đúng-jti/hạn; unit đủ case parse/expiry/type/blank), verify sống refresh 200 + reuse cũ 401
+- ✅ Test: 48/48 xanh (thêm integration `AuthRefreshIntegrationTest` trên H2 thật: rotation, reuse-401, access-bị-từ-chối, sửa-chữ-ký, row-hết-hạn, INACTIVE, concurrency 1-thắng-1-thua, DB-chỉ-hash, login-persist-đúng-jti/hạn, logout→refresh-401, logout-vs-refresh-đúng-1-thắng; unit đủ case parse/expiry/type/blank/logout), verify sống refresh 200 + reuse cũ 401
+- ✅ Logout `POST /api/v1/auth/logout` (tái dùng `RefreshRequest`, không thêm bảng): verify chữ-ký/type/row/chưa-thu-hồi rồi set `revokedAt` giữ lịch sử, trả 200 `Logged out`; cùng lock bi quan với refresh nên đua logout-refresh đúng 1 bên thắng, sau đó refresh luôn 401
 - ✅ Login có `@Transactional` read-write riêng (fix review: trước đó ăn theo `readOnly` của class trong khi `storeRefreshToken` ghi DB)
 - ✅ Refresh rotation verify trên **PostgreSQL 16 thật** (container tạm, đã xóa): profile postgres active, register/login/refresh 200 + rotation + reuse 401; bảng `refresh_tokens` đủ UNIQUE(token_hash, jti) + FK users, 2 rows/1 revoked, hash dài 64
 - ⚠️ Bảng `refresh_tokens` hiện do `ddl-auto: update` tự tạo — khi viết lại `V1__baseline.sql` nhớ gồm bảng này (không thêm migration lẻ giai đoạn base, theo quyết định đã chốt)

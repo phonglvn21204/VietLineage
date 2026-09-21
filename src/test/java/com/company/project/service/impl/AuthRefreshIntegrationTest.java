@@ -216,4 +216,61 @@ class AuthRefreshIntegrationTest {
         assertThat(success.get()).isEqualTo(1);
         assertThat(rejected.get()).isEqualTo(1);
     }
+
+    @Test
+    void logout_success_thenRefreshRejected() {
+        String email = uniqueEmail();
+        LoginResponse login = registerAndLogin(email);
+
+        authService.logout(refreshRequest(login.getRefreshToken()));
+
+        Long userId = userRepository.findByEmail(email).orElseThrow().getId();
+        assertThat(rowForUser(userId).getRevokedAt()).isNotNull();
+        assertThatThrownBy(() -> authService.refresh(refreshRequest(login.getRefreshToken())))
+                .isInstanceOf(UnauthorizedException.class);
+    }
+
+    @Test
+    void logout_vs_refresh_concurrent_exactlyOneWinner() throws Exception {
+        LoginResponse login = registerAndLogin(uniqueEmail());
+        String token = login.getRefreshToken();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicInteger winners = new AtomicInteger();
+        AtomicInteger rejected = new AtomicInteger();
+        try {
+            Future<?> logoutJob = pool.submit(() -> {
+                try {
+                    start.await();
+                    authService.logout(refreshRequest(token));
+                    winners.incrementAndGet();
+                } catch (UnauthorizedException e) {
+                    rejected.incrementAndGet();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            Future<?> refreshJob = pool.submit(() -> {
+                try {
+                    start.await();
+                    authService.refresh(refreshRequest(token));
+                    winners.incrementAndGet();
+                } catch (UnauthorizedException e) {
+                    rejected.incrementAndGet();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            start.countDown();
+            logoutJob.get();
+            refreshJob.get();
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(winners.get()).isEqualTo(1);
+        assertThat(rejected.get()).isEqualTo(1);
+        assertThatThrownBy(() -> authService.refresh(refreshRequest(token)))
+                .isInstanceOf(UnauthorizedException.class);
+    }
 }
