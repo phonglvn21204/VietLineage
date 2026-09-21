@@ -1,12 +1,16 @@
 package com.company.project.controller;
 
 import com.company.project.dto.request.CreateUserRequest;
+import com.company.project.dto.request.ForgotPasswordRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
+import com.company.project.dto.request.ResetPasswordRequest;
+import com.company.project.dto.request.VerifyResetOtpRequest;
 import com.company.project.dto.response.ApiResponse;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.dto.response.RefreshResponse;
 import com.company.project.dto.response.UserResponse;
+import com.company.project.dto.response.VerifyResetOtpResponse;
 import com.company.project.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -44,5 +48,24 @@ public class AuthController {
     public ApiResponse<Void> logout(@Valid @RequestBody RefreshRequest request) {
         authService.logout(request);
         return ApiResponse.success("Logged out", null);
+    }
+
+    @PostMapping("/forgot-password")
+    public ApiResponse<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.forgotPassword(request);
+        return ApiResponse.success(
+                "If the email is registered, a reset code will be sent", null);
+    }
+
+    @PostMapping("/verify-reset-otp")
+    public ApiResponse<VerifyResetOtpResponse> verifyResetOtp(
+            @Valid @RequestBody VerifyResetOtpRequest request) {
+        return ApiResponse.success("OTP verified", authService.verifyResetOtp(request));
+    }
+
+    @PostMapping("/reset-password")
+    public ApiResponse<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ApiResponse.success("Password reset successfully", null);
     }
 }

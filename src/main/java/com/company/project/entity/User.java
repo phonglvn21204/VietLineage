@@ -3,6 +3,7 @@ package com.company.project.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import com.company.project.entity.enums.UserStatus;
@@ -21,6 +22,9 @@ public class User extends BaseEntity {
 
     @Column(nullable = false)
     private String passwordHash;
+
+    /** When the current password was set; null for rows created before it existed. */
+    private Instant passwordChangedAt;
 
     private String fullName;
 

@@ -1,6 +1,6 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-21 (task 7 final: login() tham gia user-row lock qua existsByEmail + findByEmailAndStatus — fix bẫy stale persistence-context (TempEscapeDemo ESCAPED pre-fix, tc17 flaws=10 với lock-naive); rollback test bằng @SpyBean; H2 94/94 + PG16 thật 28/28 gồm tc15/tc17, container tạm đã xóa)
+> Cập nhật lần cuối: 2026-09-21 (task 8 final review: mail plain-text cũng chứa mã OTP (test 2 phần), ghi nhận ĐÚNG enumeration CÒN DƯ (503-vs-200 ở request lỗi ĐẦU + timing side-channel), verify-OTP rà lại stale-entity (probe chứng minh Hibernate 6.4.4 trả instance PC cũ) → chốt clear() sau id-lookup; task 8 security follow-up: bịt enumeration forgot-password — limit theo email im lặng 200, limiter global 60/phút 429 email-độc lập, outage-flag 503 đồng nhất, verify thống nhất 1 message, OTP HMAC-SHA256 với OTP_PEPPER + fail-fast OTP_PEPPER ở profile postgres, reset/refresh token SHA-256; H2 135/135 PASS + PG16 thật 29/29 PASS, container tạm đã xóa; chưa push)
 
 ## TỔNG QUAN DỰ ÁN
 
@@ -21,7 +21,11 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ✅ Password hash BCrypt (`spring-security-crypto`, bean ở `config/PasswordEncoderConfig`, hash trong `UserServiceImpl.createUser` — mapper KHÔNG đụng `passwordHash`)
 - ✅ `acceptInvitation` tự tạo `ClanMembership (ACTIVE, joinedAt=now)` khi có `invitee`; chưa có `invitee` (chỉ email) thì `log.warn`, không tạo (chờ luồng liên kết sau — chưa code)
 - ✅ Bảng `subscription_orders` (số nhiều, V1 baseline đã đúng tên từ đầu); 17 enum đã tách sang `entity/enums/`
-- ✅ Test: 94/94 xanh H2 (thêm tc17 login-race 10 vòng + rollback test @SpyBean; change-password integration 17, Auth service 23, còn lại giữ nguyên — Mockito + standalone MockMvc + `@SpringBootTest` H2/MockMvc; `@WebMvcTest` không dùng được vì `@EnableJpaAuditing` đòi JPA metamodel trong slice)
+- ✅ Test: 135/135 xanh H2 PASS (password-reset integration 27 + rollback 1 + mail unit 3 + auth-controller 6 — mail unit thêm 1 test kiểm tra CẢ plain-text và HTML đều chứa mã OTP + hạn 5 phút; không sửa test cũ ngoài thêm mock deps và controller-advice cho standalone MockMvc)
+- ✅ Quên/đặt lại mật khẩu bằng OTP Gmail (`POST /auth/forgot-password|verify-reset-otp|reset-password`, public tường minh — không wildcard): OTP 6 số `SecureRandom` hạn 5p + cooldown 60s + tối đa 5/h + khóa sau 5 lần sai, resetToken 32B hạn 10p dùng 1 lần; OTP lưu HMAC-SHA256 với OTP_PEPPER, reset/refresh token lưu SHA-256; email gửi multipart có CẢ plain-text và HTML, cả 2 phần đều chứa mã OTP + hạn 5 phút (không log OTP/PII); sai OTP/token → 400, INACTIVE → 401, spam → 429, SMTP lỗi → 503 + rollback OTP
+- ✅ Verify PG16 thật (container tạm, đã xóa): 29/29 PASS (reset 27 + rollback 1, gồm TC20 đua cùng resetToken + TC21 reset-vs-refresh)
+- ✅ Bài học lock mới: verify-OTP đổi `attempts` rồi throw `BadRequestException` sẽ rollback luôn counter → dùng `@Transactional(noRollbackFor=BadRequestException.class)`; locked finder `@Lock` gọi ngoài TX sẽ nổ `TransactionRequiredException` → repo có thêm bản unlocked cho test/maintenance
+- ✅ Rà stale-entity cho verify-OTP (đối chiếu bài học Task 7, item 3 của final review): probe tạm trên H2 chứng minh locked finder của Spring Data + Hibernate 6.4.4 trả về ĐÚNG instance đã có trong persistence context với state CŨ (`identitySameInstance=true`, field vẫn `ORIGINAL` dù row đã update thành `CHANGED`; row lock `FOR UPDATE` vẫn được lấy, chỉ state là stale) → `verifyResetOtp` lấy id bằng `findByEmail` rồi `entityManager.clear()` trước khi chạm locked OTP row, và status đọc tươi qua proxy `user` (`@ManyToOne(LAZY)`) → hết stale mà KHÔNG đổi transaction/API contract; `resetPassword` không dính pitfall này vì token row là first touch (`stored.getUser().getId()` trên proxy không khởi tạo user)
 - ✅ Verify **PostgreSQL 16 thật** (container tạm, đã xóa): 28/28 (change-password 17 + rollback 1 + refresh 10, gồm tc15 refresh-vs-CP và tc17 login-vs-CP); bảng `refresh_tokens` đủ UNIQUE(token_hash, jti) + FK users, 99 rows/50 revoked sau run
 - ✅ Đổi mật khẩu `PUT /api/v1/users/me/password` (`UserController` → `AuthService.changePassword`, `ChangePasswordRequest` + `PasswordPolicy` dùng chung với `CreateUserRequest`): verify `matches()` + cấm trùng + `encode()` mới, thu hồi mọi refresh chưa revoked (giữ lịch sử, `saveAll`), cùng 1 transaction; sai current → 401 `Invalid current password`, trùng → 400; access cũ stateless còn hiệu lực đến hết 15p (không blacklist theo task)
 - ✅ Chống race change-password vs refresh/login bằng khóa `PESSIMISTIC_WRITE` dòng user (derived + `@Lock`, không `@Query`): login dùng `existsByEmail` + `findByEmailAndStatus` (locked FIRST touch — entity đọc trước bằng `findByEmail` sẽ làm query lock sau trả về instance stale trong persistence context dù row lock vẫn block đúng; bài học đã trả giá bằng tc17 flaws=10), refresh dùng `findByIdAndStatus` theo `sub` + check sở hữu sub==row; cả 3 cùng thứ tự user→token nên serialize, không deadlock (logout chỉ khóa token nên ngoài chu trình); regression qua TC15/TC17 + suite refresh/logout cũ vẫn xanh
@@ -46,6 +50,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 3. **ERD**: bổ sung cạnh thiếu (CCM ×2, `CLAN→CLAN_ROLE`, `CLAN→DONATION`, `USER(invitee)→INVITATION`) + rà 4 cạnh đỏ — chủ dự án tự làm
 4. **28 entity backlog** theo giá trị nghiệp vụ: `FamilyRelationship` → `Event/Location` → `ChangeProposal/ChangeReview` → `MediaAlbum/MediaAsset` → `Notification*` → `Subscription*/Donation` → còn lại (`Post*`, `AccessCode/Log`, `Report`, `AuditLog/SecurityLog`, `RestorationRequest`, `DuplicateSuggestion`, `SourceEvidence`, `ModificationHistory`, `ClanCommitteeTerm/Membership`)
 5. `@Index` cho FK/cột lọc khi vào vận hành thật; test controller/repo/integration
+6. **Production hardening (backlog Task 8 — KHÔNG làm trong base)**: gửi mail bất đồng bộ/outbox để forgot-password trả đồng nhất + không lộ thời gian (async send + cùng response shape/delay cho mọi địa chỉ); rate-limit dùng store chia sẻ (Redis) khi chạy nhiều instance (limiter hiện in-memory theo từng JVM)
 
 ## LỖI ĐÃ BIẾT / RỦI RO
 
@@ -55,7 +60,12 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ PowerShell 5.1: không dùng `rg`; tham số `mvn -D...` chứa `=` phải bọc quote; `Get-ChildItem` không có `-File` thì dùng cách khác
 - ⚠️ Profile postgres chưa verify trên DB thật (mới verify Flyway+validate trên H2 MODE=PostgreSQL)
 - ⚠️ Sau change-password, access token cũ còn hiệu lực đến hết hạn 15p (stateless, không blacklist — FE phải xóa token + về Login)
+- ⚠️ Bảng `password_reset_otps` + `password_reset_tokens` hiện do `ddl-auto: update` tự tạo — khi viết lại `V1__baseline.sql` nhớ gồm cả 2 bảng này (cùng `refresh_tokens`, không thêm migration lẻ giai đoạn base)
 - ⚠️ Chạy test profile postgres cần 3 thứ (rút ra từ lần verify PG16): container postgres:16 (`POSTGRES_PASSWORD=password`, `POSTGRES_DB=vietlineage`, port 5432) + `JWT_SECRET` env khác default (fail-fast bởi `JwtSecurityValidator`) + `-Duser.timezone=UTC` (JVM Windows gửi `Asia/Saigon`, PG16 từ chối)
+- ⚠️ Chống enumeration forgot-password (follow-up) — GIẢM nhưng CHƯA HẾT (ghi nhận đúng ở final review): limit theo email (cooldown 60s, 5 mail/giờ) im lặng 200 + không gửi mail; 429 duy nhất từ limiter global 60/phút (in-memory, email-độc lập); outage-flag `SmtpOutageGuard` 5p CHỈ làm đồng nhất các request SAU ĐÓ trong cửa sổ (503 trước mọi lookup); verify gộp mọi lỗi thành 1 message 400; OTP dùng HMAC-SHA256 pepper (`OTP_PEPPER`, fail-fast ở profile postgres như JWT)
+- ⚠️ Enumeration CÒN DƯ ở forgot-password (không tuyên bố đã xử lý tuyệt đối): (a) request ĐẦU TIÊN gây SMTP failure vẫn phân biệt được — email ĐÃ đăng ký (gửi mail nổ → 503) vs email LẠ (→ 200 generic), guard chỉ đồng nhất các request sau trong 5 phút; (b) timing side-channel còn nguyên — nhánh đã đăng ký đi qua HMAC + ghi DB + SMTP (chậm hơn hẳn) vs nhánh lạ/cooldown/over-cap trả về ngay → đo latency là phân biệt được. Xử lý triệt để để backlog production hardening (async/outbox + response shaping), KHÔNG làm trong Task 8
+- ⚠️ verify/reset trả 400-vs-401 theo nhánh (INACTIVE 401) nhưng nhánh 401 không tới được nếu không có OTP/token thật — không khai thác được
+- ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
 
@@ -64,4 +74,6 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - Không sửa ERD bằng AI — chủ dự án tự bổ sung
 - Không code luồng tự-liên kết `invitee` đăng ký sau (mới chỉ `log.warn`)
 - Cache: gỡ hết giai đoạn base; khi đo thấy endpoint nào chậm mới thêm lại — và phải có TTL/giới hạn (Caffeine/Redis), không dùng `ConcurrentMapCache` không TTL + evict allEntries như cũ
+- verify-OTP chỉ khóa OTP row, KHÔNG khóa dòng user: check ACTIVE là best-effort, `resetPassword` kiểm lại dưới user-row lock — chấp nhận được vì verify không ghi dữ liệu user, và giảm bề mặt deadlock (vẫn giữ transaction + API contract cũ)
+- `entityManager.clear()` trong `verifyResetOtp` chỉ an toàn khi đây là transaction ngoài cùng (controller → service, không có service nào bọc ngoài) — nếu sau này có caller bọc trong TX lớn hơn thì phải đổi cách (detach đúng entity hoặc tra id không qua entity)
 - Chỉ commit/push khi được yêu cầu rõ

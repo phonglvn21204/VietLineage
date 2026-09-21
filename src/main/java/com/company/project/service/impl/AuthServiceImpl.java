@@ -3,26 +3,41 @@ package com.company.project.service.impl;
 import com.company.project.config.JwtTokenProvider;
 import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
+import com.company.project.dto.request.ForgotPasswordRequest;
 import com.company.project.dto.request.LoginRequest;
+import com.company.project.dto.request.PasswordResetPolicy;
 import com.company.project.dto.request.RefreshRequest;
+import com.company.project.dto.request.ResetPasswordRequest;
+import com.company.project.dto.request.VerifyResetOtpRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.dto.response.RefreshResponse;
 import com.company.project.dto.response.UserResponse;
+import com.company.project.dto.response.VerifyResetOtpResponse;
+import com.company.project.entity.PasswordResetOtp;
+import com.company.project.entity.PasswordResetToken;
 import com.company.project.entity.RefreshToken;
 import com.company.project.entity.User;
 import com.company.project.entity.enums.UserStatus;
 import com.company.project.exception.BadRequestException;
 import com.company.project.exception.DuplicateResourceException;
+import com.company.project.exception.ServiceUnavailableException;
 import com.company.project.exception.UnauthorizedException;
 import com.company.project.mapper.UserMapper;
+import com.company.project.repository.PasswordResetOtpRepository;
+import com.company.project.repository.PasswordResetTokenRepository;
 import com.company.project.repository.RefreshTokenRepository;
 import com.company.project.repository.UserRepository;
 import com.company.project.service.AuthService;
+import com.company.project.service.ForgotPasswordRateLimiter;
+import com.company.project.service.MailService;
+import com.company.project.service.OtpHashService;
+import com.company.project.service.SmtpOutageGuard;
 import com.company.project.service.UserService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.MailException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,10 +45,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -44,9 +63,17 @@ class AuthServiceImpl implements AuthService {
     private final UserService userService;
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordResetOtpRepository otpRepository;
+    private final PasswordResetTokenRepository resetTokenRepository;
+    private final ForgotPasswordRateLimiter forgotPasswordRateLimiter;
+    private final SmtpOutageGuard smtpOutageGuard;
+    private final OtpHashService otpHashService;
+    private final MailService mailService;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Override
     @Transactional
@@ -158,6 +185,7 @@ class AuthServiceImpl implements AuthService {
             throw new BadRequestException("New password must be different from current password");
         }
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setPasswordChangedAt(Instant.now());
         userRepository.save(user);
         List<RefreshToken> activeTokens = refreshTokenRepository.findByUserId(user.getId()).stream()
                 .filter(token -> !token.isRevoked())
@@ -166,6 +194,187 @@ class AuthServiceImpl implements AuthService {
         activeTokens.forEach(token -> token.setRevokedAt(now));
         refreshTokenRepository.saveAll(activeTokens);
         log.info("Password changed");
+    }
+
+    @Override
+    @Transactional
+    public void forgotPassword(ForgotPasswordRequest request) {
+        // Email-independent first: a tripped global limiter or a known SMTP
+        // outage answers identically for every address, so neither can leak
+        // registration state.
+        forgotPasswordRateLimiter.check();
+        if (smtpOutageGuard.isDown()) {
+            throw new ServiceUnavailableException("Email service temporarily unavailable");
+        }
+        String email = request.getEmail() == null ? null
+                : request.getEmail().trim().toLowerCase(Locale.ROOT);
+        Optional<User> maybeUser = userRepository.findByEmail(email);
+        // Generic response either way: never reveal whether the address exists.
+        // Inactive accounts are treated like unknown ones (no mail, same 200).
+        if (maybeUser.isEmpty() || maybeUser.get().getStatus() != UserStatus.ACTIVE) {
+            return;
+        }
+        User user = maybeUser.get();
+        LocalDateTime now = LocalDateTime.now();
+        // Per-email limits stay enforced server-side but answer with the same
+        // generic 200 (no mail sent): a 429 here would reintroduce the exact
+        // enumeration this flow must not have.
+        boolean limited = otpRepository.findFirstByUserIdOrderByIdDesc(user.getId())
+                .map(latest -> latest.getCreatedAt()
+                        .plusSeconds(PasswordResetPolicy.RESEND_COOLDOWN_SECONDS)
+                        .isAfter(now))
+                .orElse(false)
+                || otpRepository.countByUserIdAndCreatedAtAfter(
+                        user.getId(), now.minusHours(1))
+                        >= PasswordResetPolicy.MAX_SENDS_PER_HOUR;
+        if (limited) {
+            return;
+        }
+        // Only the newest code stays valid.
+        Instant moment = Instant.now();
+        List<PasswordResetOtp> stale =
+                otpRepository.findByUserIdAndUsedAtIsNull(user.getId());
+        stale.forEach(row -> row.setUsedAt(moment));
+        otpRepository.saveAll(stale);
+
+        String otp = String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000));
+        otpRepository.save(PasswordResetOtp.builder()
+                .user(user)
+                .otpHash(otpHashService.hash(otp))
+                .expiresAt(moment.plusSeconds(
+                        PasswordResetPolicy.OTP_EXPIRY_MINUTES * 60L))
+                .build());
+        // Inside the transaction on purpose: a delivery failure rolls the OTP
+        // row back, so no code exists that the user never received. The
+        // MailException handler answers 503 without confirming the address.
+        try {
+            mailService.sendPasswordResetOtp(email, otp);
+        } catch (MailException e) {
+            smtpOutageGuard.markDown();
+            throw e;
+        }
+        smtpOutageGuard.markUp();
+    }
+
+    /**
+     * Commits failure bookkeeping (wrong-attempt counter, expired cleanup)
+     * even though rejection paths throw {@link BadRequestException}: without
+     * {@code noRollbackFor} the counter would roll back with the very
+     * exception it just recorded, and brute force could never lock a code.
+     * Success-path mutations commit normally either way.
+     */
+    @Override
+    @Transactional(noRollbackFor = BadRequestException.class)
+    public VerifyResetOtpResponse verifyResetOtp(VerifyResetOtpRequest request) {
+        String email = request.getEmail() == null ? null
+                : request.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (email == null) {
+            throw new BadRequestException("Invalid verification code");
+        }
+        // Scalar id lookup: loads NO User entity, so both locked reads below
+        // stay this transaction's FIRST touch of those rows. A finder that
+        // loads the entity would leave a possibly-stale copy in the
+        // persistence context and the locked read would hand that copy back
+        // instead of the freshly locked row (Task 7 lesson, pitfall documented
+        // on UserRepository#findByEmailAndStatus).
+        Long userId = userRepository.findIdByEmail(email)
+                .orElseThrow(() -> new BadRequestException("Invalid verification code"));
+        // Locked FIRST entity touch of the OTP row: concurrent guesses
+        // serialize on the attempts counter and exactly one verification can
+        // consume it.
+        PasswordResetOtp otpRow = otpRepository
+                .findFirstByUserIdAndUsedAtIsNullOrderByIdDesc(userId)
+                .orElseThrow(() -> new BadRequestException("Invalid verification code"));
+        // Every rejection below answers with the same generic message: distinct
+        // expired/locked texts would tell a prober whether a code was issued
+        // for this address. The attempts counter and expiry cleanup still run
+        // (see noRollbackFor) — only the outward wording is unified.
+        if (otpRow.isExpired()) {
+            otpRow.setUsedAt(Instant.now());
+            otpRepository.save(otpRow);
+            throw new BadRequestException("Invalid verification code");
+        }
+        if (otpRow.getAttempts() >= PasswordResetPolicy.MAX_WRONG_ATTEMPTS) {
+            throw new BadRequestException("Invalid verification code");
+        }
+        if (!otpHashService.matches(request.getOtp(), otpRow.getOtpHash())) {
+            otpRow.setAttempts(otpRow.getAttempts() + 1);
+            otpRepository.save(otpRow);
+            throw new BadRequestException("Invalid verification code");
+        }
+        // Correct code: NOW take the shared user-row lock — own table first,
+        // then the user row, the same order every other flow uses, so there is
+        // no cycle with reset-password/login/refresh/change-password — and
+        // check ACTIVE on that locked, freshly loaded row. Deliberately after
+        // the code check: the 401 branch keeps requiring a real code, so it
+        // cannot serve as an account-state oracle to a caller without one.
+        User user = findActiveUserForUpdate(userId);
+        otpRow.setUsedAt(Instant.now());
+        otpRepository.save(otpRow);
+
+        byte[] raw = new byte[PasswordResetPolicy.RESET_TOKEN_BYTES];
+        SECURE_RANDOM.nextBytes(raw);
+        String resetToken = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+        resetTokenRepository.save(PasswordResetToken.builder()
+                .user(user)
+                .tokenHash(sha256Hex(resetToken))
+                .expiresAt(Instant.now().plusSeconds(
+                        PasswordResetPolicy.RESET_TOKEN_EXPIRY_MINUTES * 60L))
+                .build());
+        return VerifyResetOtpResponse.builder()
+                .resetToken(resetToken)
+                .expiresIn(PasswordResetPolicy.RESET_TOKEN_EXPIRY_MINUTES * 60L)
+                // Straight from the locked row: null stays null for rows that
+                // predate the column, never fabricated from "now".
+                .passwordChangedAt(user.getPasswordChangedAt())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        if (request.getResetToken() == null || request.getResetToken().isBlank()) {
+            throw new BadRequestException("Invalid or expired reset token");
+        }
+        // FIRST touch: the locked reset-token row (fresh by construction).
+        // This table is exclusive to this flow, so locking it before the user
+        // row cannot form a cycle: every other flow locks the user row first
+        // and never touches this table.
+        PasswordResetToken stored = resetTokenRepository
+                .findByTokenHash(sha256Hex(request.getResetToken()))
+                .orElseThrow(() -> new BadRequestException("Invalid or expired reset token"));
+        // THEN the shared user-row lock, same as login/refresh/change-password.
+        User user = userRepository.findByIdAndStatus(
+                        stored.getUser().getId(), UserStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Account is not active"));
+        if (!stored.getUser().getId().equals(user.getId())) {
+            throw new BadRequestException("Invalid or expired reset token");
+        }
+        if (stored.isUsed()) {
+            throw new BadRequestException("Reset token has already been used");
+        }
+        if (stored.isExpired()) {
+            throw new BadRequestException("Invalid or expired reset token");
+        }
+        // Same-password guard BEFORE any mutation: the locked token row is
+        // released untouched, so this resetToken can still set a DIFFERENT
+        // password until it expires, and the refresh tokens stay valid.
+        // passwordChangedAt is deliberately not touched on this path either.
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("New password must be different from current password");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setPasswordChangedAt(Instant.now());
+        userRepository.save(user);
+        stored.setUsedAt(Instant.now());
+        resetTokenRepository.save(stored);
+        List<RefreshToken> activeTokens = refreshTokenRepository.findByUserId(user.getId()).stream()
+                .filter(token -> !token.isRevoked())
+                .toList();
+        Instant now = Instant.now();
+        activeTokens.forEach(token -> token.setRevokedAt(now));
+        refreshTokenRepository.saveAll(activeTokens);
+        log.info("Password reset completed");
     }
 
     private User findActiveUserForUpdate(Long userId) {

@@ -4,9 +4,14 @@ import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
+import com.company.project.dto.request.ResetPasswordRequest;
+import com.company.project.dto.request.VerifyResetOtpRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.dto.response.RefreshResponse;
 import com.company.project.dto.response.UserResponse;
+import com.company.project.dto.response.VerifyResetOtpResponse;
+import com.company.project.entity.PasswordResetOtp;
+import com.company.project.entity.PasswordResetToken;
 import com.company.project.entity.RefreshToken;
 import com.company.project.entity.User;
 import com.company.project.entity.enums.UserStatus;
@@ -16,8 +21,11 @@ import com.company.project.exception.UnauthorizedException;
 import com.company.project.service.UserService;
 import com.company.project.config.JwtTokenProvider;
 import com.company.project.mapper.UserMapper;
+import com.company.project.repository.PasswordResetOtpRepository;
+import com.company.project.repository.PasswordResetTokenRepository;
 import com.company.project.repository.RefreshTokenRepository;
 import com.company.project.repository.UserRepository;
+import com.company.project.service.MailService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.MalformedJwtException;
@@ -38,6 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -62,6 +71,24 @@ class AuthServiceImplTest {
 
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
+
+    @Mock
+    private PasswordResetOtpRepository otpRepository;
+
+    @Mock
+    private PasswordResetTokenRepository resetTokenRepository;
+
+    @Mock
+    private MailService mailService;
+
+    @Mock
+    private com.company.project.service.ForgotPasswordRateLimiter forgotPasswordRateLimiter;
+
+    @Mock
+    private com.company.project.service.SmtpOutageGuard smtpOutageGuard;
+
+    @Mock
+    private com.company.project.service.OtpHashService otpHashService;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -416,6 +443,7 @@ class AuthServiceImplTest {
         authService.changePassword(1L, changePasswordRequest("Password1", "Password2"));
 
         assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        assertThat(user.getPasswordChangedAt()).isNotNull();
         assertThat(active.getRevokedAt()).isNotNull();
         verify(refreshTokenRepository).saveAll(any());
     }
@@ -451,5 +479,109 @@ class AuthServiceImplTest {
 
         assertThatThrownBy(() -> authService.changePassword(1L, changePasswordRequest("Password1", "Password2")))
                 .isInstanceOf(UnauthorizedException.class);
+    }
+
+    @Test
+    void verifyResetOtp_scalarIdLookupKeepsLockedUserFresh() {
+        User user = User.builder().id(1L).email("vf@b.com").passwordHash("h1")
+                .status(UserStatus.ACTIVE)
+                .passwordChangedAt(java.time.Instant.parse("2026-01-02T03:04:05Z"))
+                .build();
+        PasswordResetOtp row = PasswordResetOtp.builder().id(5L).user(user)
+                .otpHash("hash").expiresAt(java.time.Instant.now().plusSeconds(300))
+                .build();
+        when(userRepository.findIdByEmail("vf@b.com")).thenReturn(Optional.of(1L));
+        when(otpRepository.findFirstByUserIdAndUsedAtIsNullOrderByIdDesc(1L))
+                .thenReturn(Optional.of(row));
+        when(otpHashService.matches("123456", "hash")).thenReturn(true);
+        stubActiveUserForUpdate(user);
+
+        VerifyResetOtpResponse response =
+                authService.verifyResetOtp(verifyRequest("vf@b.com", "123456"));
+
+        assertThat(response.getResetToken()).isNotBlank();
+        assertThat(response.getPasswordChangedAt())
+                .isEqualTo(java.time.Instant.parse("2026-01-02T03:04:05Z"));
+        assertThat(row.isUsed()).isTrue();
+        // Structurally stale-free: no entity-loading finder ran by email before
+        // the locked read (that would have answered from a stale PC copy).
+        verify(userRepository, never()).findByEmail(any());
+        verify(userRepository).findByIdAndStatus(1L, UserStatus.ACTIVE);
+    }
+
+    @Test
+    void verifyResetOtp_inactiveAccount_401WithoutConsumingCode() {
+        User user = User.builder().id(1L).email("vf@b.com").passwordHash("h1")
+                .status(UserStatus.ACTIVE).build();
+        PasswordResetOtp row = PasswordResetOtp.builder().id(5L).user(user)
+                .otpHash("hash").expiresAt(java.time.Instant.now().plusSeconds(300))
+                .build();
+        when(userRepository.findIdByEmail("vf@b.com")).thenReturn(Optional.of(1L));
+        when(otpRepository.findFirstByUserIdAndUsedAtIsNullOrderByIdDesc(1L))
+                .thenReturn(Optional.of(row));
+        when(otpHashService.matches("123456", "hash")).thenReturn(true);
+        // Non-empty result would mean a fresh ACTIVE row; empty = not ACTIVE.
+        when(userRepository.findByIdAndStatus(1L, UserStatus.ACTIVE))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.verifyResetOtp(verifyRequest("vf@b.com", "123456")))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Account is not active");
+        // Rejected before consumption: the code is still usable once ACTIVE.
+        assertThat(row.isUsed()).isFalse();
+    }
+
+    @Test
+    void resetPassword_sameAsCurrent_400WithoutSideEffects() {
+        User user = User.builder().id(1L).email("rp@b.com").passwordHash("old-hash")
+                .status(UserStatus.ACTIVE).build();
+        PasswordResetToken stored = PasswordResetToken.builder().id(4L).user(user)
+                .tokenHash("th").expiresAt(java.time.Instant.now().plusSeconds(600)).build();
+        when(resetTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(stored));
+        stubActiveUserForUpdate(user);
+        when(passwordEncoder.matches("Password1", "old-hash")).thenReturn(true);
+
+        ResetPasswordRequest request = new ResetPasswordRequest();
+        request.setResetToken("raw-token");
+        request.setNewPassword("Password1");
+
+        assertThatThrownBy(() -> authService.resetPassword(request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("New password must be different from current password");
+
+        assertThat(user.getPasswordHash()).isEqualTo("old-hash");
+        assertThat(user.getPasswordChangedAt()).isNull();
+        assertThat(stored.isUsed()).isFalse();
+        verify(passwordEncoder, never()).encode(any());
+        verifyNoInteractions(refreshTokenRepository);
+    }
+
+    @Test
+    void resetPassword_success_stampsPasswordChangedAt() {
+        User user = User.builder().id(1L).email("rp@b.com").passwordHash("old-hash")
+                .status(UserStatus.ACTIVE).build();
+        PasswordResetToken stored = PasswordResetToken.builder().id(4L).user(user)
+                .tokenHash("th").expiresAt(java.time.Instant.now().plusSeconds(600)).build();
+        when(resetTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(stored));
+        stubActiveUserForUpdate(user);
+        when(passwordEncoder.matches("Password2", "old-hash")).thenReturn(false);
+        when(passwordEncoder.encode("Password2")).thenReturn("new-hash");
+        when(refreshTokenRepository.findByUserId(1L)).thenReturn(new java.util.ArrayList<>());
+
+        ResetPasswordRequest request = new ResetPasswordRequest();
+        request.setResetToken("raw-token");
+        request.setNewPassword("Password2");
+        authService.resetPassword(request);
+
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        assertThat(user.getPasswordChangedAt()).isNotNull();
+        assertThat(stored.isUsed()).isTrue();
+    }
+
+    private VerifyResetOtpRequest verifyRequest(String email, String otp) {
+        VerifyResetOtpRequest request = new VerifyResetOtpRequest();
+        request.setEmail(email);
+        request.setOtp(otp);
+        return request;
     }
 }

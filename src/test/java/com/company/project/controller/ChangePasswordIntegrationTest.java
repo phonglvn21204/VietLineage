@@ -22,6 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -97,7 +98,11 @@ class ChangePasswordIntegrationTest {
 
     @Test
     void tc01_success_200() throws Exception {
-        LoginResponse login = registerAndLogin(uniqueEmail(), OLD_PASSWORD);
+        String email = uniqueEmail();
+        LoginResponse login = registerAndLogin(email, OLD_PASSWORD);
+        Instant changedAtBefore = userRepository.findByEmail(email).orElseThrow()
+                .getPasswordChangedAt();
+        assertThat(changedAtBefore).isNotNull();
 
         mockMvc.perform(put("/api/v1/users/me/password")
                         .header("Authorization", "Bearer " + login.getAccessToken())
@@ -107,6 +112,10 @@ class ChangePasswordIntegrationTest {
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Password changed"))
                 .andExpect(jsonPath("$.data").doesNotExist());
+
+        // Successful change moves the credential-age stamp forward.
+        assertThat(userRepository.findByEmail(email).orElseThrow().getPasswordChangedAt())
+                .isNotEqualTo(changedAtBefore);
     }
 
     @Test
@@ -156,14 +165,26 @@ class ChangePasswordIntegrationTest {
 
     @Test
     void tc06_samePassword_400() throws Exception {
-        LoginResponse login = registerAndLogin(uniqueEmail(), OLD_PASSWORD);
+        String email = uniqueEmail();
+        LoginResponse login = registerAndLogin(email, OLD_PASSWORD);
+        User stored = userRepository.findByEmail(email).orElseThrow();
+        String hashBefore = stored.getPasswordHash();
+        Instant changedAtBefore = stored.getPasswordChangedAt();
+        assertThat(changedAtBefore).isNotNull();
 
         mockMvc.perform(put("/api/v1/users/me/password")
                         .header("Authorization", "Bearer " + login.getAccessToken())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(changeBody(OLD_PASSWORD, OLD_PASSWORD)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400));
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value(
+                        "New password must be different from current password"));
+
+        // Rejected before any write: hash and credential-age stamp untouched.
+        User after = userRepository.findByEmail(email).orElseThrow();
+        assertThat(after.getPasswordHash()).isEqualTo(hashBefore);
+        assertThat(after.getPasswordChangedAt()).isEqualTo(changedAtBefore);
     }
 
     @Test

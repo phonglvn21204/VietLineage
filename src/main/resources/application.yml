@@ -19,6 +19,25 @@ spring:
         format_sql: true
   flyway:
     enabled: false
+  # Gmail SMTP for password-reset OTP. Credentials come ONLY from env
+  # (MAIL_USERNAME / MAIL_PASSWORD); nothing secret lives in this file.
+  # Dev boots without them (empty password) — sending then fails fast
+  # with 503 instead of delivering mail.
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
   h2:
     console:
       enabled: true
@@ -49,3 +68,7 @@ app:
     secret: ${JWT_SECRET:dev-only-local-secret-set-JWT_SECRET-in-production-0123456789}
     expiration: ${JWT_EXPIRATION:900000}
     refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+  otp:
+    # Server-side pepper for short OTP hashes. Production MUST set OTP_PEPPER
+    # env (fail-fast on postgres profile). Default is dev-only.
+    pepper: ${OTP_PEPPER:dev-only-otp-pepper-change-in-production}

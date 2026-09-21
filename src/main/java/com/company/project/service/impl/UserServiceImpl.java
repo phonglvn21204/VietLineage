@@ -18,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -38,6 +40,9 @@ class UserServiceImpl implements UserService {
         User user = userMapper.toEntity(request);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setStatus(UserStatus.ACTIVE);
+        // The account is born with this password: stamp the credential age so
+        // it is never reported as null/unknown for newly registered users.
+        user.setPasswordChangedAt(Instant.now());
         return userMapper.toResponse(userRepository.save(user));
     }
 

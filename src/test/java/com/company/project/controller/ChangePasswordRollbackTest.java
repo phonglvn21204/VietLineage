@@ -14,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,6 +56,9 @@ class ChangePasswordRollbackTest {
         LoginResponse tokens = authService.login(login);
         Long userId = userRepository.findByEmail(email).orElseThrow().getId();
         String hashBefore = userRepository.findByEmail(email).orElseThrow().getPasswordHash();
+        Instant changedAtBefore = userRepository.findByEmail(email).orElseThrow()
+                .getPasswordChangedAt();
+        assertThat(changedAtBefore).isNotNull();
 
         // Fail after the password update but before commit. findByUserId
         // keeps its real behavior through the spy; only saveAll explodes.
@@ -73,6 +77,10 @@ class ChangePasswordRollbackTest {
         assertThat(hashAfter).isEqualTo(hashBefore);
         assertThat(passwordEncoder.matches("Password2", hashAfter)).isFalse();
         assertThat(passwordEncoder.matches("Password1", hashAfter)).isTrue();
+
+        // The stamp did not move either: a rolled-back change leaves no trace.
+        assertThat(userRepository.findByEmail(email).orElseThrow().getPasswordChangedAt())
+                .isEqualTo(changedAtBefore);
 
         // No partial revoke: every row is still unrevoked and usable.
         assertThat(refreshTokenRepository.findByUserId(userId))

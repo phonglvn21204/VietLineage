@@ -7,6 +7,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -15,6 +17,20 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
+
+    /**
+     * Scalar id-only lookup by email: returns the identifier without loading
+     * the User entity, so a later locked read ({@link #findByIdAndStatus})
+     * stays the transaction's FIRST touch of that entity and returns the
+     * freshly locked row instead of a stale copy already held in the
+     * persistence context (pitfall documented on {@link #findByEmailAndStatus}).
+     * Deliberate exception to the derived-query-only convention: an entity
+     * finder or an interface projection would still load the entity and
+     * reintroduce that staleness.
+     */
+    @Query("select u.id from User u where u.email = :email")
+    Optional<Long> findIdByEmail(@Param("email") String email);
+
     Page<User> findByStatus(UserStatus status, Pageable pageable);
 
     /**

@@ -6,7 +6,10 @@ import com.company.project.dto.request.RefreshRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.dto.response.RefreshResponse;
 import com.company.project.dto.response.UserResponse;
+import com.company.project.dto.response.VerifyResetOtpResponse;
 import com.company.project.entity.enums.UserStatus;
+import com.company.project.exception.GlobalExceptionHandler;
+import com.company.project.exception.UnauthorizedException;
 import com.company.project.service.AuthService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +21,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,6 +46,7 @@ class AuthControllerTest {
         validator.afterPropertiesSet();
         mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService))
                 .setValidator(validator)
+                .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
 
@@ -121,5 +127,84 @@ class AuthControllerTest {
         ArgumentCaptor<RefreshRequest> captor = ArgumentCaptor.forClass(RefreshRequest.class);
         verify(authService).logout(captor.capture());
         assertThat(captor.getValue().getRefreshToken()).isEqualTo("old-refresh");
+    }
+
+    @Test
+    void forgotPassword_validEmail_returnsGeneric200() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@b.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.message").value(
+                        "If the email is registered, a reset code will be sent"));
+    }
+
+    @Test
+    void forgotPassword_badEmail_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"not-an-email\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void verifyResetOtp_valid_returnsResetToken() throws Exception {
+        when(authService.verifyResetOtp(any())).thenReturn(VerifyResetOtpResponse.builder()
+                .resetToken("reset-token").expiresIn(600L)
+                .passwordChangedAt(Instant.parse("2026-01-02T03:04:05Z")).build());
+
+        mockMvc.perform(post("/api/v1/auth/verify-reset-otp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@b.com\",\"otp\":\"123456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.data.resetToken").value("reset-token"))
+                .andExpect(jsonPath("$.data.expiresIn").value(600))
+                .andExpect(jsonPath("$.data.passwordChangedAt").exists());
+    }
+
+    @Test
+    void login_wrongPassword_keepsLegacyResponseShape() throws Exception {
+        when(authService.login(any()))
+                .thenThrow(new UnauthorizedException("Invalid email or password"));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@b.com\",\"password\":\"Wrong1abc\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Invalid email or password"))
+                // No credential metadata leaks on a failed login.
+                .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    void verifyResetOtp_malformedOtp_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/verify-reset-otp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@b.com\",\"otp\":\"12\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void resetPassword_weakPassword_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resetToken\":\"t\",\"newPassword\":\"weak\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void resetPassword_valid_returns200() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resetToken\":\"t\",\"newPassword\":\"Password2\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.message").value("Password reset successfully"));
     }
 }
