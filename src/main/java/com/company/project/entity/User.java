@@ -11,7 +11,10 @@ import com.company.project.entity.enums.UserStatus;
 @Entity
 @Table(
     name = "users",
-    uniqueConstraints = @UniqueConstraint(name = "uk_users_verified_phone", columnNames = "verified_phone")
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_users_verified_phone", columnNames = "verified_phone"),
+        @UniqueConstraint(name = "uk_users_google_subject", columnNames = "google_subject")
+    }
 )
 @Getter @Setter @Builder
 @NoArgsConstructor @AllArgsConstructor
@@ -25,6 +28,10 @@ public class User extends BaseEntity {
 
     @Column(nullable = false)
     private String passwordHash;
+
+    /** Stable subject from verified Google ID Token; null for password-only accounts. */
+    @Column(name = "google_subject", length = 255)
+    private String googleSubject;
 
     /**
      * Whether the account owner proved email ownership. New rows are inserted

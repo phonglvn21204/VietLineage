@@ -127,6 +127,13 @@
             <artifactId>libphonenumber</artifactId>
             <version>8.13.44</version>
         </dependency>
+
+        <!-- Server-side verification of signed Google Identity Services ID tokens. -->
+        <dependency>
+            <groupId>com.google.api-client</groupId>
+            <artifactId>google-api-client-gson</artifactId>
+            <version>2.9.0</version>
+        </dependency>
     </dependencies>
 
     <build>

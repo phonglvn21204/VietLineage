@@ -4,6 +4,7 @@ import com.company.project.config.JwtTokenProvider;
 import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.ForgotPasswordRequest;
+import com.company.project.dto.request.GoogleLoginRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.PasswordResetPolicy;
 import com.company.project.dto.request.RefreshRequest;
@@ -35,6 +36,8 @@ import com.company.project.repository.UserRepository;
 import com.company.project.service.AuthService;
 import com.company.project.service.EmailVerificationRateLimiter;
 import com.company.project.service.ForgotPasswordRateLimiter;
+import com.company.project.service.GoogleIdTokenVerifierPort;
+import com.company.project.service.GoogleIdentity;
 import com.company.project.service.MailService;
 import com.company.project.service.OtpHashService;
 import com.company.project.service.SmtpOutageGuard;
@@ -43,6 +46,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mail.MailException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -81,6 +85,8 @@ class AuthServiceImpl implements AuthService {
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final GoogleIdTokenVerifierPort googleVerifier;
+    private final GoogleAccountProvisioningService googleAccountProvisioningService;
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
@@ -161,6 +167,42 @@ class AuthServiceImpl implements AuthService {
             throw new AccessDeniedException("Email verification required");
         }
         log.info("User logged in");
+        return issueLoginResponse(user);
+    }
+
+    /** Google ID Token is never a VietLineage access/refresh token. */
+    @Override
+    @Transactional
+    public LoginResponse googleLogin(GoogleLoginRequest request) {
+        GoogleIdentity identity = googleVerifier.verify(request.getIdToken());
+        Long userId = userRepository.findIdByGoogleSubject(identity.subject()).orElse(null);
+        if (userId == null) {
+            try {
+                userId = googleAccountProvisioningService.findOrCreateId(identity);
+            } catch (DataIntegrityViolationException conflict) {
+                // REQUIRES_NEW rolled the failed insert back, so the outer TX
+                // remains usable. This may be a concurrent first login by
+                // the SAME Google subject or an email collision by another.
+                userId = userRepository.findIdByGoogleSubject(identity.subject())
+                        .orElseThrow(() -> new DuplicateResourceException(
+                                "Account already exists. Sign in with your existing method"));
+            }
+        }
+        // Scalar subject lookup first, then FIRST entity touch is the user-row
+        // write lock. This serializes with change-password/refresh/login.
+        User user = findActiveUserForUpdate(userId);
+        if (!identity.subject().equals(user.getGoogleSubject())) {
+            throw new UnauthorizedException("Invalid Google account");
+        }
+        if (!user.isEmailVerified()) {
+            throw new AccessDeniedException("Email verification required");
+        }
+        log.info("User logged in with Google");
+        return issueLoginResponse(user);
+    }
+
+    /** Same refresh-family issuance for password and Google login. */
+    private LoginResponse issueLoginResponse(User user) {
         return LoginResponse.builder()
                 .accessToken(jwtTokenProvider.generateAccessToken(user.getId()))
                 .refreshToken(storeRefreshToken(user, UUID.randomUUID().toString()))

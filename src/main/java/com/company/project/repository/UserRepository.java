@@ -18,6 +18,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
 
+    /** Scalar lookup; never load User before acquiring its lock. */
+    @Query("select u.id from User u where u.googleSubject = :subject")
+    Optional<Long> findIdByGoogleSubject(@Param("subject") String subject);
+
     /**
      * Scalar id-only lookup by email: returns the identifier without loading
      * the User entity, so a later locked read ({@link #findByIdAndStatus})

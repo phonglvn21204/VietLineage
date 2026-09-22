@@ -2,6 +2,7 @@ package com.company.project.controller;
 
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.ForgotPasswordRequest;
+import com.company.project.dto.request.GoogleLoginRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
 import com.company.project.dto.request.ResetPasswordRequest;
@@ -39,6 +40,11 @@ public class AuthController {
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ApiResponse.success(authService.login(request));
+    }
+
+    @PostMapping("/google")
+    public ApiResponse<LoginResponse> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+        return ApiResponse.success(authService.googleLogin(request));
     }
 
     @PostMapping("/refresh")

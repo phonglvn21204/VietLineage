@@ -1,30 +1,29 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-22 — Task 9.2 / 9.2.1:
+> Cập nhật lần cuối: 2026-09-22 — Task Google Login:
 >
-> - H2: `mvn clean verify "-Duser.timezone=UTC"` — 265/265 PASS, BUILD SUCCESS.
-> - PostgreSQL 16 integration tests:
->   `PhoneVerificationSecurityIntegrationTest` 10/10 PASS;
->   `PhoneVerificationTransactionIntegrationTest` 8/8 PASS.
->   Tổng 18/18 PASS. Các integration test mock Twilio,
->   không gửi SMS thật.
-> - Backend VietLineage đã chạy thành công trong IntelliJ với
->   profile `postgres`, JVM option `-Duser.timezone=UTC`,
->   kết nối JDBC `jdbc:postgresql://localhost:15433/vietlineage_test`.
-> - Docker container: `vietlineage-pg16-test`,
->   database `vietlineage_test`, user `vl_test`,
->   host port `15433`.
-> - Đã xác nhận dữ liệu trong PostgreSQL 16:
->   tài khoản test có `phone_verified = true`,
->   `phone` khớp `verified_phone`.
-> - Twilio Verify SMS thật đã được thử thành công trước đó.
->   Không đánh đồng kết quả integration test mock Twilio
->   với bằng chứng gửi SMS thật.
-> - Task 9.2 chỉ xác minh quyền sở hữu số điện thoại
->   cho người dùng đã đăng nhập bằng JWT.
->   Chưa triển khai và không mặc định yêu cầu "Login with SMS".
-> - Không cần tạo lại container hoặc gửi SMS thêm để
->   xác nhận lại những kết quả đã kiểm thử.
+>
+> - Thêm `POST /api/v1/auth/google` nhận Google ID Token, verify qua
+>   `google-api-client-gson:2.9.0`, cấp JWT VietLineage như `/login`.
+> - 16 file áp dụng (9 REPLACE, 7 NEW): `pom.xml`, `application.yml`,
+>   `User.java` (+ `googleSubject` field + `uk_users_google_subject`),
+>   `UserRepository.java` (+ `findIdByGoogleSubject`),
+>   `UserMapper.java` (+ ignore `googleSubject`),
+>   `AuthService.java` / `AuthServiceImpl.java` / `AuthController.java` /
+>   `SecurityConfig.java` (+ `/api/v1/auth/google` permit);
+>   NEW: `GoogleLoginRequest`, `GoogleIdentity`, `GoogleIdTokenVerifierPort`,
+>   `GoogleIdTokenVerifierAdapter`, `GoogleAccountProvisioningService`,
+>   `GoogleLoginIntegrationTest` (7 TC), `GoogleIdTokenVerifierAdapterTest` (6 TC).
+> - `mvn clean verify "-Duser.timezone=UTC"` — **278/278 PASS, BUILD SUCCESS**
+>   (tăng từ 265 lên 278: +13 test Google Login).
+> - Không auto-link email trùng (409 có chủ đích); Google-only user nhận
+>   BCrypt hash 32-byte ngẫu nhiên cho `password_hash NOT NULL`;
+>   `GOOGLE_CLIENT_ID` rỗng → 503 (không crash).
+> - `users.google_subject` nullable unique, schema do `ddl-auto:update`
+>   tự tạo (cột + `uk_users_google_subject`); chưa viết migration.
+> - Manual Google token thật: PENDING MANUAL (cần `GOOGLE_CLIENT_ID`
+>   thật trong `.env` + FE React gửi `credential` từ GIS).
+>   Mock boundary đã verify qua integration test H2.
 
 ## TỔNG QUAN DỰ ÁN
 
@@ -41,6 +40,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- ✅ **Google Login Task (Google ID Token → VietLineage JWT)**: `POST /api/v1/auth/google`; verify Google ID token qua `GoogleIdTokenVerifierPort` (adapter: `google-api-client-gson:2.9.0`); không auto-link email trùng → 409; Google-only user nhận BCrypt hash 32-byte ngẫu nhiên; `googleSubject` nullable unique (`uk_users_google_subject`) trên bảng `users`; `GOOGLE_CLIENT_ID` rỗng → 503; `emailVerified=true` tự động; `phoneVerified=false`; `GoogleAccountProvisioningService` dùng `REQUIRES_NEW` để rollback insert thất bại mà không poison outer TX; `AuthServiceImpl.googleLogin` retry by subject sau `DataIntegrityViolationException`; `SecurityConfig` permit `/api/v1/auth/google`; H2 `mvn clean verify "-Duser.timezone=UTC"` **278/278 PASS BUILD SUCCESS** (2026-09-22). PG16 schema: `ddl-auto:update` sẽ ADD COLUMN `google_subject` + unique constraint — chưa verify thủ công trên container 15433 (container có thể đã down). Manual Google token thật: PENDING.
 - ✅ **Phone verification Task 9.2 + 9.2.1 final security/db/region checks**: `User.phoneVerified` + cột riêng `verified_phone` với named DB unique constraint `uk_users_verified_phone` (H2 integration test xác nhận constraint tồn tại và DB tự chặn 2 user cùng non-null verifiedPhone khi bypass Java precheck); generic profile update nếu gửi `phone` trả 400 hướng về OTP workflow; `DELETE /api/v1/users/{id}` owner-only như `PUT` (user khác 403, target vẫn ACTIVE; self-delete 204 và INACTIVE); `PhoneNormalizer` chỉ nhận số Việt Nam country code 84 sau khi parse/validate (`0912345678`/`+84912345678` → `+84912345678`, valid non-Vietnam như `+1`/`+44` trả 400 trước Twilio); `PhoneVerificationRequest` có UUID `request_id` + `status` (`RESERVED`/`SENT`/`FAILED`; verify chỉ chấp nhận `SENT`) + nullable `pendingPhone` giữ quota sau verify; Phase A reserve/quota COMMIT → Phase B gọi Twilio ngoài TX → Phase C finalize ngắn chỉ khi `request_id` còn khớp; `commitVerification` dịch unique violation theo constraint name/SQLSTATE hỗ trợ, không đổi lỗi DB khác thành 409; H2 `mvn clean verify "-Duser.timezone=UTC"` 265/265 PASS BUILD SUCCESS
 - ✅ **Task 9.2 PostgreSQL 16 VERIFIED** (2026-09-22): Docker container `vietlineage-pg16-test` image `postgres:16` UP port 15433 → `jdbc:postgresql://localhost:15433/vietlineage_test` user `vl_test`, volume `vietlineage_pg16_task92_data`; `PhoneVerificationSecurityIntegrationTest` **10/10 PASS** (unauthenticated 401, invalid token 401, authenticated send/verify success, cross-user 403, phone-field-update 400, non-Vietnam number 400 before Twilio, self-delete 204, cross-delete 403) + `PhoneVerificationTransactionIntegrationTest` **8/8 PASS** (SENT state commit, FAILED state commit + quota preservation, FAILED→verify rejected, stale requestId protection, concurrent same-phone 409 loser + one owner, hourly quota blocks after cap, named constraint `uk_users_verified_phone` in DB, DB rejects duplicate verifiedPhone bypassing Java precheck); TwilioVerifyClient mocked — không gửi SMS thật; không thay đổi code
 - ✅ 5 vertical slice: **User** (`/api/v1/users`), **Clan + ClanRole + ClanMembership** (`/api/v1/clans`, gồm `POST /{id}/members/{userId}`, `PUT .../role`, `GET/POST /{id}/roles`), **FamilyTree** (`/api/v1/family-trees`), **FamilyMember** (`/api/v1/family-members`, validate `dateOfDeath ≥ dateOfBirth`), **Invitation** (`/api/v1/invitations`, code 12 ký tự, hết hạn 7 ngày, hỗ trợ `inviteeId`)
@@ -79,12 +79,14 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
-1. **Security/JWT/login** — tiền điều kiện mọi API (đã xong register + login + refresh-rotation + filter + logout + users/me + change-password; còn verify-email — khi làm lấy mẫu ONLEEZ: refresh HttpOnly xoay vòng + blacklist, rate-limit auth, fail-fast prod)
-2. **Ổn định schema → viết lại `V1__baseline.sql` khớp cuối cùng → bật lại `flyway.enabled=true` + `ddl-auto:validate`** ở profile postgres (không cộng dồn V2/V3 cho sửa đổi giai đoạn base)
-3. **ERD**: bổ sung cạnh thiếu (CCM ×2, `CLAN→CLAN_ROLE`, `CLAN→DONATION`, `USER(invitee)→INVITATION`) + rà 4 cạnh đỏ — chủ dự án tự làm
-4. **28 entity backlog** theo giá trị nghiệp vụ: `FamilyRelationship` → `Event/Location` → `ChangeProposal/ChangeReview` → `MediaAlbum/MediaAsset` → `Notification*` → `Subscription*/Donation` → còn lại (`Post*`, `AccessCode/Log`, `Report`, `AuditLog/SecurityLog`, `RestorationRequest`, `DuplicateSuggestion`, `SourceEvidence`, `ModificationHistory`, `ClanCommitteeTerm/Membership`)
-5. `@Index` cho FK/cột lọc khi vào vận hành thật; test controller/repo/integration
-6. **Production hardening (backlog Task 8 — KHÔNG làm trong base)**: gửi mail bất đồng bộ/outbox để forgot-password trả đồng nhất + không lộ thời gian (async send + cùng response shape/delay cho mọi địa chỉ); rate-limit dùng store chia sẻ (Redis) khi chạy nhiều instance (limiter hiện in-memory theo từng JVM)
+1. **Ổn định schema → viết lại `V1__baseline.sql` khớp cuối cùng → bật lại `flyway.enabled=true` + `ddl-auto:validate`** ở profile postgres (không cộng dồn V2/V3 cho sửa đổi giai đoạn base); nhớ gồm `google_subject` nullable unique + `uk_users_google_subject` constraint
+2. **PG16 verify Google Login**: chạy lại container `vietlineage-pg16-test` và kiểm tra `\d users` có cột `google_subject` + unique constraint; test concurrency first-login cùng sub; test email collision → 409
+3. **Manual Google token thật**: cấu hình `GOOGLE_CLIENT_ID` trong `.env`, thêm Authorized JS Origins trên GCP Console, test FE GIS → `POST /api/v1/auth/google` → JWT
+4. **ERD**: bổ sung cạnh thiếu (CCM ×2, `CLAN→CLAN_ROLE`, `CLAN→DONATION`, `USER(invitee)→INVITATION`) + rà 4 cạnh đỏ — chủ dự án tự làm
+5. **Security/JWT/login** (còn lại): rate-limit auth, fail-fast prod
+6. **28 entity backlog** theo giá trị nghiệp vụ: `FamilyRelationship` → `Event/Location` → `ChangeProposal/ChangeReview` → `MediaAlbum/MediaAsset` → `Notification*` → `Subscription*/Donation` → còn lại (`Post*`, `AccessCode/Log`, `Report`, `AuditLog/SecurityLog`, `RestorationRequest`, `DuplicateSuggestion`, `SourceEvidence`, `ModificationHistory`, `ClanCommitteeTerm/Membership`)
+7. `@Index` cho FK/cột lọc khi vào vận hành thật; test controller/repo/integration
+8. **Production hardening (backlog Task 8 — KHÔNG làm trong base)**: gửi mail bất đồng bộ/outbox; rate-limit dùng store chia sẻ (Redis)
 
 ## LỖI ĐÃ BIẾT / RỦI RO
 

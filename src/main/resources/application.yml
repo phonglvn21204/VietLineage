@@ -72,6 +72,9 @@ app:
     # Server-side pepper for short OTP hashes. Production MUST set OTP_PEPPER
     # env (fail-fast on postgres profile). Default is dev-only.
     pepper: ${OTP_PEPPER:dev-only-otp-pepper-change-in-production}
+  google:
+    # Web OAuth Client ID (not a secret). No Google login until configured.
+    client-id: ${GOOGLE_CLIENT_ID:}
   twilio:
     # Twilio Verify v2 credentials (task 9.2). Production MUST set all three.
     # Dev boots without them — SMS calls will return 503.

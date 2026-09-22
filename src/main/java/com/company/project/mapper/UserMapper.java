@@ -12,6 +12,7 @@ public interface UserMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "passwordHash", ignore = true)
+    @Mapping(target = "googleSubject", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "memberships", ignore = true)
     @Mapping(target = "sentInvitations", ignore = true)
