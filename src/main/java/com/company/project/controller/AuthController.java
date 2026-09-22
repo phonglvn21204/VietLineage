@@ -5,6 +5,8 @@ import com.company.project.dto.request.ForgotPasswordRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
 import com.company.project.dto.request.ResetPasswordRequest;
+import com.company.project.dto.request.ResendVerificationOtpRequest;
+import com.company.project.dto.request.VerifyEmailRequest;
 import com.company.project.dto.request.VerifyResetOtpRequest;
 import com.company.project.dto.response.ApiResponse;
 import com.company.project.dto.response.LoginResponse;
@@ -67,5 +69,20 @@ public class AuthController {
     public ApiResponse<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
         return ApiResponse.success("Password reset successfully", null);
+    }
+
+    @PostMapping("/verify-email")
+    public ApiResponse<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        authService.verifyEmail(request);
+        return ApiResponse.success("Email verified", null);
+    }
+
+    @PostMapping("/resend-verification-otp")
+    public ApiResponse<Void> resendVerificationOtp(
+            @Valid @RequestBody ResendVerificationOtpRequest request) {
+        authService.resendVerificationOtp(request);
+        return ApiResponse.success(
+                "If the email is registered and not yet verified, a verification code will be sent",
+                null);
     }
 }

@@ -87,8 +87,30 @@ class MailServiceImplTest {
     }
 
     @Test
-    void senderFailure_wrappedAsMailException() {
+    void sendEmailVerificationOtp_bothPartsContainCodeAndExpiry() throws Exception {
         MimeMessage mime = new MimeMessage(Session.getInstance(new Properties()));
+        when(mailSender.createMimeMessage()).thenReturn(mime);
+
+        service().sendEmailVerificationOtp("user@example.com", "654321");
+
+        ArgumentCaptor<MimeMessage> captor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(captor.capture());
+        MimeMessage sent = captor.getValue();
+        assertThat(sent.getSubject()).isEqualTo("VietLineage - Verify Your Email");
+        assertThat(sent.getAllRecipients()[0].toString()).isEqualTo("user@example.com");
+        List<String> leaves = new ArrayList<>();
+        collectLeafTexts((MimeMultipart) sent.getContent(), leaves);
+        assertThat(leaves).hasSize(2);
+        boolean plainOk = leaves.stream()
+                .anyMatch(t -> t.contains("654321") && t.contains("5 minutes") && !t.contains("<html"));
+        boolean htmlOk = leaves.stream()
+                .anyMatch(t -> t.contains("654321") && t.contains("5 phút") && t.contains("<html"));
+        assertThat(plainOk).as("plain-text part holds code + 5-minute expiry").isTrue();
+        assertThat(htmlOk).as("html part holds code + 5-minute expiry").isTrue();
+    }
+
+    @Test
+    void senderFailure_wrappedAsMailException() {        MimeMessage mime = new MimeMessage(Session.getInstance(new Properties()));
         when(mailSender.createMimeMessage()).thenReturn(mime);
         doThrow(new MailSendException("smtp down"))
                 .when(mailSender).send(any(MimeMessage.class));

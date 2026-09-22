@@ -3,10 +3,20 @@ package com.company.project.service.impl;
 import com.company.project.config.JwtTokenProvider;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
+import com.company.project.dto.request.VerifyEmailRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.entity.User;
 import com.company.project.repository.UserRepository;
 import com.company.project.service.AuthService;
+import com.company.project.service.MailService;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +27,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -45,6 +58,9 @@ class AuthSecurityIntegrationTest {
     @Value("${app.jwt.secret}")
     private String jwtSecret;
 
+    @MockBean
+    private MailService mailService;
+
     private String uniqueEmail() {
         return "sec-" + UUID.randomUUID() + "@x.com";
     }
@@ -55,10 +71,21 @@ class AuthSecurityIntegrationTest {
         register.setPassword("Password1");
         register.setFullName("Sec User");
         authService.register(register);
+        verifyEmail(email);
         LoginRequest login = new LoginRequest();
         login.setEmail(email);
         login.setPassword("Password1");
         return authService.login(login);
+    }
+
+    private void verifyEmail(String email) {
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailService, atLeastOnce()).sendEmailVerificationOtp(anyString(), otpCaptor.capture());
+        VerifyEmailRequest verify = new VerifyEmailRequest();
+        verify.setEmail(email);
+        verify.setOtp(otpCaptor.getValue());
+        authService.verifyEmail(verify);
+        Mockito.reset(mailService);
     }
 
     private String registerBody(String email) {

@@ -4,6 +4,7 @@ import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
+import com.company.project.dto.request.VerifyEmailRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.entity.RefreshToken;
 import com.company.project.entity.User;
@@ -12,6 +13,16 @@ import com.company.project.exception.UnauthorizedException;
 import com.company.project.repository.RefreshTokenRepository;
 import com.company.project.repository.UserRepository;
 import com.company.project.service.AuthService;
+import com.company.project.service.MailService;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -34,6 +45,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -70,6 +84,9 @@ class ChangePasswordIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @MockBean
+    private MailService mailService;
+
     private String uniqueEmail() {
         return "pw-" + UUID.randomUUID() + "@x.com";
     }
@@ -80,6 +97,13 @@ class ChangePasswordIntegrationTest {
         register.setPassword(password);
         register.setFullName("Pw User");
         authService.register(register);
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailService, atLeastOnce()).sendEmailVerificationOtp(anyString(), otpCaptor.capture());
+        VerifyEmailRequest verify = new VerifyEmailRequest();
+        verify.setEmail(email);
+        verify.setOtp(otpCaptor.getValue());
+        authService.verifyEmail(verify);
+        Mockito.reset(mailService);
         LoginRequest login = new LoginRequest();
         login.setEmail(email);
         login.setPassword(password);
@@ -403,6 +427,15 @@ class ChangePasswordIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerBody))
                 .andExpect(status().isCreated());
+
+        // Task 9 contract: the fresh account verifies email before login.
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailService, atLeastOnce()).sendEmailVerificationOtp(anyString(), otpCaptor.capture());
+        mockMvc.perform(post("/api/v1/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"otp\":\"" + otpCaptor.getValue() + "\"}"))
+                .andExpect(status().isOk());
+        Mockito.reset(mailService);
 
         String loginBody = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

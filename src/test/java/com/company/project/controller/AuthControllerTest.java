@@ -207,4 +207,44 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Password reset successfully"));
     }
+
+    @Test
+    void verifyEmail_valid_returns200() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@b.com\",\"otp\":\"123456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.message").value("Email verified"))
+                .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    void verifyEmail_malformedOtp_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@b.com\",\"otp\":\"12\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void resendVerificationOtp_valid_returnsGeneric200() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/resend-verification-otp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@b.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.message").value(
+                        "If the email is registered and not yet verified, a verification code will be sent"));
+    }
+
+    @Test
+    void resendVerificationOtp_badEmail_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/resend-verification-otp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"not-an-email\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
 }

@@ -6,6 +6,8 @@ import com.company.project.dto.request.ForgotPasswordRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
 import com.company.project.dto.request.ResetPasswordRequest;
+import com.company.project.dto.request.ResendVerificationOtpRequest;
+import com.company.project.dto.request.VerifyEmailRequest;
 import com.company.project.dto.request.VerifyResetOtpRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.dto.response.RefreshResponse;
@@ -21,4 +23,6 @@ public interface AuthService {
     void forgotPassword(ForgotPasswordRequest request);
     VerifyResetOtpResponse verifyResetOtp(VerifyResetOtpRequest request);
     void resetPassword(ResetPasswordRequest request);
+    void verifyEmail(VerifyEmailRequest request);
+    void resendVerificationOtp(ResendVerificationOtpRequest request);
 }

@@ -8,26 +8,32 @@ import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.PasswordResetPolicy;
 import com.company.project.dto.request.RefreshRequest;
 import com.company.project.dto.request.ResetPasswordRequest;
+import com.company.project.dto.request.ResendVerificationOtpRequest;
+import com.company.project.dto.request.VerifyEmailRequest;
 import com.company.project.dto.request.VerifyResetOtpRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.dto.response.RefreshResponse;
 import com.company.project.dto.response.UserResponse;
 import com.company.project.dto.response.VerifyResetOtpResponse;
+import com.company.project.entity.EmailVerificationOtp;
 import com.company.project.entity.PasswordResetOtp;
 import com.company.project.entity.PasswordResetToken;
 import com.company.project.entity.RefreshToken;
 import com.company.project.entity.User;
 import com.company.project.entity.enums.UserStatus;
+import com.company.project.exception.AccessDeniedException;
 import com.company.project.exception.BadRequestException;
 import com.company.project.exception.DuplicateResourceException;
 import com.company.project.exception.ServiceUnavailableException;
 import com.company.project.exception.UnauthorizedException;
 import com.company.project.mapper.UserMapper;
+import com.company.project.repository.EmailVerificationOtpRepository;
 import com.company.project.repository.PasswordResetOtpRepository;
 import com.company.project.repository.PasswordResetTokenRepository;
 import com.company.project.repository.RefreshTokenRepository;
 import com.company.project.repository.UserRepository;
 import com.company.project.service.AuthService;
+import com.company.project.service.EmailVerificationRateLimiter;
 import com.company.project.service.ForgotPasswordRateLimiter;
 import com.company.project.service.MailService;
 import com.company.project.service.OtpHashService;
@@ -66,7 +72,9 @@ class AuthServiceImpl implements AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetOtpRepository otpRepository;
     private final PasswordResetTokenRepository resetTokenRepository;
+    private final EmailVerificationOtpRepository verificationOtpRepository;
     private final ForgotPasswordRateLimiter forgotPasswordRateLimiter;
+    private final EmailVerificationRateLimiter verificationRateLimiter;
     private final SmtpOutageGuard smtpOutageGuard;
     private final OtpHashService otpHashService;
     private final MailService mailService;
@@ -83,12 +91,48 @@ class AuthServiceImpl implements AuthService {
             request.setEmail(request.getEmail().trim().toLowerCase(Locale.ROOT));
         }
         log.info("Registering new account");
+        final UserResponse created;
         try {
-            return userService.createUser(request);
+            created = userService.createUser(request);
         } catch (DuplicateResourceException ex) {
             // ponytail: generic message so responses don't confirm which emails exist
             throw new DuplicateResourceException("Email already registered");
         }
+        // Account starts unverified: mint the activation code in the same
+        // transaction so an SMTP failure rolls the user row back as well —
+        // the client can simply retry register, and no code exists that was
+        // never delivered.
+        String otp = issueVerificationOtp(created.getId());
+        try {
+            mailService.sendEmailVerificationOtp(created.getEmail(), otp);
+        } catch (MailException e) {
+            smtpOutageGuard.markDown();
+            throw e;
+        }
+        smtpOutageGuard.markUp();
+        return created;
+    }
+
+    /**
+     * Mints a fresh activation code, superseding any older unused ones, and
+     * returns the plaintext code so the caller can deliver it. The stored
+     * row only ever carries the hash.
+     */
+    private String issueVerificationOtp(Long userId) {
+        Instant moment = Instant.now();
+        List<EmailVerificationOtp> stale =
+                verificationOtpRepository.findByUserIdAndUsedAtIsNull(userId);
+        stale.forEach(row -> row.setUsedAt(moment));
+        verificationOtpRepository.saveAll(stale);
+
+        String otp = String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000));
+        verificationOtpRepository.save(EmailVerificationOtp.builder()
+                .user(userRepository.getReferenceById(userId))
+                .otpHash(otpHashService.hash("EMAIL_VERIFY", otp))
+                .expiresAt(moment.plusSeconds(
+                        PasswordResetPolicy.OTP_EXPIRY_MINUTES * 60L))
+                .build());
+        return otp;
     }
 
     @Override
@@ -108,6 +152,13 @@ class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new UnauthorizedException("Account is not active"));
         if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new UnauthorizedException("Invalid email or password");
+        }
+        // Gate LAST among the credential checks, FIRST before any token is
+        // minted: wrong passwords still get the generic 401 above (no oracle
+        // on verification state), while a correct password on an unverified
+        // account gets 403 — and no JWT, no refresh row, no family is created.
+        if (!user.isEmailVerified()) {
+            throw new AccessDeniedException("Email verification required");
         }
         log.info("User logged in");
         return LoginResponse.builder()
@@ -396,6 +447,136 @@ class AuthServiceImpl implements AuthService {
         activeTokens.forEach(token -> token.setRevokedAt(now));
         refreshTokenRepository.saveAll(activeTokens);
         log.info("Password reset completed");
+    }
+
+    /**
+     * Same failure-bookkeeping contract as {@link #verifyResetOtp}: the
+     * attempts counter must survive the rejecting exception.
+     */
+    @Override
+    @Transactional(noRollbackFor = BadRequestException.class)
+    public void verifyEmail(VerifyEmailRequest request) {
+        String email = request.getEmail() == null ? null
+                : request.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (email == null) {
+            throw new BadRequestException("Invalid verification code");
+        }
+        // Scalar id lookup: loads NO User entity, so the locked OTP read
+        // below stays this transaction's FIRST touch of that row.
+        Long userId = userRepository.findIdByEmail(email)
+                .orElseThrow(() -> new BadRequestException("Invalid verification code"));
+        // Locked FIRST entity touch of the OTP row: concurrent guesses
+        // serialize on the attempts counter and exactly one verification can
+        // consume it.
+        EmailVerificationOtp otpRow = verificationOtpRepository
+                .findFirstByUserIdAndUsedAtIsNullOrderByIdDesc(userId)
+                .orElseThrow(() -> new BadRequestException("Invalid verification code"));
+        // Every rejection below answers with the same generic message.
+        if (otpRow.isExpired()) {
+            otpRow.setUsedAt(Instant.now());
+            verificationOtpRepository.save(otpRow);
+            throw new BadRequestException("Invalid verification code");
+        }
+        if (otpRow.getAttempts() >= PasswordResetPolicy.MAX_WRONG_ATTEMPTS) {
+            throw new BadRequestException("Invalid verification code");
+        }
+        if (!otpHashService.matches("EMAIL_VERIFY", request.getOtp(), otpRow.getOtpHash())) {
+            otpRow.setAttempts(otpRow.getAttempts() + 1);
+            verificationOtpRepository.save(otpRow);
+            throw new BadRequestException("Invalid verification code");
+        }
+        // Correct code: NOW take the shared user-row lock — own table first,
+        // then the user row, an order no other flow can cycle with (nothing
+        // else touches this table) — and flip the flag on that locked, fresh
+        // row. Deliberately after the code check: the 401 branch keeps
+        // requiring a real code, so it cannot serve as an account-state
+        // oracle. Status is never touched: verifying must not reactivate a
+        // locked account.
+        User user = findActiveUserForUpdate(userId);
+        user.setEmailVerified(true);
+        userRepository.save(user);
+        otpRow.setUsedAt(Instant.now());
+        verificationOtpRepository.save(otpRow);
+        log.info("Email verified");
+    }
+
+    @Override
+    @Transactional
+    public void resendVerificationOtp(ResendVerificationOtpRequest request) {
+        // Email-independent first, same as forgot-password.
+        verificationRateLimiter.check();
+        if (smtpOutageGuard.isDown()) {
+            throw new ServiceUnavailableException("Email service temporarily unavailable");
+        }
+        String email = request.getEmail() == null ? null
+                : request.getEmail().trim().toLowerCase(Locale.ROOT);
+        if (email == null) {
+            return;
+        }
+        // Scalar id first: loads NO User entity, so both locked reads below
+        // stay this transaction's FIRST touch of those rows (same stale-
+        // instance pitfall as verifyEmail — see UserRepository).
+        Long userId = userRepository.findIdByEmail(email).orElse(null);
+        // Locked OTP rows BEFORE the user row: the same OTP -> user order
+        // verifyEmail uses, so a verify holding a code row and this resend
+        // superseding it serialize instead of deadlocking (neither can hold
+        // one and wait on the other out of order).
+        //
+        // This first read is lock acquisition only: a concurrent resend that
+        // committed while this query waited is invisible to the snapshot it
+        // started with, so deciding cooldown on it could mint a second live
+        // OTP. The decision below always uses the re-read taken AFTER the
+        // user lock, i.e. strictly after every serialized predecessor.
+        if (userId != null) {
+            verificationOtpRepository.findByUserIdAndUsedAtIsNullOrderByIdDesc(userId);
+        }
+        // THEN the shared user-row lock: the verified/active gate below reads
+        // the freshly locked row, never a snapshot taken before a concurrent
+        // verify committed. Unknown, ineligible, or already-verified accounts
+        // all answer with the same generic 200 and no mail.
+        Optional<User> lockedUser = userId == null ? Optional.empty()
+                : userRepository.findByIdAndStatus(userId, UserStatus.ACTIVE);
+        if (lockedUser.isEmpty() || lockedUser.get().isEmailVerified()) {
+            return;
+        }
+        User user = lockedUser.get();
+        LocalDateTime now = LocalDateTime.now();
+        // Per-address limits stay enforced server-side but silent, mirroring
+        // forgot-password: a distinct 429 here would reintroduce enumeration.
+        // Decided on a fresh locked read (never the pre-lock snapshot): the
+        // loser of a double-resend race sees the winner's seconds-old code
+        // here and stays silent instead of minting a second live OTP.
+        List<EmailVerificationOtp> freshOtps =
+                verificationOtpRepository.findByUserIdAndUsedAtIsNullOrderByIdDesc(userId);
+        boolean limited = freshOtps.stream().findFirst()
+                .map(latest -> latest.getCreatedAt()
+                        .plusSeconds(PasswordResetPolicy.RESEND_COOLDOWN_SECONDS)
+                        .isAfter(now))
+                .orElse(false)
+                || verificationOtpRepository.countByUserIdAndCreatedAtAfter(
+                        user.getId(), now.minusHours(1))
+                        >= PasswordResetPolicy.MAX_SENDS_PER_HOUR;
+        if (limited) {
+            return;
+        }
+        Instant moment = Instant.now();
+        freshOtps.forEach(row -> row.setUsedAt(moment));
+        verificationOtpRepository.saveAll(freshOtps);
+
+        String otp = String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000));
+        verificationOtpRepository.save(EmailVerificationOtp.builder()
+                .user(user)
+                .otpHash(otpHashService.hash("EMAIL_VERIFY", otp))
+                .expiresAt(moment.plusSeconds(
+                        PasswordResetPolicy.OTP_EXPIRY_MINUTES * 60L))
+                .build());
+        try {
+            mailService.sendEmailVerificationOtp(email, otp);
+        } catch (MailException e) {
+            smtpOutageGuard.markDown();
+            throw e;
+        }
+        smtpOutageGuard.markUp();
     }
 
     private User findActiveUserForUpdate(Long userId) {

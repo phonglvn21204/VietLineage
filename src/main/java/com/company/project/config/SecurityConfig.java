@@ -45,7 +45,9 @@ public class SecurityConfig {
                             "/api/v1/auth/logout",
                             "/api/v1/auth/forgot-password",
                             "/api/v1/auth/verify-reset-otp",
-                            "/api/v1/auth/reset-password").permitAll();
+                            "/api/v1/auth/reset-password",
+                            "/api/v1/auth/verify-email",
+                            "/api/v1/auth/resend-verification-otp").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
                     auth.requestMatchers("/swagger-ui/**", "/swagger-ui.html",
                             "/v3/api-docs/**").permitAll();

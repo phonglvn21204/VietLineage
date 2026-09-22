@@ -8,4 +8,11 @@ public interface MailService {
      * user never received.
      */
     void sendPasswordResetOtp(String toEmail, String otp);
+
+    /**
+     * Sends the account-activation OTP to the address the user registered
+     * with. Same synchronous contract as the reset flow: delivery failure
+     * rolls the OTP row back.
+     */
+    void sendEmailVerificationOtp(String toEmail, String otp);
 }

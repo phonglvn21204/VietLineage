@@ -12,6 +12,7 @@ import com.company.project.service.AuthService;
 import com.company.project.service.MailService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
@@ -62,6 +64,14 @@ class PasswordResetRollbackTest {
         register.setPassword("Password1");
         register.setFullName("Rp User");
         authService.register(register);
+        ArgumentCaptor<String> verifyOtpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailService, atLeastOnce()).sendEmailVerificationOtp(anyString(), verifyOtpCaptor.capture());
+        com.company.project.dto.request.VerifyEmailRequest verifyEmail =
+                new com.company.project.dto.request.VerifyEmailRequest();
+        verifyEmail.setEmail(email);
+        verifyEmail.setOtp(verifyOtpCaptor.getValue());
+        authService.verifyEmail(verifyEmail);
+        Mockito.reset(mailService);
         LoginRequest login = new LoginRequest();
         login.setEmail(email);
         login.setPassword("Password1");

@@ -4,10 +4,20 @@ import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
+import com.company.project.dto.request.VerifyEmailRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.repository.RefreshTokenRepository;
 import com.company.project.repository.UserRepository;
 import com.company.project.service.AuthService;
+import com.company.project.service.MailService;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,7 +30,10 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 
 /**
  * Forces a real failure INSIDE change-password's transaction (after the
@@ -39,6 +52,9 @@ class ChangePasswordRollbackTest {
     @SpyBean
     private RefreshTokenRepository refreshTokenRepository;
 
+    @MockBean
+    private MailService mailService;
+
     @Autowired
     private PasswordEncoder passwordEncoder;
 
@@ -50,6 +66,13 @@ class ChangePasswordRollbackTest {
         register.setPassword("Password1");
         register.setFullName("Rb User");
         authService.register(register);
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailService, atLeastOnce()).sendEmailVerificationOtp(anyString(), otpCaptor.capture());
+        VerifyEmailRequest verify = new VerifyEmailRequest();
+        verify.setEmail(email);
+        verify.setOtp(otpCaptor.getValue());
+        authService.verifyEmail(verify);
+        Mockito.reset(mailService);
         LoginRequest login = new LoginRequest();
         login.setEmail(email);
         login.setPassword("Password1");

@@ -45,6 +45,10 @@ public class OtpHashService {
         }
     }
 
+    /**
+     * Legacy single-arg form: plain HMAC(pepper, otp), kept byte-identical so
+     * password-reset OTPs minted before domain separation keep verifying.
+     */
     public String hash(String otp) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
@@ -57,9 +61,34 @@ public class OtpHashService {
         }
     }
 
+    /**
+     * Domain-separated hash: the same code yields unrelated digests per flow,
+     * so a leaked password-reset row can never stand in as an email-
+     * verification code and vice versa. Only NEW flows use this; the
+     * single-arg form above is frozen for reset compatibility.
+     */
+    public String hash(String domain, String otp) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(
+                    pepper.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            String message = domain + ":" + otp;
+            return HexFormat.of().formatHex(
+                    mac.doFinal(message.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
+            throw new IllegalStateException("HmacSHA256 not available", e);
+        }
+    }
+
     public boolean matches(String otp, String expectedHash) {
         return MessageDigest.isEqual(
                 hash(otp).getBytes(StandardCharsets.UTF_8),
+                expectedHash.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public boolean matches(String domain, String otp, String expectedHash) {
+        return MessageDigest.isEqual(
+                hash(domain, otp).getBytes(StandardCharsets.UTF_8),
                 expectedHash.getBytes(StandardCharsets.UTF_8));
     }
 }

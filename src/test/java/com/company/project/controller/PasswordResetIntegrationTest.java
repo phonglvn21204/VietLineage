@@ -52,6 +52,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -119,6 +120,14 @@ class PasswordResetIntegrationTest {
         register.setPassword(password);
         register.setFullName("Fp User");
         authService.register(register);
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailService, atLeastOnce()).sendEmailVerificationOtp(anyString(), otpCaptor.capture());
+        com.company.project.dto.request.VerifyEmailRequest verify =
+                new com.company.project.dto.request.VerifyEmailRequest();
+        verify.setEmail(email);
+        verify.setOtp(otpCaptor.getValue());
+        authService.verifyEmail(verify);
+        Mockito.reset(mailService);
     }
 
     private LoginResponse login(String email, String password) {

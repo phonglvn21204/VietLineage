@@ -4,6 +4,7 @@ import com.company.project.config.JwtTokenProvider;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
+import com.company.project.dto.request.VerifyEmailRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.dto.response.RefreshResponse;
 import com.company.project.entity.RefreshToken;
@@ -13,6 +14,13 @@ import com.company.project.exception.UnauthorizedException;
 import com.company.project.repository.RefreshTokenRepository;
 import com.company.project.repository.UserRepository;
 import com.company.project.service.AuthService;
+import com.company.project.service.MailService;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,6 +39,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
 
 /**
  * Refresh rotation against real H2 + real JWT crypto. Tests use unique
@@ -51,6 +62,9 @@ class AuthRefreshIntegrationTest {
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
+    @MockBean
+    private MailService mailService;
+
     private String uniqueEmail() {
         return "rt-" + UUID.randomUUID() + "@x.com";
     }
@@ -61,6 +75,13 @@ class AuthRefreshIntegrationTest {
         register.setPassword("Password1");
         register.setFullName("RT User");
         authService.register(register);
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailService, atLeastOnce()).sendEmailVerificationOtp(anyString(), otpCaptor.capture());
+        VerifyEmailRequest verify = new VerifyEmailRequest();
+        verify.setEmail(email);
+        verify.setOtp(otpCaptor.getValue());
+        authService.verifyEmail(verify);
+        Mockito.reset(mailService);
         LoginRequest login = new LoginRequest();
         login.setEmail(email);
         login.setPassword("Password1");

@@ -40,6 +40,9 @@ class UserServiceImpl implements UserService {
         User user = userMapper.toEntity(request);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setStatus(UserStatus.ACTIVE);
+        // Every account starts unverified; activation requires proving email
+        // ownership. Rows predating this column read true from the DDL default.
+        user.setEmailVerified(false);
         // The account is born with this password: stamp the credential age so
         // it is never reported as null/unknown for newly registered users.
         user.setPasswordChangedAt(Instant.now());

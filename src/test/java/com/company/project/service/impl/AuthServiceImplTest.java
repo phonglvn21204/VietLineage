@@ -5,16 +5,19 @@ import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.LoginRequest;
 import com.company.project.dto.request.RefreshRequest;
 import com.company.project.dto.request.ResetPasswordRequest;
+import com.company.project.dto.request.VerifyEmailRequest;
 import com.company.project.dto.request.VerifyResetOtpRequest;
 import com.company.project.dto.response.LoginResponse;
 import com.company.project.dto.response.RefreshResponse;
 import com.company.project.dto.response.UserResponse;
 import com.company.project.dto.response.VerifyResetOtpResponse;
+import com.company.project.entity.EmailVerificationOtp;
 import com.company.project.entity.PasswordResetOtp;
 import com.company.project.entity.PasswordResetToken;
 import com.company.project.entity.RefreshToken;
 import com.company.project.entity.User;
 import com.company.project.entity.enums.UserStatus;
+import com.company.project.exception.AccessDeniedException;
 import com.company.project.exception.BadRequestException;
 import com.company.project.exception.DuplicateResourceException;
 import com.company.project.exception.UnauthorizedException;
@@ -46,6 +49,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -90,6 +95,12 @@ class AuthServiceImplTest {
 
     @Mock
     private com.company.project.service.OtpHashService otpHashService;
+
+    @Mock
+    private com.company.project.repository.EmailVerificationOtpRepository verificationOtpRepository;
+
+    @Mock
+    private com.company.project.service.EmailVerificationRateLimiter verificationRateLimiter;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -152,7 +163,7 @@ class AuthServiceImplTest {
     @Test
     void login_success() {
         User user = User.builder().id(1L).email("a@b.com")
-                .passwordHash("hashed").status(UserStatus.ACTIVE).build();
+                .passwordHash("hashed").status(UserStatus.ACTIVE).emailVerified(true).build();
         when(userRepository.existsByEmail("a@b.com")).thenReturn(true);
         when(userRepository.findByEmailAndStatus("a@b.com", UserStatus.ACTIVE))
                 .thenReturn(Optional.of(user));
@@ -217,7 +228,7 @@ class AuthServiceImplTest {
         Locale.setDefault(new Locale("tr", "TR"));
         try {
             User user = User.builder().id(1L).email("pilot@x.com")
-                    .passwordHash("hashed").status(UserStatus.ACTIVE).build();
+                    .passwordHash("hashed").status(UserStatus.ACTIVE).emailVerified(true).build();
             when(userRepository.existsByEmail("pilot@x.com")).thenReturn(true);
             when(userRepository.findByEmailAndStatus("pilot@x.com", UserStatus.ACTIVE))
                     .thenReturn(Optional.of(user));
@@ -234,6 +245,84 @@ class AuthServiceImplTest {
         } finally {
             Locale.setDefault(previous);
         }
+    }
+
+    @Test
+    void login_unverified_correctPassword_403WithoutFamily() {
+        User user = User.builder().id(1L).email("a@b.com")
+                .passwordHash("hashed").status(UserStatus.ACTIVE).emailVerified(false).build();
+        when(userRepository.existsByEmail("a@b.com")).thenReturn(true);
+        when(userRepository.findByEmailAndStatus("a@b.com", UserStatus.ACTIVE))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Password1", "hashed")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.login(loginRequest("a@b.com")))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessage("Email verification required");
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void login_unverified_wrongPassword_generic401() {
+        User user = User.builder().id(1L).email("a@b.com")
+                .passwordHash("hashed").status(UserStatus.ACTIVE).emailVerified(false).build();
+        when(userRepository.existsByEmail("a@b.com")).thenReturn(true);
+        when(userRepository.findByEmailAndStatus("a@b.com", UserStatus.ACTIVE))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Password1", "hashed")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.login(loginRequest("a@b.com")))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid email or password");
+    }
+
+    @Test
+    void register_sendsVerificationMail() {
+        CreateUserRequest request = new CreateUserRequest();
+        request.setEmail("new@example.com");
+        request.setPassword("Password1");
+        request.setFullName("Test User");
+        when(userService.createUser(any()))
+                .thenReturn(UserResponse.builder().id(7L).email("new@example.com").build());
+        User user = User.builder().id(7L).email("new@example.com")
+                .status(UserStatus.ACTIVE).build();
+        when(userRepository.getReferenceById(7L)).thenReturn(user);
+        when(otpHashService.hash(anyString(), anyString())).thenReturn("a".repeat(64));
+
+        UserResponse result = authService.register(request);
+
+        assertThat(result.getEmail()).isEqualTo("new@example.com");
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(mailService).sendEmailVerificationOtp(eq("new@example.com"), otpCaptor.capture());
+        assertThat(otpCaptor.getValue()).matches("[0-9]{6}");
+        ArgumentCaptor<EmailVerificationOtp> rowCaptor =
+                ArgumentCaptor.forClass(EmailVerificationOtp.class);
+        verify(verificationOtpRepository).save(rowCaptor.capture());
+        assertThat(rowCaptor.getValue().getOtpHash()).hasSize(64);
+    }
+
+    @Test
+    void verifyEmail_success_setsVerifiedAndConsumes() {
+        User user = User.builder().id(1L).email("a@b.com")
+                .status(UserStatus.ACTIVE).emailVerified(false).build();
+        EmailVerificationOtp row = EmailVerificationOtp.builder().id(9L).user(user)
+                .otpHash("peppered-hash")
+                .expiresAt(java.time.Instant.now().plusSeconds(300)).build();
+        when(userRepository.findIdByEmail("a@b.com")).thenReturn(Optional.of(1L));
+        when(verificationOtpRepository.findFirstByUserIdAndUsedAtIsNullOrderByIdDesc(1L))
+                .thenReturn(Optional.of(row));
+        when(otpHashService.matches("EMAIL_VERIFY", "123456", "peppered-hash")).thenReturn(true);
+        when(userRepository.findByIdAndStatus(1L, UserStatus.ACTIVE))
+                .thenReturn(Optional.of(user));
+
+        VerifyEmailRequest verify = new VerifyEmailRequest();
+        verify.setEmail("a@b.com");
+        verify.setOtp("123456");
+        authService.verifyEmail(verify);
+
+        assertThat(user.isEmailVerified()).isTrue();
+        assertThat(row.getUsedAt()).isNotNull();
+        verify(userRepository).save(user);
     }
 
     private RefreshRequest refreshRequest(String token) {
@@ -348,7 +437,7 @@ class AuthServiceImplTest {
     @Test
     void login_assignsFreshFamilyId() {
         User user = User.builder().id(1L).email("a@b.com")
-                .passwordHash("hashed").status(UserStatus.ACTIVE).build();
+                .passwordHash("hashed").status(UserStatus.ACTIVE).emailVerified(true).build();
         when(userRepository.existsByEmail("a@b.com")).thenReturn(true);
         when(userRepository.findByEmailAndStatus("a@b.com", UserStatus.ACTIVE))
                 .thenReturn(Optional.of(user));

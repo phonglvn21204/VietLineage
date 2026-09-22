@@ -23,6 +23,15 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private String passwordHash;
 
+    /**
+     * Whether the account owner proved email ownership. New rows are inserted
+     * as {@code false} (see UserServiceImpl); rows predating this column read
+     * {@code true} from the DDL default, so historically valid accounts are
+     * never locked by the login gate.
+     */
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean default true")
+    private boolean emailVerified;
+
     /** When the current password was set; null for rows created before it existed. */
     private Instant passwordChangedAt;
 
