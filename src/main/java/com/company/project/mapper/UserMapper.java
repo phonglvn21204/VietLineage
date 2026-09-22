@@ -30,6 +30,12 @@ public interface UserMapper {
     @Mapping(target = "auditLogs", ignore = true)
     @Mapping(target = "committeeMemberships", ignore = true)
     @Mapping(target = "receivedInvitations", ignore = true)
+    @Mapping(target = "emailVerified", ignore = true)
+    @Mapping(target = "passwordChangedAt", ignore = true)
+    @Mapping(target = "phoneVerified", ignore = true)
+    @Mapping(target = "verifiedPhone", ignore = true)
+    @Mapping(target = "phone", ignore = true)
+    @Mapping(target = "avatarUrl", ignore = true)
     User toEntity(CreateUserRequest request);
 }
 

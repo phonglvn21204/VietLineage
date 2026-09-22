@@ -6,6 +6,7 @@ import com.company.project.dto.response.PageResponse;
 import com.company.project.dto.response.UserResponse;
 import com.company.project.entity.User;
 import com.company.project.entity.enums.UserStatus;
+import com.company.project.exception.BadRequestException;
 import com.company.project.exception.DuplicateResourceException;
 import com.company.project.exception.ResourceNotFoundException;
 import com.company.project.mapper.UserMapper;
@@ -76,7 +77,7 @@ class UserServiceImpl implements UserService {
             user.setFullName(request.getFullName());
         }
         if (request.getPhone() != null) {
-            user.setPhone(request.getPhone());
+            throw new BadRequestException("Use the phone OTP workflow to change phone number");
         }
         if (request.getAvatarUrl() != null) {
             user.setAvatarUrl(request.getAvatarUrl());

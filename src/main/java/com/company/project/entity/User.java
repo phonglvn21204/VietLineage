@@ -9,7 +9,10 @@ import java.util.List;
 import com.company.project.entity.enums.UserStatus;
 
 @Entity
-@Table(name = "users")
+@Table(
+    name = "users",
+    uniqueConstraints = @UniqueConstraint(name = "uk_users_verified_phone", columnNames = "verified_phone")
+)
 @Getter @Setter @Builder
 @NoArgsConstructor @AllArgsConstructor
 public class User extends BaseEntity {
@@ -38,6 +41,23 @@ public class User extends BaseEntity {
     private String fullName;
 
     private String phone;
+
+    /**
+     * Whether the account owner has verified ownership of {@link #phone}.
+     * New rows and legacy rows both default to {@code false} — an existing phone
+     * value is NOT considered verified until Twilio confirms it (Task 9.2).
+     * DDL default is false so rows predating this column are also unverified.
+     */
+    @Column(name = "phone_verified", nullable = false, columnDefinition = "boolean default false")
+    private boolean phoneVerified;
+
+    /**
+     * Stored separately to enforce a database-level UNIQUE constraint on verified numbers
+     * while allowing multiple users to have the same UNVERIFIED phone number.
+     * Null if phoneVerified is false.
+     */
+    @Column(name = "verified_phone", length = 20)
+    private String verifiedPhone;
 
     private String avatarUrl;
 

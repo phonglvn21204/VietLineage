@@ -53,4 +53,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<User> findByIdAndStatus(Long id, UserStatus status);
+
+    /**
+     * Returns {@code true} when another user (id != {@code excludeUserId}) has
+     * already verified the same phone number (via the verifiedPhone column).
+     * Used as a fast conflict check before the Twilio round-trip.
+     * The definitive guard is the DB-level UNIQUE constraint.
+     */
+    boolean existsByVerifiedPhoneAndIdNot(String verifiedPhone, Long excludeUserId);
 }

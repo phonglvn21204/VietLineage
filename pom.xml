@@ -113,6 +113,20 @@
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${org.springdoc.version}</version>
         </dependency>
+
+        <!-- Twilio Verify SMS OTP (task 9.2) -->
+        <dependency>
+            <groupId>com.twilio.sdk</groupId>
+            <artifactId>twilio</artifactId>
+            <version>13.0.1</version>
+        </dependency>
+
+        <!-- Google libphonenumber for E.164 normalization/validation (task 9.2) -->
+        <dependency>
+            <groupId>com.googlecode.libphonenumber</groupId>
+            <artifactId>libphonenumber</artifactId>
+            <version>8.13.44</version>
+        </dependency>
     </dependencies>
 
     <build>

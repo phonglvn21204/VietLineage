@@ -72,3 +72,17 @@ app:
     # Server-side pepper for short OTP hashes. Production MUST set OTP_PEPPER
     # env (fail-fast on postgres profile). Default is dev-only.
     pepper: ${OTP_PEPPER:dev-only-otp-pepper-change-in-production}
+  twilio:
+    # Twilio Verify v2 credentials (task 9.2). Production MUST set all three.
+    # Dev boots without them — SMS calls will return 503.
+    # NEVER hardcode real credentials here; use env variables.
+    account-sid: ${TWILIO_ACCOUNT_SID:}
+    auth-token: ${TWILIO_AUTH_TOKEN:}
+    verify-service-sid: ${TWILIO_VERIFY_SERVICE_SID:}
+  phone-verification:
+    # Global JVM-level flood guard: max OTP send requests per minute (any user).
+    global-per-minute: 30
+    # Minimum seconds between OTP sends for the same user/phone.
+    cooldown-seconds: 60
+    # Maximum OTP sends per user per rolling hour.
+    max-sends-per-hour: 5

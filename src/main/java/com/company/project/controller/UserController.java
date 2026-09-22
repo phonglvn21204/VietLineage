@@ -7,6 +7,7 @@ import com.company.project.dto.response.ApiResponse;
 import com.company.project.dto.response.PageResponse;
 import com.company.project.dto.response.UserResponse;
 import com.company.project.entity.enums.UserStatus;
+import com.company.project.exception.AccessDeniedException;
 import com.company.project.service.AuthService;
 import com.company.project.service.UserService;
 import jakarta.validation.Valid;
@@ -74,13 +75,22 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ApiResponse<UserResponse> update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
+    public ApiResponse<UserResponse> update(
+            @AuthenticationPrincipal Long userId,
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateUserRequest request) {
+        if (!id.equals(userId)) {
+            throw new AccessDeniedException("Forbidden");
+        }
         return ApiResponse.success(userService.updateUser(id, request));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deactivate(@PathVariable Long id) {
+    public void deactivate(@AuthenticationPrincipal Long userId, @PathVariable Long id) {
+        if (!id.equals(userId)) {
+            throw new AccessDeniedException("Forbidden");
+        }
         userService.deactivateUser(id);
     }
 }
