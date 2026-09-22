@@ -17,4 +17,5 @@ public class UserResponse {
     private String avatarUrl;
     private UserStatus status;
     private boolean phoneVerified;
+    private boolean emailVerified;
 }

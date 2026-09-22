@@ -2,6 +2,7 @@ package com.company.project.service;
 
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.UpdateUserRequest;
+import com.company.project.dto.request.UpdateMyProfileRequest;
 import com.company.project.dto.response.PageResponse;
 import com.company.project.dto.response.UserResponse;
 import com.company.project.entity.enums.UserStatus;
@@ -13,5 +14,6 @@ public interface UserService {
     PageResponse<UserResponse> getAllUsers(Pageable pageable);
     PageResponse<UserResponse> getUsersByStatus(UserStatus status, Pageable pageable);
     UserResponse updateUser(Long id, UpdateUserRequest request);
+    UserResponse updateMyProfile(Long id, UpdateMyProfileRequest request);
     void deactivateUser(Long id);
 }

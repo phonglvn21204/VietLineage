@@ -3,6 +3,7 @@ package com.company.project.controller;
 import com.company.project.dto.request.ChangePasswordRequest;
 import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.UpdateUserRequest;
+import com.company.project.dto.request.UpdateMyProfileRequest;
 import com.company.project.dto.response.ApiResponse;
 import com.company.project.dto.response.PageResponse;
 import com.company.project.dto.response.UserResponse;
@@ -10,6 +11,7 @@ import com.company.project.entity.enums.UserStatus;
 import com.company.project.exception.AccessDeniedException;
 import com.company.project.service.AuthService;
 import com.company.project.service.UserService;
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +49,15 @@ public class UserController {
     @GetMapping("/me")
     public ApiResponse<UserResponse> getMe(@AuthenticationPrincipal Long userId) {
         return ApiResponse.success(userService.getUserById(userId));
+    }
+
+    /** Updates only the authenticated user; sensitive account fields are forbidden. */
+    @PatchMapping("/me")
+    public ApiResponse<UserResponse> updateMe(
+            @AuthenticationPrincipal Long userId,
+            @RequestBody JsonNode body) {
+        return ApiResponse.success(userService.updateMyProfile(
+                userId, UpdateMyProfileRequest.fromJson(body)));
     }
 
     @PutMapping("/me/password")

@@ -1,6 +1,7 @@
 package com.company.project.service.impl;
 
 import com.company.project.dto.request.CreateUserRequest;
+import com.company.project.dto.request.UpdateMyProfileRequest;
 import com.company.project.dto.request.UpdateUserRequest;
 import com.company.project.dto.response.PageResponse;
 import com.company.project.dto.response.UserResponse;
@@ -9,6 +10,7 @@ import com.company.project.entity.enums.UserStatus;
 import com.company.project.exception.BadRequestException;
 import com.company.project.exception.DuplicateResourceException;
 import com.company.project.exception.ResourceNotFoundException;
+import com.company.project.exception.UnauthorizedException;
 import com.company.project.mapper.UserMapper;
 import com.company.project.repository.UserRepository;
 import com.company.project.service.UserService;
@@ -19,13 +21,19 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
 import java.time.Instant;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @Transactional(readOnly = true)
 class UserServiceImpl implements UserService {
+
+    private static final int MAX_NAME_LENGTH = 100;
+    // User.avatarUrl has the existing default JPA VARCHAR(255).
+    private static final int MAX_AVATAR_URL_LENGTH = 255;
 
     private final UserRepository userRepository;
     private final UserMapper userMapper;
@@ -41,11 +49,7 @@ class UserServiceImpl implements UserService {
         User user = userMapper.toEntity(request);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setStatus(UserStatus.ACTIVE);
-        // Every account starts unverified; activation requires proving email
-        // ownership. Rows predating this column read true from the DDL default.
         user.setEmailVerified(false);
-        // The account is born with this password: stamp the credential age so
-        // it is never reported as null/unknown for newly registered users.
         user.setPasswordChangedAt(Instant.now());
         return userMapper.toResponse(userRepository.save(user));
     }
@@ -67,22 +71,88 @@ class UserServiceImpl implements UserService {
         return PageResponse.from(userRepository.findByStatus(status, pageable).map(userMapper::toResponse));
     }
 
+    /**
+     * Dedicated self-profile API. JWT principal is the only source of userId.
+     * Lock the active user row first, consistent with phone OTP and auth flows.
+     * Changes to phone/email/credential/status/Google subject are not allowed.
+     */
+    @Override
+    @Transactional
+    public UserResponse updateMyProfile(Long id, UpdateMyProfileRequest request) {
+        String normalizedName = request.fullNameProvided()
+                ? normalizeFullName(request.fullName()) : null;
+        String normalizedAvatar = request.avatarUrlProvided()
+                ? normalizeAvatarUrl(request.avatarUrl()) : null;
+
+        User user = userRepository.findByIdAndStatus(id, UserStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Account is not active"));
+        if (request.fullNameProvided()) {
+            user.setFullName(normalizedName);
+        }
+        if (request.avatarUrlProvided()) {
+            user.setAvatarUrl(normalizedAvatar);
+        }
+        log.info("User {} updated own profile", id);
+        return userMapper.toResponse(userRepository.save(user));
+    }
+
+    /** Existing owner-only PUT /users/{id}; retain it for API compatibility. */
     @Override
     @Transactional
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
-        log.info("Updating user id={}", id);
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User", id));
-        if (request.getFullName() != null) {
-            user.setFullName(request.getFullName());
-        }
         if (request.getPhone() != null) {
             throw new BadRequestException("Use the phone OTP workflow to change phone number");
         }
+        String normalizedName = request.getFullName() != null
+                ? normalizeFullName(request.getFullName()) : null;
+        String normalizedAvatar = request.getAvatarUrl() != null
+                ? normalizeAvatarUrl(request.getAvatarUrl()) : null;
+
+        User user = userRepository.findByIdAndStatus(id, UserStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException("Account is not active"));
+        if (request.getFullName() != null) {
+            user.setFullName(normalizedName);
+        }
         if (request.getAvatarUrl() != null) {
-            user.setAvatarUrl(request.getAvatarUrl());
+            user.setAvatarUrl(normalizedAvatar);
         }
         return userMapper.toResponse(userRepository.save(user));
+    }
+
+    private String normalizeFullName(String name) {
+        if (name == null) {
+            throw new BadRequestException("fullName cannot be null");
+        }
+        String normalized = name.strip();
+        if (normalized.length() < 2 || normalized.length() > MAX_NAME_LENGTH) {
+            throw new BadRequestException("fullName must contain 2 to 100 characters");
+        }
+        return normalized;
+    }
+
+    /** Validates a URL syntactically only; never fetches user-supplied URLs. */
+    private String normalizeAvatarUrl(String avatarUrl) {
+        if (avatarUrl == null || avatarUrl.isBlank()) {
+            return null;
+        }
+        String normalized = avatarUrl.strip();
+        if (normalized.length() > MAX_AVATAR_URL_LENGTH) {
+            throw new BadRequestException("avatarUrl must contain at most 255 characters");
+        }
+        try {
+            URI uri = URI.create(normalized);
+            String scheme = uri.getScheme();
+            if (scheme == null
+                    || !("https".equals(scheme.toLowerCase(Locale.ROOT))
+                    || "http".equals(scheme.toLowerCase(Locale.ROOT)))
+                    || uri.getHost() == null
+                    || uri.getUserInfo() != null) {
+                throw new BadRequestException("avatarUrl must be an absolute HTTP(S) URL");
+            }
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("avatarUrl must be an absolute HTTP(S) URL");
+        }
+        return normalized;
     }
 
     @Override

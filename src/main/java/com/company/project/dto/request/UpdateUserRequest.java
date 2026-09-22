@@ -12,6 +12,6 @@ public class UpdateUserRequest {
     @Size(max = 20)
     private String phone;
 
-    @Size(max = 512)
+    @Size(max = 255)
     private String avatarUrl;
 }
