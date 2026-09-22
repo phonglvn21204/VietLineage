@@ -37,6 +37,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -261,7 +262,7 @@ class AuthServiceImplTest {
     void refresh_success_rotatesTokens() {
         User user = User.builder().id(1L).email("a@b.com").status(UserStatus.ACTIVE).build();
         RefreshToken stored = RefreshToken.builder().id(10L).user(user)
-                .tokenHash("old-hash").jti("jti-1")
+                .tokenHash("old-hash").jti("jti-1").familyId("fam-1")
                 .expiresAt(java.time.Instant.now().plusSeconds(3600)).build();
         Claims parsed = refreshTypeClaims();
         Claims renewed = refreshClaims("jti-2");
@@ -298,6 +299,73 @@ class AuthServiceImplTest {
         assertThatThrownBy(() -> authService.refresh(refreshRequest("old-refresh")))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Invalid refresh token");
+    }
+
+    @Test
+    void refresh_rotatedToken_reuse_revokesFamily() {
+        User user = User.builder().id(1L).email("a@b.com").status(UserStatus.ACTIVE).build();
+        RefreshToken rotated = RefreshToken.builder().id(10L).user(user)
+                .tokenHash("old-hash").jti("jti-1").familyId("fam-1")
+                .expiresAt(java.time.Instant.now().plusSeconds(3600))
+                .revokedAt(java.time.Instant.now().minusSeconds(60))
+                .replacedByTokenHash("new-hash").build();
+        RefreshToken live = RefreshToken.builder().id(11L).user(user)
+                .tokenHash("new-hash").jti("jti-2").familyId("fam-1")
+                .expiresAt(java.time.Instant.now().plusSeconds(3600)).build();
+        Claims parsed = refreshTypeClaims();
+        when(jwtTokenProvider.parseToken("old-refresh")).thenReturn(parsed);
+        stubActiveUserForUpdate(user);
+        when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(rotated));
+        when(refreshTokenRepository.findByFamilyId("fam-1"))
+                .thenReturn(new ArrayList<>(List.of(rotated, live)));
+
+        assertThatThrownBy(() -> authService.refresh(refreshRequest("old-refresh")))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid refresh token");
+        assertThat(live.getRevokedAt()).isNotNull();
+        verify(refreshTokenRepository).saveAll(any());
+    }
+
+    @Test
+    void refresh_revokedWithoutSuccessor_noFamilyKill() {
+        User user = User.builder().id(1L).email("a@b.com").status(UserStatus.ACTIVE).build();
+        RefreshToken stored = RefreshToken.builder().id(10L).user(user)
+                .tokenHash("old-hash").jti("jti-1").familyId("fam-1")
+                .expiresAt(java.time.Instant.now().plusSeconds(3600))
+                .revokedAt(java.time.Instant.now()).build();
+        Claims parsed = refreshTypeClaims();
+        when(jwtTokenProvider.parseToken("old-refresh")).thenReturn(parsed);
+        stubActiveUserForUpdate(user);
+        when(refreshTokenRepository.findByTokenHash(any())).thenReturn(Optional.of(stored));
+
+        assertThatThrownBy(() -> authService.refresh(refreshRequest("old-refresh")))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("Invalid refresh token");
+        verify(refreshTokenRepository, never()).saveAll(any());
+        verify(refreshTokenRepository, never()).findByFamilyId(any());
+    }
+
+    @Test
+    void login_assignsFreshFamilyId() {
+        User user = User.builder().id(1L).email("a@b.com")
+                .passwordHash("hashed").status(UserStatus.ACTIVE).build();
+        when(userRepository.existsByEmail("a@b.com")).thenReturn(true);
+        when(userRepository.findByEmailAndStatus("a@b.com", UserStatus.ACTIVE))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Password1", "hashed")).thenReturn(true);
+        when(userMapper.toResponse(user))
+                .thenReturn(UserResponse.builder().id(1L).email("a@b.com").build());
+        when(jwtTokenProvider.generateAccessToken(1L)).thenReturn("test-token");
+        when(jwtTokenProvider.generateRefreshToken(1L)).thenReturn("test-refresh");
+        Claims stored = refreshClaims("jti-1");
+        when(jwtTokenProvider.parseToken("test-refresh")).thenReturn(stored);
+        when(jwtTokenProvider.getExpiresInSeconds()).thenReturn(900L);
+
+        authService.login(loginRequest("a@b.com"));
+
+        ArgumentCaptor<RefreshToken> captor = ArgumentCaptor.forClass(RefreshToken.class);
+        verify(refreshTokenRepository).save(captor.capture());
+        assertThat(captor.getValue().getFamilyId()).isNotBlank();
     }
 
     @Test

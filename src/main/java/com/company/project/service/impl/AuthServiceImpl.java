@@ -53,6 +53,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -111,15 +112,23 @@ class AuthServiceImpl implements AuthService {
         log.info("User logged in");
         return LoginResponse.builder()
                 .accessToken(jwtTokenProvider.generateAccessToken(user.getId()))
-                .refreshToken(storeRefreshToken(user))
+                .refreshToken(storeRefreshToken(user, UUID.randomUUID().toString()))
                 .tokenType("Bearer")
                 .expiresIn(jwtTokenProvider.getExpiresInSeconds())
                 .user(userMapper.toResponse(user))
                 .build();
     }
 
+    /**
+     * Commits the family revocation even though the reuse path answers 401:
+     * without {@code noRollbackFor} the kill would roll back with the very
+     * exception it reports, leaving the stolen family alive. Safe to scope
+     * this way because every other {@code UnauthorizedException} in this
+     * method is thrown before any write happens — only the reuse branch
+     * mutates and then throws.
+     */
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public RefreshResponse refresh(RefreshRequest request) {
         Claims claims = parseRefreshClaims(request.getRefreshToken());
         if (!"REFRESH".equals(claims.get("type", String.class))) {
@@ -138,15 +147,27 @@ class AuthServiceImpl implements AuthService {
         if (!stored.getUser().getId().equals(user.getId())) {
             throw new UnauthorizedException("Invalid refresh token");
         }
-        if (stored.isRevoked() || stored.isExpired()) {
+        if (stored.isExpired()) {
             throw new UnauthorizedException("Invalid refresh token");
         }
+        if (stored.isRotated()) {
+            // Reuse of a consumed token: assume theft, kill the whole family.
+            // A merely logged-out/changed/reset token has no successor linked
+            // and stays a plain 401 below — never a family kill.
+            revokeFamily(stored.getFamilyId());
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+        if (stored.isRevoked()) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+        String newToken = jwtTokenProvider.generateRefreshToken(user.getId());
         stored.setRevokedAt(Instant.now());
+        stored.setReplacedByTokenHash(sha256Hex(newToken));
         refreshTokenRepository.save(stored);
         log.info("Token refreshed");
         return RefreshResponse.builder()
                 .accessToken(jwtTokenProvider.generateAccessToken(user.getId()))
-                .refreshToken(storeRefreshToken(user))
+                .refreshToken(persistRefreshToken(user, stored.getFamilyId(), newToken))
                 .tokenType("Bearer")
                 .expiresIn(jwtTokenProvider.getExpiresInSeconds())
                 .build();
@@ -390,16 +411,38 @@ class AuthServiceImpl implements AuthService {
         }
     }
 
-    private String storeRefreshToken(User user) {
-        String token = jwtTokenProvider.generateRefreshToken(user.getId());
+    private String storeRefreshToken(User user, String familyId) {
+        return persistRefreshToken(user, familyId,
+                jwtTokenProvider.generateRefreshToken(user.getId()));
+    }
+
+    private String persistRefreshToken(User user, String familyId, String token) {
         Claims claims = jwtTokenProvider.parseToken(token);
         refreshTokenRepository.save(RefreshToken.builder()
                 .user(user)
                 .tokenHash(sha256Hex(token))
                 .jti(claims.getId())
+                .familyId(familyId)
                 .expiresAt(claims.getExpiration().toInstant())
                 .build());
         return token;
+    }
+
+    /**
+     * Revokes every still-live row of one login session, keeping history.
+     * Idempotent: concurrent reuse detections serialize on the user-row lock
+     * and the second one simply finds nothing left to revoke.
+     */
+    private void revokeFamily(String familyId) {
+        Instant now = Instant.now();
+        List<RefreshToken> rows = refreshTokenRepository.findByFamilyId(familyId);
+        List<RefreshToken> live = rows.stream()
+                .filter(token -> !token.isRevoked())
+                .toList();
+        live.forEach(token -> token.setRevokedAt(now));
+        refreshTokenRepository.saveAll(live);
+        // No user id, no token material: a reuse signal, nothing attributable.
+        log.warn("Refresh token reuse detected, family revoked");
     }
 
     private Claims parseRefreshClaims(String token) {

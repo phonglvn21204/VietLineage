@@ -20,4 +20,12 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
     List<RefreshToken> findByUserId(Long userId);
+
+    /**
+     * All rows of one login session, for family revocation. Deliberately
+     * unlocked: callers already hold the user-row write lock, which is the
+     * single serialization point — no other flow locks these rows, so no
+     * lock cycle is possible.
+     */
+    List<RefreshToken> findByFamilyId(String familyId);
 }
