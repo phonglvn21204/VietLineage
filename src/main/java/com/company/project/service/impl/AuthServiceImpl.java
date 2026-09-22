@@ -280,34 +280,76 @@ class AuthServiceImpl implements AuthService {
         }
         String email = request.getEmail() == null ? null
                 : request.getEmail().trim().toLowerCase(Locale.ROOT);
-        Optional<User> maybeUser = userRepository.findByEmail(email);
-        // Generic response either way: never reveal whether the address exists.
-        // Inactive accounts are treated like unknown ones (no mail, same 200).
-        if (maybeUser.isEmpty() || maybeUser.get().getStatus() != UserStatus.ACTIVE) {
+        if (email == null) {
             return;
         }
-        User user = maybeUser.get();
+        // Scalar id first: loads NO User entity, so both locked reads below
+        // stay this transaction's FIRST touch of those rows (same stale-
+        // instance pitfall as verifyResetOtp — see UserRepository).
+        Long userId = userRepository.findIdByEmail(email).orElse(null);
+        // Locked OTP rows BEFORE the user row: the same OTP -> user order
+        // verifyResetOtp uses, so a verify holding a code row and this forgot
+        // superseding it serialize instead of deadlocking (neither can hold
+        // one and wait on the other out of order).
+        //
+        // ID-only lock acquisition: SELECT id ... FOR UPDATE locks the same
+        // rows without loading entities, so the locked entity re-read AFTER
+        // the user lock below stays the FIRST entity touch and cannot hand
+        // back a stale copy that would overwrite a concurrent verify's
+        // attempts increment (lost update). A lock on an empty set locks
+        // nothing — the user-row lock below is the serialization point when
+        // no OTP row exists yet.
+        //
+        // This first read is lock acquisition only: a concurrent forgot that
+        // committed while this query waited is invisible to the snapshot it
+        // started with, so deciding cooldown on it could mint a second live
+        // OTP. The decision below always uses the re-read taken AFTER the
+        // user lock, i.e. strictly after every serialized predecessor.
+        if (userId != null) {
+            otpRepository.lockUnusedIds(userId);
+        }
+        // THEN the shared user-row lock: the active gate below reads the
+        // freshly locked row, never a snapshot taken before a concurrent
+        // change. Unknown or inactive accounts answer with the same generic
+        // 200 and no mail.
+        Optional<User> lockedUser = userId == null ? Optional.empty()
+                : userRepository.findByIdAndStatus(userId, UserStatus.ACTIVE);
+        if (lockedUser.isEmpty()) {
+            return;
+        }
+        User user = lockedUser.get();
         LocalDateTime now = LocalDateTime.now();
-        // Per-email limits stay enforced server-side but answer with the same
-        // generic 200 (no mail sent): a 429 here would reintroduce the exact
-        // enumeration this flow must not have.
-        boolean limited = otpRepository.findFirstByUserIdOrderByIdDesc(user.getId())
+        // Per-address limits stay enforced server-side but silent, mirroring
+        // resend-verification: a distinct 429 here would reintroduce
+        // enumeration. Decided on fresh reads taken AFTER the user lock
+        // (never the pre-lock snapshot): the loser of a double-forgot race
+        // sees the winner's seconds-old code here and stays silent instead
+        // of minting a second live OTP. Cooldown stays on the latest row
+        // overall (used or not) so a code issued seconds ago — even one
+        // already consumed by a concurrent verify — still gates a resend.
+        boolean limited = otpRepository.findFirstByUserIdOrderByIdDesc(userId)
                 .map(latest -> latest.getCreatedAt()
                         .plusSeconds(PasswordResetPolicy.RESEND_COOLDOWN_SECONDS)
                         .isAfter(now))
                 .orElse(false)
                 || otpRepository.countByUserIdAndCreatedAtAfter(
-                        user.getId(), now.minusHours(1))
+                        userId, now.minusHours(1))
                         >= PasswordResetPolicy.MAX_SENDS_PER_HOUR;
         if (limited) {
             return;
         }
-        // Only the newest code stays valid.
+        // Only the newest code stays valid: every still-unused row is
+        // superseded, so the query in verifyResetOtp (latest unused) can
+        // never resurrect an older code after a newer one was issued, and a
+        // code consumed by a concurrent verify is already used and simply
+        // untouched here.
+        //
+        // Bulk UPDATE, not read-modify-write: it touches only usedAt, so a
+        // concurrent verify's attempts increment on the same row cannot be
+        // overwritten (lost update). The OTP row locks from lockUnusedIds
+        // above are still held, preserving OTP -> user order.
         Instant moment = Instant.now();
-        List<PasswordResetOtp> stale =
-                otpRepository.findByUserIdAndUsedAtIsNull(user.getId());
-        stale.forEach(row -> row.setUsedAt(moment));
-        otpRepository.saveAll(stale);
+        otpRepository.supersedeUnused(userId, moment);
 
         String otp = String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000));
         otpRepository.save(PasswordResetOtp.builder()
