@@ -1,6 +1,30 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-22 (task 9.2 PostgreSQL 16 VERIFIED: PG16 Docker container `vietlineage-pg16-test` postgres:16 port 15433 UP; PhoneVerificationSecurityIntegrationTest 10/10 PASS + PhoneVerificationTransactionIntegrationTest 8/8 PASS trên JDBC `jdbc:postgresql://localhost:15433/vietlineage_test`; H2 `mvn clean verify` 265/265 BUILD SUCCESS; không thay đổi code; chưa push)
+> Cập nhật lần cuối: 2026-09-22 — Task 9.2 / 9.2.1:
+>
+> - H2: `mvn clean verify "-Duser.timezone=UTC"` — 265/265 PASS, BUILD SUCCESS.
+> - PostgreSQL 16 integration tests:
+>   `PhoneVerificationSecurityIntegrationTest` 10/10 PASS;
+>   `PhoneVerificationTransactionIntegrationTest` 8/8 PASS.
+>   Tổng 18/18 PASS. Các integration test mock Twilio,
+>   không gửi SMS thật.
+> - Backend VietLineage đã chạy thành công trong IntelliJ với
+>   profile `postgres`, JVM option `-Duser.timezone=UTC`,
+>   kết nối JDBC `jdbc:postgresql://localhost:15433/vietlineage_test`.
+> - Docker container: `vietlineage-pg16-test`,
+>   database `vietlineage_test`, user `vl_test`,
+>   host port `15433`.
+> - Đã xác nhận dữ liệu trong PostgreSQL 16:
+>   tài khoản test có `phone_verified = true`,
+>   `phone` khớp `verified_phone`.
+> - Twilio Verify SMS thật đã được thử thành công trước đó.
+>   Không đánh đồng kết quả integration test mock Twilio
+>   với bằng chứng gửi SMS thật.
+> - Task 9.2 chỉ xác minh quyền sở hữu số điện thoại
+>   cho người dùng đã đăng nhập bằng JWT.
+>   Chưa triển khai và không mặc định yêu cầu "Login with SMS".
+> - Không cần tạo lại container hoặc gửi SMS thêm để
+>   xác nhận lại những kết quả đã kiểm thử.
 
 ## TỔNG QUAN DỰ ÁN
 
