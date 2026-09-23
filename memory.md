@@ -1,24 +1,33 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-22 — Task 11 My Profile Management:
+> Cập nhật lần cuối: 2026-09-23 — Task 12A Ancestral Location Database & Model:
 >
-> - Thêm `PATCH /api/v1/users/me` (Bearer access, allowlist `fullName`/`avatarUrl`);
->   unknown/sensitive field → 400 atomic, `{}`/non-object → 400, refresh token → 401.
-> - 9 file áp dụng (6 REPLACE, 3 NEW): REPLACE `UserController.java`
->   (+ `PATCH /me`), `UserService.java` (+ `updateMyProfile`),
->   `UserServiceImpl.java` (+ normalize + lock `findByIdAndStatus`),
->   `UpdateUserRequest.java` (`avatarUrl` 512→255 khớp DB),
->   `UserResponse.java` (+ `emailVerified`), `GlobalExceptionHandler.java`
->   (+ `HttpMessageNotReadableException` → 400);
->   NEW: `UpdateMyProfileRequest.java`, `MyProfileIntegrationTest` (17 TC),
->   `MyProfileServiceTest` (5 TC).
-> - `mvn clean verify "-Duser.timezone=UTC"` — **300/300 PASS, BUILD SUCCESS**
->   (tăng từ 278 lên 300: +22 test Task 11; H2 default profile).
-> - Không đổi schema DB; Google/Phone/Password flows giữ nguyên;
->   Google re-login không ghi đè tên/avatar tự sửa (có TC kiểm chứng).
-> - PG16 Task 11: CHƯA verify (chỉ H2); manual Postman cases PENDING.
+> - Mở rộng `Location` (giữ nguyên entity/bảng `locations`, FK `Clan`/`Event`):
+>   + `locationType` (`location_type` VARCHAR(32), default OTHER)
+>   + `visibility` (`visibility` VARCHAR(16), default MEMBERS_ONLY).
+> - 7 file áp dụng (2 MODIFIED, 5 NEW): MODIFIED `entity/Location.java` (+14),
+>   `db/migration/V1__baseline.sql` (khối `locations` + `idx_locations_clan_type`;
+>   diff xác nhận không đụng phần khác);
+>   NEW `enums/AncestralLocationType.java`, `enums/LocationVisibility.java`,
+>   `repository/AncestralLocationModelTest.java` (5 TC),
+>   `docs/task12a/PG16_existing_locations_upgrade.sql`,
+>   `docs/task12a/README.md`. Không endpoint mới, không Goong key,
+>   không đổi `application*.yml`/Flyway/`ddl-auto`, không đụng auth/OTP/Task 11.
+> - `mvn clean verify "-Duser.timezone=UTC"` (H2) — lần 2: **305/305 PASS,
+>   BUILD SUCCESS** (300 cũ + 5 TC Task 12A; `AncestralLocationModelTest` 5/5).
+>   Lần 1: 305 run / 1 ERROR flaky cũ ở
+>   `PhoneVerificationTransactionIntegrationTest.
+>   sendOtp_oldTwilioResponseCannotOverwriteNewerRequest`
+>   (`BadRequest Invalid phone number: 0992***`) — KHÔNG do Task 12A:
+>   `uniqueLocalPhone()` random `"09"+8 số`, libphonenumber coi đầu `0992*`
+>   là invalid (scratch check 2000 số: 22 invalid, 100% đầu `099`);
+>   2 lần chạy lỗi ở 2 nhánh random khác nhau; retry full suite xanh.
+>   Không sửa test để che lỗi; fix flaky (prefix hợp lệ) để backlog.
+> - PG16 Task 12A: CHƯA verify — môi trường này không có Docker pipe/psql
+>   nên không backup/upgrade DB thật; chưa đụng PG nào. SQL upgrade đã sẵn
+>   trong `docs/task12a/` để chạy thủ công sau backup.
 > - Theo Task 11 prompt: manual Google token thật đã xác nhận qua user id=21
->   (không lưu token/PII); phiên này không chạy lại manual.
+>   (không lưu token/PII).
 
 ## TỔNG QUAN DỰ ÁN
 
@@ -35,6 +44,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- ✅ **Task 12A Ancestral Location Database & Model (2026-09-23)**: `Location` + `locationType` (default OTHER) + `visibility` (default MEMBERS_ONLY, không public legacy); FK `Clan.locations`/`Event.location` giữ nguyên; `V1__baseline.sql` khối `locations` + `idx_locations_clan_type`; SQL upgrade PG16 thủ công trong `docs/task12a/` (chưa chạy — môi trường này không có Docker/psql); H2 `mvn clean verify "-Duser.timezone=UTC"` **305/305 PASS BUILD SUCCESS** lần 2 (`AncestralLocationModelTest` 5/5). Không endpoint/controller/service mới — access control + Goong để Task 12B/12C.
 - ✅ **Task 11 My Profile Management (2026-09-22)**: `PATCH /api/v1/users/me` (Bearer access, allowlist `fullName`/`avatarUrl`; `{}`/non-object/unknown/sensitive → 400 atomic; `fullName` trim 2-100, null → 400; `avatarUrl` http(s) absolute ≤255, null/blank → clear); lock `findByIdAndStatus` ACTIVE else 401; `UserResponse` + `emailVerified`, không lộ `passwordHash`/`googleSubject`/`verifiedPhone`; `PUT /{id}` giữ owner-only + thống nhất validate (avatar 255); Google re-login không ghi đè profile tự sửa; H2 `mvn clean verify "-Duser.timezone=UTC"` **300/300 PASS BUILD SUCCESS** (`MyProfileIntegrationTest` 17/17 + `MyProfileServiceTest` 5/5). PG16 Task 11 CHƯA verify.
 - ✅ **Google Login Task (Google ID Token → VietLineage JWT)**: `POST /api/v1/auth/google`; verify Google ID token qua `GoogleIdTokenVerifierPort` (adapter: `google-api-client-gson:2.9.0`); không auto-link email trùng → 409; Google-only user nhận BCrypt hash 32-byte ngẫu nhiên; `googleSubject` nullable unique (`uk_users_google_subject`) trên bảng `users`; `GOOGLE_CLIENT_ID` rỗng → 503; `emailVerified=true` tự động; `phoneVerified=false`; `GoogleAccountProvisioningService` dùng `REQUIRES_NEW` để rollback insert thất bại mà không poison outer TX; `AuthServiceImpl.googleLogin` retry by subject sau `DataIntegrityViolationException`; `SecurityConfig` permit `/api/v1/auth/google`; H2 `mvn clean verify "-Duser.timezone=UTC"` **278/278 PASS BUILD SUCCESS** (2026-09-22). PG16 schema: `ddl-auto:update` sẽ ADD COLUMN `google_subject` + unique constraint — chưa verify thủ công trên container 15433 (container có thể đã down). Manual Google token thật: PENDING.
 - ✅ **Phone verification Task 9.2 + 9.2.1 final security/db/region checks**: `User.phoneVerified` + cột riêng `verified_phone` với named DB unique constraint `uk_users_verified_phone` (H2 integration test xác nhận constraint tồn tại và DB tự chặn 2 user cùng non-null verifiedPhone khi bypass Java precheck); generic profile update nếu gửi `phone` trả 400 hướng về OTP workflow; `DELETE /api/v1/users/{id}` owner-only như `PUT` (user khác 403, target vẫn ACTIVE; self-delete 204 và INACTIVE); `PhoneNormalizer` chỉ nhận số Việt Nam country code 84 sau khi parse/validate (`0912345678`/`+84912345678` → `+84912345678`, valid non-Vietnam như `+1`/`+44` trả 400 trước Twilio); `PhoneVerificationRequest` có UUID `request_id` + `status` (`RESERVED`/`SENT`/`FAILED`; verify chỉ chấp nhận `SENT`) + nullable `pendingPhone` giữ quota sau verify; Phase A reserve/quota COMMIT → Phase B gọi Twilio ngoài TX → Phase C finalize ngắn chỉ khi `request_id` còn khớp; `commitVerification` dịch unique violation theo constraint name/SQLSTATE hỗ trợ, không đổi lỗi DB khác thành 409; H2 `mvn clean verify "-Duser.timezone=UTC"` 265/265 PASS BUILD SUCCESS
@@ -75,7 +85,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
-1. **Ổn định schema → viết lại `V1__baseline.sql` khớp cuối cùng → bật lại `flyway.enabled=true` + `ddl-auto:validate`** ở profile postgres (không cộng dồn V2/V3 cho sửa đổi giai đoạn base); nhớ gồm `google_subject` nullable unique + `uk_users_google_subject` constraint (Task 11 không đổi schema — `avatarUrl` vẫn VARCHAR(255))
+1. **Ổn định schema → viết lại `V1__baseline.sql` khớp cuối cùng → bật lại `flyway.enabled=true` + `ddl-auto:validate`** ở profile postgres (không cộng dồn V2/V3 cho sửa đổi giai đoạn base); nhớ gồm `google_subject` nullable unique + `uk_users_google_subject` constraint (Task 11 không đổi schema — `avatarUrl` vẫn VARCHAR(255)) + khối `locations` Task 12A (`location_type`/`visibility` + `idx_locations_clan_type`)
+2. **PG16 Task 12A (PENDING, chưa chạy)**: backup DB rồi chạy `docs/task12a/PG16_existing_locations_upgrade.sql` (chỉ `ADD COLUMN IF NOT EXISTS` + backfill OTHER/MEMBERS_ONLY + index, không DROP/DELETE), verify `\d locations` + `GROUP BY location_type, visibility`; môi trường 2026-09-23 không có Docker pipe/psql nên chưa làm được
 2. **PG16 verify Google Login**: chạy lại container `vietlineage-pg16-test` và kiểm tra `\d users` có cột `google_subject` + unique constraint; test concurrency first-login cùng sub; test email collision → 409
 3. **Manual Google token thật**: cấu hình `GOOGLE_CLIENT_ID` trong `.env`, thêm Authorized JS Origins trên GCP Console, test FE GIS → `POST /api/v1/auth/google` → JWT
 4. **ERD**: bổ sung cạnh thiếu (CCM ×2, `CLAN→CLAN_ROLE`, `CLAN→DONATION`, `USER(invitee)→INVITATION`) + rà 4 cạnh đỏ — chủ dự án tự làm
@@ -89,6 +100,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ❌ CORS dev permissive (`allowedOriginPatterns="*"`, chờ domain FE)
 - ❌ `ErrorResponse` định nghĩa nhưng chưa dùng (handler trả `ApiResponse`)
 - ❌ `GET /code/{code}` của invitation chưa từng cache (trước đây chỉ `getById` cache) — không còn liên quan sau khi gỡ cache
+- ⚠️ Flaky test có sẵn (KHÔNG do Task 12A, không sửa để che lỗi): `PhoneVerificationTransactionIntegrationTest.sendOtp_oldTwilioResponseCannotOverwriteNewerRequest` dùng `uniqueLocalPhone()` random `"09"+8 số`; libphonenumber coi đầu `0992*` là invalid (scratch 2000 số: 22 invalid, 100% đầu `099` → ~21% fail/run). Gặp 2026-09-23 (2 run lỗi ở 2 nhánh random khác nhau, full re-run sau đó 305/305 xanh). Backlog: sinh prefix hợp lệ (091/098/...) trong helper test.
 - ⚠️ PowerShell 5.1: không dùng `rg`; tham số `mvn -D...` chứa `=` phải bọc quote; `Get-ChildItem` không có `-File` thì dùng cách khác
 - ✅ Profile postgres **đã verify Task 9.2 / 9.2.1** trên PostgreSQL 16 thật: `PhoneVerificationSecurityIntegrationTest` 10/10 + `PhoneVerificationTransactionIntegrationTest` 8/8 = **18/18 PASS** trên `jdbc:postgresql://localhost:15433/vietlineage_test` (2026-09-22); H2 `mvn clean verify "-Duser.timezone=UTC"` 265/265 BUILD SUCCESS (cùng ngày, sau PG16)
 - ⚠️ Sau change-password, access token cũ còn hiệu lực đến hết hạn 15p (stateless, không blacklist — FE phải xóa token + về Login)

@@ -1,5 +1,7 @@
 package com.company.project.entity;
 
+import com.company.project.entity.enums.AncestralLocationType;
+import com.company.project.entity.enums.LocationVisibility;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -21,6 +23,18 @@ public class Location extends BaseEntity {
 
     @Column(nullable = false)
     private String name;
+
+    /** Classified family location. Legacy records are backfilled to OTHER. */
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "location_type", nullable = false, length = 32)
+    private AncestralLocationType locationType = AncestralLocationType.OTHER;
+
+    /** Safe default: do not expose locations to guests unless explicitly published. */
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(name = "visibility", nullable = false, length = 16)
+    private LocationVisibility visibility = LocationVisibility.MEMBERS_ONLY;
 
     private String address;
 

@@ -127,6 +127,8 @@ CREATE TABLE locations (
     id BIGSERIAL PRIMARY KEY,
     clan_id BIGINT NOT NULL,
     name VARCHAR(255) NOT NULL,
+    location_type VARCHAR(32) NOT NULL DEFAULT 'OTHER',
+    visibility VARCHAR(16) NOT NULL DEFAULT 'MEMBERS_ONLY',
     address VARCHAR(255),
     commune VARCHAR(255),
     district VARCHAR(255),
@@ -137,6 +139,8 @@ CREATE TABLE locations (
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP NOT NULL
 );
+
+CREATE INDEX idx_locations_clan_type ON locations (clan_id, location_type);
 
 CREATE TABLE events (
     id BIGSERIAL PRIMARY KEY,
