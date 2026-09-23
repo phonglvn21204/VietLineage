@@ -20,6 +20,7 @@ public interface InvitationMapper {
     @Mapping(target = "inviteCode", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "expiredAt", ignore = true)
+    @Mapping(target = "trustedIssuance", ignore = true)
     Invitation toEntity(CreateInvitationRequest request);
 }
 

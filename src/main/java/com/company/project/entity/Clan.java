@@ -27,6 +27,11 @@ public class Clan extends BaseEntity {
 
     private String coverUrl;
 
+    /** Trusted owner issued ONLY by createClan. Null for all pre-hardening clans. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private User owner;
+
     @Builder.Default
     @OneToMany(mappedBy = "clan", fetch = FetchType.LAZY)
     private List<ClanMembership> memberships = new ArrayList<>();

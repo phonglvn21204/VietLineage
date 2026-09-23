@@ -37,4 +37,9 @@ public class Invitation extends BaseEntity {
     private InvitationStatus status;
 
     private LocalDateTime expiredAt;
+
+    /** Old invitations cannot be trusted: caller forged inviterId before hardening. */
+    @Column(name = "trusted_issuance", nullable = false, columnDefinition = "boolean default false")
+    @Builder.Default
+    private boolean trustedIssuance = false;
 }

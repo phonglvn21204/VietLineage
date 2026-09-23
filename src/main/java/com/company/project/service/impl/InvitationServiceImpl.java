@@ -10,6 +10,8 @@ import com.company.project.entity.enums.InvitationStatus;
 import com.company.project.entity.enums.MembershipStatus;
 import com.company.project.entity.User;
 import com.company.project.exception.DuplicateResourceException;
+import com.company.project.exception.AccessDeniedException;
+import com.company.project.exception.BadRequestException;
 import com.company.project.exception.ResourceNotFoundException;
 import com.company.project.exception.ValidationException;
 import com.company.project.mapper.InvitationMapper;
@@ -18,6 +20,7 @@ import com.company.project.repository.ClanRepository;
 import com.company.project.repository.InvitationRepository;
 import com.company.project.repository.UserRepository;
 import com.company.project.service.InvitationService;
+import com.company.project.service.ClanAuthorization;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
@@ -38,6 +41,7 @@ class InvitationServiceImpl implements InvitationService {
     private final UserRepository userRepository;
     private final ClanMembershipRepository membershipRepository;
     private final InvitationMapper invitationMapper;
+    private final ClanAuthorization clanAuthorization;
 
     @Override
     @Transactional
@@ -45,8 +49,11 @@ class InvitationServiceImpl implements InvitationService {
         log.info("Creating invitation for {} to clan {}", request.getInviteeEmail(), request.getClanId());
         Clan clan = clanRepository.findById(request.getClanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", request.getClanId()));
-        User inviter = userRepository.findById(request.getInviterId())
-                .orElseThrow(() -> new ResourceNotFoundException("User", request.getInviterId()));
+        clanAuthorization.requireOwner(clan);
+        User inviter = clanAuthorization.caller();
+        if (!inviter.getId().equals(request.getInviterId())) {
+            throw new AccessDeniedException("inviterId must be the authenticated caller");
+        }
         Invitation invitation = invitationMapper.toEntity(request);
         invitation.setClan(clan);
         invitation.setInviter(inviter);
@@ -54,8 +61,12 @@ class InvitationServiceImpl implements InvitationService {
             User invitee = userRepository.findById(request.getInviteeId())
                     .orElseThrow(() -> new ResourceNotFoundException(
                             "Invitee user not found: " + request.getInviteeId()));
+            if (!invitee.getEmail().equalsIgnoreCase(request.getInviteeEmail().strip())) {
+                throw new BadRequestException("inviteeEmail must match inviteeId");
+            }
             invitation.setInvitee(invitee);
         }
+        invitation.setTrustedIssuance(true);
         invitation.setInviteCode(generateUniqueCode());
         invitation.setStatus(InvitationStatus.PENDING);
         invitation.setExpiredAt(LocalDateTime.now().plusDays(7));
@@ -64,23 +75,25 @@ class InvitationServiceImpl implements InvitationService {
 
     @Override
     public InvitationResponse getInvitationById(Long id) {
-        return invitationRepository.findById(id)
-                .map(invitationMapper::toResponse)
+        Invitation invitation = invitationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation", id));
+        requireInvitationViewer(invitation);
+        return invitationMapper.toResponse(invitation);
     }
 
     @Override
     public InvitationResponse getByInviteCode(String inviteCode) {
-        return invitationRepository.findByInviteCode(inviteCode)
-                .map(invitationMapper::toResponse)
+        Invitation invitation = invitationRepository.findByInviteCode(inviteCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation with code " + inviteCode));
+        requireInvitationViewer(invitation);
+        return invitationMapper.toResponse(invitation);
     }
 
     @Override
     public PageResponse<InvitationResponse> getInvitationsByClan(Long clanId, InvitationStatus status, Pageable pageable) {
-        if (!clanRepository.existsById(clanId)) {
-            throw new ResourceNotFoundException("Clan", clanId);
-        }
+        Clan clan = clanRepository.findById(clanId)
+                .orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        clanAuthorization.requireOwner(clan);
         if (status != null) {
             return PageResponse.from(invitationRepository.findByClanIdAndStatus(clanId, status, pageable)
                     .map(invitationMapper::toResponse));
@@ -93,8 +106,9 @@ class InvitationServiceImpl implements InvitationService {
     @Transactional
     public InvitationResponse acceptInvitation(String inviteCode) {
         log.info("Accepting invitation code={}", inviteCode);
-        Invitation invitation = invitationRepository.findByInviteCode(inviteCode)
+        Invitation invitation = invitationRepository.findLockedByInviteCode(inviteCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation with code " + inviteCode));
+        requireTrustedInvitee(invitation);
         assertPending(invitation);
         invitation.setStatus(InvitationStatus.ACCEPTED);
         createMembershipIfNeeded(invitation);
@@ -105,32 +119,53 @@ class InvitationServiceImpl implements InvitationService {
     @Transactional
     public InvitationResponse declineInvitation(String inviteCode) {
         log.info("Declining invitation code={}", inviteCode);
-        Invitation invitation = invitationRepository.findByInviteCode(inviteCode)
+        Invitation invitation = invitationRepository.findLockedByInviteCode(inviteCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Invitation with code " + inviteCode));
+        requireTrustedInvitee(invitation);
         assertPending(invitation);
         invitation.setStatus(InvitationStatus.DECLINED);
         return invitationMapper.toResponse(invitationRepository.save(invitation));
     }
 
     private void createMembershipIfNeeded(Invitation invitation) {
-        if (invitation.getInvitee() == null) {
-            log.warn("Invitation {} accepted without linked invitee (only inviteeEmail={}); membership not created, needs later linking",
-                    invitation.getInviteCode(), invitation.getInviteeEmail());
-            return;
-        }
-        Long userId = invitation.getInvitee().getId();
+        User invitee = invitation.getInvitee(); // bound to authenticated caller by requireTrustedInvitee
         Long clanId = invitation.getClan().getId();
-        if (membershipRepository.existsByUserIdAndClanId(userId, clanId)) {
-            log.info("User {} already member of clan {}, skipping auto-membership", userId, clanId);
-            return;
+        if (membershipRepository.existsByUserIdAndClanId(invitee.getId(), clanId)) {
+            // Existing BANNED/REMOVED/INACTIVE membership must not be silently reactivated.
+            throw new DuplicateResourceException("Membership already exists");
         }
-        ClanMembership membership = ClanMembership.builder()
-                .clan(invitation.getClan())
-                .user(invitation.getInvitee())
-                .status(MembershipStatus.ACTIVE)
-                .joinedAt(LocalDateTime.now())
-                .build();
-        membershipRepository.save(membership);
+        membershipRepository.save(ClanMembership.builder()
+                .clan(invitation.getClan()).user(invitee)
+                .status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
+    }
+
+    private void requireTrustedInvitee(Invitation invitation) {
+        Clan clan = invitation.getClan();
+        if (!invitation.isTrustedIssuance() || clan == null || clan.getOwner() == null ||
+                invitation.getInviter() == null ||
+                !clan.getOwner().getId().equals(invitation.getInviter().getId())) {
+            throw new AccessDeniedException("Legacy or untrusted invitation cannot be accepted");
+        }
+        User caller = clanAuthorization.caller();
+        if (!caller.getEmail().equalsIgnoreCase(invitation.getInviteeEmail().strip()) ||
+                (invitation.getInvitee() != null && !caller.getId().equals(invitation.getInvitee().getId()))) {
+            throw new AccessDeniedException("Invitation is not addressed to this account");
+        }
+        invitation.setInvitee(caller); // email-only invite gets bound only after JWT + email check
+    }
+
+    private void requireInvitationViewer(Invitation invitation) {
+        if (!invitation.isTrustedIssuance() || invitation.getClan() == null ||
+                invitation.getClan().getOwner() == null) {
+            throw new AccessDeniedException("Untrusted invitation");
+        }
+        Long id = clanAuthorization.callerId();
+        if (id.equals(invitation.getClan().getOwner().getId())) return;
+        User caller = clanAuthorization.caller();
+        if (!caller.getEmail().equalsIgnoreCase(invitation.getInviteeEmail().strip()) ||
+                (invitation.getInvitee() != null && !id.equals(invitation.getInvitee().getId()))) {
+            throw new AccessDeniedException("Invitation is not addressed to this account");
+        }
     }
 
     private void assertPending(Invitation invitation) {

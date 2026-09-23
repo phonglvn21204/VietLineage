@@ -24,6 +24,7 @@ CREATE TABLE clans (
     description VARCHAR(255),
     avatar_url VARCHAR(255),
     cover_url VARCHAR(255),
+    owner_id BIGINT,
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP NOT NULL
 );
@@ -119,6 +120,7 @@ CREATE TABLE invitations (
     invite_code VARCHAR(255) NOT NULL UNIQUE,
     status VARCHAR(255),
     expired_at TIMESTAMP,
+    trusted_issuance BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP NOT NULL
 );
@@ -141,6 +143,7 @@ CREATE TABLE locations (
 );
 
 CREATE INDEX idx_locations_clan_type ON locations (clan_id, location_type);
+CREATE INDEX idx_clans_owner ON clans (owner_id);
 
 CREATE TABLE events (
     id BIGSERIAL PRIMARY KEY,
@@ -463,6 +466,7 @@ CREATE TABLE security_logs (
 
 -- ============ FOREIGN KEYS ============
 
+ALTER TABLE clans ADD CONSTRAINT fk_clans_owner FOREIGN KEY (owner_id) REFERENCES users (id);
 ALTER TABLE clan_roles ADD CONSTRAINT fk_clan_roles_clan FOREIGN KEY (clan_id) REFERENCES clans (id);
 ALTER TABLE clan_memberships ADD CONSTRAINT fk_membership_user FOREIGN KEY (user_id) REFERENCES users (id);
 ALTER TABLE clan_memberships ADD CONSTRAINT fk_membership_clan FOREIGN KEY (clan_id) REFERENCES clans (id);

@@ -12,8 +12,12 @@ import com.company.project.entity.Clan;
 import com.company.project.entity.ClanMembership;
 import com.company.project.entity.ClanRole;
 import com.company.project.entity.enums.MembershipStatus;
+import com.company.project.entity.enums.ClanRoleType;
+import com.company.project.service.ClanAuthorization;
 import com.company.project.entity.User;
 import com.company.project.exception.DuplicateResourceException;
+import com.company.project.exception.BusinessException;
+import org.springframework.http.HttpStatus;
 import com.company.project.exception.ResourceNotFoundException;
 import com.company.project.exception.ValidationException;
 import com.company.project.mapper.ClanMapper;
@@ -40,6 +44,7 @@ class ClanServiceImpl implements ClanService {
     private final ClanRoleRepository roleRepository;
     private final UserRepository userRepository;
     private final ClanMapper clanMapper;
+    private final ClanAuthorization clanAuthorization;
 
     @Override
     @Transactional
@@ -48,7 +53,16 @@ class ClanServiceImpl implements ClanService {
         if (request.getCode() != null && clanRepository.existsByCode(request.getCode())) {
             throw new DuplicateResourceException("Clan code already exists: " + request.getCode());
         }
-        return clanMapper.toResponse(clanRepository.save(clanMapper.toEntity(request)));
+        User creator = clanAuthorization.caller();
+        Clan clan = clanMapper.toEntity(request);
+        clan.setOwner(creator);
+        Clan savedClan = clanRepository.saveAndFlush(clan);
+        ClanRole leader = roleRepository.save(ClanRole.builder()
+                .clan(savedClan).code(ClanRoleType.LEADER).name("Leader").build());
+        membershipRepository.save(ClanMembership.builder()
+                .clan(savedClan).user(creator).role(leader)
+                .status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
+        return clanMapper.toResponse(savedClan);
     }
 
     @Override
@@ -66,6 +80,7 @@ class ClanServiceImpl implements ClanService {
     @Transactional
     public ClanResponse updateClan(Long id, UpdateClanRequest r) {
         Clan c = clanRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Clan", id));
+        clanAuthorization.requireOwner(c);
         if (r.getName() != null) c.setName(r.getName());
         if (r.getDescription() != null) c.setDescription(r.getDescription());
         if (r.getAvatarUrl() != null) c.setAvatarUrl(r.getAvatarUrl());
@@ -77,13 +92,19 @@ class ClanServiceImpl implements ClanService {
     @Transactional
     public void deleteClan(Long id) {
         Clan c = clanRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Clan", id));
-        clanRepository.delete(c);
+        clanAuthorization.requireOwner(c);
+        // New clans always have an owner membership and leader role. Blind entity
+        // delete would violate FKs or cascade unrelated genealogy data. Separate
+        // lifecycle/dependency-safe delete task required.
+        throw new BusinessException("CLAN_DELETE_BLOCKED",
+                "Clan deletion requires dependency-aware cleanup", HttpStatus.CONFLICT);
     }
 
     @Override
     @Transactional
     public MembershipResponse addMember(Long clanId, Long userId) {
         Clan c = clanRepository.findById(clanId).orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        clanAuthorization.requireOwner(c);
         User u = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User", userId));
         if (membershipRepository.existsByUserIdAndClanId(userId, clanId)) {
             throw new DuplicateResourceException("User " + userId + " already member of clan " + clanId);
@@ -96,6 +117,9 @@ class ClanServiceImpl implements ClanService {
     @Override
     @Transactional
     public MembershipResponse assignRole(Long clanId, Long userId, AssignRoleRequest req) {
+        Clan clan = clanRepository.findById(clanId)
+                .orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        clanAuthorization.requireOwner(clan);
         ClanMembership m = membershipRepository.findByUserIdAndClanId(userId, clanId)
                 .orElseThrow(() -> new ResourceNotFoundException("Membership user " + userId + " clan " + clanId));
         ClanRole role = roleRepository.findById(req.getRoleId())
@@ -109,7 +133,9 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     public PageResponse<MembershipResponse> getMembers(Long clanId, MembershipStatus status, Pageable pageable) {
-        if (!clanRepository.existsById(clanId)) throw new ResourceNotFoundException("Clan", clanId);
+        Clan clan = clanRepository.findById(clanId)
+                .orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        clanAuthorization.requireOwner(clan);
         if (status != null) {
             return PageResponse.from(membershipRepository.findByClanIdAndStatus(clanId, status, pageable)
                     .map(clanMapper::toMembershipResponse));
@@ -120,7 +146,9 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     public List<ClanRoleResponse> getRoles(Long clanId) {
-        if (!clanRepository.existsById(clanId)) throw new ResourceNotFoundException("Clan", clanId);
+        Clan clan = clanRepository.findById(clanId)
+                .orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        clanAuthorization.requireOwner(clan);
         return roleRepository.findByClanId(clanId).stream().map(clanMapper::toRoleResponse).toList();
     }
 
@@ -129,6 +157,7 @@ class ClanServiceImpl implements ClanService {
     public ClanRoleResponse createRole(CreateClanRoleRequest request) {
         Clan clan = clanRepository.findById(request.getClanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", request.getClanId()));
+        clanAuthorization.requireOwner(clan);
         if (roleRepository.existsByClanIdAndCode(request.getClanId(), request.getCode())) {
             throw new DuplicateResourceException("Role " + request.getCode() + " already exists in clan " + request.getClanId());
         }

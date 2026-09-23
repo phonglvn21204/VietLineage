@@ -5,13 +5,13 @@ import com.company.project.dto.response.InvitationResponse;
 import com.company.project.entity.Clan;
 import com.company.project.entity.ClanMembership;
 import com.company.project.entity.Invitation;
-import com.company.project.entity.enums.InvitationStatus;
 import com.company.project.entity.User;
+import com.company.project.entity.enums.InvitationStatus;
+import com.company.project.exception.AccessDeniedException;
+import com.company.project.exception.ResourceNotFoundException;
 import com.company.project.mapper.InvitationMapper;
-import com.company.project.repository.ClanMembershipRepository;
-import com.company.project.repository.ClanRepository;
-import com.company.project.repository.InvitationRepository;
-import com.company.project.repository.UserRepository;
+import com.company.project.repository.*;
+import com.company.project.service.ClanAuthorization;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,109 +21,57 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class InvitationServiceImplTest {
+    @Mock InvitationRepository invitationRepository;
+    @Mock ClanRepository clanRepository;
+    @Mock UserRepository userRepository;
+    @Mock ClanMembershipRepository membershipRepository;
+    @Mock InvitationMapper invitationMapper;
+    @Mock ClanAuthorization clanAuthorization;
+    @InjectMocks InvitationServiceImpl service;
 
-    @Mock
-    private InvitationRepository invitationRepository;
-    @Mock
-    private ClanRepository clanRepository;
-    @Mock
-    private UserRepository userRepository;
-    @Mock
-    private ClanMembershipRepository membershipRepository;
-    @Mock
-    private InvitationMapper invitationMapper;
-
-    @InjectMocks
-    private InvitationServiceImpl invitationService;
-
-    @Test
-    void acceptInvitation_success() {
-        Invitation invitation = Invitation.builder().id(1L).inviteCode("ABC123")
-                .status(InvitationStatus.PENDING).build();
-        Invitation accepted = Invitation.builder().id(1L).inviteCode("ABC123")
-                .status(InvitationStatus.ACCEPTED).build();
-        when(invitationRepository.findByInviteCode("ABC123")).thenReturn(Optional.of(invitation));
-        when(invitationRepository.save(any(Invitation.class))).thenReturn(accepted);
-        when(invitationMapper.toResponse(accepted))
-                .thenReturn(InvitationResponse.builder().id(1L).inviteCode("ABC123")
-                        .status(InvitationStatus.ACCEPTED).build());
-
-        InvitationResponse result = invitationService.acceptInvitation("ABC123");
-
-        assertThat(result.getStatus()).isEqualTo(InvitationStatus.ACCEPTED);
-        verify(membershipRepository, never()).save(any(ClanMembership.class));
-    }
-
-    @Test
-    void acceptInvitation_withInvitee_createsMembership() {
-        Clan clan = Clan.builder().id(1L).build();
+    @Test void acceptTrustedInvite_emailOnlyBindsToAuthenticatedRecipient() {
+        User owner = User.builder().id(2L).email("owner@example.com").build();
         User invitee = User.builder().id(3L).email("a@b.com").build();
-        Invitation invitation = Invitation.builder().id(1L).inviteCode("XYZ789")
-                .clan(clan).invitee(invitee).inviteeEmail("a@b.com")
+        Clan clan = Clan.builder().id(1L).owner(owner).build();
+        Invitation invite = Invitation.builder().id(1L).clan(clan).inviter(owner)
+                .inviteCode("XYZ789").trustedIssuance(true).inviteeEmail("a@b.com")
                 .status(InvitationStatus.PENDING).build();
-        Invitation accepted = Invitation.builder().id(1L).inviteCode("XYZ789")
-                .clan(clan).invitee(invitee).inviteeEmail("a@b.com")
-                .status(InvitationStatus.ACCEPTED).build();
-        when(invitationRepository.findByInviteCode("XYZ789")).thenReturn(Optional.of(invitation));
-        when(membershipRepository.existsByUserIdAndClanId(3L, 1L)).thenReturn(false);
-        when(invitationRepository.save(any(Invitation.class))).thenReturn(accepted);
-        when(invitationMapper.toResponse(accepted))
-                .thenReturn(InvitationResponse.builder().id(1L).inviteCode("XYZ789")
-                        .status(InvitationStatus.ACCEPTED).build());
-
-        InvitationResponse result = invitationService.acceptInvitation("XYZ789");
-
-        assertThat(result.getStatus()).isEqualTo(InvitationStatus.ACCEPTED);
+        when(invitationRepository.findLockedByInviteCode("XYZ789")).thenReturn(Optional.of(invite));
+        when(clanAuthorization.caller()).thenReturn(invitee);
+        when(invitationRepository.save(invite)).thenReturn(invite);
+        when(invitationMapper.toResponse(invite)).thenAnswer(i -> InvitationResponse.builder()
+                .id(1L).inviteCode("XYZ789").status(invite.getStatus()).build());
+        assertThat(service.acceptInvitation("XYZ789").getStatus()).isEqualTo(InvitationStatus.ACCEPTED);
+        assertThat(invite.getInvitee().getId()).isEqualTo(3L);
         verify(membershipRepository).save(any(ClanMembership.class));
     }
 
-    @Test
-    void createInvitation_inviteeNotFound_throws() {
-        CreateInvitationRequest request = new CreateInvitationRequest();
-        request.setClanId(1L);
-        request.setInviterId(2L);
-        request.setInviteeEmail("a@b.com");
-        request.setInviteeId(999L);
-        when(clanRepository.findById(1L)).thenReturn(Optional.of(Clan.builder().id(1L).build()));
-        when(userRepository.findById(2L)).thenReturn(Optional.of(User.builder().id(2L).build()));
-        when(userRepository.findById(999L)).thenReturn(Optional.empty());
-        when(invitationMapper.toEntity(request)).thenReturn(Invitation.builder().inviteeEmail("a@b.com").build());
-
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> invitationService.createInvitation(request))
-                .isInstanceOf(com.company.project.exception.ResourceNotFoundException.class)
-                .hasMessageContaining("Invitee user not found: 999");
+    @Test void acceptOldUntrustedInviteFailsClosed() {
+        Invitation old = Invitation.builder().id(2L).inviteCode("OLD")
+                .status(InvitationStatus.PENDING).trustedIssuance(false).build();
+        when(invitationRepository.findLockedByInviteCode("OLD")).thenReturn(Optional.of(old));
+        assertThatThrownBy(() -> service.acceptInvitation("OLD"))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
-    @Test
-    void createInvitation_withInviteeId_success() {
-        CreateInvitationRequest request = new CreateInvitationRequest();
-        request.setClanId(1L);
-        request.setInviterId(2L);
-        request.setInviteeEmail("a@b.com");
-        request.setInviteeId(3L);
-        Clan clan = Clan.builder().id(1L).build();
-        User inviter = User.builder().id(2L).build();
-        User invitee = User.builder().id(3L).email("a@b.com").build();
-        Invitation entity = Invitation.builder().inviteeEmail("a@b.com").build();
-        Invitation saved = Invitation.builder().id(1L).inviteeEmail("a@b.com").invitee(invitee)
-                .status(InvitationStatus.PENDING).build();
+    @Test void createInvitation_requiresOwnerAndRejectsMissingInvitee() {
+        CreateInvitationRequest req = new CreateInvitationRequest();
+        req.setClanId(1L); req.setInviterId(2L); req.setInviteeId(999L); req.setInviteeEmail("a@b.com");
+        User owner = User.builder().id(2L).build();
+        Clan clan = Clan.builder().id(1L).owner(owner).build();
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
-        when(userRepository.findById(2L)).thenReturn(Optional.of(inviter));
-        when(userRepository.findById(3L)).thenReturn(Optional.of(invitee));
-        when(invitationMapper.toEntity(request)).thenReturn(entity);
-        when(invitationRepository.save(any(Invitation.class))).thenReturn(saved);
-        when(invitationMapper.toResponse(saved))
-                .thenReturn(InvitationResponse.builder().id(1L).inviteeId(3L).status(InvitationStatus.PENDING).build());
-
-        InvitationResponse result = invitationService.createInvitation(request);
-
-        assertThat(result.getInviteeId()).isEqualTo(3L);
+        when(clanAuthorization.caller()).thenReturn(owner);
+        when(invitationMapper.toEntity(req)).thenReturn(Invitation.builder().inviteeEmail("a@b.com").build());
+        when(userRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.createInvitation(req))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(clanAuthorization).requireOwner(clan);
     }
 }

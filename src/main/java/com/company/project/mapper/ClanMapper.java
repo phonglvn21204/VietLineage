@@ -16,6 +16,7 @@ public interface ClanMapper {
     ClanResponse toResponse(Clan clan);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "owner", ignore = true)
     @Mapping(target = "memberships", ignore = true)
     @Mapping(target = "invitations", ignore = true)
     @Mapping(target = "familyTrees", ignore = true)
