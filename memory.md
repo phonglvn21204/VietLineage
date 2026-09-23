@@ -1,36 +1,29 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-23 — Task 12B.1 PG16 schema + functional smoke (thực thi thật):
+> Cập nhật lần cuối: 2026-09-23 — Task 12B.2 Location CRUD hoàn chỉnh (H2 thực thi):
 >
-> - PG16 schema upgrade do Phong chạy thủ công (bằng chứng do chủ dự án cung cấp):
->   backup `vietlineage_before_task12b1.dump` 142987 bytes, `pg_restore --list`
->   379 TOC entries, upgrade COMMIT không ERROR, `clans.owner_id` bigint NULL,
->   `invitations.trusted_issuance` boolean NOT NULL default false,
->   FK `fk_clans_owner` + index `idx_clans_owner` tồn tại, count clans/
->   invitations/locations trước=sau=0/0/0. AI không chạy lại SQL.
-> - PG16 functional smoke do AI thực thi thật trên DB đó (profile `postgres`,
->   `ddl-auto=validate` override chống mutate schema — validate PASS nên EMF
->   khởi động sạch, độc lập xác nhận cột mới khớp entity; TCP 127.0.0.1:15433
->   thông; creds đọc read-only từ `.env` trong RAM, không in/không lưu):
->   `mvn test "-Dtest=ClanPrivilegeEscalationAuditTest,
->   LocationSecurityIntegrationTest" "-Dspring.profiles.active=postgres"
->   "-Dspring.jpa.hibernate.ddl-auto=validate" "-Duser.timezone=UTC"` —
->   **21/21 PASS, BUILD SUCCESS** (`ClanPrivilegeEscalationAuditTest` 12/12,
->   `LocationSecurityIntegrationTest` 9/9, qua SecurityFilterChain + MockMvc +
->   PG16 thật; mỗi TC dùng 2+ tài khoản owner/stranger/member/leader/banned/
->   invited). HTTP quan sát trong log: 201 create clan/invitation/accept đúng
->   chủ, 403 self-grant/invite-forge/legacy-null-owner/untrusted-invite/
->   cross-clan/writes-disabled, 400 payload sai, 404 sai-clan/non-PUBLIC.
->   DB evidence: clan id PG 1..28 cấp phát, owner persisted, membership chỉ tạo
->   cho invitee đúng, self-join/atomic accept đúng; test ghi thêm rows (không xóa).
->   → **PG16 Task 12B.1 schema VERIFIED + functional smoke PASS (thực thi)**.
-> - PG16 Task 12A locations schema: VERIFIED gián tiếp cùng lần smoke này —
->   rows `locations` có `location_type`/`visibility` NOT NULL persist + đọc lọc
->   đúng trên PG16 (9/9 location tests); 6 output thủ công 12A vẫn chưa được dán
->   nhưng chức năng đã chứng minh. Không sửa `.env`/yml/`SecurityConfig`,
->   không bật Flyway, không commit/push.
-> - H2 merge trước đó: 15 file ZIP đối chiếu HEAD + `mvn clean verify` **329/329
->   PASS** (chi tiết ở bullet TRẠNG THÁI 12B.1 bên dưới).
+> - Áp dụng ZIP `VietLineage_Task12B2_Location_FullCode_Patch` (snapshot `fc4c30f` +
+>   tree sạch khớp; đọc README review + diff từng file, semantics đúng chính sách
+>   đã duyệt — không STOP): 5 file Java + `docs/task12b2/README_REVIEW_AND_TEST.md`.
+>   Không sửa `.env`/yml/`SecurityConfig`/JWT-OTP-Google-Profile/migration/Goong;
+>   không Flyway/SQL rerun; không commit/push.
+> - Chính sách thi hành: JWT bắt buộc; owner `owner_id` = manager/write/PRIVATE duy
+>   nhất (không theo role LEADER); ACTIVE member của clan có owner = PUBLIC +
+>   MEMBERS_ONLY; còn lại (legacy null-owner, banned, stranger) PUBLIC-only;
+>   owner-only POST/PATCH/DELETE; DELETE khi Event tham chiếu → 409
+>   `LOCATION_IN_USE` (check + catch race, không cascade); PATCH atomic sau merge.
+> - `mvn clean verify "-Duser.timezone=UTC"` (H2) — **336/336 PASS, BUILD SUCCESS**
+>   (329 cũ + 7 net: `LocationSecurityIntegrationTest` 9 → **16/16**, gồm owner
+>   CRUD 201/200/204, matrix owner/member/legacy, cross-clan 403/404, DELETE 409
+>   giữ Event, PATCH atomic, coords/enum/unknown-field 400; flaky OTP `099`
+>   không nổ). PG16 12B.2: **28/28 PASS, BUILD SUCCESS** (thực thi 2026-09-23 sau
+>   duyệt: audit 12/12 + location 16/16 trên PG16 thật, profile `postgres` +
+>   `ddl-auto=validate`, clan id PG 32→75, location id tới 172; 403/400/404/409
+>   `LOCATION_IN_USE` đúng, owner CRUD 201/200/204 thật; chỉ ghi rows test).
+> - Lịch sử giữ nguyên: H2 12B.1 **329/329**, PG16 12B.1 schema VERIFIED (backup
+>   dump 142987 bytes, 379 TOC, COMMIT sạch, owner_id bigint NULL,
+>   trusted_issuance boolean NOT NULL default false, fk_clans_owner +
+>   idx_clans_owner) + smoke **21/21 PASS** (chi tiết ở bullet 12B.1 bên dưới).
 > - Theo Task 11 prompt: manual Google token thật đã xác nhận qua user id=21
 >   (không lưu token/PII).
 
@@ -49,7 +42,9 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
-- ✅ **Task 12B.1 Clan Authorization (2026-09-23, H2 329/329 + PG16 21/21) — Task 12B CHƯA full CRUD**: `clans.owner_id` nullable + `invitations.trusted_issuance` default false (server-set; legacy NULL/false → fail-closed, không backfill từ role); `ClanAuthorization` đọc principal server-side; createClan bootstrap owner+LEADER+membership 1 TX; update/addMember/assignRole/createRole/getMembers/getRoles/getInvitationsByClan/createInvitation = owner-only; accept/decline = lock row + trusted + inviter==owner + đúng JWT/email (email-only bind sau check); viewer = owner/addressee; owner DELETE = 409. **Location GET vẫn PUBLIC-only, writes vẫn fail-closed 403** (mở matrix/writes cần duyệt riêng). H2 **329/329 PASS BUILD SUCCESS**. PG16: schema VERIFIED (upgrade thủ công của Phong + Hibernate validate PASS) và functional smoke **21/21 PASS** (audit 12/12 + location 9/9 trên PG16 thật, xem header). FamilyTree/FamilyMember CRUD vẫn mở — backlog.
+- ✅ **Task 12B.2 Location CRUD hoàn chỉnh (2026-09-23, H2 336/336)**: owner `owner_id` = manager/write/PRIVATE duy nhất (không theo role); ACTIVE member của clan có owner = PUBLIC + MEMBERS_ONLY; legacy null-owner/banned/stranger PUBLIC-only; owner-only POST/PATCH/DELETE (201/200/204); DELETE khi Event tham chiếu → 409 `LOCATION_IN_USE` (check + catch race, giữ Event); PATCH atomic sau merge; allowlist + coords/enum 400. H2 **336/336 PASS BUILD SUCCESS** (location security 16/16). PG16 12B.2 **28/28 PASS** (2026-09-23, có duyệt).
+
+- ✅ **Task 12B.1 Clan Authorization (2026-09-23, H2 329/329 + PG16 21/21) — lịch sử, CRUD hoàn thành ở 12B.2 (bullet trên)**: `clans.owner_id` nullable + `invitations.trusted_issuance` default false (server-set; legacy NULL/false → fail-closed, không backfill từ role); `ClanAuthorization` đọc principal server-side; createClan bootstrap owner+LEADER+membership 1 TX; update/addMember/assignRole/createRole/getMembers/getRoles/getInvitationsByClan/createInvitation = owner-only; accept/decline = lock row + trusted + inviter==owner + đúng JWT/email (email-only bind sau check); viewer = owner/addressee; owner DELETE = 409. [Tại thời điểm 12B.1: Location GET PUBLIC-only, writes fail-closed — đã mở ở 12B.2, xem bullet trên.] H2 **329/329 PASS BUILD SUCCESS**. PG16: schema VERIFIED (upgrade thủ công của Phong + Hibernate validate PASS) và functional smoke **21/21 PASS** (audit 12/12 + location 9/9 trên PG16 thật, xem header). FamilyTree/FamilyMember CRUD vẫn mở — backlog.
 - ✅ **Task 12B security review patch — READ PUBLIC-ONLY / WRITE BLOCKED (2026-09-23, H2 324/324)**: xem bullet lịch sử — ZIP review siết GET về PUBLIC-only; POST/PATCH/DELETE fail-closed; `LocationSecurityIntegrationTest` 9/9, repo visibility 4/4. review chỉ ra matrix đọc cũ vẫn thủng (role forge được → PRIVATE đọc lén; self-join → MEMBERS_ONLY). GET list/detail siết PUBLIC-only cho mọi caller (1 predicate SQL, MEMBERS_ONLY/PRIVATE → 404 kể cả LEADER/tự leo thang — có TC leo thang thật rồi đọc vẫn 404); writes tiếp tục fail-closed; không đụng Clan/Invitation/`.env`/yml/`SecurityConfig`/SQL 12A. H2 **324/324 PASS BUILD SUCCESS** (9 location security + 4 repo visibility + 6 audit giữ lỗ hổng đã biết). Mở lại matrix đầy đủ + writes chỉ sau follow-up gate (`SECURITY_REVIEW_PATCH.md`).
 - ✅ **Task 12B audit + hướng B ban đầu (2026-09-23, đã bị review siết lại)**: audit thực thi 6/6 (`ClanPrivilegeEscalationAuditTest`) chứng minh JWT bất kỳ leo thang LEADER qua Clan/Invitation APIs mở → không có trusted manager → hướng B. `GET /api/v1/clans/{clanId}/locations` + `/{id}` lọc visibility trong SQL (stranger/banned=PUBLIC; member=+MEMBERS_ONLY; ACTIVE LEADER/CO_LEADER=all; cross-clan/không quyền=404); POST/PATCH/DELETE fail-closed 403 (401 khi thiếu token), validate-trước-403 nên 400 vẫn phủ validation; DTO allowlist JsonNode (bean binding bỏ qua unknown fields); không đụng file cũ nào, không đổi SecurityConfig (guest chưa mở). H2 `mvn clean verify "-Duser.timezone=UTC"` **322/322 PASS BUILD SUCCESS** (305 cũ + 17 mới). Rủi ro tồn dư đã ghi công khai: PRIVATE đọc được phụ thuộc role integrity đang thủng; mở writes = vá đường tự cấp quyền + thay `requireTrustedManager`. [ĐÃ SUPERSEDE bởi review patch cùng ngày: matrix đọc member/manager đã gỡ, hiện tại PUBLIC-only cho mọi caller — xem bullet trên.]
 - ✅ **Task 12A Ancestral Location Database & Model (2026-09-23)**: `Location` + `locationType` (default OTHER) + `visibility` (default MEMBERS_ONLY, không public legacy); FK `Clan.locations`/`Event.location` giữ nguyên; `V1__baseline.sql` khối `locations` + `idx_locations_clan_type`; SQL upgrade PG16 thủ công trong `docs/task12a/` đã VERIFIED gián tiếp qua smoke 12B.1 (persist + đọc lọc đúng trên PG16) — không cần chạy lại, không cần 6 output nữa. H2 `mvn clean verify "-Duser.timezone=UTC"` **305/305 PASS BUILD SUCCESS** lần 2 (`AncestralLocationModelTest` 5/5). Không endpoint/controller/service mới — access control + Goong để Task 12B/12C.
@@ -95,7 +90,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 1. **Ổn định schema → viết lại `V1__baseline.sql` khớp cuối cùng → bật lại `flyway.enabled=true` + `ddl-auto:validate`** ở profile postgres (không cộng dồn V2/V3 cho sửa đổi giai đoạn base); nhớ gồm `google_subject` nullable unique + `uk_users_google_subject` constraint (Task 11 không đổi schema — `avatarUrl` vẫn VARCHAR(255)) + khối `locations` Task 12A (`location_type`/`visibility` + `idx_locations_clan_type`)
 2. **PG16 Task 12A locations schema: VERIFIED gián tiếp 2026-09-23** qua smoke 12B.1 (rows typed persist + đọc lọc đúng trên PG16); 6 output thủ công vẫn chưa được dán nhưng chức năng đã chứng minh — không cần chạy lại
-3. **Task 12B.1 còn lại (PG16 smoke PASS 2026-09-23)**: mở lại matrix MEMBERS_ONLY/PRIVATE + Location writes + `DELETE` 409-for-referenced-Event + vá FamilyTree/FamilyMember CRUD theo caller (cần duyệt riêng)
+3. **Sau 12B.2 (PG16 smoke PASS 2026-09-23)**: vá FamilyTree/FamilyMember CRUD theo caller (cần duyệt riêng); guest GET nếu chốt policy; CO_LEADER delegation + owner recovery (thiết kế riêng)
 4. **PG16 verify Google Login**: chạy lại container `vietlineage-pg16-test` và kiểm tra `\d users` có cột `google_subject` + unique constraint; test concurrency first-login cùng sub; test email collision → 409
 5. **Manual Google token thật**: cấu hình `GOOGLE_CLIENT_ID` trong `.env`, thêm Authorized JS Origins trên GCP Console, test FE GIS → `POST /api/v1/auth/google` → JWT
 6. **ERD**: bổ sung cạnh thiếu (CCM ×2, `CLAN→CLAN_ROLE`, `CLAN→DONATION`, `USER(invitee)→INVITATION`) + rà 4 cạnh đỏ — chủ dự án tự làm

@@ -28,10 +28,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Task 12B direction B: GET list/detail enforce the visibility matrix.
- * POST/PATCH/DELETE are fail-closed (403 for authenticated callers, 401
- * without a valid access token) until clan authorization is trustworthy.
- * Guest access is NOT opened: every endpoint requires authentication.
+ * Task 12B.2: authenticated Location CRUD; PUBLIC / ACTIVE member / owner
+ * visibility is enforced in the service and repository SQL predicates.
+ * Only the server-persisted clan owner may POST/PATCH/DELETE.
+ * Guest access remains closed by SecurityConfig.
  */
 @RestController
 @RequestMapping("/api/v1/clans/{clanId}/locations")

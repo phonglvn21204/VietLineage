@@ -5,6 +5,7 @@ import com.company.project.entity.Clan;
 import com.company.project.entity.ClanMembership;
 import com.company.project.entity.ClanRole;
 import com.company.project.entity.Location;
+import com.company.project.entity.Event;
 import com.company.project.entity.User;
 import com.company.project.entity.enums.AncestralLocationType;
 import com.company.project.entity.enums.ClanRoleType;
@@ -15,6 +16,7 @@ import com.company.project.repository.ClanMembershipRepository;
 import com.company.project.repository.ClanRepository;
 import com.company.project.repository.ClanRoleRepository;
 import com.company.project.repository.LocationRepository;
+import com.company.project.repository.EventRepository;
 import com.company.project.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,10 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Task 12B temporary safe policy: PUBLIC-only GETs while Clan membership and
- * roles can be self-granted; writes are fail-closed and never persist.
- */
+/** Task 12B.2: owner-only writes + SQL-scoped visibility regression tests. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class LocationSecurityIntegrationTest {
@@ -50,6 +49,7 @@ class LocationSecurityIntegrationTest {
     @Autowired private ClanRoleRepository roles;
     @Autowired private ClanMembershipRepository memberships;
     @Autowired private LocationRepository locations;
+    @Autowired private EventRepository events;
 
     private User stranger;
     private User member;
@@ -69,9 +69,13 @@ class LocationSecurityIntegrationTest {
         leader = newUser();
         banned = newUser();
         clanA = clans.saveAndFlush(Clan.builder()
-                .name("Location Sec Clan").code("LOCSEC-" + UUID.randomUUID().toString().substring(0, 8)).build());
+                .name("Location Sec Clan")
+                .code("LOCSEC-" + UUID.randomUUID().toString().substring(0, 8))
+                .owner(leader).build());
         clanB = clans.saveAndFlush(Clan.builder()
-                .name("Other Clan").code("LOCOTHER-" + UUID.randomUUID().toString().substring(0, 8)).build());
+                .name("Other Clan")
+                .code("LOCOTHER-" + UUID.randomUUID().toString().substring(0, 8))
+                .owner(stranger).build());
 
         ClanRole leaderRole = roles.saveAndFlush(ClanRole.builder()
                 .clan(clanA).code(ClanRoleType.LEADER).name("Leader").build());
@@ -144,32 +148,40 @@ class LocationSecurityIntegrationTest {
     }
 
     @Test
-    void postPatchDeleteAuthenticated_return403AndPersistNothing() throws Exception {
+    void nonOwnerWritesReturn403AndPersistNothingEvenWithLeaderRole() throws Exception {
         long countBefore = locations.countByClanId(clanA.getId());
         String nameBefore = publicOne.getName();
 
         mvc.perform(post("/api/v1/clans/{id}/locations", clanA.getId())
-                        .header("Authorization", bearer(leader))
+                        .header("Authorization", bearer(member))
                         .contentType(MediaType.APPLICATION_JSON).content(validCreateBody()))
                 .andExpect(status().isForbidden());
 
         mvc.perform(patch("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), publicOne.getId())
-                        .header("Authorization", bearer(leader))
+                        .header("Authorization", bearer(stranger))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Mutated Name\"}"))
                 .andExpect(status().isForbidden());
 
         mvc.perform(delete("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), publicOne.getId())
-                        .header("Authorization", bearer(leader)))
+                        .header("Authorization", bearer(banned)))
                 .andExpect(status().isForbidden());
 
+        // A role=LEADER record is NOT trusted as owner. Even a role grant by
+        // the real owner cannot silently delegate owner-only Location writes.
+        membership(stranger, clanA, roles.findByClanIdAndCode(
+                clanA.getId(), ClanRoleType.LEADER).orElseThrow(), MembershipStatus.ACTIVE);
+        mvc.perform(post("/api/v1/clans/{id}/locations", clanA.getId())
+                        .header("Authorization", bearer(stranger))
+                        .contentType(MediaType.APPLICATION_JSON).content(validCreateBody()))
+                .andExpect(status().isForbidden());
         assertThat(locations.countByClanId(clanA.getId())).isEqualTo(countBefore);
         assertThat(locations.findById(publicOne.getId()).orElseThrow().getName()).isEqualTo(nameBefore);
     }
 
     @Test
-    void invalidWritePayloads_return400BeforeFailClosedGate() throws Exception {
-        String token = bearer(member);
+    void ownerInvalidWritePayloadsReturn400Atomically() throws Exception {
+        String token = bearer(leader);
         mvc.perform(post("/api/v1/clans/{id}/locations", clanA.getId())
                         .header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"  \"}"))
@@ -196,44 +208,38 @@ class LocationSecurityIntegrationTest {
     }
 
     @Test
-    void listPublicOnlyUntilClanAuthorizationIsSecured() throws Exception {
-        // Stranger: PUBLIC only (2 of 6), totalElements hides the rest.
-        mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
-                        .header("Authorization", bearer(stranger)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalElements").value(2))
-                .andExpect(jsonPath("$.data.content.length()").value(2))
-                .andExpect(jsonPath("$.data.content[?(@.visibility != 'PUBLIC')]").doesNotExist());
-
-        // Banned: same as stranger.
-        mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
-                        .header("Authorization", bearer(banned)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalElements").value(2));
-
-        // ACTIVE member is not trusted yet: self-join is unauthenticated at clan level.
+    void visibilityMatrixUsesOwnerAndActiveMembershipOnly() throws Exception {
+        // outsider / banned / non-active: PUBLIC only.
+        for (User caller : new User[]{stranger, banned}) {
+            mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
+                            .header("Authorization", bearer(caller)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.totalElements").value(2))
+                    .andExpect(jsonPath("$.data.content[?(@.visibility != 'PUBLIC')]").doesNotExist());
+        }
+        // ACTIVE member sees exactly PUBLIC + MEMBERS_ONLY (4 of 6).
         mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
                         .header("Authorization", bearer(member)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalElements").value(2))
-                .andExpect(jsonPath("$.data.content[?(@.visibility != 'PUBLIC')]").doesNotExist());
+                .andExpect(jsonPath("$.data.totalElements").value(4))
+                .andExpect(jsonPath("$.data.content[?(@.visibility == 'PRIVATE')]").doesNotExist());
 
-        // LEADER claims are not trusted yet.
+        // owner_id, NOT LEADER role, unlocks PRIVATE.
         mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
                         .header("Authorization", bearer(leader)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalElements").value(2));
+                .andExpect(jsonPath("$.data.totalElements").value(6));
     }
 
     @Test
     void listPagingAndTypeFilter_areExact() throws Exception {
-        // size=1 over 2 PUBLIC rows: totals stay 2, content is 1.
+        // size=1 over 4 visible rows: totals stay 4, content is 1.
         mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
                         .header("Authorization", bearer(member))
                         .param("page", "0").param("size", "1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalElements").value(2))
-                .andExpect(jsonPath("$.data.totalPages").value(2))
+                .andExpect(jsonPath("$.data.totalElements").value(4))
+                .andExpect(jsonPath("$.data.totalPages").value(4))
                 .andExpect(jsonPath("$.data.content.length()").value(1));
 
         // Type filter counts only visible rows of that type.
@@ -241,8 +247,8 @@ class LocationSecurityIntegrationTest {
                         .header("Authorization", bearer(member))
                         .param("type", "ANCESTRAL_HOUSE"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.totalElements").value(0))
-                .andExpect(jsonPath("$.data.content.length()").value(0));
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content.length()").value(2));
     }
 
     @Test
@@ -284,13 +290,13 @@ class LocationSecurityIntegrationTest {
                         .header("Authorization", bearer(member)))
                 .andExpect(status().isNotFound());
 
-        // Neither manager claims nor memberships are currently trustworthy.
+        // Verified owner sees PRIVATE, ACTIVE member sees MEMBERS_ONLY.
         mvc.perform(get("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), privateOne.getId())
                         .header("Authorization", bearer(leader)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
         mvc.perform(get("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), membersOnlyOne.getId())
                         .header("Authorization", bearer(member)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk());
 
         // Cross-clan id under the wrong clan path: 404, no leak.
         mvc.perform(get("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), otherClanPublic.getId())
@@ -325,4 +331,157 @@ class LocationSecurityIntegrationTest {
                         .header("Authorization", attacker))
                 .andExpect(status().isNotFound());
     }
+    @Test
+    void ownerCreatesDefaultsAndTrimsFieldsWithoutClientClanId() throws Exception {
+        long before = locations.countByClanId(clanA.getId());
+        mvc.perform(post("/api/v1/clans/{id}/locations", clanA.getId())
+                        .header("Authorization", bearer(leader))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"  Nha tho moi  \",\"address\":\"  Hue  \","
+                                + "\"latitude\":16.46,\"longitude\":107.59}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.clanId").value(clanA.getId()))
+                .andExpect(jsonPath("$.data.name").value("Nha tho moi"))
+                .andExpect(jsonPath("$.data.address").value("Hue"))
+                .andExpect(jsonPath("$.data.locationType").value("OTHER"))
+                .andExpect(jsonPath("$.data.visibility").value("MEMBERS_ONLY"))
+                .andExpect(jsonPath("$.data.events").doesNotExist());
+        assertThat(locations.countByClanId(clanA.getId())).isEqualTo(before + 1);
+    }
+
+    @Test
+    void ownerPatchMergesAndInvalidUpdatesAreAtomic() throws Exception {
+        String owner = bearer(leader);
+        mvc.perform(patch("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), publicOne.getId())
+                        .header("Authorization", owner).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"  Revised Name  \",\"description\":\" Text \","
+                                + "\"visibility\":\"MEMBERS_ONLY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Revised Name"))
+                .andExpect(jsonPath("$.data.description").value("Text"))
+                .andExpect(jsonPath("$.data.visibility").value("MEMBERS_ONLY"))
+                .andExpect(jsonPath("$.data.latitude").value(16.4637));
+
+        mvc.perform(patch("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), publicOne.getId())
+                        .header("Authorization", owner).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Should Not Save\",\"latitude\":null}"))
+                .andExpect(status().isBadRequest());
+        assertThat(locations.findById(publicOne.getId()).orElseThrow().getName())
+                .isEqualTo("Revised Name");
+
+        mvc.perform(patch("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), publicOne.getId())
+                        .header("Authorization", owner).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"latitude\":null,\"longitude\":null}"))
+                .andExpect(status().isOk());
+        Location cleared = locations.findById(publicOne.getId()).orElseThrow();
+        assertThat(cleared.getLatitude()).isNull();
+        assertThat(cleared.getLongitude()).isNull();
+    }
+
+    @Test
+    void ownerCanDeleteUnreferencedLocationAndCannotDeleteEventLocation() throws Exception {
+        mvc.perform(delete("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), publicOne.getId())
+                        .header("Authorization", bearer(leader)))
+                .andExpect(status().isNoContent());
+        assertThat(locations.findById(publicOne.getId())).isEmpty();
+
+        Event event = events.saveAndFlush(Event.builder().clan(clanA)
+                .location(privateOne).name("Ngay gio").build());
+        mvc.perform(delete("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), privateOne.getId())
+                        .header("Authorization", bearer(leader)))
+                .andExpect(status().isConflict());
+        assertThat(locations.findById(privateOne.getId())).isPresent();
+        assertThat(events.findById(event.getId()).orElseThrow().getLocation().getId())
+                .isEqualTo(privateOne.getId());
+    }
+
+    @Test
+    void ownerCannotModifyLocationFromDifferentClanAndWrongClanReturns404() throws Exception {
+        mvc.perform(patch("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), otherClanPublic.getId())
+                        .header("Authorization", bearer(leader)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Take over\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), otherClanPublic.getId())
+                        .header("Authorization", bearer(leader)))
+                .andExpect(status().isNotFound());
+        mvc.perform(patch("/api/v1/clans/{id}/locations/{locId}", clanB.getId(), otherClanPublic.getId())
+                        .header("Authorization", bearer(leader)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Take over\"}"))
+                .andExpect(status().isForbidden());
+        assertThat(locations.findById(otherClanPublic.getId()).orElseThrow().getName())
+                .isEqualTo("Cong lang B");
+    }
+
+    @Test
+    void unverifiedLegacyClanStaysPublicOnlyEvenWithLeaderRole() throws Exception {
+        Clan legacy = clans.saveAndFlush(Clan.builder().name("Old clan")
+                .code("LEG-" + UUID.randomUUID().toString().substring(0, 8)).build());
+        ClanRole forgedLeader = roles.saveAndFlush(ClanRole.builder()
+                .clan(legacy).name("Old leader").code(ClanRoleType.LEADER).build());
+        membership(member, legacy, forgedLeader, MembershipStatus.ACTIVE);
+        Location oldPrivate = location(legacy, "Private old", AncestralLocationType.CEMETERY,
+                LocationVisibility.PRIVATE);
+        Location oldMembers = location(legacy, "Member old", AncestralLocationType.OTHER,
+                LocationVisibility.MEMBERS_ONLY);
+        location(legacy, "Public old", AncestralLocationType.OTHER, LocationVisibility.PUBLIC);
+
+        mvc.perform(get("/api/v1/clans/{id}/locations", legacy.getId())
+                        .header("Authorization", bearer(member)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1));
+        for (Location hidden : new Location[]{oldPrivate, oldMembers}) {
+            mvc.perform(get("/api/v1/clans/{id}/locations/{locId}", legacy.getId(), hidden.getId())
+                            .header("Authorization", bearer(member)))
+                    .andExpect(status().isNotFound());
+        }
+        mvc.perform(post("/api/v1/clans/{id}/locations", legacy.getId())
+                        .header("Authorization", bearer(member))
+                        .contentType(MediaType.APPLICATION_JSON).content(validCreateBody()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void nonActiveMemberAndDelegatedLeaderDoNotGetPrivateOrWrites() throws Exception {
+        User inactive = newUser();
+        membership(inactive, clanA, null, MembershipStatus.INACTIVE);
+        mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
+                        .header("Authorization", bearer(inactive)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2));
+
+        ClanRole leaderRole = roles.findByClanIdAndCode(clanA.getId(), ClanRoleType.LEADER)
+                .orElseThrow();
+        User co = newUser();
+        membership(co, clanA, leaderRole, MembershipStatus.ACTIVE);
+        mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
+                        .header("Authorization", bearer(co)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(4));
+        mvc.perform(get("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), privateOne.getId())
+                        .header("Authorization", bearer(co)))
+                .andExpect(status().isNotFound());
+        mvc.perform(delete("/api/v1/clans/{id}/locations/{locId}", clanA.getId(), publicOne.getId())
+                        .header("Authorization", bearer(co)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void invalidCoordinatesAndEnumDoNotCreateRows() throws Exception {
+        long before = locations.countByClanId(clanA.getId());
+        for (String payload : new String[]{
+                "{\"name\":\"Ok Name\",\"latitude\":91,\"longitude\":0}",
+                "{\"name\":\"Ok Name\",\"latitude\":0,\"longitude\":181}",
+                "{\"name\":\"Ok Name\",\"latitude\":16}",
+                "{\"name\":\"Ok Name\",\"locationType\":\"BAD\"}",
+                "{\"name\":\"Ok Name\",\"visibility\":\"BAD\"}",
+                "{\"name\":\"Ok Name\",\"ownerId\":1}",
+                "{\"name\":\"x\"}"}) {
+            mvc.perform(post("/api/v1/clans/{id}/locations", clanA.getId())
+                            .header("Authorization", bearer(leader))
+                            .contentType(MediaType.APPLICATION_JSON).content(payload))
+                    .andExpect(status().isBadRequest());
+        }
+        assertThat(locations.countByClanId(clanA.getId())).isEqualTo(before);
+    }
+
 }

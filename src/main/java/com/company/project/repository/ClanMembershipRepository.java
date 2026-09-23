@@ -13,6 +13,7 @@ import java.util.Optional;
 public interface ClanMembershipRepository extends JpaRepository<ClanMembership, Long> {
     Optional<ClanMembership> findByUserIdAndClanId(Long userId, Long clanId);
     boolean existsByUserIdAndClanId(Long userId, Long clanId);
+    boolean existsByUserIdAndClanIdAndStatus(Long userId, Long clanId, MembershipStatus status);
     Page<ClanMembership> findByClanId(Long clanId, Pageable pageable);
     Page<ClanMembership> findByClanIdAndStatus(Long clanId, MembershipStatus status, Pageable pageable);
     Page<ClanMembership> findByUserId(Long userId, Pageable pageable);

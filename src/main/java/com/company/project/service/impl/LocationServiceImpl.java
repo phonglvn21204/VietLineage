@@ -4,48 +4,58 @@ import com.company.project.dto.request.CreateLocationRequest;
 import com.company.project.dto.request.UpdateLocationRequest;
 import com.company.project.dto.response.LocationResponse;
 import com.company.project.dto.response.PageResponse;
+import com.company.project.entity.Clan;
 import com.company.project.entity.Location;
+import com.company.project.entity.User;
 import com.company.project.entity.enums.AncestralLocationType;
 import com.company.project.entity.enums.LocationVisibility;
+import com.company.project.entity.enums.MembershipStatus;
 import com.company.project.exception.AccessDeniedException;
 import com.company.project.exception.BadRequestException;
+import com.company.project.exception.BusinessException;
 import com.company.project.exception.ResourceNotFoundException;
+import com.company.project.repository.ClanMembershipRepository;
 import com.company.project.repository.ClanRepository;
+import com.company.project.repository.EventRepository;
 import com.company.project.repository.LocationRepository;
+import com.company.project.service.ClanAuthorization;
 import com.company.project.service.LocationService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.data.domain.Pageable;
 
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * Task 12B safe interim policy: ONLY PUBLIC locations are readable while
- * Clan membership/role issuance can be forged through existing APIs.
- * POST/PATCH/DELETE are fail-closed; no database writes are performed.
- *
- * Restoring MEMBERS_ONLY/PRIVATE reads requires securing and testing ALL
- * Clan and Invitation grant/revoke paths first. Do not re-enable based on
- * caller-presented role names alone.
+ * Task 12B.2 transitional policy: authenticated users see PUBLIC; ACTIVE members
+ * of a trusted-owner clan also see MEMBERS_ONLY; only the persisted owner sees
+ * PRIVATE and may write. Role labels NEVER grant Location management rights.
+ * A legacy clan without owner_id remains PUBLIC-only and write-locked.
+ * Do not use this authorization as a substitute for auditing other modules.
  */
 @Service
 @RequiredArgsConstructor
-@Slf4j
 @Transactional(readOnly = true)
 class LocationServiceImpl implements LocationService {
 
     private static final int MAX_TEXT_LENGTH = 255;
     private final LocationRepository locationRepository;
     private final ClanRepository clanRepository;
+    private final ClanMembershipRepository membershipRepository;
+    private final EventRepository eventRepository;
+    private final ClanAuthorization clanAuthorization;
 
     @Override
     public PageResponse<LocationResponse> listLocations(
             Long callerUserId, Long clanId, AncestralLocationType typeFilter, Pageable pageable) {
-        requireClanExists(clanId);
-        Set<LocationVisibility> visible = visibleTo(callerUserId, clanId);
+        User caller = authenticatedCaller(callerUserId);
+        Clan clan = loadClan(clanId);
+        Set<LocationVisibility> visible = visibleTo(caller, clan);
         Page<Location> page = typeFilter == null
                 ? locationRepository.findByClanIdAndVisibilityIn(clanId, visible, pageable)
                 : locationRepository.findByClanIdAndVisibilityInAndLocationType(clanId, visible, typeFilter, pageable);
@@ -54,42 +64,56 @@ class LocationServiceImpl implements LocationService {
 
     @Override
     public LocationResponse getLocation(Long callerUserId, Long clanId, Long locationId) {
-        // Single clan-scoped lookup: wrong clan and nonexistent both answer 404, no leak.
-        Location location = locationRepository
-                .findByIdAndClanIdAndVisibilityIn(locationId, clanId, visibleTo(callerUserId, clanId))
-                .orElseThrow(() -> new ResourceNotFoundException("Location", locationId));
-        return LocationResponse.from(location);
+        User caller = authenticatedCaller(callerUserId);
+        Clan clan = loadClan(clanId);
+        return LocationResponse.from(locationRepository.findByIdAndClanIdAndVisibilityIn(
+                        locationId, clanId, visibleTo(caller, clan))
+                .orElseThrow(() -> new ResourceNotFoundException("Location", locationId)));
     }
 
     @Override
     @Transactional
     public LocationResponse createLocation(Long callerUserId, Long clanId, CreateLocationRequest request) {
-        requireClanExists(clanId);
-        validateName(request.name());
-        if (request.locationType() != null) {
-            parseLocationType(request.locationType());
+        User caller = authenticatedCaller(callerUserId);
+        Clan clan = loadClan(clanId);
+        requireOwner(caller, clan);
+        if (request == null) {
+            throw new BadRequestException("Location request required");
         }
-        if (request.visibility() != null) {
-            parseVisibility(request.visibility());
-        }
-        validateText("address", request.address());
-        validateText("commune", request.commune());
-        validateText("district", request.district());
-        validateText("province", request.province());
-        validateText("description", request.description());
-        validateCoordinates(request.latitude(), request.longitude());
-        requireTrustedManager();
-        throw new IllegalStateException("Unreachable: writes are fail-closed");
+        Location location = Location.builder()
+                .clan(clan)
+                .name(normalizeName(request.name()))
+                .locationType(request.locationType() == null
+                        ? AncestralLocationType.OTHER : parseLocationType(request.locationType()))
+                .visibility(request.visibility() == null
+                        ? LocationVisibility.MEMBERS_ONLY : parseVisibility(request.visibility()))
+                .address(normalizeNullableText("address", request.address()))
+                .commune(normalizeNullableText("commune", request.commune()))
+                .district(normalizeNullableText("district", request.district()))
+                .province(normalizeNullableText("province", request.province()))
+                .description(normalizeNullableText("description", request.description()))
+                .latitude(request.latitude())
+                .longitude(request.longitude())
+                .build();
+        validateCoordinates(location.getLatitude(), location.getLongitude());
+        return LocationResponse.from(locationRepository.saveAndFlush(location));
     }
 
     @Override
     @Transactional
     public LocationResponse updateLocation(
             Long callerUserId, Long clanId, Long locationId, UpdateLocationRequest request) {
-        requireClanExists(clanId);
+        User caller = authenticatedCaller(callerUserId);
+        Clan clan = loadClan(clanId);
+        requireOwner(caller, clan); // before detail lookup: no unauthorized row enumeration
         Location location = locationRepository.findByIdAndClanId(locationId, clanId)
                 .orElseThrow(() -> new ResourceNotFoundException("Location", locationId));
+        if (request == null) {
+            throw new BadRequestException("Location update required");
+        }
 
+        // Fully validate a merged candidate BEFORE mutating the managed entity:
+        // invalid PATCH is atomic and does not partially persist fields.
         String name = request.nameProvided() ? normalizeName(request.name()) : location.getName();
         AncestralLocationType type = location.getLocationType();
         if (request.locationTypeProvided()) {
@@ -119,44 +143,79 @@ class LocationServiceImpl implements LocationService {
         Double longitude = request.longitudeProvided() ? request.longitude() : location.getLongitude();
         validateCoordinates(latitude, longitude);
 
-        requireTrustedManager();
-        throw new IllegalStateException("Unreachable: writes are fail-closed");
+        location.setName(name);
+        location.setLocationType(type);
+        location.setVisibility(visibility);
+        location.setAddress(address);
+        location.setCommune(commune);
+        location.setDistrict(district);
+        location.setProvince(province);
+        location.setDescription(description);
+        location.setLatitude(latitude);
+        location.setLongitude(longitude);
+        return LocationResponse.from(locationRepository.saveAndFlush(location));
     }
 
     @Override
     @Transactional
     public void deleteLocation(Long callerUserId, Long clanId, Long locationId) {
-        requireClanExists(clanId);
-        locationRepository.findByIdAndClanId(locationId, clanId)
+        User caller = authenticatedCaller(callerUserId);
+        Clan clan = loadClan(clanId);
+        requireOwner(caller, clan);
+        Location location = locationRepository.findByIdAndClanId(locationId, clanId)
                 .orElseThrow(() -> new ResourceNotFoundException("Location", locationId));
-        requireTrustedManager();
-    }
-
-    /**
-     * Fail-closed gate. Throws for EVERY caller until the clan self-grant
-     * paths are closed and LEADER/CO_LEADER can be trusted. Unblocking means
-     * implementing a real membership+role check here — nothing else changes.
-     */
-    private void requireTrustedManager() {
-        throw new AccessDeniedException("Location writes are disabled pending clan authorization");
-    }
-
-    private Set<LocationVisibility> visibleTo(Long callerUserId, Long clanId) {
-        // Security gate audit: a JWT holder can self-enroll and self-assign
-        // LEADER, and invitation acceptance does not authenticate the invitee.
-        // Neither ACTIVE membership nor role is currently proof of authorization.
-        // Fail closed for all non-PUBLIC data until the Clan/Invitation fix lands.
-        return Set.of(LocationVisibility.PUBLIC);
-    }
-
-    private void requireClanExists(Long clanId) {
-        if (!clanRepository.existsById(clanId)) {
-            throw new ResourceNotFoundException("Clan", clanId);
+        if (eventRepository.existsByLocationId(locationId)) {
+            throw locationInUse();
+        }
+        try {
+            locationRepository.delete(location);
+            locationRepository.flush(); // surface FK violation inside this handler
+        } catch (DataIntegrityViolationException ex) {
+            // Covers concurrent reference insert between exists-check and delete.
+            throw locationInUse();
         }
     }
 
-    private String validateName(String name) {
-        return normalizeName(name);
+    private BusinessException locationInUse() {
+        return new BusinessException("LOCATION_IN_USE",
+                "Location is referenced by an event and cannot be deleted", HttpStatus.CONFLICT);
+    }
+
+    private User authenticatedCaller(Long userIdFromController) {
+        User caller = clanAuthorization.caller(); // JWT principal, NEVER body or role
+        if (!caller.getId().equals(userIdFromController)) {
+            throw new AccessDeniedException("Location caller mismatch");
+        }
+        return caller;
+    }
+
+    private Clan loadClan(Long clanId) {
+        return clanRepository.findById(clanId)
+                .orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+    }
+
+    private boolean isOwner(User caller, Clan clan) {
+        return clan.getOwner() != null && caller.getId().equals(clan.getOwner().getId());
+    }
+
+    private void requireOwner(User caller, Clan clan) {
+        if (!isOwner(caller, clan)) {
+            throw new AccessDeniedException("Only the verified clan owner may manage locations");
+        }
+    }
+
+    private Set<LocationVisibility> visibleTo(User caller, Clan clan) {
+        // owner_id null: legacy roles/memberships cannot be trusted; PUBLIC only.
+        if (isOwner(caller, clan)) {
+            return EnumSet.allOf(LocationVisibility.class);
+        }
+        if (clan.getOwner() != null && membershipRepository.existsByUserIdAndClanIdAndStatus(
+                caller.getId(), clan.getId(), MembershipStatus.ACTIVE)) {
+            // Membership creation/acceptance are protected by Task 12B.1 on
+            // owner-bearing clans; role strings are never trusted as owner.
+            return EnumSet.of(LocationVisibility.PUBLIC, LocationVisibility.MEMBERS_ONLY);
+        }
+        return Set.of(LocationVisibility.PUBLIC);
     }
 
     private String normalizeName(String name) {
@@ -168,10 +227,6 @@ class LocationServiceImpl implements LocationService {
             throw new BadRequestException("name must contain 2 to 255 characters");
         }
         return normalized;
-    }
-
-    private void validateText(String field, String value) {
-        normalizeNullableText(field, value);
     }
 
     private String normalizeNullableText(String field, String value) {
