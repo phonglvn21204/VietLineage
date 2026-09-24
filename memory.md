@@ -1,25 +1,38 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-23 — Task 12B.2 Location CRUD hoàn chỉnh (H2 thực thi):
+> Cập nhật lần cuối: 2026-09-23 — Task 12C FINAL (Dashboard VERIFIED, chuẩn bị commit):
 >
-> - Áp dụng ZIP `VietLineage_Task12B2_Location_FullCode_Patch` (snapshot `fc4c30f` +
->   tree sạch khớp; đọc README review + diff từng file, semantics đúng chính sách
->   đã duyệt — không STOP): 5 file Java + `docs/task12b2/README_REVIEW_AND_TEST.md`.
->   Không sửa `.env`/yml/`SecurityConfig`/JWT-OTP-Google-Profile/migration/Goong;
->   không Flyway/SQL rerun; không commit/push.
-> - Chính sách thi hành: JWT bắt buộc; owner `owner_id` = manager/write/PRIVATE duy
->   nhất (không theo role LEADER); ACTIVE member của clan có owner = PUBLIC +
->   MEMBERS_ONLY; còn lại (legacy null-owner, banned, stranger) PUBLIC-only;
->   owner-only POST/PATCH/DELETE; DELETE khi Event tham chiếu → 409
->   `LOCATION_IN_USE` (check + catch race, không cascade); PATCH atomic sau merge.
-> - `mvn clean verify "-Duser.timezone=UTC"` (H2) — **336/336 PASS, BUILD SUCCESS**
->   (329 cũ + 7 net: `LocationSecurityIntegrationTest` 9 → **16/16**, gồm owner
->   CRUD 201/200/204, matrix owner/member/legacy, cross-clan 403/404, DELETE 409
->   giữ Event, PATCH atomic, coords/enum/unknown-field 400; flaky OTP `099`
->   không nổ). PG16 12B.2: **28/28 PASS, BUILD SUCCESS** (thực thi 2026-09-23 sau
->   duyệt: audit 12/12 + location 16/16 trên PG16 thật, profile `postgres` +
->   `ddl-auto=validate`, clan id PG 32→75, location id tới 172; 403/400/404/409
->   `LOCATION_IN_USE` đúng, owner CRUD 201/200/204 thật; chỉ ghi rows test).
+> - Áp dụng ZIP `VietLineage_Task12C_Goong_FullCode_Patch` (snapshot `bf2ca8d` +
+>   tree sạch khớp; đọc README + toàn bộ 10 file mới; 11 đích đều chưa tồn tại —
+>   không xung đột, không ghi đè, không STOP): 7 main
+>   (`GoongRestClientConfig` timeout 3s/5s, `GoongMapsController`
+>   `/api/v1/maps/*`, `GoongMapsService`/`GoongMapsServiceImpl` host cố định
+>   `rsapi.goong.io`, key server-side, lỗi sanitize 503, `GoongRateLimiter`
+>   in-JVM 20/user + 100/global, 2 response DTO allowlist) + 3 test
+>   (impl 10 TC mock upstream, controller 6 TC chain thật + mock Goong, limiter
+>   1 TC) + `docs/task12c/README_REVIEW_AND_TEST.md`. Không sửa `.env`/yml/
+>   `SecurityConfig`/JWT-OTP-Google/Location-Clan-Invitation/pom/V1/PG16/Flyway.
+> - `mvn clean verify "-Duser.timezone=UTC"` (H2) — **353/353 PASS, BUILD SUCCESS**
+>   (336 cũ + 17 mới: impl 10/10, controller 6/6, limiter 1/1; upstream mock
+>   hoàn toàn, key dummy, không gọi Goong thật, không trừ quota; flaky OTP `099`
+>   không nổ). Không commit/push.
+> - PG16 12C: **6/6 PASS, BUILD SUCCESS** (thực thi 2026-09-23 sau duyệt:
+>   `GoongMapsControllerTest` trên PG16 thật, profile `postgres` +
+>   `ddl-auto=validate`; Goong mock).
+> - Task 12C **LIVE VERIFIED** (thực thi 2026-09-23, key do chủ dự án cấu hình
+>   trong `.env`, AI chỉ kiểm tra tồn tại TRUE/FALSE và nạp RAM — không in/không
+>   lưu key/JWT/URI): temp test `GoongLiveSmokeTempTest` (đã xóa sau chạy) qua
+>   JWT + controller/service thật trên PG test DB, đúng 4 request Goong thật:
+>   A autocomplete "Nhà thờ Đức Bà" 200/5 gợi ý (placeId thật),
+>   B detail 200 + tọa độ HCMC hợp lệ, C geocode Chợ Bến Thành 200/1 kết quả,
+>   D reverse-geocode 10.7798,106.6991 200/5 kết quả. Không retry/stress,
+>   không quota hàng loạt. DB: +1 user test (không xóa); không SQL/schema đổi.
+> - Task 12C **DASHBOARD VERIFIED** (chủ dự án xác nhận): Goong Dashboard ghi nhận
+>   **12 request API V2** (Autocomplete 3, Place Detail 3, Forward Geocode 3,
+>   Reverse Geocode 3) = 4 live smoke (AI) + 4 curl E2E (AI, backend IntelliJ) +
+>   4 Postman thủ công (chủ dự án). Khớp số lượng hai phía; "0 request" trước đó
+>   là trễ thống kê/lọc dashboard. Curl E2E 6/6 qua `curl.exe` đo status thật
+>   (TC01-04 200 + dữ liệu, TC05 401, TC06 400; đúng 4 request Goong).
 > - Lịch sử giữ nguyên: H2 12B.1 **329/329**, PG16 12B.1 schema VERIFIED (backup
 >   dump 142987 bytes, 379 TOC, COMMIT sạch, owner_id bigint NULL,
 >   trusted_issuance boolean NOT NULL default false, fk_clans_owner +
@@ -41,6 +54,10 @@
 Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs/codebase-report-2026-09-16.md`.
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
+
+- ✅ **Task 12C curl HTTP E2E VERIFIED (2026-09-23, 6/6 qua backend IntelliJ standalone)**: user chạy backend bằng IntelliJ (AI KHÔNG tự chạy mvn/kill/chiếm port; tiến trình mvn của AI đã chết, port 8080 của IntelliJ). Login bằng tài khoản test có sẵn trên PG (BCrypt + verified + pwd-changed, pass convention repo; token chỉ trong RAM, không in). `curl.exe` đo status thật qua `-w`: TC01 autocomplete 200/5 gợi ý + placeId thật, TC02 detail 200 + tọa độ HCMC (placeId nối từ TC01), TC03 geocode 200/1, TC04 reverse 200/5, TC05 thiếu JWT 401 (không gọi Goong), TC06 lat=999 → 400 (không gọi Goong). Đúng 4 request Goong thật, không ghi DB (toàn GET), không sửa code/config. **Dashboard VERIFIED**: 12 request API V2 (3/3/3/3) = 4 live smoke + 4 curl E2E + 4 Postman thủ công.
+
+- ✅ **Task 12C Goong REST proxy (2026-09-23, H2 353/353, additive-only)**: `GET /api/v1/maps/*` (autocomplete/detail/geocode/reverse-geocode) qua JWT chain cũ, key `GOONG_REST_API_KEY` server-side (thiếu → 503, không gọi upstream); host cố định `rsapi.goong.io` (chống SSRF), timeout 3s/5s, lỗi sanitize 503 (không lộ key/URI/body), `placeId` query-param (chứa `/=`), rate limit in-JVM 20/user + 100/global → 429, allowlist DTO, `ZERO_RESULTS` → `[]`, không ghi DB/không cascade locations. H2 **353/353 PASS** (impl 10/10 mock upstream, controller 6/6, limiter 1/1). PG16 12C 6/6 + live Goong call **LIVE VERIFIED** (2026-09-23, 4 request thật — xem header).
 
 - ✅ **Task 12B.2 Location CRUD hoàn chỉnh (2026-09-23, H2 336/336)**: owner `owner_id` = manager/write/PRIVATE duy nhất (không theo role); ACTIVE member của clan có owner = PUBLIC + MEMBERS_ONLY; legacy null-owner/banned/stranger PUBLIC-only; owner-only POST/PATCH/DELETE (201/200/204); DELETE khi Event tham chiếu → 409 `LOCATION_IN_USE` (check + catch race, giữ Event); PATCH atomic sau merge; allowlist + coords/enum 400. H2 **336/336 PASS BUILD SUCCESS** (location security 16/16). PG16 12B.2 **28/28 PASS** (2026-09-23, có duyệt).
 
@@ -105,7 +122,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ❌ `ErrorResponse` định nghĩa nhưng chưa dùng (handler trả `ApiResponse`)
 - ❌ `GET /code/{code}` của invitation chưa từng cache (trước đây chỉ `getById` cache) — không còn liên quan sau khi gỡ cache
 - ⚠️ Flaky test có sẵn (KHÔNG do Task 12A, không sửa để che lỗi): `PhoneVerificationTransactionIntegrationTest.sendOtp_oldTwilioResponseCannotOverwriteNewerRequest` dùng `uniqueLocalPhone()` random `"09"+8 số`; libphonenumber coi đầu `0992*` là invalid (scratch 2000 số: 22 invalid, 100% đầu `099` → ~21% fail/run). Gặp 2026-09-23 (2 run lỗi ở 2 nhánh random khác nhau, full re-run sau đó 305/305 xanh). Backlog: sinh prefix hợp lệ (091/098/...) trong helper test.
-- ⚠️ PowerShell 5.1: không dùng `rg`; tham số `mvn -D...` chứa `=` phải bọc quote; `Get-ChildItem` không có `-File` thì dùng cách khác
+- ⚠️ PowerShell 5.1: không dùng `rg`; tham số `mvn -D...` chứa `=` phải bọc quote; `Get-ChildItem` không có `-File` thì dùng cách khác; `curl.exe -d '{"a":"b"}'` inline bị cắt/mangle body (login 400 giả) → dùng `-d @file` UTF-8 rồi xóa file
 - ✅ Profile postgres **đã verify Task 9.2 / 9.2.1** trên PostgreSQL 16 thật: `PhoneVerificationSecurityIntegrationTest` 10/10 + `PhoneVerificationTransactionIntegrationTest` 8/8 = **18/18 PASS** trên `jdbc:postgresql://localhost:15433/vietlineage_test` (2026-09-22); H2 `mvn clean verify "-Duser.timezone=UTC"` 265/265 BUILD SUCCESS (cùng ngày, sau PG16)
 - ⚠️ Sau change-password, access token cũ còn hiệu lực đến hết hạn 15p (stateless, không blacklist — FE phải xóa token + về Login)
 - ⚠️ Bảng `password_reset_otps` + `password_reset_tokens` hiện do `ddl-auto: update` tự tạo — khi viết lại `V1__baseline.sql` nhớ gồm cả 2 bảng này (cùng `refresh_tokens`, không thêm migration lẻ giai đoạn base)
