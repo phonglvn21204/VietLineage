@@ -1,21 +1,17 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-23 — Task 12C FINAL (Dashboard VERIFIED, chuẩn bị commit):
+> Cập nhật lần cuối: 2026-09-29 — Triển khai Presigned URL Upload ảnh lên Cloudflare R2 / AWS S3 (366/366 PASS):
 >
-> - Áp dụng ZIP `VietLineage_Task12C_Goong_FullCode_Patch` (snapshot `bf2ca8d` +
->   tree sạch khớp; đọc README + toàn bộ 10 file mới; 11 đích đều chưa tồn tại —
->   không xung đột, không ghi đè, không STOP): 7 main
->   (`GoongRestClientConfig` timeout 3s/5s, `GoongMapsController`
->   `/api/v1/maps/*`, `GoongMapsService`/`GoongMapsServiceImpl` host cố định
->   `rsapi.goong.io`, key server-side, lỗi sanitize 503, `GoongRateLimiter`
->   in-JVM 20/user + 100/global, 2 response DTO allowlist) + 3 test
->   (impl 10 TC mock upstream, controller 6 TC chain thật + mock Goong, limiter
->   1 TC) + `docs/task12c/README_REVIEW_AND_TEST.md`. Không sửa `.env`/yml/
->   `SecurityConfig`/JWT-OTP-Google/Location-Clan-Invitation/pom/V1/PG16/Flyway.
-> - `mvn clean verify "-Duser.timezone=UTC"` (H2) — **353/353 PASS, BUILD SUCCESS**
->   (336 cũ + 17 mới: impl 10/10, controller 6/6, limiter 1/1; upstream mock
->   hoàn toàn, key dummy, không gọi Goong thật, không trừ quota; flaky OTP `099`
->   không nổ). Không commit/push.
+> - Triển khai tính năng cấp Presigned URL upload ảnh trực tiếp lên Cloudflare R2 / AWS S3 qua S3-compatible API:
+>   AWS SDK Java v2 (`software.amazon.awssdk:s3:2.25.16`), `S3Presigner` ký PUT URL có thời hạn (mặc định 10 phút);
+>   `POST /api/v1/storage/presigned-upload-url` (JWT-protected); kiểm tra MIME type ảnh allowlist
+>   (`image/jpeg`, `image/png`, `image/webp`, `image/gif`), loại bỏ file nguy hại / SVG;
+>   sinh UUID object key ngẫu nhiên dạng `{folderPrefix}/{userId}/{yyyy-MM}/{uuid}.{ext}` chống path traversal và ghi đè;
+>   giới hạn kích thước theo `UploadTargetType` (Avatar: 5MB, Media: 20MB, Document: 25MB);
+>   fallback 503 khi chưa cấu hình credentials storage; hỗ trợ custom domain CDN cho `publicUrl`.
+> - Test mới: **13/13 PASS** (`StorageServiceTest` 7/7, `StorageControllerSecurityIntegrationTest` 6/6).
+> - Toàn bộ test suite H2: `mvn test "-Duser.timezone=UTC"` — **366/366 PASS, BUILD SUCCESS** (353 cũ + 13 mới). Không commit/push.
+
 > - PG16 12C: **6/6 PASS, BUILD SUCCESS** (thực thi 2026-09-23 sau duyệt:
 >   `GoongMapsControllerTest` trên PG16 thật, profile `postgres` +
 >   `ddl-auto=validate`; Goong mock).
@@ -54,6 +50,8 @@
 Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs/codebase-report-2026-09-16.md`.
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
+
+- ✅ **Presigned URL Upload Cloudflare R2 / AWS S3 (2026-09-29, H2 366/366 PASS)**: `POST /api/v1/storage/presigned-upload-url` (JWT-protected), AWS SDK v2 (`software.amazon.awssdk:s3:2.25.16`), hỗ trợ `endpointOverride` cho Cloudflare R2 / S3 / MinIO; `S3Presigner` ký PUT URL có thời hạn (mặc định 10 phút); kiểm tra MIME type allowlist (`image/jpeg`, `image/png`, `image/webp`, `image/gif`), loại bỏ file nguy hại / SVG; sinh UUID object key ngẫu nhiên dạng `{folderPrefix}/{userId}/{yyyy-MM}/{uuid}.{ext}` chống path traversal và ghi đè; giới hạn dung lượng theo `UploadTargetType` (`USER_AVATAR`/`CLAN_AVATAR` 5MB, `MEDIA_ASSET` 20MB, `DOCUMENT_EVIDENCE` 25MB); fallback 503 khi chưa cấu hình credentials; `publicUrl` linh hoạt theo custom domain CDN; Test: 13/13 mới (service 7/7, controller security integration 6/6), toàn bộ test suite H2 `mvn test "-Duser.timezone=UTC"` **366/366 PASS BUILD SUCCESS**. Không commit/push.
 
 - ✅ **Task 12C curl HTTP E2E VERIFIED (2026-09-23, 6/6 qua backend IntelliJ standalone)**: user chạy backend bằng IntelliJ (AI KHÔNG tự chạy mvn/kill/chiếm port; tiến trình mvn của AI đã chết, port 8080 của IntelliJ). Login bằng tài khoản test có sẵn trên PG (BCrypt + verified + pwd-changed, pass convention repo; token chỉ trong RAM, không in). `curl.exe` đo status thật qua `-w`: TC01 autocomplete 200/5 gợi ý + placeId thật, TC02 detail 200 + tọa độ HCMC (placeId nối từ TC01), TC03 geocode 200/1, TC04 reverse 200/5, TC05 thiếu JWT 401 (không gọi Goong), TC06 lat=999 → 400 (không gọi Goong). Đúng 4 request Goong thật, không ghi DB (toàn GET), không sửa code/config. **Dashboard VERIFIED**: 12 request API V2 (3/3/3/3) = 4 live smoke + 4 curl E2E + 4 Postman thủ công.
 
@@ -142,4 +140,5 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - Cache: gỡ hết giai đoạn base; khi đo thấy endpoint nào chậm mới thêm lại — và phải có TTL/giới hạn (Caffeine/Redis), không dùng `ConcurrentMapCache` không TTL + evict allEntries như cũ
 - verify-OTP khóa OTP row trước, rồi SAU mã đúng mới khóa dòng user để check ACTIVE trên row tươi (thứ tự OTP-table → user-row không thể cycle vì không flow nào khác chạm bảng OTP; resetPassword kiểm lại ACTIVE dưới user lock); cấm trùng mật khẩu trong reset đặt TRƯỚC mọi mutation nên token không bị consume và refresh không bị revoke khi thất bại
 - Task 9.1: forgot-password giữ NGUYÊN order OTP→user của verify (scalar id → `lockUnusedIds` ID-only `SELECT id … FOR UPDATE` → user-row `findByIdAndStatus` → re-read sau lock) nên hai flow serialize thay vì deadlock; `SELECT FOR UPDATE` trên tập rỗng không khóa gì nên user-row là điểm serialize khi chưa có OTP row; supersede dùng bulk `UPDATE … SET usedAt` chỉ chạm usedAt để không ghi đè attempts của verify-sai đồng thời (read-modify-write `saveAll` cũ gây lost update qua stale persistence-context); `lockUnusedIds`/`supersedeUnused` là ngoại lệ có chủ ý khỏi convention derived-only (như scalar `findIdByEmail`); verify-OTP giữ nguyên, không refactor Authentication
+- Upload file ảnh: sử dụng mô hình Direct-to-Cloud qua Presigned PUT URL với AWS Java SDK v2 (`software.amazon.awssdk:s3`), tương thích cả Cloudflare R2 và AWS S3; Spring Boot chỉ đóng vai trò cấp URL có thời hạn, không nhận stream nhị phân của file qua server.
 - Chỉ commit/push khi được yêu cầu rõ
