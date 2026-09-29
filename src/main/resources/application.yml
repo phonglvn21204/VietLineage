@@ -89,3 +89,14 @@ app:
     cooldown-seconds: 60
     # Maximum OTP sends per user per rolling hour.
     max-sends-per-hour: 5
+  storage:
+    s3:
+      # Custom endpoint for Cloudflare R2 (https://<account_id>.r2.cloudflarestorage.com) or MinIO; blank for AWS S3
+      endpoint: ${STORAGE_S3_ENDPOINT:}
+      region: ${STORAGE_S3_REGION:auto}
+      bucket: ${STORAGE_S3_BUCKET:vietlineage-media}
+      access-key-id: ${STORAGE_ACCESS_KEY_ID:}
+      secret-access-key: ${STORAGE_SECRET_ACCESS_KEY:}
+      # Public CDN/domain to access uploaded images (e.g. https://media.vietlineage.vn or https://pub-xxx.r2.dev)
+      public-base-url: ${STORAGE_PUBLIC_BASE_URL:}
+      presigned-duration-minutes: ${STORAGE_PRESIGNED_DURATION_MINUTES:10}
