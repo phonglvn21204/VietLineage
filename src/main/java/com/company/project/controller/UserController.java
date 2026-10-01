@@ -5,9 +5,7 @@ import com.company.project.dto.request.CreateUserRequest;
 import com.company.project.dto.request.UpdateUserRequest;
 import com.company.project.dto.request.UpdateMyProfileRequest;
 import com.company.project.dto.response.ApiResponse;
-import com.company.project.dto.response.PageResponse;
 import com.company.project.dto.response.UserResponse;
-import com.company.project.entity.enums.UserStatus;
 import com.company.project.exception.AccessDeniedException;
 import com.company.project.service.AuthService;
 import com.company.project.service.UserService;
@@ -15,9 +13,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -69,20 +64,18 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<UserResponse> getById(@PathVariable Long id) {
+    public ApiResponse<UserResponse> getById(
+            @AuthenticationPrincipal Long userId,
+            @PathVariable Long id) {
+        if (!id.equals(userId)) {
+            throw new AccessDeniedException("Forbidden");
+        }
         return ApiResponse.success(userService.getUserById(id));
     }
 
     @GetMapping
-    public ApiResponse<PageResponse<UserResponse>> getAll(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) UserStatus status) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        if (status != null) {
-            return ApiResponse.success(userService.getUsersByStatus(status, pageable));
-        }
-        return ApiResponse.success(userService.getAllUsers(pageable));
+    public void getAll() {
+        throw new AccessDeniedException("Forbidden");
     }
 
     @PutMapping("/{id}")

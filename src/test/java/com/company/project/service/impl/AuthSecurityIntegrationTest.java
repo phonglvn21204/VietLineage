@@ -157,7 +157,8 @@ class AuthSecurityIntegrationTest {
 
         mockMvc.perform(get("/api/v1/users")
                         .header("Authorization", "Bearer " + login.getAccessToken()))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403));
     }
 
     @Test

@@ -1,6 +1,22 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-23 — Task 12C FINAL (Dashboard VERIFIED, chuẩn bị commit):
+> Cập nhật lần cuối: 2026-09-24 — AUTH-01 fixed, H2 verified; PostgreSQL Auth-01 run pending:
+>
+> - AUTH-01: `GET /api/v1/users/{id}` now compares the path ID with the JWT-filter
+>   principal in `UserController`; self and `/me` remain 200, cross-user reads are
+>   403 without target PII. `getUserById` remains a generic internal service lookup,
+>   preserving its `/me` and internal-service safety. `GET /api/v1/users` previously
+>   returned PII-bearing `UserResponse` records to every authenticated user, so it now
+>   fails closed with 403 pending a deliberately designed admin/public-profile contract.
+>   `Auth01UserPrivacyIntegrationTest` covers self/cross/no-JWT/invalid-JWT read,
+>   PATCH `/me`, PUT/DELETE regression, and list PII denial through the real filter
+>   chain. H2 `mvn clean verify "-Duser.timezone=UTC"`: **362/362 PASS, BUILD SUCCESS**.
+>   PG16 Auth-01 focused run was attempted with the `postgres` profile and dedicated
+>   `vietlineage_test`; its Surefire JVM ended during Spring context startup before a
+>   JDBC session or test result, so **PG16 AUTH-01 NOT TESTED** (no compatibility change
+>   made; retry required).
+>
+> - Prior Task 12C FINAL (Dashboard VERIFIED, chuẩn bị commit):
 >
 > - Áp dụng ZIP `VietLineage_Task12C_Goong_FullCode_Patch` (snapshot `bf2ca8d` +
 >   tree sạch khớp; đọc README + toàn bộ 10 file mới; 11 đích đều chưa tồn tại —
