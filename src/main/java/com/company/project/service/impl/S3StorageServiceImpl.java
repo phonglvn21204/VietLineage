@@ -1,0 +1,136 @@
+package com.company.project.service.impl;
+
+import com.company.project.dto.request.PresignedUploadRequest;
+import com.company.project.dto.response.PresignedUploadResponse;
+import com.company.project.exception.BadRequestException;
+import com.company.project.exception.ServiceUnavailableException;
+import com.company.project.service.StorageService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+@Slf4j
+class S3StorageServiceImpl implements StorageService {
+
+    private static final Map<String, String> ALLOWED_IMAGE_MIME_TYPES = Map.of(
+            "image/jpeg", ".jpg",
+            "image/png", ".png",
+            "image/webp", ".webp",
+            "image/gif", ".gif"
+    );
+
+    private static final DateTimeFormatter DATE_PATH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM");
+
+    private final S3Presigner s3Presigner;
+    private final String bucket;
+    private final String endpoint;
+    private final String region;
+    private final String publicBaseUrl;
+    private final int durationMinutes;
+    private final boolean configured;
+
+    S3StorageServiceImpl(
+            S3Presigner s3Presigner,
+            @Value("${app.storage.s3.bucket:}") String bucket,
+            @Value("${app.storage.s3.endpoint:}") String endpoint,
+            @Value("${app.storage.s3.region:auto}") String region,
+            @Value("${app.storage.s3.access-key-id:}") String accessKeyId,
+            @Value("${app.storage.s3.secret-access-key:}") String secretAccessKey,
+            @Value("${app.storage.s3.public-base-url:}") String publicBaseUrl,
+            @Value("${app.storage.s3.presigned-duration-minutes:10}") int durationMinutes) {
+        this.s3Presigner = s3Presigner;
+        this.bucket = bucket;
+        this.endpoint = endpoint;
+        this.region = (region == null || region.isBlank()) ? "auto" : region;
+        this.publicBaseUrl = publicBaseUrl;
+        this.durationMinutes = durationMinutes > 0 ? durationMinutes : 10;
+        this.configured = accessKeyId != null && !accessKeyId.isBlank()
+                && secretAccessKey != null && !secretAccessKey.isBlank()
+                && bucket != null && !bucket.isBlank();
+    }
+
+    @Override
+    public PresignedUploadResponse generatePresignedUploadUrl(Long userId, PresignedUploadRequest request) {
+        if (userId == null) {
+            throw new BadRequestException("User ID is required");
+        }
+        if (!configured) {
+            log.warn("Storage credentials or bucket not configured. Denying presigned URL request.");
+            throw new ServiceUnavailableException("Storage service is not configured");
+        }
+
+        String normalizedMime = request.getContentType() == null ? "" : request.getContentType().trim().toLowerCase();
+        String safeExtension = ALLOWED_IMAGE_MIME_TYPES.get(normalizedMime);
+        if (safeExtension == null) {
+            throw new BadRequestException("Unsupported image type: " + request.getContentType()
+                    + ". Allowed types: image/jpeg, image/png, image/webp, image/gif");
+        }
+
+        long maxSizeBytes = request.getTargetType().getMaxSizeBytes();
+        if (request.getFileSize() != null && request.getFileSize() > maxSizeBytes) {
+            throw new BadRequestException("File size (" + request.getFileSize() + " bytes) exceeds maximum allowed for "
+                    + request.getTargetType().name() + " (" + maxSizeBytes + " bytes)");
+        }
+
+        String datePath = LocalDate.now().format(DATE_PATH_FORMATTER);
+        String objectKey = String.format("%s/%d/%s/%s%s",
+                request.getTargetType().getFolderPrefix(),
+                userId,
+                datePath,
+                UUID.randomUUID(),
+                safeExtension);
+
+        PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(objectKey)
+                .contentType(normalizedMime)
+                .build();
+
+        PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(durationMinutes))
+                .putObjectRequest(putObjectRequest)
+                .build();
+
+        PresignedPutObjectRequest presignedPutObjectRequest = s3Presigner.presignPutObject(presignRequest);
+        String uploadUrl = presignedPutObjectRequest.url().toString();
+        Instant expiresAt = presignedPutObjectRequest.expiration();
+
+        String finalPublicUrl = buildPublicUrl(objectKey);
+
+        log.info("Generated presigned upload URL for user={} targetType={} key={}",
+                userId, request.getTargetType(), objectKey);
+
+        return PresignedUploadResponse.builder()
+                .uploadUrl(uploadUrl)
+                .publicUrl(finalPublicUrl)
+                .objectKey(objectKey)
+                .httpMethod("PUT")
+                .expiresAt(expiresAt)
+                .requiredHeaders(Map.of("Content-Type", normalizedMime))
+                .build();
+    }
+
+    private String buildPublicUrl(String objectKey) {
+        if (publicBaseUrl != null && !publicBaseUrl.isBlank()) {
+            String base = publicBaseUrl.endsWith("/") ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1) : publicBaseUrl;
+            return base + "/" + objectKey;
+        }
+        if (endpoint != null && !endpoint.isBlank()) {
+            String base = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
+            return base + "/" + bucket + "/" + objectKey;
+        }
+        return String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, objectKey);
+    }
+}
