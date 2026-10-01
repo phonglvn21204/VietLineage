@@ -1,6 +1,6 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-09-29 — Triển khai Presigned URL Upload ảnh lên Cloudflare R2 / AWS S3 (366/366 PASS):
+> Cập nhật lần cuối: 2026-10-01 — Hợp nhất ghi nhận AUTH-01 và Storage/S3/R2 khi merge main vào nhánh AUTH-01:
 >
 > - Triển khai tính năng cấp Presigned URL upload ảnh trực tiếp lên Cloudflare R2 / AWS S3 qua S3-compatible API:
 >   AWS SDK Java v2 (`software.amazon.awssdk:s3:2.25.16`), `S3Presigner` ký PUT URL có thời hạn (mặc định 10 phút);
@@ -11,6 +11,36 @@
 >   fallback 503 khi chưa cấu hình credentials storage; hỗ trợ custom domain CDN cho `publicUrl`.
 > - Test mới: **13/13 PASS** (`StorageServiceTest` 7/7, `StorageControllerSecurityIntegrationTest` 6/6).
 > - Toàn bộ test suite H2: `mvn test "-Duser.timezone=UTC"` — **366/366 PASS, BUILD SUCCESS** (353 cũ + 13 mới). Không commit/push.
+>
+> - AUTH-01: `GET /api/v1/users/{id}` now compares the path ID with the JWT-filter
+>   principal in `UserController`; self and `/me` remain 200, cross-user reads are
+>   403 without target PII. `getUserById` remains a generic internal service lookup,
+>   preserving its `/me` and internal-service safety. `GET /api/v1/users` previously
+>   returned PII-bearing `UserResponse` records to every authenticated user, so it now
+>   fails closed with 403 pending a deliberately designed admin/public-profile contract.
+>   `Auth01UserPrivacyIntegrationTest` covers self/cross/no-JWT/invalid-JWT read,
+>   PATCH `/me`, PUT/DELETE regression, and list PII denial through the real filter
+>   chain. H2 `mvn clean verify "-Duser.timezone=UTC"`: **362/362 PASS, BUILD SUCCESS**.
+>   PG16 Auth-01 focused run was attempted with the `postgres` profile and dedicated
+>   `vietlineage_test`; its Surefire JVM ended during Spring context startup before a
+>   JDBC session or test result, so **PG16 AUTH-01 NOT TESTED** (no compatibility change
+>   made; retry required).
+>
+> - Prior Task 12C FINAL (Dashboard VERIFIED, chuẩn bị commit):
+> - Áp dụng ZIP `VietLineage_Task12C_Goong_FullCode_Patch` (snapshot `bf2ca8d` +
+>   tree sạch khớp; đọc README + toàn bộ 10 file mới; 11 đích đều chưa tồn tại —
+>   không xung đột, không ghi đè, không STOP): 7 main
+>   (`GoongRestClientConfig` timeout 3s/5s, `GoongMapsController`
+>   `/api/v1/maps/*`, `GoongMapsService`/`GoongMapsServiceImpl` host cố định
+>   `rsapi.goong.io`, key server-side, lỗi sanitize 503, `GoongRateLimiter`
+>   in-JVM 20/user + 100/global, 2 response DTO allowlist) + 3 test
+>   (impl 10 TC mock upstream, controller 6 TC chain thật + mock Goong, limiter
+>   1 TC) + `docs/task12c/README_REVIEW_AND_TEST.md`. Không sửa `.env`/yml/
+>   `SecurityConfig`/JWT-OTP-Google/Location-Clan-Invitation/pom/V1/PG16/Flyway.
+> - `mvn clean verify "-Duser.timezone=UTC"` (H2) — **353/353 PASS, BUILD SUCCESS**
+>   (336 cũ + 17 mới: impl 10/10, controller 6/6, limiter 1/1; upstream mock
+>   hoàn toàn, key dummy, không gọi Goong thật, không trừ quota; flaky OTP `099`
+>   không nổ). Không commit/push.
 
 > - PG16 12C: **6/6 PASS, BUILD SUCCESS** (thực thi 2026-09-23 sau duyệt:
 >   `GoongMapsControllerTest` trên PG16 thật, profile `postgres` +
