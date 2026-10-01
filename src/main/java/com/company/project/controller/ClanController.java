@@ -1,5 +1,6 @@
 package com.company.project.controller;
 
+import com.company.project.dto.request.AddClanMemberRequest;
 import com.company.project.dto.request.AssignRoleRequest;
 import com.company.project.dto.request.CreateClanRequest;
 import com.company.project.dto.request.CreateClanRoleRequest;
@@ -7,6 +8,7 @@ import com.company.project.dto.request.UpdateClanRequest;
 import com.company.project.dto.response.ApiResponse;
 import com.company.project.dto.response.ClanResponse;
 import com.company.project.dto.response.ClanRoleResponse;
+import com.company.project.dto.response.ClanMemberCandidateResponse;
 import com.company.project.dto.response.MembershipResponse;
 import com.company.project.dto.response.PageResponse;
 import com.company.project.entity.enums.MembershipStatus;
@@ -68,10 +70,17 @@ public class ClanController {
         clanService.deleteClan(id);
     }
 
-    @PostMapping("/{id}/members/{userId}")
+    @PostMapping("/{id}/members")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<MembershipResponse> addMember(@PathVariable Long id, @PathVariable Long userId) {
-        return ApiResponse.success(clanService.addMember(id, userId));
+    public ApiResponse<MembershipResponse> addMember(
+            @PathVariable Long id, @Valid @RequestBody AddClanMemberRequest request) {
+        return ApiResponse.success(clanService.addMember(id, request));
+    }
+
+    @GetMapping("/{id}/member-candidates")
+    public ApiResponse<ClanMemberCandidateResponse> findMemberCandidate(
+            @PathVariable Long id, @RequestParam(required = false) String email) {
+        return ApiResponse.success(clanService.findMemberCandidate(id, email));
     }
 
     @PutMapping("/{id}/members/{userId}/role")
