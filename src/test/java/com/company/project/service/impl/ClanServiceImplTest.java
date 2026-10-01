@@ -6,6 +6,7 @@ import com.company.project.dto.request.CreateClanRequest;
 import com.company.project.dto.request.CreateClanRoleRequest;
 import com.company.project.dto.response.ClanResponse;
 import com.company.project.dto.response.ClanRoleResponse;
+import com.company.project.dto.response.ClanMemberCandidateResponse;
 import com.company.project.entity.Clan;
 import com.company.project.entity.ClanMembership;
 import com.company.project.entity.ClanRole;
@@ -13,6 +14,7 @@ import com.company.project.entity.User;
 import com.company.project.entity.enums.ClanRoleType;
 import com.company.project.entity.enums.MembershipStatus;
 import com.company.project.exception.BusinessException;
+import com.company.project.exception.AccessDeniedException;
 import com.company.project.exception.ResourceNotFoundException;
 import com.company.project.exception.ValidationException;
 import com.company.project.mapper.ClanMapper;
@@ -21,10 +23,12 @@ import com.company.project.repository.ClanRepository;
 import com.company.project.repository.ClanRoleRepository;
 import com.company.project.repository.UserRepository;
 import com.company.project.service.ClanAuthorization;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -40,6 +44,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 
 @ExtendWith(MockitoExtension.class)
 class ClanServiceImplTest {
@@ -49,6 +55,7 @@ class ClanServiceImplTest {
     @Mock UserRepository userRepository;
     @Mock ClanMapper clanMapper;
     @Mock ClanAuthorization clanAuthorization;
+    @Mock Validator validator;
     @InjectMocks ClanServiceImpl service;
 
     @Test void createClan_bootstrapsLeaderAndMemberRoles() {
@@ -248,6 +255,126 @@ class ClanServiceImplTest {
 
         assertThatThrownBy(() -> service.addMember(1L, request))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test void findCandidate_owner_canFindExactUser() {
+        Clan clan = Clan.builder().id(1L).build();
+        User user = User.builder().id(7L).email("user@example.com")
+                .fullName("Test User").avatarUrl("https://example.com/avatar.png").build();
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+
+        ClanMemberCandidateResponse result = service.findMemberCandidate(1L, "user@example.com");
+
+        assertThat(result.getUserId()).isEqualTo(7L);
+        assertThat(result.getEmail()).isEqualTo("user@example.com");
+        assertThat(result.getFullName()).isEqualTo("Test User");
+        assertThat(result.getAvatarUrl()).isEqualTo("https://example.com/avatar.png");
+        assertThat(result.isAlreadyMember()).isFalse();
+        assertThat(result.getMembershipStatus()).isNull();
+        assertThat(result.getRoleId()).isNull();
+        assertThat(result.getRoleName()).isNull();
+        InOrder order = inOrder(clanRepository, clanAuthorization, userRepository, membershipRepository);
+        order.verify(clanRepository).findById(1L);
+        order.verify(clanAuthorization).requireOwner(clan);
+        order.verify(userRepository).findByEmail("user@example.com");
+        order.verify(membershipRepository).findByUserIdAndClanId(7L, 1L);
+    }
+
+    @Test void findCandidate_normalizesEmail() {
+        Clan clan = Clan.builder().id(1L).build();
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        when(userRepository.findByEmail("user@example.com"))
+                .thenReturn(Optional.of(User.builder().id(7L).email("user@example.com").build()));
+
+        service.findMemberCandidate(1L, "  USER@Example.COM  ");
+
+        verify(userRepository).findByEmail("user@example.com");
+    }
+
+    @Test void findCandidate_unknownEmail_throwsNotFound() {
+        Clan clan = Clan.builder().id(1L).build();
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+
+        assertThatThrownBy(() -> service.findMemberCandidate(1L, "missing@example.com"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Member candidate not found");
+        verify(clanAuthorization).requireOwner(clan);
+        verify(membershipRepository, never()).findByUserIdAndClanId(any(), any());
+    }
+
+    @Test void findCandidate_existingActiveMembership_returnsState() {
+        Clan clan = Clan.builder().id(1L).build();
+        User user = User.builder().id(7L).email("user@example.com").build();
+        ClanRole role = ClanRole.builder().id(9L).name("Member").clan(clan).build();
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(membershipRepository.findByUserIdAndClanId(7L, 1L))
+                .thenReturn(Optional.of(ClanMembership.builder().status(MembershipStatus.ACTIVE).role(role).build()));
+
+        ClanMemberCandidateResponse result = service.findMemberCandidate(1L, "user@example.com");
+
+        assertThat(result.isAlreadyMember()).isTrue();
+        assertThat(result.getMembershipStatus()).isEqualTo(MembershipStatus.ACTIVE);
+        assertThat(result.getRoleId()).isEqualTo(9L);
+        assertThat(result.getRoleName()).isEqualTo("Member");
+    }
+
+    @Test void findCandidate_existingBannedMembership_returnsState() {
+        Clan clan = Clan.builder().id(1L).build();
+        User user = User.builder().id(7L).email("user@example.com").build();
+        ClanMembership existing = ClanMembership.builder().status(MembershipStatus.BANNED).build();
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(membershipRepository.findByUserIdAndClanId(7L, 1L)).thenReturn(Optional.of(existing));
+
+        ClanMemberCandidateResponse result = service.findMemberCandidate(1L, "user@example.com");
+
+        assertThat(result.isAlreadyMember()).isTrue();
+        assertThat(result.getMembershipStatus()).isEqualTo(MembershipStatus.BANNED);
+        assertThat(existing.getStatus()).isEqualTo(MembershipStatus.BANNED);
+        verify(membershipRepository, never()).save(any(ClanMembership.class));
+    }
+
+    @Test void findCandidate_legacyNullRole_doesNotNpe() {
+        Clan clan = Clan.builder().id(1L).build();
+        User user = User.builder().id(7L).email("user@example.com").build();
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+        when(membershipRepository.findByUserIdAndClanId(7L, 1L))
+                .thenReturn(Optional.of(ClanMembership.builder().status(MembershipStatus.PENDING).build()));
+
+        ClanMemberCandidateResponse result = service.findMemberCandidate(1L, "user@example.com");
+
+        assertThat(result.isAlreadyMember()).isTrue();
+        assertThat(result.getMembershipStatus()).isEqualTo(MembershipStatus.PENDING);
+        assertThat(result.getRoleId()).isNull();
+        assertThat(result.getRoleName()).isNull();
+    }
+
+    @Test void findCandidate_membershipInOtherClanDoesNotLeak() {
+        Clan targetClan = Clan.builder().id(2L).build();
+        User user = User.builder().id(7L).email("user@example.com").build();
+        when(clanRepository.findById(2L)).thenReturn(Optional.of(targetClan));
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+
+        ClanMemberCandidateResponse result = service.findMemberCandidate(2L, "user@example.com");
+
+        assertThat(result.isAlreadyMember()).isFalse();
+        assertThat(result.getMembershipStatus()).isNull();
+        verify(membershipRepository).findByUserIdAndClanId(7L, 2L);
+        verify(membershipRepository, never()).findByUserIdAndClanId(7L, 1L);
+    }
+
+    @Test void findCandidate_requiresOwnerBeforeUserQuery() {
+        Clan clan = Clan.builder().id(1L).build();
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        doThrow(new AccessDeniedException("Forbidden")).when(clanAuthorization).requireOwner(clan);
+
+        assertThatThrownBy(() -> service.findMemberCandidate(1L, "user@example.com"))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(userRepository, never()).findByEmail(any());
+        verify(membershipRepository, never()).findByUserIdAndClanId(any(), any());
     }
 
     @Test void createRole_requiresOwner() {

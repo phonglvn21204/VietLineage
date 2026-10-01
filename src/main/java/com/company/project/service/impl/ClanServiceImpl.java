@@ -7,6 +7,7 @@ import com.company.project.dto.request.CreateClanRequest;
 import com.company.project.dto.request.UpdateClanRequest;
 import com.company.project.dto.response.ClanResponse;
 import com.company.project.dto.response.ClanRoleResponse;
+import com.company.project.dto.response.ClanMemberCandidateResponse;
 import com.company.project.dto.response.MembershipResponse;
 import com.company.project.dto.response.PageResponse;
 import com.company.project.entity.Clan;
@@ -21,6 +22,10 @@ import com.company.project.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 import com.company.project.exception.ResourceNotFoundException;
 import com.company.project.exception.ValidationException;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import com.company.project.mapper.ClanMapper;
 import com.company.project.repository.ClanMembershipRepository;
 import com.company.project.repository.ClanRepository;
@@ -52,6 +57,9 @@ class ClanServiceImpl implements ClanService {
     private final UserRepository userRepository;
     private final ClanMapper clanMapper;
     private final ClanAuthorization clanAuthorization;
+    private final Validator validator;
+
+    private record CandidateEmail(@NotBlank @Email @Size(max = 255) String value) {}
 
     @Override
     @Transactional
@@ -139,6 +147,34 @@ class ClanServiceImpl implements ClanService {
             }
             throw ex;
         }
+    }
+
+    @Override
+    public ClanMemberCandidateResponse findMemberCandidate(Long clanId, String email) {
+        Clan clan = clanRepository.findById(clanId)
+                .orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        clanAuthorization.requireOwner(clan);
+
+        String normalizedEmail = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+        if (!validator.validate(new CandidateEmail(normalizedEmail)).isEmpty()) {
+            throw new ValidationException("Valid email is required");
+        }
+
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("Member candidate not found"));
+        ClanMembership membership = membershipRepository.findByUserIdAndClanId(user.getId(), clanId)
+                .orElse(null);
+        ClanRole role = membership == null ? null : membership.getRole();
+        return ClanMemberCandidateResponse.builder()
+                .userId(user.getId())
+                .fullName(user.getFullName())
+                .email(user.getEmail())
+                .avatarUrl(user.getAvatarUrl())
+                .alreadyMember(membership != null)
+                .membershipStatus(membership == null ? null : membership.getStatus())
+                .roleId(role == null ? null : role.getId())
+                .roleName(role == null ? null : role.getName())
+                .build();
     }
 
     private BusinessException membershipConflict(MembershipStatus status) {

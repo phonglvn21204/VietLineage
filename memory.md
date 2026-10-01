@@ -1,6 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-10-01 — CLAN-MEM-01B: chặn add lại membership mọi status, dịch duplicate race thành 409; H2 398/398 PASS.
+> Cập nhật lần cuối: 2026-10-01 — CLAN-MEM-01C: owner-only exact-email member candidate lookup; H2 420/420 PASS.
+>
+> - CLAN-MEM-01C: `GET /api/v1/clans/{id}/member-candidates?email=...` kiểm tra persisted owner trước khi normalize/validate email (trim + lowercase `Locale.ROOT`, `@NotBlank/@Email/@Size(255)`), tìm đúng một `User` bằng exact email và membership chỉ trong clan path. DTO 8 trường tối thiểu, hỗ trợ role null, không trả phone/status/auth fields; không ghi DB. Unknown email 404, invalid 400, outsider 403, no JWT 401. Focused 69/69 PASS (gồm AUTH-01 9/9); `mvn -q clean install "-Duser.timezone=UTC"` H2 420/420 PASS, 0 fail/error/skip. PG16 NOT RUN: Docker Desktop pipe không tồn tại, localhost:15433 đóng. Không đổi UserController/Invitation/FamilyMember/FamilyTree/schema.
 >
 > - CLAN-MEM-01B: add-member tra membership hiện có sau owner/user check và trả 409 theo ACTIVE/PENDING/BANNED/REMOVED/INACTIVE, không mutate/rejoin. Insert dùng `saveAndFlush`; chỉ unique violation của `uk_clan_memberships_user_clan` (SQLSTATE 23505) chuyển thành `ALREADY_MEMBER` 409, lỗi DB khác giữ nguyên. Focused 38/38 PASS; `mvn -q clean install "-Duser.timezone=UTC"` H2 398/398 PASS, 0 fail/error/skip. H2 concurrent HTTP test thấy DB unique violation, một 201/một 409 và đúng một row. PG16 NOT RUN: Docker Desktop pipe không tồn tại, localhost:15433 không mở. Không đổi Invitation/FamilyMember/FamilyTree/schema.
 >
@@ -139,7 +141,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
-**Clan follow-up:** CLAN-MEM-01A.1 backfill MEMBER role cho clan cũ vẫn deferred (Flyway tắt, chưa có incremental migration); rejoin/restore và Invitation membership race cần task riêng. PG16 cho 01A/01B chưa chạy.
+**Clan follow-up:** CLAN-MEM-01A.1 backfill MEMBER role cho clan cũ vẫn deferred (Flyway tắt, chưa có incremental migration); rejoin/restore và Invitation membership race cần task riêng. PG16 cho 01A/01B/01C gom verify ở 01D.
 1. **Ổn định schema → viết lại `V1__baseline.sql` khớp cuối cùng → bật lại `flyway.enabled=true` + `ddl-auto:validate`** ở profile postgres (không cộng dồn V2/V3 cho sửa đổi giai đoạn base); nhớ gồm `google_subject` nullable unique + `uk_users_google_subject` constraint (Task 11 không đổi schema — `avatarUrl` vẫn VARCHAR(255)) + khối `locations` Task 12A (`location_type`/`visibility` + `idx_locations_clan_type`)
 2. **PG16 Task 12A locations schema: VERIFIED gián tiếp 2026-09-23** qua smoke 12B.1 (rows typed persist + đọc lọc đúng trên PG16); 6 output thủ công vẫn chưa được dán nhưng chức năng đã chứng minh — không cần chạy lại
 3. **Sau 12B.2 (PG16 smoke PASS 2026-09-23)**: vá FamilyTree/FamilyMember CRUD theo caller (cần duyệt riêng); guest GET nếu chốt policy; CO_LEADER delegation + owner recovery (thiết kế riêng)
@@ -154,6 +156,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 ## LỖI ĐÃ BIẾT / RỦI RO
 
 - ⚠️ Clan cũ chưa có MEMBER role: thêm thành viên không chỉ định `roleId` sẽ fail closed; cần kế hoạch khôi phục/backfill được duyệt riêng. Invitation cũng tạo ClanMembership nhưng chưa được harden lifecycle/race trong 01B.
+- ⚠️ Exact-email candidate lookup cho owner có nguy cơ enumeration theo email; rate limit/audit cần production hardening riêng. Add-member hiện chưa giới hạn target `UserStatus.ACTIVE`; chính sách tài khoản INACTIVE cần quyết định riêng, không đổi trong 01C.
 - ❌ CORS dev permissive (`allowedOriginPatterns="*"`, chờ domain FE)
 - ❌ `ErrorResponse` định nghĩa nhưng chưa dùng (handler trả `ApiResponse`)
 - ❌ `GET /code/{code}` của invitation chưa từng cache (trước đây chỉ `getById` cache) — không còn liên quan sau khi gỡ cache
