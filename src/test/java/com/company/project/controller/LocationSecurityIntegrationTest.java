@@ -308,8 +308,10 @@ class LocationSecurityIntegrationTest {
     void selfPromotedLeaderCannotReadMembersOnlyOrPrivateLocations() throws Exception {
         // Former self-grant exploit must now be blocked even for legacy clans.
         String attacker = bearer(stranger);
-        mvc.perform(post("/api/v1/clans/{id}/members/{userId}", clanA.getId(), stranger.getId())
-                        .header("Authorization", attacker))
+        mvc.perform(post("/api/v1/clans/{id}/members", clanA.getId())
+                        .header("Authorization", attacker)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":" + stranger.getId() + "}"))
                 .andExpect(status().isForbidden());
         Long leaderRoleId = roles.findByClanIdAndCode(clanA.getId(), ClanRoleType.LEADER)
                 .orElseThrow().getId();

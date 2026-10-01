@@ -1,5 +1,6 @@
 package com.company.project.service;
 
+import com.company.project.dto.request.AddClanMemberRequest;
 import com.company.project.dto.request.AssignRoleRequest;
 import com.company.project.dto.request.CreateClanRequest;
 import com.company.project.dto.request.CreateClanRoleRequest;
@@ -19,7 +20,7 @@ public interface ClanService {
     PageResponse<ClanResponse> getAllClans(Pageable pageable);
     ClanResponse updateClan(Long id, UpdateClanRequest request);
     void deleteClan(Long id);
-    MembershipResponse addMember(Long clanId, Long userId);
+    MembershipResponse addMember(Long clanId, AddClanMemberRequest request);
     MembershipResponse assignRole(Long clanId, Long userId, AssignRoleRequest request);
     PageResponse<MembershipResponse> getMembers(Long clanId, MembershipStatus status, Pageable pageable);
     List<ClanRoleResponse> getRoles(Long clanId);

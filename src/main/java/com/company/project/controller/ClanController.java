@@ -1,5 +1,6 @@
 package com.company.project.controller;
 
+import com.company.project.dto.request.AddClanMemberRequest;
 import com.company.project.dto.request.AssignRoleRequest;
 import com.company.project.dto.request.CreateClanRequest;
 import com.company.project.dto.request.CreateClanRoleRequest;
@@ -68,10 +69,11 @@ public class ClanController {
         clanService.deleteClan(id);
     }
 
-    @PostMapping("/{id}/members/{userId}")
+    @PostMapping("/{id}/members")
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<MembershipResponse> addMember(@PathVariable Long id, @PathVariable Long userId) {
-        return ApiResponse.success(clanService.addMember(id, userId));
+    public ApiResponse<MembershipResponse> addMember(
+            @PathVariable Long id, @Valid @RequestBody AddClanMemberRequest request) {
+        return ApiResponse.success(clanService.addMember(id, request));
     }
 
     @PutMapping("/{id}/members/{userId}/role")

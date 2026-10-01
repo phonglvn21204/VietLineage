@@ -1,6 +1,10 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-10-01 — Hợp nhất ghi nhận AUTH-01 và Storage/S3/R2 khi merge main vào nhánh AUTH-01:
+> Cập nhật lần cuối: 2026-10-01 — CLAN-MEM-01A: bootstrap MEMBER và chuyển API thêm thành viên sang request body; H2 383/383 PASS.
+>
+> - CLAN-MEM-01A: tạo clan sinh vai trò LEADER + MEMBER, chủ clan giữ membership ACTIVE/LEADER. `POST /api/v1/clans/{id}/members` nhận `userId` bắt buộc và `roleId` tùy chọn; chỉ persisted owner được thêm, mặc định MEMBER, role chỉ thuộc clan đó, thiếu default role thì fail closed. Focused tests 39/39 PASS; `mvn -q clean install "-Duser.timezone=UTC"` H2 383/383 PASS. Không đổi FamilyMember/FamilyTree/Invitation/schema; chưa verify PG16 cho phần này.
+>
+> Lịch sử AUTH-01 và Storage/S3/R2 khi merge main vào nhánh AUTH-01:
 >
 > - Triển khai tính năng cấp Presigned URL upload ảnh trực tiếp lên Cloudflare R2 / AWS S3 qua S3-compatible API:
 >   AWS SDK Java v2 (`software.amazon.awssdk:s3:2.25.16`), `S3Presigner` ký PUT URL có thời hạn (mặc định 10 phút);
@@ -97,7 +101,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ✅ **Google Login Task (Google ID Token → VietLineage JWT)**: `POST /api/v1/auth/google`; verify Google ID token qua `GoogleIdTokenVerifierPort` (adapter: `google-api-client-gson:2.9.0`); không auto-link email trùng → 409; Google-only user nhận BCrypt hash 32-byte ngẫu nhiên; `googleSubject` nullable unique (`uk_users_google_subject`) trên bảng `users`; `GOOGLE_CLIENT_ID` rỗng → 503; `emailVerified=true` tự động; `phoneVerified=false`; `GoogleAccountProvisioningService` dùng `REQUIRES_NEW` để rollback insert thất bại mà không poison outer TX; `AuthServiceImpl.googleLogin` retry by subject sau `DataIntegrityViolationException`; `SecurityConfig` permit `/api/v1/auth/google`; H2 `mvn clean verify "-Duser.timezone=UTC"` **278/278 PASS BUILD SUCCESS** (2026-09-22). PG16 schema: `ddl-auto:update` sẽ ADD COLUMN `google_subject` + unique constraint — chưa verify thủ công trên container 15433 (container có thể đã down). Manual Google token thật: PENDING.
 - ✅ **Phone verification Task 9.2 + 9.2.1 final security/db/region checks**: `User.phoneVerified` + cột riêng `verified_phone` với named DB unique constraint `uk_users_verified_phone` (H2 integration test xác nhận constraint tồn tại và DB tự chặn 2 user cùng non-null verifiedPhone khi bypass Java precheck); generic profile update nếu gửi `phone` trả 400 hướng về OTP workflow; `DELETE /api/v1/users/{id}` owner-only như `PUT` (user khác 403, target vẫn ACTIVE; self-delete 204 và INACTIVE); `PhoneNormalizer` chỉ nhận số Việt Nam country code 84 sau khi parse/validate (`0912345678`/`+84912345678` → `+84912345678`, valid non-Vietnam như `+1`/`+44` trả 400 trước Twilio); `PhoneVerificationRequest` có UUID `request_id` + `status` (`RESERVED`/`SENT`/`FAILED`; verify chỉ chấp nhận `SENT`) + nullable `pendingPhone` giữ quota sau verify; Phase A reserve/quota COMMIT → Phase B gọi Twilio ngoài TX → Phase C finalize ngắn chỉ khi `request_id` còn khớp; `commitVerification` dịch unique violation theo constraint name/SQLSTATE hỗ trợ, không đổi lỗi DB khác thành 409; H2 `mvn clean verify "-Duser.timezone=UTC"` 265/265 PASS BUILD SUCCESS
 - ✅ **Task 9.2 PostgreSQL 16 VERIFIED** (2026-09-22): Docker container `vietlineage-pg16-test` image `postgres:16` UP port 15433 → `jdbc:postgresql://localhost:15433/vietlineage_test` user `vl_test`, volume `vietlineage_pg16_task92_data`; `PhoneVerificationSecurityIntegrationTest` **10/10 PASS** (unauthenticated 401, invalid token 401, authenticated send/verify success, cross-user 403, phone-field-update 400, non-Vietnam number 400 before Twilio, self-delete 204, cross-delete 403) + `PhoneVerificationTransactionIntegrationTest` **8/8 PASS** (SENT state commit, FAILED state commit + quota preservation, FAILED→verify rejected, stale requestId protection, concurrent same-phone 409 loser + one owner, hourly quota blocks after cap, named constraint `uk_users_verified_phone` in DB, DB rejects duplicate verifiedPhone bypassing Java precheck); TwilioVerifyClient mocked — không gửi SMS thật; không thay đổi code
-- ✅ 5 vertical slice: **User** (`/api/v1/users`), **Clan + ClanRole + ClanMembership** (`/api/v1/clans`, gồm `POST /{id}/members/{userId}`, `PUT .../role`, `GET/POST /{id}/roles`), **FamilyTree** (`/api/v1/family-trees`), **FamilyMember** (`/api/v1/family-members`, validate `dateOfDeath ≥ dateOfBirth`), **Invitation** (`/api/v1/invitations`, code 12 ký tự, hết hạn 7 ngày, hỗ trợ `inviteeId`)
+- ✅ 5 vertical slice: **User** (`/api/v1/users`), **Clan + ClanRole + ClanMembership** (`/api/v1/clans`, gồm `POST /{id}/members` với body, `PUT .../role`, `GET/POST /{id}/roles`), **FamilyTree** (`/api/v1/family-trees`), **FamilyMember** (`/api/v1/family-members`, validate `dateOfDeath ≥ dateOfBirth`), **Invitation** (`/api/v1/invitations`, code 12 ký tự, hết hạn 7 ngày, hỗ trợ `inviteeId`)
 - ✅ Password hash BCrypt (`spring-security-crypto`, bean ở `config/PasswordEncoderConfig`, hash trong `UserServiceImpl.createUser` — mapper KHÔNG đụng `passwordHash`)
 - ✅ `acceptInvitation` tự tạo `ClanMembership (ACTIVE, joinedAt=now)` khi có `invitee`; chưa có `invitee` (chỉ email) thì `log.warn`, không tạo (chờ luồng liên kết sau — chưa code)
 - ✅ Bảng `subscription_orders` (số nhiều, V1 baseline đã đúng tên từ đầu); 17 enum đã tách sang `entity/enums/`
@@ -133,6 +137,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
+**CLAN-MEM-01B (riêng):** đánh giá xử lý status/rejoin/concurrency và dữ liệu clan cũ thiếu MEMBER role; không tự backfill trong 01A. PG16 cho 01A chưa chạy.
 1. **Ổn định schema → viết lại `V1__baseline.sql` khớp cuối cùng → bật lại `flyway.enabled=true` + `ddl-auto:validate`** ở profile postgres (không cộng dồn V2/V3 cho sửa đổi giai đoạn base); nhớ gồm `google_subject` nullable unique + `uk_users_google_subject` constraint (Task 11 không đổi schema — `avatarUrl` vẫn VARCHAR(255)) + khối `locations` Task 12A (`location_type`/`visibility` + `idx_locations_clan_type`)
 2. **PG16 Task 12A locations schema: VERIFIED gián tiếp 2026-09-23** qua smoke 12B.1 (rows typed persist + đọc lọc đúng trên PG16); 6 output thủ công vẫn chưa được dán nhưng chức năng đã chứng minh — không cần chạy lại
 3. **Sau 12B.2 (PG16 smoke PASS 2026-09-23)**: vá FamilyTree/FamilyMember CRUD theo caller (cần duyệt riêng); guest GET nếu chốt policy; CO_LEADER delegation + owner recovery (thiết kế riêng)
@@ -146,6 +151,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## LỖI ĐÃ BIẾT / RỦI RO
 
+- ⚠️ Clan cũ chưa có MEMBER role: thêm thành viên không chỉ định `roleId` sẽ fail closed; cần kế hoạch khôi phục/backfill được duyệt riêng.
 - ❌ CORS dev permissive (`allowedOriginPatterns="*"`, chờ domain FE)
 - ❌ `ErrorResponse` định nghĩa nhưng chưa dùng (handler trả `ApiResponse`)
 - ❌ `GET /code/{code}` của invitation chưa từng cache (trước đây chỉ `getById` cache) — không còn liên quan sau khi gỡ cache

@@ -1,5 +1,6 @@
 package com.company.project.service.impl;
 
+import com.company.project.dto.request.AddClanMemberRequest;
 import com.company.project.dto.request.AssignRoleRequest;
 import com.company.project.dto.request.CreateClanRoleRequest;
 import com.company.project.dto.request.CreateClanRequest;
@@ -59,6 +60,8 @@ class ClanServiceImpl implements ClanService {
         Clan savedClan = clanRepository.saveAndFlush(clan);
         ClanRole leader = roleRepository.save(ClanRole.builder()
                 .clan(savedClan).code(ClanRoleType.LEADER).name("Leader").build());
+        roleRepository.save(ClanRole.builder()
+                .clan(savedClan).code(ClanRoleType.MEMBER).name("Member").build());
         membershipRepository.save(ClanMembership.builder()
                 .clan(savedClan).user(creator).role(leader)
                 .status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
@@ -102,14 +105,26 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     @Transactional
-    public MembershipResponse addMember(Long clanId, Long userId) {
+    public MembershipResponse addMember(Long clanId, AddClanMemberRequest request) {
         Clan c = clanRepository.findById(clanId).orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
         clanAuthorization.requireOwner(c);
+        Long userId = request.getUserId();
         User u = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User", userId));
         if (membershipRepository.existsByUserIdAndClanId(userId, clanId)) {
             throw new DuplicateResourceException("User " + userId + " already member of clan " + clanId);
         }
-        ClanMembership m = ClanMembership.builder().clan(c).user(u)
+        ClanRole role;
+        if (request.getRoleId() == null) {
+            role = roleRepository.findByClanIdAndCode(clanId, ClanRoleType.MEMBER)
+                    .orElseThrow(() -> new ResourceNotFoundException("Default MEMBER role for clan", clanId));
+        } else {
+            role = roleRepository.findById(request.getRoleId())
+                    .orElseThrow(() -> new ResourceNotFoundException("ClanRole", request.getRoleId()));
+            if (!role.getClan().getId().equals(clanId)) {
+                throw new ValidationException("Role " + request.getRoleId() + " does not belong to clan " + clanId);
+            }
+        }
+        ClanMembership m = ClanMembership.builder().clan(c).user(u).role(role)
                 .status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build();
         return clanMapper.toMembershipResponse(membershipRepository.save(m));
     }
