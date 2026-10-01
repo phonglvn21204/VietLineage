@@ -1,6 +1,9 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-10-01 — CLAN-MEM-01C: owner-only exact-email member candidate lookup; H2 420/420 PASS.
+> Cập nhật lần cuối: 2026-10-01 — CLAN-MEM-01D: PostgreSQL 16.15 46/46 PASS; H2 420/420 PASS, BUILD SUCCESS.
+>
+> - CLAN-MEM-01D: xác minh 01A/B/C trên container Docker sẵn có `vietlineage-pg16-test`, chỉ dùng `jdbc:postgresql://localhost:15433/vietlineage_test` (PostgreSQL 16.15). `ClanPrivilegeEscalationAuditTest` 16/16, `ClanMemberLifecycleIntegrationTest` 7/7 (gồm concurrent add), `ClanMemberCandidateIntegrationTest` 14/14, `Auth01UserPrivacyIntegrationTest` 9/9: tổng 46/46 PASS, 0 fail/error/skip. DB có `uk_clan_memberships_user_clan` và `uk_clan_roles_clan_code`; INSERT membership trùng trực tiếp, bỏ qua service, bị chặn bởi SQLSTATE 23505/đúng constraint, transaction ROLLBACK. Twilio credentials để rỗng, không gửi SMS. H2 `mvn -q clean install "-Duser.timezone=UTC"` 420/420 PASS, BUILD SUCCESS. Không sửa source/schema; full PostgreSQL suite và HTTP standalone không thuộc lần verify này.
+>   Các dòng PG16 NOT RUN trong ghi chép 01A/B/C bên dưới chỉ phản ánh thời điểm thực hiện từng task; kết quả 01D ở trên là trạng thái mới nhất.
 >
 > - CLAN-MEM-01C: `GET /api/v1/clans/{id}/member-candidates?email=...` kiểm tra persisted owner trước khi normalize/validate email (trim + lowercase `Locale.ROOT`, `@NotBlank/@Email/@Size(255)`), tìm đúng một `User` bằng exact email và membership chỉ trong clan path. DTO 8 trường tối thiểu, hỗ trợ role null, không trả phone/status/auth fields; không ghi DB. Unknown email 404, invalid 400, outsider 403, no JWT 401. Focused 69/69 PASS (gồm AUTH-01 9/9); `mvn -q clean install "-Duser.timezone=UTC"` H2 420/420 PASS, 0 fail/error/skip. PG16 NOT RUN: Docker Desktop pipe không tồn tại, localhost:15433 đóng. Không đổi UserController/Invitation/FamilyMember/FamilyTree/schema.
 >
@@ -89,6 +92,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- ✅ **CLAN-MEM-01D PostgreSQL 16.15 VERIFIED (2026-10-01)**: container test sẵn có `vietlineage-pg16-test`, DB `vietlineage_test` cổng 15433; 4 lớp integration 01A/B/C + AUTH-01 **46/46 PASS** trên profile `postgres`, gồm race add-member một 201/một 409, lifecycle trạng thái, owner-only và candidate lookup. Cả hai named unique constraints của clan có trong DB; INSERT trùng trực tiếp trả SQLSTATE 23505 từ `uk_clan_memberships_user_clan`, ROLLBACK. H2 full suite **420/420 PASS**, `mvn -q clean install "-Duser.timezone=UTC"` BUILD SUCCESS. Không gửi SMS, không sửa business logic.
+
 - ✅ **Presigned URL Upload Cloudflare R2 / AWS S3 (2026-09-29, H2 366/366 PASS)**: `POST /api/v1/storage/presigned-upload-url` (JWT-protected), AWS SDK v2 (`software.amazon.awssdk:s3:2.25.16`), hỗ trợ `endpointOverride` cho Cloudflare R2 / S3 / MinIO; `S3Presigner` ký PUT URL có thời hạn (mặc định 10 phút); kiểm tra MIME type allowlist (`image/jpeg`, `image/png`, `image/webp`, `image/gif`), loại bỏ file nguy hại / SVG; sinh UUID object key ngẫu nhiên dạng `{folderPrefix}/{userId}/{yyyy-MM}/{uuid}.{ext}` chống path traversal và ghi đè; giới hạn dung lượng theo `UploadTargetType` (`USER_AVATAR`/`CLAN_AVATAR` 5MB, `MEDIA_ASSET` 20MB, `DOCUMENT_EVIDENCE` 25MB); fallback 503 khi chưa cấu hình credentials; `publicUrl` linh hoạt theo custom domain CDN; Test: 13/13 mới (service 7/7, controller security integration 6/6), toàn bộ test suite H2 `mvn test "-Duser.timezone=UTC"` **366/366 PASS BUILD SUCCESS**. Không commit/push.
 
 - ✅ **Task 12C curl HTTP E2E VERIFIED (2026-09-23, 6/6 qua backend IntelliJ standalone)**: user chạy backend bằng IntelliJ (AI KHÔNG tự chạy mvn/kill/chiếm port; tiến trình mvn của AI đã chết, port 8080 của IntelliJ). Login bằng tài khoản test có sẵn trên PG (BCrypt + verified + pwd-changed, pass convention repo; token chỉ trong RAM, không in). `curl.exe` đo status thật qua `-w`: TC01 autocomplete 200/5 gợi ý + placeId thật, TC02 detail 200 + tọa độ HCMC (placeId nối từ TC01), TC03 geocode 200/1, TC04 reverse 200/5, TC05 thiếu JWT 401 (không gọi Goong), TC06 lat=999 → 400 (không gọi Goong). Đúng 4 request Goong thật, không ghi DB (toàn GET), không sửa code/config. **Dashboard VERIFIED**: 12 request API V2 (3/3/3/3) = 4 live smoke + 4 curl E2E + 4 Postman thủ công.
@@ -141,7 +146,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
-**Clan follow-up:** CLAN-MEM-01A.1 backfill MEMBER role cho clan cũ vẫn deferred (Flyway tắt, chưa có incremental migration); rejoin/restore và Invitation membership race cần task riêng. PG16 cho 01A/01B/01C gom verify ở 01D.
+**Clan follow-up:** CLAN-MEM-01D PG16 đã verify 46/46; tiếp theo 01E frontend. CLAN-MEM-01A.1 backfill MEMBER role cho clan cũ vẫn deferred (Flyway tắt, chưa có incremental migration); rejoin/restore và Invitation membership race cần task riêng.
 1. **Ổn định schema → viết lại `V1__baseline.sql` khớp cuối cùng → bật lại `flyway.enabled=true` + `ddl-auto:validate`** ở profile postgres (không cộng dồn V2/V3 cho sửa đổi giai đoạn base); nhớ gồm `google_subject` nullable unique + `uk_users_google_subject` constraint (Task 11 không đổi schema — `avatarUrl` vẫn VARCHAR(255)) + khối `locations` Task 12A (`location_type`/`visibility` + `idx_locations_clan_type`)
 2. **PG16 Task 12A locations schema: VERIFIED gián tiếp 2026-09-23** qua smoke 12B.1 (rows typed persist + đọc lọc đúng trên PG16); 6 output thủ công vẫn chưa được dán nhưng chức năng đã chứng minh — không cần chạy lại
 3. **Sau 12B.2 (PG16 smoke PASS 2026-09-23)**: vá FamilyTree/FamilyMember CRUD theo caller (cần duyệt riêng); guest GET nếu chốt policy; CO_LEADER delegation + owner recovery (thiết kế riêng)
