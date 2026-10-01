@@ -30,16 +30,22 @@ import com.company.project.service.ClanService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @Transactional(readOnly = true)
 class ClanServiceImpl implements ClanService {
+    private static final String MEMBERSHIP_UNIQUE_CONSTRAINT = "uk_clan_memberships_user_clan";
+    private static final String UNIQUE_VIOLATION_SQL_STATE = "23505";
+
     private final ClanRepository clanRepository;
     private final ClanMembershipRepository membershipRepository;
     private final ClanRoleRepository roleRepository;
@@ -110,9 +116,8 @@ class ClanServiceImpl implements ClanService {
         clanAuthorization.requireOwner(c);
         Long userId = request.getUserId();
         User u = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User", userId));
-        if (membershipRepository.existsByUserIdAndClanId(userId, clanId)) {
-            throw new DuplicateResourceException("User " + userId + " already member of clan " + clanId);
-        }
+        membershipRepository.findByUserIdAndClanId(userId, clanId)
+                .ifPresent(existing -> { throw membershipConflict(existing.getStatus()); });
         ClanRole role;
         if (request.getRoleId() == null) {
             role = roleRepository.findByClanIdAndCode(clanId, ClanRoleType.MEMBER)
@@ -126,7 +131,46 @@ class ClanServiceImpl implements ClanService {
         }
         ClanMembership m = ClanMembership.builder().clan(c).user(u).role(role)
                 .status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build();
-        return clanMapper.toMembershipResponse(membershipRepository.save(m));
+        try {
+            return clanMapper.toMembershipResponse(membershipRepository.saveAndFlush(m));
+        } catch (DataIntegrityViolationException ex) {
+            if (isMembershipUniqueViolation(ex)) {
+                throw membershipConflict(MembershipStatus.ACTIVE);
+            }
+            throw ex;
+        }
+    }
+
+    private BusinessException membershipConflict(MembershipStatus status) {
+        if (status == null) {
+            return new BusinessException("MEMBERSHIP_EXISTS", "Membership already exists", HttpStatus.CONFLICT);
+        }
+        return switch (status) {
+            case ACTIVE -> new BusinessException("ALREADY_MEMBER", "User is already an active clan member", HttpStatus.CONFLICT);
+            case PENDING -> new BusinessException("MEMBERSHIP_PENDING", "Clan membership is pending", HttpStatus.CONFLICT);
+            case BANNED -> new BusinessException("MEMBERSHIP_BANNED", "Clan membership is banned", HttpStatus.CONFLICT);
+            case REMOVED -> new BusinessException("MEMBERSHIP_REMOVED", "Clan membership was removed", HttpStatus.CONFLICT);
+            case INACTIVE -> new BusinessException("MEMBERSHIP_INACTIVE", "Clan membership is inactive", HttpStatus.CONFLICT);
+        };
+    }
+
+    private boolean isMembershipUniqueViolation(Throwable ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.hibernate.exception.ConstraintViolationException constraint
+                    && UNIQUE_VIOLATION_SQL_STATE.equals(constraint.getSQLState())
+                    && constraint.getConstraintName() != null
+                    && constraint.getConstraintName().toLowerCase(Locale.ROOT)
+                            .contains(MEMBERSHIP_UNIQUE_CONSTRAINT)) {
+                return true;
+            }
+            if (cause instanceof SQLException sql
+                    && UNIQUE_VIOLATION_SQL_STATE.equals(sql.getSQLState())
+                    && sql.getMessage() != null
+                    && sql.getMessage().toLowerCase(Locale.ROOT).contains(MEMBERSHIP_UNIQUE_CONSTRAINT)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

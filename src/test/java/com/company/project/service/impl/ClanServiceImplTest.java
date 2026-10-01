@@ -12,6 +12,7 @@ import com.company.project.entity.ClanRole;
 import com.company.project.entity.User;
 import com.company.project.entity.enums.ClanRoleType;
 import com.company.project.entity.enums.MembershipStatus;
+import com.company.project.exception.BusinessException;
 import com.company.project.exception.ResourceNotFoundException;
 import com.company.project.exception.ValidationException;
 import com.company.project.mapper.ClanMapper;
@@ -26,7 +27,10 @@ import org.mockito.InjectMocks;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
+import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -94,7 +98,7 @@ class ClanServiceImplTest {
 
         verify(clanAuthorization).requireOwner(clan);
         ArgumentCaptor<ClanMembership> membership = ArgumentCaptor.forClass(ClanMembership.class);
-        verify(membershipRepository).save(membership.capture());
+        verify(membershipRepository).saveAndFlush(membership.capture());
         assertThat(membership.getValue().getClan()).isEqualTo(clan);
         assertThat(membership.getValue().getUser()).isEqualTo(user);
         assertThat(membership.getValue().getRole()).isEqualTo(memberRole);
@@ -117,7 +121,7 @@ class ClanServiceImplTest {
         service.addMember(1L, request);
 
         ArgumentCaptor<ClanMembership> membership = ArgumentCaptor.forClass(ClanMembership.class);
-        verify(membershipRepository).save(membership.capture());
+        verify(membershipRepository).saveAndFlush(membership.capture());
         assertThat(membership.getValue().getRole()).isEqualTo(elderRole);
         assertThat(membership.getValue().getStatus()).isEqualTo(MembershipStatus.ACTIVE);
     }
@@ -136,7 +140,7 @@ class ClanServiceImplTest {
         assertThatThrownBy(() -> service.addMember(1L, request))
                 .isInstanceOf(ValidationException.class);
         verify(clanAuthorization).requireOwner(clanA);
-        verify(membershipRepository, never()).save(any(ClanMembership.class));
+        verify(membershipRepository, never()).saveAndFlush(any(ClanMembership.class));
     }
 
     @Test void addMember_withoutDefaultMemberRole_doesNotSaveMembership() {
@@ -150,8 +154,100 @@ class ClanServiceImplTest {
 
         assertThatThrownBy(() -> service.addMember(1L, request))
                 .isInstanceOf(ResourceNotFoundException.class);
-        verify(membershipRepository, never()).save(any(ClanMembership.class));
+        verify(membershipRepository, never()).saveAndFlush(any(ClanMembership.class));
         verify(roleRepository, never()).save(any(ClanRole.class));
+    }
+
+    @Test void addMember_rejectsActiveMembership() {
+        assertExistingMembershipRejected(MembershipStatus.ACTIVE, "ALREADY_MEMBER");
+    }
+
+    @Test void addMember_rejectsPendingMembership() {
+        assertExistingMembershipRejected(MembershipStatus.PENDING, "MEMBERSHIP_PENDING");
+    }
+
+    @Test void addMember_rejectsBannedMembership() {
+        assertExistingMembershipRejected(MembershipStatus.BANNED, "MEMBERSHIP_BANNED");
+    }
+
+    @Test void addMember_rejectsRemovedMembership() {
+        assertExistingMembershipRejected(MembershipStatus.REMOVED, "MEMBERSHIP_REMOVED");
+    }
+
+    @Test void addMember_rejectsInactiveMembership() {
+        assertExistingMembershipRejected(MembershipStatus.INACTIVE, "MEMBERSHIP_INACTIVE");
+    }
+
+    private void assertExistingMembershipRejected(MembershipStatus status, String code) {
+        Clan clan = Clan.builder().id(1L).build();
+        User user = User.builder().id(5L).build();
+        LocalDateTime joinedAt = LocalDateTime.of(2026, 1, 1, 12, 0);
+        ClanMembership existing = ClanMembership.builder().clan(clan).user(user)
+                .status(status).joinedAt(joinedAt).build();
+        AddClanMemberRequest request = new AddClanMemberRequest();
+        request.setUserId(5L);
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(user));
+        when(membershipRepository.findByUserIdAndClanId(5L, 1L)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.addMember(1L, request))
+                .isInstanceOf(BusinessException.class)
+                .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo(code));
+        assertThat(existing.getStatus()).isEqualTo(status);
+        assertThat(existing.getJoinedAt()).isEqualTo(joinedAt);
+        verify(clanAuthorization).requireOwner(clan);
+        verify(membershipRepository, never()).saveAndFlush(any(ClanMembership.class));
+        verify(roleRepository, never()).findByClanIdAndCode(any(), any());
+    }
+
+    @Test void addMember_duplicateRace_translatesConstraintViolation() {
+        Clan clan = Clan.builder().id(1L).build();
+        User user = User.builder().id(5L).build();
+        AddClanMemberRequest request = new AddClanMemberRequest();
+        request.setUserId(5L);
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(user));
+        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.MEMBER))
+                .thenReturn(Optional.of(ClanRole.builder().clan(clan).code(ClanRoleType.MEMBER).build()));
+        when(membershipRepository.saveAndFlush(any(ClanMembership.class))).thenThrow(
+                new DataIntegrityViolationException("membership insert failed", new SQLException(
+                        "unique constraint uk_clan_memberships_user_clan", "23505")));
+
+        assertThatThrownBy(() -> service.addMember(1L, request))
+                .isInstanceOf(BusinessException.class)
+                .satisfies(ex -> assertThat(((BusinessException) ex).getErrorCode()).isEqualTo("ALREADY_MEMBER"));
+    }
+
+    @Test void addMember_unrelatedIntegrityViolationIsNotConverted() {
+        Clan clan = Clan.builder().id(1L).build();
+        AddClanMemberRequest request = new AddClanMemberRequest();
+        request.setUserId(5L);
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(User.builder().id(5L).build()));
+        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.MEMBER))
+                .thenReturn(Optional.of(ClanRole.builder().clan(clan).code(ClanRoleType.MEMBER).build()));
+        when(membershipRepository.saveAndFlush(any(ClanMembership.class))).thenThrow(
+                new DataIntegrityViolationException("foreign key failed", new SQLException(
+                        "foreign key constraint", "23503")));
+
+        assertThatThrownBy(() -> service.addMember(1L, request))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test void addMember_otherUniqueConstraintIsNotConverted() {
+        Clan clan = Clan.builder().id(1L).build();
+        AddClanMemberRequest request = new AddClanMemberRequest();
+        request.setUserId(5L);
+        when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
+        when(userRepository.findById(5L)).thenReturn(Optional.of(User.builder().id(5L).build()));
+        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.MEMBER))
+                .thenReturn(Optional.of(ClanRole.builder().clan(clan).code(ClanRoleType.MEMBER).build()));
+        when(membershipRepository.saveAndFlush(any(ClanMembership.class))).thenThrow(
+                new DataIntegrityViolationException("another unique constraint failed", new SQLException(
+                        "unique constraint uk_other_table", "23505")));
+
+        assertThatThrownBy(() -> service.addMember(1L, request))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test void createRole_requiresOwner() {
