@@ -2,6 +2,9 @@
 
 > Cập nhật lần cuối: 2026-10-01 — CLAN-MEM-01D: PostgreSQL 16.15 46/46 PASS; H2 420/420 PASS, BUILD SUCCESS.
 >
+> - **MODULAR-ARCH REFACTOR (branch `refactor/modular-architecture`, 2026-10-03):** đã chuyển cây Java từ layer toàn cục sang modular monolith `common/*` + `module/<domain>/*`; kiểm tra Git tree thấy 242/242 Java files nằm ở cấu trúc mới và 0 file còn ở các package-path legacy `config/controller/dto/entity/exception/mapper/repository/service` cấp root. Đã spot-check package/import các luồng Security/Auth/User/Clan/FamilyTree và test package-private. **Chưa chạy Maven build/test mới cho nhánh refactor trong phiên web này**, vì môi trường thực thi không clone được repo private; không suy diễn kết quả test từ lần chạy trước.
+
+>
 > - CLAN-MEM-01D: xác minh 01A/B/C trên container Docker sẵn có `vietlineage-pg16-test`, chỉ dùng `jdbc:postgresql://localhost:15433/vietlineage_test` (PostgreSQL 16.15). `ClanPrivilegeEscalationAuditTest` 16/16, `ClanMemberLifecycleIntegrationTest` 7/7 (gồm concurrent add), `ClanMemberCandidateIntegrationTest` 14/14, `Auth01UserPrivacyIntegrationTest` 9/9: tổng 46/46 PASS, 0 fail/error/skip. DB có `uk_clan_memberships_user_clan` và `uk_clan_roles_clan_code`; INSERT membership trùng trực tiếp, bỏ qua service, bị chặn bởi SQLSTATE 23505/đúng constraint, transaction ROLLBACK. Twilio credentials để rỗng, không gửi SMS. H2 `mvn -q clean install "-Duser.timezone=UTC"` 420/420 PASS, BUILD SUCCESS. Không sửa source/schema; full PostgreSQL suite và HTTP standalone không thuộc lần verify này.
 >   Các dòng PG16 NOT RUN trong ghi chép 01A/B/C bên dưới chỉ phản ánh thời điểm thực hiện từng task; kết quả 01D ở trên là trạng thái mới nhất.
 >
