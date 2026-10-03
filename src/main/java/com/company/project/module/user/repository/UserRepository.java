@@ -1,8 +1,9 @@
-package com.company.project.repository;
+package com.company.project.module.user.repository;
 
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
 import jakarta.persistence.LockModeType;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,8 +11,6 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.util.Optional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -66,3 +65,4 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     boolean existsByVerifiedPhoneAndIdNot(String verifiedPhone, Long excludeUserId);
 }
+

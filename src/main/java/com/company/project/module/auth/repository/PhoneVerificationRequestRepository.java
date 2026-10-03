@@ -1,12 +1,11 @@
-package com.company.project.repository;
+package com.company.project.module.auth.repository;
 
-import com.company.project.entity.PhoneVerificationRequest;
+import com.company.project.module.auth.entity.PhoneVerificationRequest;
 import jakarta.persistence.LockModeType;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
-
-import java.util.Optional;
 
 @Repository
 public interface PhoneVerificationRequestRepository extends JpaRepository<PhoneVerificationRequest, Long> {
@@ -30,4 +29,5 @@ public interface PhoneVerificationRequestRepository extends JpaRepository<PhoneV
      */
     void deleteByUser_Id(Long userId);
 }
+
 

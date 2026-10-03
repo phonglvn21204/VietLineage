@@ -1,15 +1,14 @@
-package com.company.project.repository;
+package com.company.project.module.location.repository;
 
-import com.company.project.entity.Location;
-import com.company.project.entity.enums.AncestralLocationType;
-import com.company.project.entity.enums.LocationVisibility;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Repository;
-import org.springframework.data.jpa.repository.JpaRepository;
-
+import com.company.project.module.location.entity.Location;
+import com.company.project.module.location.enums.AncestralLocationType;
+import com.company.project.module.location.enums.LocationVisibility;
 import java.util.Collection;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 /**
  * Derived queries only. Visibility filtering happens in SQL so page totals
@@ -31,3 +30,4 @@ public interface LocationRepository extends JpaRepository<Location, Long> {
 
     long countByClanId(Long clanId);
 }
+

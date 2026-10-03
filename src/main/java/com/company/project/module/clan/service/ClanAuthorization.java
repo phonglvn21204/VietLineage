@@ -1,11 +1,11 @@
-package com.company.project.service;
+package com.company.project.module.clan.service;
 
-import com.company.project.entity.Clan;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.AccessDeniedException;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.repository.UserRepository;
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -38,3 +38,4 @@ public class ClanAuthorization {
         }
     }
 }
+

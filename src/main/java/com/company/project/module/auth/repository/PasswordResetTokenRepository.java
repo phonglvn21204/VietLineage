@@ -1,13 +1,12 @@
-package com.company.project.repository;
+package com.company.project.module.auth.repository;
 
-import com.company.project.entity.PasswordResetToken;
+import com.company.project.module.auth.entity.PasswordResetToken;
 import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
-
-import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, Long> {
@@ -24,3 +23,4 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
 
     List<PasswordResetToken> findByUserId(Long userId);
 }
+
