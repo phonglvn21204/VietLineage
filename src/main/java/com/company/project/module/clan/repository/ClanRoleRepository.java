@@ -1,12 +1,11 @@
-package com.company.project.repository;
+package com.company.project.module.clan.repository;
 
-import com.company.project.entity.ClanRole;
-import com.company.project.entity.enums.ClanRoleType;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
+import com.company.project.module.clan.entity.ClanRole;
+import com.company.project.module.clan.enums.ClanRoleType;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ClanRoleRepository extends JpaRepository<ClanRole, Long> {
@@ -14,3 +13,4 @@ public interface ClanRoleRepository extends JpaRepository<ClanRole, Long> {
     List<ClanRole> findByClanId(Long clanId);
     boolean existsByClanIdAndCode(Long clanId, ClanRoleType code);
 }
+

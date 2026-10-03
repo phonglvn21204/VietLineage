@@ -1,4 +1,4 @@
-package com.company.project.exception;
+package com.company.project.common.exception;
 
 import org.springframework.http.HttpStatus;
 
@@ -12,3 +12,4 @@ public class ValidationException extends BusinessException {
         super("VALIDATION_ERROR", message, HttpStatus.BAD_REQUEST);
     }
 }
+

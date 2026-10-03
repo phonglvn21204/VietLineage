@@ -1,14 +1,13 @@
-package com.company.project.repository;
+package com.company.project.module.auth.repository;
 
-import com.company.project.entity.EmailVerificationOtp;
+import com.company.project.module.auth.entity.EmailVerificationOtp;
 import jakarta.persistence.LockModeType;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.stereotype.Repository;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.stereotype.Repository;
 
 @Repository
 public interface EmailVerificationOtpRepository extends JpaRepository<EmailVerificationOtp, Long> {
@@ -37,3 +36,4 @@ public interface EmailVerificationOtpRepository extends JpaRepository<EmailVerif
 
     long countByUserIdAndCreatedAtAfter(Long userId, LocalDateTime after);
 }
+

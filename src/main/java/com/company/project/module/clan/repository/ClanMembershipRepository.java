@@ -1,13 +1,12 @@
-package com.company.project.repository;
+package com.company.project.module.clan.repository;
 
-import com.company.project.entity.ClanMembership;
-import com.company.project.entity.enums.MembershipStatus;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.enums.MembershipStatus;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-
-import java.util.Optional;
 
 @Repository
 public interface ClanMembershipRepository extends JpaRepository<ClanMembership, Long> {
@@ -18,3 +17,4 @@ public interface ClanMembershipRepository extends JpaRepository<ClanMembership, 
     Page<ClanMembership> findByClanIdAndStatus(Long clanId, MembershipStatus status, Pageable pageable);
     Page<ClanMembership> findByUserId(Long userId, Pageable pageable);
 }
+

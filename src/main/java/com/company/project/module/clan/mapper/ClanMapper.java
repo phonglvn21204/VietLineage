@@ -1,13 +1,13 @@
-package com.company.project.mapper;
+package com.company.project.module.clan.mapper;
 
-import com.company.project.dto.request.CreateClanRequest;
-import com.company.project.dto.request.CreateClanRoleRequest;
-import com.company.project.dto.response.ClanResponse;
-import com.company.project.dto.response.ClanRoleResponse;
-import com.company.project.dto.response.MembershipResponse;
-import com.company.project.entity.Clan;
-import com.company.project.entity.ClanMembership;
-import com.company.project.entity.ClanRole;
+import com.company.project.module.clan.dto.request.CreateClanRequest;
+import com.company.project.module.clan.dto.request.CreateClanRoleRequest;
+import com.company.project.module.clan.dto.response.ClanResponse;
+import com.company.project.module.clan.dto.response.ClanRoleResponse;
+import com.company.project.module.clan.dto.response.MembershipResponse;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.entity.ClanRole;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -41,4 +41,5 @@ public interface ClanMapper {
     @Mapping(target = "memberships", ignore = true)
     ClanRole toRoleEntity(CreateClanRoleRequest request);
 }
+
 

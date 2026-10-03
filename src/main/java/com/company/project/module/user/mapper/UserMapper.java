@@ -1,8 +1,8 @@
-package com.company.project.mapper;
+package com.company.project.module.user.mapper;
 
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.response.UserResponse;
-import com.company.project.entity.User;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.dto.response.UserResponse;
+import com.company.project.module.user.entity.User;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -39,4 +39,5 @@ public interface UserMapper {
     @Mapping(target = "avatarUrl", ignore = true)
     User toEntity(CreateUserRequest request);
 }
+
 

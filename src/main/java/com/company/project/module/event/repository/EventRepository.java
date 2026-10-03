@@ -1,6 +1,6 @@
-package com.company.project.repository;
+package com.company.project.module.event.repository;
 
-import com.company.project.entity.Event;
+import com.company.project.module.event.entity.Event;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -9,3 +9,4 @@ import org.springframework.stereotype.Repository;
 public interface EventRepository extends JpaRepository<Event, Long> {
     boolean existsByLocationId(Long locationId);
 }
+

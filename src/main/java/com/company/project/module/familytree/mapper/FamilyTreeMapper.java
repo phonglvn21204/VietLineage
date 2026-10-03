@@ -1,8 +1,8 @@
-package com.company.project.mapper;
+package com.company.project.module.familytree.mapper;
 
-import com.company.project.dto.request.CreateFamilyTreeRequest;
-import com.company.project.dto.response.FamilyTreeResponse;
-import com.company.project.entity.FamilyTree;
+import com.company.project.module.familytree.dto.request.CreateFamilyTreeRequest;
+import com.company.project.module.familytree.dto.response.FamilyTreeResponse;
+import com.company.project.module.familytree.entity.FamilyTree;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -18,4 +18,5 @@ public interface FamilyTreeMapper {
     @Mapping(target = "histories", ignore = true)
     FamilyTree toEntity(CreateFamilyTreeRequest request);
 }
+
 

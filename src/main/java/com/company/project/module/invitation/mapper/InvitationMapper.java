@@ -1,8 +1,8 @@
-package com.company.project.mapper;
+package com.company.project.module.invitation.mapper;
 
-import com.company.project.dto.request.CreateInvitationRequest;
-import com.company.project.dto.response.InvitationResponse;
-import com.company.project.entity.Invitation;
+import com.company.project.module.invitation.dto.request.CreateInvitationRequest;
+import com.company.project.module.invitation.dto.response.InvitationResponse;
+import com.company.project.module.invitation.entity.Invitation;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -23,4 +23,5 @@ public interface InvitationMapper {
     @Mapping(target = "trustedIssuance", ignore = true)
     Invitation toEntity(CreateInvitationRequest request);
 }
+
 

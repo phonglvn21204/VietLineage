@@ -1,8 +1,8 @@
-package com.company.project.mapper;
+package com.company.project.module.familytree.mapper;
 
-import com.company.project.dto.request.CreateFamilyMemberRequest;
-import com.company.project.dto.response.FamilyMemberResponse;
-import com.company.project.entity.FamilyMember;
+import com.company.project.module.familytree.dto.request.CreateFamilyMemberRequest;
+import com.company.project.module.familytree.dto.response.FamilyMemberResponse;
+import com.company.project.module.familytree.entity.FamilyMember;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -24,4 +24,5 @@ public interface FamilyMemberMapper {
     @Mapping(target = "mediaAssets", ignore = true)
     FamilyMember toEntity(CreateFamilyMemberRequest request);
 }
+
 
