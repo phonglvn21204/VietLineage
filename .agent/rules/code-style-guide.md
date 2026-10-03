@@ -12,17 +12,46 @@ trigger: always_on
 
 ```
 com.company.project
-├── config/            # Spring & Application Configurations
-├── controller/        # REST Controllers (API Layer)
-├── dto/               # Request / Response DTOs
+├── VietLineageApplication.java
+├── common/
+│   ├── config/             # Spring/application configuration shared by modules
+│   ├── controller/         # Cross-cutting endpoints such as health
+│   ├── entity/             # Shared base entities only
+│   ├── exception/          # Global/common exceptions + handler
+│   ├── response/           # ApiResponse / PageResponse / shared response types
+│   ├── security/           # JWT / Spring Security infrastructure
+│   └── service/            # Shared infrastructure services (mail, ...)
+└── module/
+    ├── auth/
+    ├── user/
+    ├── clan/
+    ├── familytree/
+    ├── invitation/
+    ├── location/
+    ├── geocoding/
+    ├── storage/
+    ├── event/
+    ├── media/
+    ├── donation/
+    ├── notification/
+    ├── subscription/
+    ├── website/
+    ├── moderation/
+    ├── restoration/
+    └── audit/
+
+Mỗi module nghiệp vụ dùng các thư mục cần thiết:
+module/<domain>/
+├── controller/
+├── dto/
 │   ├── request/
 │   └── response/
-├── entity/            # JPA Entities (Domain Model)
-├── repository/        # Spring Data Repositories
-├── service/           # Business Logic Interfaces (Use Cases)
-│   └── impl/          # Business Logic Implementations
-├── exception/         # Custom Exceptions & Global Handler
-└── mapper/            # Entity <-> DTO Mappers (MapStruct)
+├── entity/
+├── enums/
+├── mapper/
+├── repository/
+└── service/
+    └── impl/
 ```
 
 ## 2. Naming Conventions
@@ -78,7 +107,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 ```java
 5.1 Service Interface (service/)
-package com.company.project.service;
+package com.company.project.module.user.service;
 
 public interface UserService {
 
@@ -94,7 +123,7 @@ public interface UserService {
 ✅ Đóng vai trò Use Case / Contract
 
 5.2 Service Implementation (service/impl/)
-package com.company.project.service.impl;
+package com.company.project.module.user.service.impl;
 
 @Service
 @RequiredArgsConstructor
@@ -359,8 +388,10 @@ logging.level:
 
 ## 16. Best Practices Checklist
 
-✅ service/ chỉ chứa interface (Use Case)
-✅ service/impl/ chỉ chứa implementation
+✅ module/<domain>/service/ chỉ chứa interface/use-case contract
+✅ module/<domain>/service/impl/ chỉ chứa implementation
+✅ common/* chỉ chứa hạ tầng hoặc kiểu dùng chung thật sự
+✅ Không tạo lại package layer toàn cục controller/service/repository/entity/dto/mapper
 ✅ Controller chỉ inject Service interface
 ✅ Interface không có Spring annotation
 ✅ @Service, @Transactional, @Cache chỉ đặt ở Impl
