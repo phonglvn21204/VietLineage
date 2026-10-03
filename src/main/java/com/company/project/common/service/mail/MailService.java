@@ -1,4 +1,5 @@
-package com.company.project.service;
+package com.company.project.common.service.mail;
+
 
 public interface MailService {
     /**
@@ -16,3 +17,4 @@ public interface MailService {
      */
     void sendEmailVerificationOtp(String toEmail, String otp);
 }
+

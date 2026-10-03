@@ -1,11 +1,9 @@
-package com.company.project.service;
+package com.company.project.module.auth.service;
 
+import com.company.project.common.exception.TooManyRequestsException;
+import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import com.company.project.exception.TooManyRequestsException;
-
-import java.time.Clock;
 
 /**
  * JVM-global, email-independent flood guard for forgot-password: at most
@@ -47,3 +45,4 @@ public class ForgotPasswordRateLimiter {
         }
     }
 }
+

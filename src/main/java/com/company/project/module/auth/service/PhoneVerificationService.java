@@ -1,7 +1,7 @@
-package com.company.project.service;
+package com.company.project.module.auth.service;
 
-import com.company.project.dto.request.SendPhoneOtpRequest;
-import com.company.project.dto.request.VerifyPhoneOtpRequest;
+import com.company.project.module.auth.dto.request.SendPhoneOtpRequest;
+import com.company.project.module.auth.dto.request.VerifyPhoneOtpRequest;
 
 /**
  * Use-case contract for phone number verification via Twilio Verify SMS OTP.
@@ -41,3 +41,4 @@ public interface PhoneVerificationService {
      */
     void verifyOtp(Long userId, VerifyPhoneOtpRequest request);
 }
+

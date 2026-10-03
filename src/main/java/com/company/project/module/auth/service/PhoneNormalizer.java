@@ -1,6 +1,6 @@
-package com.company.project.service;
+package com.company.project.module.auth.service;
 
-import com.company.project.exception.BadRequestException;
+import com.company.project.common.exception.BadRequestException;
 import com.google.i18n.phonenumbers.NumberParseException;
 import com.google.i18n.phonenumbers.PhoneNumberUtil;
 import com.google.i18n.phonenumbers.Phonenumber.PhoneNumber;
@@ -59,3 +59,4 @@ public class PhoneNormalizer {
         return phone.substring(0, 4) + "***";
     }
 }
+

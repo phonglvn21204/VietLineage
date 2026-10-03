@@ -1,9 +1,9 @@
-package com.company.project.service;
+package com.company.project.module.invitation.service;
 
-import com.company.project.dto.request.CreateInvitationRequest;
-import com.company.project.dto.response.InvitationResponse;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.entity.enums.InvitationStatus;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.invitation.dto.request.CreateInvitationRequest;
+import com.company.project.module.invitation.dto.response.InvitationResponse;
+import com.company.project.module.invitation.enums.InvitationStatus;
 import org.springframework.data.domain.Pageable;
 
 public interface InvitationService {
@@ -14,3 +14,4 @@ public interface InvitationService {
     InvitationResponse acceptInvitation(String inviteCode);
     InvitationResponse declineInvitation(String inviteCode);
 }
+

@@ -1,8 +1,8 @@
-package com.company.project.service;
+package com.company.project.module.familytree.service;
 
-import com.company.project.dto.request.CreateFamilyTreeRequest;
-import com.company.project.dto.response.FamilyTreeResponse;
-import com.company.project.dto.response.PageResponse;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.familytree.dto.request.CreateFamilyTreeRequest;
+import com.company.project.module.familytree.dto.response.FamilyTreeResponse;
 import org.springframework.data.domain.Pageable;
 
 public interface FamilyTreeService {
@@ -11,3 +11,4 @@ public interface FamilyTreeService {
     PageResponse<FamilyTreeResponse> getTreesByClan(Long clanId, Pageable pageable);
     void deleteFamilyTree(Long id);
 }
+

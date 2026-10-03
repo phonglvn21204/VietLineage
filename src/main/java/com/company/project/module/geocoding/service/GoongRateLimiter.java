@@ -1,15 +1,14 @@
-package com.company.project.service;
+package com.company.project.module.geocoding.service;
 
-import com.company.project.exception.BusinessException;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
-
+import com.company.project.common.exception.BusinessException;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
 
 /**
  * Simple per-JVM abuse guard (NOT a distributed quota or billing guarantee).
@@ -58,3 +57,4 @@ public class GoongRateLimiter {
         }
     }
 }
+

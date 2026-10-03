@@ -1,19 +1,17 @@
-package com.company.project.service;
+package com.company.project.module.auth.service;
 
 import jakarta.annotation.PostConstruct;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Component;
-
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.HexFormat;
-
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Component;
 
 /**
  * HMAC-SHA256 with a server-side pepper for short OTP codes. A plain hash of
@@ -92,3 +90,4 @@ public class OtpHashService {
                 expectedHash.getBytes(StandardCharsets.UTF_8));
     }
 }
+

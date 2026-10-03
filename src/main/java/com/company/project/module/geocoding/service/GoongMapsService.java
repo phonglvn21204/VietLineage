@@ -1,8 +1,7 @@
-package com.company.project.service;
+package com.company.project.module.geocoding.service;
 
-import com.company.project.dto.response.GoongPlaceResponse;
-import com.company.project.dto.response.GoongSuggestionResponse;
-
+import com.company.project.module.geocoding.dto.response.GoongPlaceResponse;
+import com.company.project.module.geocoding.dto.response.GoongSuggestionResponse;
 import java.util.List;
 
 /** Provider-independent contract for Task 12C. No location DB writes. */
@@ -15,3 +14,4 @@ public interface GoongMapsService {
 
     List<GoongPlaceResponse> reverseGeocode(double latitude, double longitude);
 }
+

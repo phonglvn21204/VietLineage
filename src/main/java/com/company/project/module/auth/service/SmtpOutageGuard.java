@@ -1,9 +1,8 @@
-package com.company.project.service;
-
-import org.springframework.stereotype.Component;
+package com.company.project.module.auth.service;
 
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.stereotype.Component;
 
 /**
  * Remembers a recent SMTP outage so forgot-password answers uniformly while
@@ -33,3 +32,4 @@ public class SmtpOutageGuard {
         downUntil.set(null);
     }
 }
+

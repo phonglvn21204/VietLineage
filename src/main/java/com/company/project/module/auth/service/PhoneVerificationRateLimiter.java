@@ -1,10 +1,9 @@
-package com.company.project.service;
+package com.company.project.module.auth.service;
 
-import com.company.project.exception.TooManyRequestsException;
+import com.company.project.common.exception.TooManyRequestsException;
+import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import java.time.Clock;
 
 /**
  * JVM-global, phone-independent flood guard for phone-OTP send requests.
@@ -52,3 +51,4 @@ public class PhoneVerificationRateLimiter {
         }
     }
 }
+

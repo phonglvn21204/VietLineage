@@ -1,10 +1,10 @@
-package com.company.project.service;
+package com.company.project.module.location.service;
 
-import com.company.project.dto.request.CreateLocationRequest;
-import com.company.project.dto.request.UpdateLocationRequest;
-import com.company.project.dto.response.LocationResponse;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.entity.enums.AncestralLocationType;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.location.dto.request.CreateLocationRequest;
+import com.company.project.module.location.dto.request.UpdateLocationRequest;
+import com.company.project.module.location.dto.response.LocationResponse;
+import com.company.project.module.location.enums.AncestralLocationType;
 import org.springframework.data.domain.Pageable;
 
 public interface LocationService {
@@ -15,3 +15,4 @@ public interface LocationService {
     LocationResponse updateLocation(Long callerUserId, Long clanId, Long locationId, UpdateLocationRequest request);
     void deleteLocation(Long callerUserId, Long clanId, Long locationId);
 }
+
