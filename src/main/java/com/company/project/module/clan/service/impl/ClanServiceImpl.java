@@ -1,47 +1,47 @@
-package com.company.project.service.impl;
+package com.company.project.module.clan.service.impl;
 
-import com.company.project.dto.request.AddClanMemberRequest;
-import com.company.project.dto.request.AssignRoleRequest;
-import com.company.project.dto.request.CreateClanRoleRequest;
-import com.company.project.dto.request.CreateClanRequest;
-import com.company.project.dto.request.UpdateClanRequest;
-import com.company.project.dto.response.ClanResponse;
-import com.company.project.dto.response.ClanRoleResponse;
-import com.company.project.dto.response.ClanMemberCandidateResponse;
-import com.company.project.dto.response.MembershipResponse;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.entity.Clan;
-import com.company.project.entity.ClanMembership;
-import com.company.project.entity.ClanRole;
-import com.company.project.entity.enums.MembershipStatus;
-import com.company.project.entity.enums.ClanRoleType;
-import com.company.project.service.ClanAuthorization;
-import com.company.project.entity.User;
-import com.company.project.exception.DuplicateResourceException;
-import com.company.project.exception.BusinessException;
-import org.springframework.http.HttpStatus;
-import com.company.project.exception.ResourceNotFoundException;
-import com.company.project.exception.ValidationException;
+import com.company.project.common.exception.BusinessException;
+import com.company.project.common.exception.DuplicateResourceException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.exception.ValidationException;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.clan.dto.request.AddClanMemberRequest;
+import com.company.project.module.clan.dto.request.AssignRoleRequest;
+import com.company.project.module.clan.dto.request.CreateClanRequest;
+import com.company.project.module.clan.dto.request.CreateClanRoleRequest;
+import com.company.project.module.clan.dto.request.UpdateClanRequest;
+import com.company.project.module.clan.dto.response.ClanMemberCandidateResponse;
+import com.company.project.module.clan.dto.response.ClanResponse;
+import com.company.project.module.clan.dto.response.ClanRoleResponse;
+import com.company.project.module.clan.dto.response.MembershipResponse;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.entity.ClanRole;
+import com.company.project.module.clan.enums.ClanRoleType;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.mapper.ClanMapper;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.repository.ClanRoleRepository;
+import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.clan.service.ClanService;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.repository.UserRepository;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import com.company.project.mapper.ClanMapper;
-import com.company.project.repository.ClanMembershipRepository;
-import com.company.project.repository.ClanRepository;
-import com.company.project.repository.ClanRoleRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.ClanService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Pageable;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -264,3 +264,4 @@ class ClanServiceImpl implements ClanService {
         return clanMapper.toRoleResponse(roleRepository.save(role));
     }
 }
+

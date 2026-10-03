@@ -1,11 +1,11 @@
-package com.company.project.service;
+package com.company.project.module.user.service;
 
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.UpdateUserRequest;
-import com.company.project.dto.request.UpdateMyProfileRequest;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.dto.response.UserResponse;
-import com.company.project.entity.enums.UserStatus;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.dto.request.UpdateMyProfileRequest;
+import com.company.project.module.user.dto.request.UpdateUserRequest;
+import com.company.project.module.user.dto.response.UserResponse;
+import com.company.project.module.user.enums.UserStatus;
 import org.springframework.data.domain.Pageable;
 
 public interface UserService {
@@ -17,3 +17,4 @@ public interface UserService {
     UserResponse updateMyProfile(Long id, UpdateMyProfileRequest request);
     void deactivateUser(Long id);
 }
+

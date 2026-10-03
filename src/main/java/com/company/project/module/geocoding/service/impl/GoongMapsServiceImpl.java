@@ -1,13 +1,18 @@
-package com.company.project.service.impl;
+package com.company.project.module.geocoding.service.impl;
 
-import com.company.project.dto.response.GoongPlaceResponse;
-import com.company.project.dto.response.GoongSuggestionResponse;
-import com.company.project.exception.BusinessException;
-import com.company.project.exception.ResourceNotFoundException;
-import com.company.project.service.GoongMapsService;
+import com.company.project.common.exception.BusinessException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.module.geocoding.dto.response.GoongPlaceResponse;
+import com.company.project.module.geocoding.dto.response.GoongSuggestionResponse;
+import com.company.project.module.geocoding.service.GoongMapsService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -17,12 +22,6 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
-
-import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
 
 /**
  * Goong v2, fixed official HTTPS host, finite connect/read timeouts.
@@ -233,3 +232,4 @@ public class GoongMapsServiceImpl implements GoongMapsService {
                 HttpStatus.SERVICE_UNAVAILABLE);
     }
 }
+

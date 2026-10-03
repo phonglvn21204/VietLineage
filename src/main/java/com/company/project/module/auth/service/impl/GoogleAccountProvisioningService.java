@@ -1,18 +1,17 @@
-package com.company.project.service.impl;
+package com.company.project.module.auth.service.impl;
 
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.DuplicateResourceException;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.GoogleIdentity;
+import com.company.project.common.exception.DuplicateResourceException;
+import com.company.project.module.auth.service.GoogleIdentity;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
+import java.security.SecureRandom;
+import java.util.Base64;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.security.SecureRandom;
-import java.util.Base64;
 
 @Service
 @RequiredArgsConstructor
@@ -57,3 +56,4 @@ public class GoogleAccountProvisioningService {
         return userRepository.saveAndFlush(newUser).getId();
     }
 }
+

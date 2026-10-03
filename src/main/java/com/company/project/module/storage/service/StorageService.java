@@ -1,7 +1,7 @@
-package com.company.project.service;
+package com.company.project.module.storage.service;
 
-import com.company.project.dto.request.PresignedUploadRequest;
-import com.company.project.dto.response.PresignedUploadResponse;
+import com.company.project.module.storage.dto.request.PresignedUploadRequest;
+import com.company.project.module.storage.dto.response.PresignedUploadResponse;
 
 public interface StorageService {
 
@@ -14,3 +14,4 @@ public interface StorageService {
      */
     PresignedUploadResponse generatePresignedUploadUrl(Long userId, PresignedUploadRequest request);
 }
+

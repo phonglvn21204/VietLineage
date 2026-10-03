@@ -1,10 +1,11 @@
-package com.company.project.service;
+package com.company.project.module.auth.service;
+
 
 /**
  * Abstraction over the Twilio Verify v2 API.
  *
  * <p>Exists solely as a testability seam: production code uses
- * {@link com.company.project.service.impl.TwilioVerifyClientImpl}, while
+ * {@link com.company.project.module.auth.service.impl.TwilioVerifyClientImpl}, while
  * unit tests inject a mock. Running {@code mvn test} will NEVER contact Twilio
  * because no test instantiates the real implementation.
  *
@@ -22,7 +23,7 @@ public interface TwilioVerifyClient {
      *
      * @param normalizedPhone E.164 phone number
      * @throws com.twilio.exception.ApiException on Twilio API errors
-     * @throws com.company.project.exception.ServiceUnavailableException
+     * @throws com.company.project.common.exception.ServiceUnavailableException
      *         if credentials are missing or the provider is unreachable
      */
     void sendOtp(String normalizedPhone);
@@ -35,8 +36,9 @@ public interface TwilioVerifyClient {
      * @param code            OTP code submitted by the user
      * @return {@code true} if and only if Twilio returns status {@code "approved"}
      * @throws com.twilio.exception.ApiException on Twilio API errors
-     * @throws com.company.project.exception.ServiceUnavailableException
+     * @throws com.company.project.common.exception.ServiceUnavailableException
      *         if credentials are missing or the provider is unreachable
      */
     boolean checkOtp(String normalizedPhone, String code);
 }
+

@@ -1,8 +1,9 @@
-package com.company.project.service.impl;
+package com.company.project.common.service.mail.impl;
 
-import com.company.project.service.MailService;
+import com.company.project.common.service.mail.MailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
+import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,8 +12,6 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
-
-import java.nio.charset.StandardCharsets;
 
 /**
  * Gmail-SMTP mail sender. Never logs recipients, codes, or credentials.
@@ -155,3 +154,4 @@ class MailServiceImpl implements MailService {
                 .replace("\"", "&quot;");
     }
 }
+

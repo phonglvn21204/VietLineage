@@ -1,21 +1,20 @@
-package com.company.project.service.impl;
+package com.company.project.module.auth.service.impl;
 
-import com.company.project.exception.ServiceUnavailableException;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.service.GoogleIdTokenVerifierPort;
-import com.company.project.service.GoogleIdentity;
+import com.company.project.common.exception.ServiceUnavailableException;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.module.auth.service.GoogleIdTokenVerifierPort;
+import com.company.project.module.auth.service.GoogleIdentity;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.List;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 public class GoogleIdTokenVerifierAdapter implements GoogleIdTokenVerifierPort {
@@ -82,3 +81,4 @@ public class GoogleIdTokenVerifierAdapter implements GoogleIdTokenVerifierPort {
         return new GoogleIdentity(subject, email, name, picture);
     }
 }
+

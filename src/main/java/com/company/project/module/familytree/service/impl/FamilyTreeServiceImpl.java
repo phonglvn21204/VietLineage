@@ -1,15 +1,15 @@
-package com.company.project.service.impl;
+package com.company.project.module.familytree.service.impl;
 
-import com.company.project.dto.request.CreateFamilyTreeRequest;
-import com.company.project.dto.response.FamilyTreeResponse;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.entity.Clan;
-import com.company.project.entity.FamilyTree;
-import com.company.project.exception.ResourceNotFoundException;
-import com.company.project.mapper.FamilyTreeMapper;
-import com.company.project.repository.ClanRepository;
-import com.company.project.repository.FamilyTreeRepository;
-import com.company.project.service.FamilyTreeService;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.familytree.dto.request.CreateFamilyTreeRequest;
+import com.company.project.module.familytree.dto.response.FamilyTreeResponse;
+import com.company.project.module.familytree.entity.FamilyTree;
+import com.company.project.module.familytree.mapper.FamilyTreeMapper;
+import com.company.project.module.familytree.repository.FamilyTreeRepository;
+import com.company.project.module.familytree.service.FamilyTreeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
@@ -62,3 +62,4 @@ class FamilyTreeServiceImpl implements FamilyTreeService {
         familyTreeRepository.delete(tree);
     }
 }
+

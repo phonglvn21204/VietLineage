@@ -1,33 +1,32 @@
-package com.company.project.service.impl;
+package com.company.project.module.auth.service.impl;
 
-import com.company.project.dto.request.SendPhoneOtpRequest;
-import com.company.project.dto.request.VerifyPhoneOtpRequest;
-import com.company.project.entity.PhoneVerificationRequest;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.PhoneVerificationStatus;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.DuplicateResourceException;
-import com.company.project.exception.ServiceUnavailableException;
-import com.company.project.exception.TooManyRequestsException;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.repository.PhoneVerificationRequestRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.PhoneNormalizer;
-import com.company.project.service.PhoneVerificationRateLimiter;
-import com.company.project.service.PhoneVerificationService;
-import com.company.project.service.TwilioVerifyClient;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.DuplicateResourceException;
+import com.company.project.common.exception.ServiceUnavailableException;
+import com.company.project.common.exception.TooManyRequestsException;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.module.auth.dto.request.SendPhoneOtpRequest;
+import com.company.project.module.auth.dto.request.VerifyPhoneOtpRequest;
+import com.company.project.module.auth.entity.PhoneVerificationRequest;
+import com.company.project.module.auth.enums.PhoneVerificationStatus;
+import com.company.project.module.auth.repository.PhoneVerificationRequestRepository;
+import com.company.project.module.auth.service.PhoneNormalizer;
+import com.company.project.module.auth.service.PhoneVerificationRateLimiter;
+import com.company.project.module.auth.service.PhoneVerificationService;
+import com.company.project.module.auth.service.TwilioVerifyClient;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
-
-import java.sql.SQLException;
-import java.time.Instant;
-import java.util.Objects;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -261,3 +260,4 @@ class PhoneVerificationServiceImpl implements PhoneVerificationService {
         return normalized.replace("\"", "");
     }
 }
+

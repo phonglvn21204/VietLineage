@@ -1,25 +1,27 @@
-package com.company.project.service.impl;
+package com.company.project.module.location.service.impl;
 
-import com.company.project.dto.request.CreateLocationRequest;
-import com.company.project.dto.request.UpdateLocationRequest;
-import com.company.project.dto.response.LocationResponse;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.entity.Clan;
-import com.company.project.entity.Location;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.AncestralLocationType;
-import com.company.project.entity.enums.LocationVisibility;
-import com.company.project.entity.enums.MembershipStatus;
-import com.company.project.exception.AccessDeniedException;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.BusinessException;
-import com.company.project.exception.ResourceNotFoundException;
-import com.company.project.repository.ClanMembershipRepository;
-import com.company.project.repository.ClanRepository;
-import com.company.project.repository.EventRepository;
-import com.company.project.repository.LocationRepository;
-import com.company.project.service.ClanAuthorization;
-import com.company.project.service.LocationService;
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.BusinessException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.event.repository.EventRepository;
+import com.company.project.module.location.dto.request.CreateLocationRequest;
+import com.company.project.module.location.dto.request.UpdateLocationRequest;
+import com.company.project.module.location.dto.response.LocationResponse;
+import com.company.project.module.location.entity.Location;
+import com.company.project.module.location.enums.AncestralLocationType;
+import com.company.project.module.location.enums.LocationVisibility;
+import com.company.project.module.location.repository.LocationRepository;
+import com.company.project.module.location.service.LocationService;
+import com.company.project.module.user.entity.User;
+import java.util.EnumSet;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -27,9 +29,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.EnumSet;
-import java.util.Set;
 
 /**
  * Task 12B.2 transitional policy: authenticated users see PUBLIC; ACTIVE members
@@ -277,3 +276,4 @@ class LocationServiceImpl implements LocationService {
         }
     }
 }
+

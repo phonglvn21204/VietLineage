@@ -1,18 +1,18 @@
-package com.company.project.service.impl;
+package com.company.project.module.familytree.service.impl;
 
-import com.company.project.dto.request.CreateFamilyMemberRequest;
-import com.company.project.dto.response.FamilyMemberResponse;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.entity.FamilyMember;
-import com.company.project.entity.FamilyTree;
-import com.company.project.entity.User;
-import com.company.project.exception.ResourceNotFoundException;
-import com.company.project.exception.ValidationException;
-import com.company.project.mapper.FamilyMemberMapper;
-import com.company.project.repository.FamilyMemberRepository;
-import com.company.project.repository.FamilyTreeRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.FamilyMemberService;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.exception.ValidationException;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.familytree.dto.request.CreateFamilyMemberRequest;
+import com.company.project.module.familytree.dto.response.FamilyMemberResponse;
+import com.company.project.module.familytree.entity.FamilyMember;
+import com.company.project.module.familytree.entity.FamilyTree;
+import com.company.project.module.familytree.mapper.FamilyMemberMapper;
+import com.company.project.module.familytree.repository.FamilyMemberRepository;
+import com.company.project.module.familytree.repository.FamilyTreeRepository;
+import com.company.project.module.familytree.service.FamilyMemberService;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
@@ -75,3 +75,4 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
         familyMemberRepository.delete(member);
     }
 }
+
