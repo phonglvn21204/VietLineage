@@ -12,7 +12,6 @@ import com.company.project.module.clan.repository.ClanRoleRepository;
 import com.company.project.module.invitation.entity.Invitation;
 import com.company.project.module.invitation.enums.InvitationStatus;
 import com.company.project.module.invitation.repository.InvitationRepository;
-import com.company.project.module.media.enums.MediaType;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.user.repository.UserRepository;
