@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.user.dto.request;
 
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -15,3 +15,4 @@ public class UpdateUserRequest {
     @Size(max = 255)
     private String avatarUrl;
 }
+

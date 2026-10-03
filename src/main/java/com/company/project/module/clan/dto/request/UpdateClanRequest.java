@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.clan.dto.request;
 
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -18,3 +18,4 @@ public class UpdateClanRequest {
     @Size(max = 512)
     private String coverUrl;
 }
+

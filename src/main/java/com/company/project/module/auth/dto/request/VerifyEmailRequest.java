@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.auth.dto.request;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import jakarta.validation.constraints.Email;
@@ -9,7 +9,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Getter @Setter
-public class VerifyResetOtpRequest {
+public class VerifyEmailRequest {
     @JsonDeserialize(using = TrimmedEmailDeserializer.class)
     @NotBlank @Email @Size(max = 255)
     private String email;
@@ -18,3 +18,4 @@ public class VerifyResetOtpRequest {
     @Pattern(regexp = "[0-9]{6}", message = "OTP must be 6 digits")
     private String otp;
 }
+

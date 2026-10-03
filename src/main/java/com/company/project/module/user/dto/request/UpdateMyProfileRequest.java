@@ -1,8 +1,7 @@
-package com.company.project.dto.request;
+package com.company.project.module.user.dto.request;
 
-import com.company.project.exception.BadRequestException;
+import com.company.project.common.exception.BadRequestException;
 import com.fasterxml.jackson.databind.JsonNode;
-
 import java.util.Iterator;
 import java.util.Set;
 
@@ -53,3 +52,4 @@ public record UpdateMyProfileRequest(
                 avatarProvided && !avatar.isNull() ? avatar.textValue() : null);
     }
 }
+

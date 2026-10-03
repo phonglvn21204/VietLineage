@@ -1,13 +1,12 @@
-package com.company.project.dto.response;
+package com.company.project.common.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
 
 /**
  * Standard API response wrapper (style-guide section 12).
@@ -69,3 +68,4 @@ public class ApiResponse<T> {
                 .build();
     }
 }
+

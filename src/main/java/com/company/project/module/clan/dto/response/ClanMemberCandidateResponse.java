@@ -1,6 +1,6 @@
-package com.company.project.dto.response;
+package com.company.project.module.clan.dto.response;
 
-import com.company.project.entity.enums.MembershipStatus;
+import com.company.project.module.clan.enums.MembershipStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,3 +19,4 @@ public class ClanMemberCandidateResponse {
     private Long roleId;
     private String roleName;
 }
+

@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.auth.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -16,3 +16,4 @@ public class ResetPasswordRequest {
     @Pattern(regexp = PasswordPolicy.PATTERN, message = PasswordPolicy.MESSAGE)
     private String newPassword;
 }
+

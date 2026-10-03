@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.auth.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -19,3 +19,4 @@ public class VerifyPhoneOtpRequest {
     @Size(min = 4, max = 10, message = "Verification code must be between 4 and 10 characters")
     private String code;
 }
+

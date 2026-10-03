@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.auth.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
@@ -16,3 +16,4 @@ public class SendPhoneOtpRequest {
     @NotBlank(message = "Phone number must not be blank")
     private String phone;
 }
+

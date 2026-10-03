@@ -1,6 +1,6 @@
-package com.company.project.dto.response;
+package com.company.project.module.clan.dto.response;
 
-import com.company.project.entity.enums.ClanRoleType;
+import com.company.project.module.clan.enums.ClanRoleType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -16,3 +16,4 @@ public class ClanRoleResponse {
     private ClanRoleType code;
     private String description;
 }
+

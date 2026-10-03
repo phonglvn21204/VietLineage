@@ -1,4 +1,4 @@
-package com.company.project.dto.response;
+package com.company.project.module.clan.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,3 +16,4 @@ public class ClanResponse {
     private String avatarUrl;
     private String coverUrl;
 }
+
