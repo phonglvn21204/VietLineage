@@ -1,10 +1,11 @@
-package com.company.project.controller;
+package com.company.project.module.user.controller;
 
-import com.company.project.config.JwtTokenProvider;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.MailService;
+import com.company.project.common.security.JwtTokenProvider;
+import com.company.project.common.service.mail.MailService;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -13,8 +14,6 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -177,3 +176,4 @@ class Auth01UserPrivacyIntegrationTest {
                 .doesNotContain(userB.getPhone());
     }
 }
+

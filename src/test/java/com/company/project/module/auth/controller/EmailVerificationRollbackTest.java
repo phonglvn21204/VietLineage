@@ -1,19 +1,18 @@
-package com.company.project.controller;
+package com.company.project.module.auth.controller;
 
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.VerifyEmailRequest;
-import com.company.project.repository.EmailVerificationOtpRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.AuthService;
-import com.company.project.service.MailService;
+import com.company.project.common.service.mail.MailService;
+import com.company.project.module.auth.dto.request.VerifyEmailRequest;
+import com.company.project.module.auth.repository.EmailVerificationOtpRepository;
+import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.repository.UserRepository;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.mock.mockito.SpyBean;
-
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -77,3 +76,4 @@ class EmailVerificationRollbackTest {
                 .allMatch(row -> row.getUsedAt() == null);
     }
 }
+

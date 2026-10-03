@@ -1,4 +1,4 @@
-package com.company.project.config;
+package com.company.project.common.security;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,3 +24,4 @@ class JwtSecurityValidatorTest {
         assertThatCode(validator::validate).doesNotThrowAnyException();
     }
 }
+

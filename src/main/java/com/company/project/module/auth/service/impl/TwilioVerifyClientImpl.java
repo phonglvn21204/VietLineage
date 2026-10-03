@@ -1,18 +1,17 @@
-package com.company.project.service.impl;
+package com.company.project.module.auth.service.impl;
 
-import com.company.project.exception.ServiceUnavailableException;
-import com.company.project.service.TwilioVerifyClient;
+import com.company.project.common.exception.ServiceUnavailableException;
+import com.company.project.module.auth.service.TwilioVerifyClient;
 import com.twilio.Twilio;
 import com.twilio.exception.ApiException;
 import com.twilio.rest.verify.v2.service.Verification;
 import com.twilio.rest.verify.v2.service.VerificationCheck;
 import jakarta.annotation.PostConstruct;
+import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
-
-import java.util.Arrays;
 
 /**
  * Real Twilio Verify v2 implementation. Never instantiated during unit tests
@@ -116,3 +115,4 @@ class TwilioVerifyClientImpl implements TwilioVerifyClient {
         return e164.substring(0, Math.min(4, e164.length())) + "***";
     }
 }
+

@@ -1,29 +1,28 @@
-package com.company.project.service.impl;
+package com.company.project.module.user.service.impl;
 
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.UpdateMyProfileRequest;
-import com.company.project.dto.request.UpdateUserRequest;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.dto.response.UserResponse;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.DuplicateResourceException;
-import com.company.project.exception.ResourceNotFoundException;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.mapper.UserMapper;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.UserService;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.DuplicateResourceException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.dto.request.UpdateMyProfileRequest;
+import com.company.project.module.user.dto.request.UpdateUserRequest;
+import com.company.project.module.user.dto.response.UserResponse;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.mapper.UserMapper;
+import com.company.project.module.user.repository.UserRepository;
+import com.company.project.module.user.service.UserService;
+import java.net.URI;
+import java.time.Instant;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.net.URI;
-import java.time.Instant;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -165,3 +164,4 @@ class UserServiceImpl implements UserService {
         userRepository.save(user);
     }
 }
+

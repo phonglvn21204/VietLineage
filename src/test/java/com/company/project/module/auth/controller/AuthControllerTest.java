@@ -1,16 +1,17 @@
-package com.company.project.controller;
+package com.company.project.module.auth.controller;
 
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.LoginRequest;
-import com.company.project.dto.request.RefreshRequest;
-import com.company.project.dto.response.LoginResponse;
-import com.company.project.dto.response.RefreshResponse;
-import com.company.project.dto.response.UserResponse;
-import com.company.project.dto.response.VerifyResetOtpResponse;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.GlobalExceptionHandler;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.service.AuthService;
+import com.company.project.common.exception.GlobalExceptionHandler;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.module.auth.dto.request.LoginRequest;
+import com.company.project.module.auth.dto.request.RefreshRequest;
+import com.company.project.module.auth.dto.response.LoginResponse;
+import com.company.project.module.auth.dto.response.RefreshResponse;
+import com.company.project.module.auth.dto.response.VerifyResetOtpResponse;
+import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.dto.response.UserResponse;
+import com.company.project.module.user.enums.UserStatus;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,8 +22,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
-
-import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -254,3 +253,4 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.status").value(400));
     }
 }
+

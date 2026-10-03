@@ -1,32 +1,20 @@
-package com.company.project.controller;
+package com.company.project.module.auth.controller;
 
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.LoginRequest;
-import com.company.project.dto.request.VerifyEmailRequest;
-import com.company.project.dto.response.LoginResponse;
-import com.company.project.entity.EmailVerificationOtp;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.repository.EmailVerificationOtpRepository;
-import com.company.project.repository.RefreshTokenRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.AuthService;
-import com.company.project.service.MailService;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.common.service.mail.MailService;
+import com.company.project.module.auth.dto.request.LoginRequest;
+import com.company.project.module.auth.dto.request.VerifyEmailRequest;
+import com.company.project.module.auth.dto.response.LoginResponse;
+import com.company.project.module.auth.entity.EmailVerificationOtp;
+import com.company.project.module.auth.repository.EmailVerificationOtpRepository;
+import com.company.project.module.auth.repository.RefreshTokenRepository;
+import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mockito;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.web.servlet.MockMvc;
-
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -39,6 +27,17 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -90,7 +89,7 @@ class EmailVerificationIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private com.company.project.service.SmtpOutageGuard smtpOutageGuard;
+    private com.company.project.module.auth.service.SmtpOutageGuard smtpOutageGuard;
 
     @MockBean
     private MailService mailService;
@@ -392,13 +391,13 @@ class EmailVerificationIntegrationTest {
             Future<?> first = pool.submit(() -> {
                 try {
                     start.await();
-                    com.company.project.dto.request.VerifyEmailRequest verify =
-                            new com.company.project.dto.request.VerifyEmailRequest();
+                    com.company.project.module.auth.dto.request.VerifyEmailRequest verify =
+                            new com.company.project.module.auth.dto.request.VerifyEmailRequest();
                     verify.setEmail(email);
                     verify.setOtp(otp);
                     authService.verifyEmail(verify);
                     winners.incrementAndGet();
-                } catch (com.company.project.exception.BadRequestException e) {
+                } catch (com.company.project.common.exception.BadRequestException e) {
                     rejected.incrementAndGet();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -407,13 +406,13 @@ class EmailVerificationIntegrationTest {
             Future<?> second = pool.submit(() -> {
                 try {
                     start.await();
-                    com.company.project.dto.request.VerifyEmailRequest verify =
-                            new com.company.project.dto.request.VerifyEmailRequest();
+                    com.company.project.module.auth.dto.request.VerifyEmailRequest verify =
+                            new com.company.project.module.auth.dto.request.VerifyEmailRequest();
                     verify.setEmail(email);
                     verify.setOtp(otp);
                     authService.verifyEmail(verify);
                     winners.incrementAndGet();
-                } catch (com.company.project.exception.BadRequestException e) {
+                } catch (com.company.project.common.exception.BadRequestException e) {
                     rejected.incrementAndGet();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -600,13 +599,13 @@ class EmailVerificationIntegrationTest {
             Future<?> verifyJob = pool.submit(() -> {
                 try {
                     start.await();
-                    com.company.project.dto.request.VerifyEmailRequest verify =
-                            new com.company.project.dto.request.VerifyEmailRequest();
+                    com.company.project.module.auth.dto.request.VerifyEmailRequest verify =
+                            new com.company.project.module.auth.dto.request.VerifyEmailRequest();
                     verify.setEmail(email);
                     verify.setOtp(otp);
                     authService.verifyEmail(verify);
                     verifyOk.set(true);
-                } catch (com.company.project.exception.BadRequestException e) {
+                } catch (com.company.project.common.exception.BadRequestException e) {
                     verifyOk.set(false); // lost to supersede: benign, asserted below
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -617,8 +616,8 @@ class EmailVerificationIntegrationTest {
             Future<?> resendJob = pool.submit(() -> {
                 try {
                     start.await();
-                    com.company.project.dto.request.ResendVerificationOtpRequest resend =
-                            new com.company.project.dto.request.ResendVerificationOtpRequest();
+                    com.company.project.module.auth.dto.request.ResendVerificationOtpRequest resend =
+                            new com.company.project.module.auth.dto.request.ResendVerificationOtpRequest();
                     resend.setEmail(email);
                     authService.resendVerificationOtp(resend);
                 } catch (InterruptedException e) {
@@ -674,8 +673,8 @@ class EmailVerificationIntegrationTest {
             Future<?> first = pool.submit(() -> {
                 try {
                     start.await();
-                    com.company.project.dto.request.ResendVerificationOtpRequest resend =
-                            new com.company.project.dto.request.ResendVerificationOtpRequest();
+                    com.company.project.module.auth.dto.request.ResendVerificationOtpRequest resend =
+                            new com.company.project.module.auth.dto.request.ResendVerificationOtpRequest();
                     resend.setEmail(email);
                     authService.resendVerificationOtp(resend);
                 } catch (InterruptedException e) {
@@ -687,8 +686,8 @@ class EmailVerificationIntegrationTest {
             Future<?> second = pool.submit(() -> {
                 try {
                     start.await();
-                    com.company.project.dto.request.ResendVerificationOtpRequest resend =
-                            new com.company.project.dto.request.ResendVerificationOtpRequest();
+                    com.company.project.module.auth.dto.request.ResendVerificationOtpRequest resend =
+                            new com.company.project.module.auth.dto.request.ResendVerificationOtpRequest();
                     resend.setEmail(email);
                     authService.resendVerificationOtp(resend);
                 } catch (InterruptedException e) {
@@ -718,3 +717,4 @@ class EmailVerificationIntegrationTest {
         assertThat(userRepository.findByEmail(email).orElseThrow().isEmailVerified()).isFalse();
     }
 }
+

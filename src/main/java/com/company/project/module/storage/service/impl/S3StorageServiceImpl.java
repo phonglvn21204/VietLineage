@@ -1,10 +1,16 @@
-package com.company.project.service.impl;
+package com.company.project.module.storage.service.impl;
 
-import com.company.project.dto.request.PresignedUploadRequest;
-import com.company.project.dto.response.PresignedUploadResponse;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.ServiceUnavailableException;
-import com.company.project.service.StorageService;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.ServiceUnavailableException;
+import com.company.project.module.storage.dto.request.PresignedUploadRequest;
+import com.company.project.module.storage.dto.response.PresignedUploadResponse;
+import com.company.project.module.storage.service.StorageService;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
+import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -12,13 +18,6 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.Map;
-import java.util.UUID;
 
 @Service
 @Slf4j
@@ -134,3 +133,4 @@ class S3StorageServiceImpl implements StorageService {
         return String.format("https://%s.s3.%s.amazonaws.com/%s", bucket, region, objectKey);
     }
 }
+
