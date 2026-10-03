@@ -1,37 +1,42 @@
-package com.company.project.service.impl;
+package com.company.project.module.auth.service.impl;
 
-import com.company.project.dto.request.ChangePasswordRequest;
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.LoginRequest;
-import com.company.project.dto.request.RefreshRequest;
-import com.company.project.dto.request.ResetPasswordRequest;
-import com.company.project.dto.request.VerifyEmailRequest;
-import com.company.project.dto.request.VerifyResetOtpRequest;
-import com.company.project.dto.response.LoginResponse;
-import com.company.project.dto.response.RefreshResponse;
-import com.company.project.dto.response.UserResponse;
-import com.company.project.dto.response.VerifyResetOtpResponse;
-import com.company.project.entity.EmailVerificationOtp;
-import com.company.project.entity.PasswordResetOtp;
-import com.company.project.entity.PasswordResetToken;
-import com.company.project.entity.RefreshToken;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.AccessDeniedException;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.DuplicateResourceException;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.service.UserService;
-import com.company.project.config.JwtTokenProvider;
-import com.company.project.mapper.UserMapper;
-import com.company.project.repository.PasswordResetOtpRepository;
-import com.company.project.repository.PasswordResetTokenRepository;
-import com.company.project.repository.RefreshTokenRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.MailService;
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.DuplicateResourceException;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.common.security.JwtTokenProvider;
+import com.company.project.common.service.mail.MailService;
+import com.company.project.module.auth.dto.request.ChangePasswordRequest;
+import com.company.project.module.auth.dto.request.LoginRequest;
+import com.company.project.module.auth.dto.request.RefreshRequest;
+import com.company.project.module.auth.dto.request.ResetPasswordRequest;
+import com.company.project.module.auth.dto.request.VerifyEmailRequest;
+import com.company.project.module.auth.dto.request.VerifyResetOtpRequest;
+import com.company.project.module.auth.dto.response.LoginResponse;
+import com.company.project.module.auth.dto.response.RefreshResponse;
+import com.company.project.module.auth.dto.response.VerifyResetOtpResponse;
+import com.company.project.module.auth.entity.EmailVerificationOtp;
+import com.company.project.module.auth.entity.PasswordResetOtp;
+import com.company.project.module.auth.entity.PasswordResetToken;
+import com.company.project.module.auth.entity.RefreshToken;
+import com.company.project.module.auth.repository.PasswordResetOtpRepository;
+import com.company.project.module.auth.repository.PasswordResetTokenRepository;
+import com.company.project.module.auth.repository.RefreshTokenRepository;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.dto.response.UserResponse;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.mapper.UserMapper;
+import com.company.project.module.user.repository.UserRepository;
+import com.company.project.module.user.service.UserService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.MalformedJwtException;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -39,12 +44,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -88,19 +87,19 @@ class AuthServiceImplTest {
     private MailService mailService;
 
     @Mock
-    private com.company.project.service.ForgotPasswordRateLimiter forgotPasswordRateLimiter;
+    private com.company.project.module.auth.service.ForgotPasswordRateLimiter forgotPasswordRateLimiter;
 
     @Mock
-    private com.company.project.service.SmtpOutageGuard smtpOutageGuard;
+    private com.company.project.module.auth.service.SmtpOutageGuard smtpOutageGuard;
 
     @Mock
-    private com.company.project.service.OtpHashService otpHashService;
+    private com.company.project.module.auth.service.OtpHashService otpHashService;
 
     @Mock
-    private com.company.project.repository.EmailVerificationOtpRepository verificationOtpRepository;
+    private com.company.project.module.auth.repository.EmailVerificationOtpRepository verificationOtpRepository;
 
     @Mock
-    private com.company.project.service.EmailVerificationRateLimiter verificationRateLimiter;
+    private com.company.project.module.auth.service.EmailVerificationRateLimiter verificationRateLimiter;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -742,3 +741,4 @@ class AuthServiceImplTest {
         return request;
     }
 }
+

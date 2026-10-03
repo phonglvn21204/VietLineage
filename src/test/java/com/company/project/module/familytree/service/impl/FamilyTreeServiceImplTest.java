@@ -1,19 +1,18 @@
-package com.company.project.service.impl;
+package com.company.project.module.familytree.service.impl;
 
-import com.company.project.dto.request.CreateFamilyTreeRequest;
-import com.company.project.dto.response.FamilyTreeResponse;
-import com.company.project.entity.Clan;
-import com.company.project.entity.FamilyTree;
-import com.company.project.mapper.FamilyTreeMapper;
-import com.company.project.repository.ClanRepository;
-import com.company.project.repository.FamilyTreeRepository;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.familytree.dto.request.CreateFamilyTreeRequest;
+import com.company.project.module.familytree.dto.response.FamilyTreeResponse;
+import com.company.project.module.familytree.entity.FamilyTree;
+import com.company.project.module.familytree.mapper.FamilyTreeMapper;
+import com.company.project.module.familytree.repository.FamilyTreeRepository;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -51,3 +50,4 @@ class FamilyTreeServiceImplTest {
         assertThat(result.getClanId()).isEqualTo(1L);
     }
 }
+

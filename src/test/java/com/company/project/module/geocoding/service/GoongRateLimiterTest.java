@@ -1,6 +1,6 @@
-package com.company.project.service;
+package com.company.project.module.geocoding.service;
 
-import com.company.project.exception.BusinessException;
+import com.company.project.common.exception.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -22,3 +22,4 @@ class GoongRateLimiterTest {
                 .extracting("httpStatus").isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
     }
 }
+

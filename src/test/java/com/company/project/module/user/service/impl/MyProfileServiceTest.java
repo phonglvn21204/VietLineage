@@ -1,13 +1,14 @@
-package com.company.project.service.impl;
+package com.company.project.module.user.service.impl;
 
-import com.company.project.dto.request.UpdateMyProfileRequest;
-import com.company.project.dto.response.UserResponse;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.mapper.UserMapper;
-import com.company.project.repository.UserRepository;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.module.user.dto.request.UpdateMyProfileRequest;
+import com.company.project.module.user.dto.response.UserResponse;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.mapper.UserMapper;
+import com.company.project.module.user.repository.UserRepository;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,8 +16,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -115,3 +114,4 @@ class MyProfileServiceTest {
         verify(users, never()).save(any());
     }
 }
+

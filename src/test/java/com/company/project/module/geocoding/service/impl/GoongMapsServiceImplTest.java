@@ -1,10 +1,13 @@
-package com.company.project.service.impl;
+package com.company.project.module.geocoding.service.impl;
 
-import com.company.project.dto.response.GoongPlaceResponse;
-import com.company.project.dto.response.GoongSuggestionResponse;
-import com.company.project.exception.BusinessException;
-import com.company.project.exception.ResourceNotFoundException;
+import com.company.project.common.exception.BusinessException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.module.geocoding.dto.response.GoongPlaceResponse;
+import com.company.project.module.geocoding.dto.response.GoongSuggestionResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -12,17 +15,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
-import static org.springframework.http.HttpMethod.GET;
 
 /** No network / no paid Goong calls / no real key in test suite. */
 class GoongMapsServiceImplTest {
@@ -172,3 +171,4 @@ class GoongMapsServiceImplTest {
         isolated.verify();
     }
 }
+

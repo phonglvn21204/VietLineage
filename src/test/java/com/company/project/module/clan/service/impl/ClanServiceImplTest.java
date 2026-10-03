@@ -1,51 +1,50 @@
-package com.company.project.service.impl;
+package com.company.project.module.clan.service.impl;
 
-import com.company.project.dto.request.AddClanMemberRequest;
-import com.company.project.dto.request.AssignRoleRequest;
-import com.company.project.dto.request.CreateClanRequest;
-import com.company.project.dto.request.CreateClanRoleRequest;
-import com.company.project.dto.response.ClanResponse;
-import com.company.project.dto.response.ClanRoleResponse;
-import com.company.project.dto.response.ClanMemberCandidateResponse;
-import com.company.project.entity.Clan;
-import com.company.project.entity.ClanMembership;
-import com.company.project.entity.ClanRole;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.ClanRoleType;
-import com.company.project.entity.enums.MembershipStatus;
-import com.company.project.exception.BusinessException;
-import com.company.project.exception.AccessDeniedException;
-import com.company.project.exception.ResourceNotFoundException;
-import com.company.project.exception.ValidationException;
-import com.company.project.mapper.ClanMapper;
-import com.company.project.repository.ClanMembershipRepository;
-import com.company.project.repository.ClanRepository;
-import com.company.project.repository.ClanRoleRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.ClanAuthorization;
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.exception.BusinessException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.exception.ValidationException;
+import com.company.project.module.clan.dto.request.AddClanMemberRequest;
+import com.company.project.module.clan.dto.request.AssignRoleRequest;
+import com.company.project.module.clan.dto.request.CreateClanRequest;
+import com.company.project.module.clan.dto.request.CreateClanRoleRequest;
+import com.company.project.module.clan.dto.response.ClanMemberCandidateResponse;
+import com.company.project.module.clan.dto.response.ClanResponse;
+import com.company.project.module.clan.dto.response.ClanRoleResponse;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.entity.ClanRole;
+import com.company.project.module.clan.enums.ClanRoleType;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.mapper.ClanMapper;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.repository.ClanRoleRepository;
+import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.repository.UserRepository;
 import jakarta.validation.Validator;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
-import java.sql.SQLException;
-import java.time.LocalDateTime;
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ClanServiceImplTest {
@@ -405,3 +404,4 @@ class ClanServiceImplTest {
         verify(clanAuthorization).requireOwner(clanA);
     }
 }
+

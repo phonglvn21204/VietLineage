@@ -1,24 +1,26 @@
-package com.company.project.service.impl;
+package com.company.project.module.invitation.service.impl;
 
-import com.company.project.dto.request.CreateInvitationRequest;
-import com.company.project.dto.response.InvitationResponse;
-import com.company.project.entity.Clan;
-import com.company.project.entity.ClanMembership;
-import com.company.project.entity.Invitation;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.InvitationStatus;
-import com.company.project.exception.AccessDeniedException;
-import com.company.project.exception.ResourceNotFoundException;
-import com.company.project.mapper.InvitationMapper;
-import com.company.project.repository.*;
-import com.company.project.service.ClanAuthorization;
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.invitation.dto.request.CreateInvitationRequest;
+import com.company.project.module.invitation.dto.response.InvitationResponse;
+import com.company.project.module.invitation.entity.Invitation;
+import com.company.project.module.invitation.enums.InvitationStatus;
+import com.company.project.module.invitation.mapper.InvitationMapper;
+import com.company.project.module.invitation.repository.InvitationRepository;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.repository.UserRepository;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -75,3 +77,4 @@ class InvitationServiceImplTest {
         verify(clanAuthorization).requireOwner(clan);
     }
 }
+

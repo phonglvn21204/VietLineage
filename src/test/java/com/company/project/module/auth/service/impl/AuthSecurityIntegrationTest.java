@@ -1,14 +1,15 @@
-package com.company.project.service.impl;
+package com.company.project.module.auth.service.impl;
 
-import com.company.project.config.JwtTokenProvider;
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.LoginRequest;
-import com.company.project.dto.request.VerifyEmailRequest;
-import com.company.project.dto.response.LoginResponse;
-import com.company.project.entity.User;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.AuthService;
-import com.company.project.service.MailService;
+import com.company.project.common.security.JwtTokenProvider;
+import com.company.project.common.service.mail.MailService;
+import com.company.project.module.auth.dto.request.LoginRequest;
+import com.company.project.module.auth.dto.request.VerifyEmailRequest;
+import com.company.project.module.auth.dto.response.LoginResponse;
+import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.repository.UserRepository;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -17,15 +18,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
@@ -222,7 +216,7 @@ class AuthSecurityIntegrationTest {
         String email = uniqueEmail();
         LoginResponse login = registerAndLogin(email);
         User user = userRepository.findByEmail(email).orElseThrow();
-        user.setStatus(com.company.project.entity.enums.UserStatus.INACTIVE);
+        user.setStatus(com.company.project.module.user.enums.UserStatus.INACTIVE);
         userRepository.saveAndFlush(user);
 
         mockMvc.perform(get("/api/test/principal")
@@ -258,3 +252,4 @@ class AuthSecurityIntegrationTest {
         }
     }
 }
+
