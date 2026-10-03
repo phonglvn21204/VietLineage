@@ -1,8 +1,10 @@
-package com.company.project.entity;
+package com.company.project.module.notification.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.notification.enums.NotificationChannel;
 import jakarta.persistence.*;
 import lombok.*;
-import com.company.project.entity.enums.NotificationChannel;
 
 @Entity
 @Table(name = "notification_rules")
@@ -29,3 +31,4 @@ public class NotificationRule extends BaseEntity {
 
     private Boolean enabled;
 }
+

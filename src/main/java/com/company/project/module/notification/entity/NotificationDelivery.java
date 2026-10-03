@@ -1,11 +1,11 @@
-package com.company.project.entity;
+package com.company.project.module.notification.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.notification.enums.NotificationChannel;
+import com.company.project.module.notification.enums.NotificationStatus;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDateTime;
-import com.company.project.entity.enums.NotificationChannel;
-import com.company.project.entity.enums.NotificationStatus;
+import lombok.*;
 
 @Entity
 @Table(name = "notification_deliveries")
@@ -30,3 +30,4 @@ public class NotificationDelivery extends BaseEntity {
 
     private String failureReason;
 }
+

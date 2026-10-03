@@ -1,11 +1,18 @@
-package com.company.project.entity;
+package com.company.project.module.event.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.donation.entity.Donation;
+import com.company.project.module.familytree.entity.FamilyMember;
+import com.company.project.module.location.entity.Location;
+import com.company.project.module.media.entity.MediaAsset;
+import com.company.project.module.notification.entity.NotificationRule;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
 
 @Entity
 @Table(name = "events")
@@ -59,3 +66,4 @@ public class Event extends BaseEntity {
     )
     private List<MediaAsset> mediaAssets = new ArrayList<>();
 }
+

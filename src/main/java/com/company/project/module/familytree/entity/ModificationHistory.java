@@ -1,8 +1,9 @@
-package com.company.project.entity;
+package com.company.project.module.familytree.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
-
 
 @Entity
 @Table(name = "modification_histories")
@@ -33,3 +34,4 @@ public class ModificationHistory extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String newValue;
 }
+

@@ -1,11 +1,15 @@
-package com.company.project.entity;
+package com.company.project.module.media.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.familytree.entity.FamilyMember;
+import com.company.project.module.media.enums.MediaType;
+import com.company.project.module.restoration.entity.RestorationRequest;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.ArrayList;
 import java.util.List;
-import com.company.project.entity.enums.MediaType;
+import lombok.*;
 
 @Entity
 @Table(name = "media_assets")
@@ -52,3 +56,4 @@ public class MediaAsset extends BaseEntity {
     @ManyToMany(mappedBy = "mediaAssets", fetch = FetchType.LAZY)
     private List<Event> events = new ArrayList<>();
 }
+

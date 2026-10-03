@@ -1,10 +1,11 @@
-package com.company.project.entity;
+package com.company.project.module.media.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.clan.entity.Clan;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
 
 @Entity
 @Table(name = "media_albums")
@@ -30,3 +31,4 @@ public class MediaAlbum extends BaseEntity {
     @OneToMany(mappedBy = "album", fetch = FetchType.LAZY)
     private List<MediaAsset> assets = new ArrayList<>();
 }
+

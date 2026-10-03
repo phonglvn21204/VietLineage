@@ -1,8 +1,9 @@
-package com.company.project.entity;
+package com.company.project.module.familytree.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.familytree.enums.RelationshipType;
 import jakarta.persistence.*;
 import lombok.*;
-import com.company.project.entity.enums.RelationshipType;
 
 @Entity
 @Table(name = "family_relationships")
@@ -27,3 +28,4 @@ public class FamilyRelationship extends BaseEntity {
 
     private String description;
 }
+

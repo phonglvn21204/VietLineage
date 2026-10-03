@@ -1,5 +1,7 @@
-package com.company.project.entity;
+package com.company.project.module.auth.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -9,13 +11,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
 
 /**
  * Server-side email-ownership OTP for account activation. Separate table from
@@ -60,3 +61,4 @@ public class EmailVerificationOtp extends BaseEntity {
         return Instant.now().isAfter(expiresAt);
     }
 }
+

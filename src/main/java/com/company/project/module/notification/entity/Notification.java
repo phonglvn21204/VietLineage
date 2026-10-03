@@ -1,11 +1,12 @@
-package com.company.project.entity;
+package com.company.project.module.notification.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.notification.enums.NotificationStatus;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.ArrayList;
 import java.util.List;
-import com.company.project.entity.enums.NotificationStatus;
+import lombok.*;
 
 @Entity
 @Table(name = "notifications")
@@ -35,3 +36,4 @@ public class Notification extends BaseEntity {
     @OneToMany(mappedBy = "notification", fetch = FetchType.LAZY)
     private List<NotificationDelivery> deliveries = new ArrayList<>();
 }
+

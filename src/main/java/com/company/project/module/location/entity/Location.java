@@ -1,12 +1,14 @@
-package com.company.project.entity;
+package com.company.project.module.location.entity;
 
-import com.company.project.entity.enums.AncestralLocationType;
-import com.company.project.entity.enums.LocationVisibility;
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.location.enums.AncestralLocationType;
+import com.company.project.module.location.enums.LocationVisibility;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
 
 @Entity
 @Table(name = "locations")
@@ -54,3 +56,4 @@ public class Location extends BaseEntity {
     @OneToMany(mappedBy = "location", fetch = FetchType.LAZY)
     private List<Event> events = new ArrayList<>();
 }
+

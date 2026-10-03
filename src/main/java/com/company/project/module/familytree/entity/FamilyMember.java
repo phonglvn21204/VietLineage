@@ -1,12 +1,15 @@
-package com.company.project.entity;
+package com.company.project.module.familytree.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.familytree.enums.Gender;
+import com.company.project.module.media.entity.MediaAsset;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import com.company.project.entity.enums.Gender;
+import lombok.*;
 
 @Entity
 @Table(name = "family_members")
@@ -77,3 +80,4 @@ public class FamilyMember extends BaseEntity {
     )
     private List<MediaAsset> mediaAssets = new ArrayList<>();
 }
+
