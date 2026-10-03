@@ -1,9 +1,9 @@
-package com.company.project.controller;
+package com.company.project.module.storage.controller;
 
-import com.company.project.dto.request.PresignedUploadRequest;
-import com.company.project.dto.response.ApiResponse;
-import com.company.project.dto.response.PresignedUploadResponse;
-import com.company.project.service.StorageService;
+import com.company.project.common.response.ApiResponse;
+import com.company.project.module.storage.dto.request.PresignedUploadRequest;
+import com.company.project.module.storage.dto.response.PresignedUploadResponse;
+import com.company.project.module.storage.service.StorageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,3 +30,4 @@ public class StorageController {
         return ApiResponse.success(storageService.generatePresignedUploadUrl(userId, request));
     }
 }
+

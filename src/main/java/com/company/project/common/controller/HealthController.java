@@ -1,12 +1,11 @@
-package com.company.project.controller;
+package com.company.project.common.controller;
 
+import java.time.LocalDateTime;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDateTime;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/health")
@@ -22,3 +21,4 @@ public class HealthController {
         );
     }
 }
+

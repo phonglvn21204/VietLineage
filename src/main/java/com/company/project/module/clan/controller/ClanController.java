@@ -1,19 +1,20 @@
-package com.company.project.controller;
+package com.company.project.module.clan.controller;
 
-import com.company.project.dto.request.AddClanMemberRequest;
-import com.company.project.dto.request.AssignRoleRequest;
-import com.company.project.dto.request.CreateClanRequest;
-import com.company.project.dto.request.CreateClanRoleRequest;
-import com.company.project.dto.request.UpdateClanRequest;
-import com.company.project.dto.response.ApiResponse;
-import com.company.project.dto.response.ClanResponse;
-import com.company.project.dto.response.ClanRoleResponse;
-import com.company.project.dto.response.ClanMemberCandidateResponse;
-import com.company.project.dto.response.MembershipResponse;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.entity.enums.MembershipStatus;
-import com.company.project.service.ClanService;
+import com.company.project.common.response.ApiResponse;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.clan.dto.request.AddClanMemberRequest;
+import com.company.project.module.clan.dto.request.AssignRoleRequest;
+import com.company.project.module.clan.dto.request.CreateClanRequest;
+import com.company.project.module.clan.dto.request.CreateClanRoleRequest;
+import com.company.project.module.clan.dto.request.UpdateClanRequest;
+import com.company.project.module.clan.dto.response.ClanMemberCandidateResponse;
+import com.company.project.module.clan.dto.response.ClanResponse;
+import com.company.project.module.clan.dto.response.ClanRoleResponse;
+import com.company.project.module.clan.dto.response.MembershipResponse;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.service.ClanService;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -30,8 +31,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/clans")
@@ -111,3 +110,4 @@ public class ClanController {
         return ApiResponse.success(clanService.createRole(request));
     }
 }
+

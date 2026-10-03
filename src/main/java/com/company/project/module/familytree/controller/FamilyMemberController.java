@@ -1,10 +1,10 @@
-package com.company.project.controller;
+package com.company.project.module.familytree.controller;
 
-import com.company.project.dto.request.CreateFamilyMemberRequest;
-import com.company.project.dto.response.ApiResponse;
-import com.company.project.dto.response.FamilyMemberResponse;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.service.FamilyMemberService;
+import com.company.project.common.response.ApiResponse;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.familytree.dto.request.CreateFamilyMemberRequest;
+import com.company.project.module.familytree.dto.response.FamilyMemberResponse;
+import com.company.project.module.familytree.service.FamilyMemberService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -55,3 +55,4 @@ public class FamilyMemberController {
         familyMemberService.deleteMember(id);
     }
 }
+

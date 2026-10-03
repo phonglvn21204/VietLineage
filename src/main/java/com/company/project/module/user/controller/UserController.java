@@ -1,14 +1,14 @@
-package com.company.project.controller;
+package com.company.project.module.user.controller;
 
-import com.company.project.dto.request.ChangePasswordRequest;
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.UpdateUserRequest;
-import com.company.project.dto.request.UpdateMyProfileRequest;
-import com.company.project.dto.response.ApiResponse;
-import com.company.project.dto.response.UserResponse;
-import com.company.project.exception.AccessDeniedException;
-import com.company.project.service.AuthService;
-import com.company.project.service.UserService;
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.response.ApiResponse;
+import com.company.project.module.auth.dto.request.ChangePasswordRequest;
+import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.dto.request.UpdateMyProfileRequest;
+import com.company.project.module.user.dto.request.UpdateUserRequest;
+import com.company.project.module.user.dto.response.UserResponse;
+import com.company.project.module.user.service.UserService;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -98,3 +98,4 @@ public class UserController {
         userService.deactivateUser(id);
     }
 }
+

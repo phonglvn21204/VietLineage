@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.clan.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -22,3 +22,4 @@ public class CreateClanRequest {
     @Size(max = 512)
     private String coverUrl;
 }
+

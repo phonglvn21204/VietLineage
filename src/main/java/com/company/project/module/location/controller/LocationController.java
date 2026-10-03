@@ -1,13 +1,13 @@
-package com.company.project.controller;
+package com.company.project.module.location.controller;
 
-import com.company.project.dto.request.CreateLocationRequest;
-import com.company.project.dto.request.UpdateLocationRequest;
-import com.company.project.dto.response.ApiResponse;
-import com.company.project.dto.response.LocationResponse;
-import com.company.project.dto.response.PageResponse;
-import com.company.project.entity.enums.AncestralLocationType;
-import com.company.project.exception.BadRequestException;
-import com.company.project.service.LocationService;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.response.ApiResponse;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.location.dto.request.CreateLocationRequest;
+import com.company.project.module.location.dto.request.UpdateLocationRequest;
+import com.company.project.module.location.dto.response.LocationResponse;
+import com.company.project.module.location.enums.AncestralLocationType;
+import com.company.project.module.location.service.LocationService;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -106,3 +106,4 @@ public class LocationController {
         }
     }
 }
+

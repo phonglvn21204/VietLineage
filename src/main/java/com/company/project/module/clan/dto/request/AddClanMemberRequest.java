@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.clan.dto.request;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -11,3 +11,4 @@ public class AddClanMemberRequest {
 
     private Long roleId;
 }
+

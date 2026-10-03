@@ -1,9 +1,9 @@
-package com.company.project.controller;
+package com.company.project.module.auth.controller;
 
-import com.company.project.dto.request.SendPhoneOtpRequest;
-import com.company.project.dto.request.VerifyPhoneOtpRequest;
-import com.company.project.dto.response.ApiResponse;
-import com.company.project.service.PhoneVerificationService;
+import com.company.project.common.response.ApiResponse;
+import com.company.project.module.auth.dto.request.SendPhoneOtpRequest;
+import com.company.project.module.auth.dto.request.VerifyPhoneOtpRequest;
+import com.company.project.module.auth.service.PhoneVerificationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -76,3 +76,4 @@ public class PhoneVerificationController {
         return ApiResponse.success("Phone number verified successfully.", null);
     }
 }
+
