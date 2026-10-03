@@ -1,9 +1,10 @@
-package com.company.project.entity;
+package com.company.project.module.website.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDateTime;
+import lombok.*;
 
 @Entity
 @Table(name = "access_logs")
@@ -28,3 +29,4 @@ public class AccessLog extends BaseEntity {
 
     private LocalDateTime accessedAt;
 }
+

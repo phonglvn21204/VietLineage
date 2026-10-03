@@ -1,10 +1,17 @@
-package com.company.project.entity;
+package com.company.project.module.clan.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.familytree.entity.FamilyTree;
+import com.company.project.module.invitation.entity.Invitation;
+import com.company.project.module.location.entity.Location;
+import com.company.project.module.media.entity.MediaAlbum;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.website.entity.ClanWebsite;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
 
 @Entity
 @Table(name = "clans")
@@ -63,3 +70,4 @@ public class Clan extends BaseEntity {
     @OneToOne(mappedBy = "clan", fetch = FetchType.LAZY)
     private ClanWebsite website;
 }
+

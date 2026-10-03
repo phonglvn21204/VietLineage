@@ -1,11 +1,11 @@
-package com.company.project.entity;
+package com.company.project.module.clan.entity;
 
+import com.company.project.common.entity.BaseEntity;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
 
 @Entity
 @Table(name = "clan_committee_terms")
@@ -33,3 +33,4 @@ public class ClanCommitteeTerm extends BaseEntity {
     @OneToMany(mappedBy = "term", fetch = FetchType.LAZY)
     private List<ClanCommitteeMembership> memberships = new ArrayList<>();
 }
+

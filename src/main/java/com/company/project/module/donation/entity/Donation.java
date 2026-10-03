@@ -1,11 +1,14 @@
-package com.company.project.entity;
+package com.company.project.module.donation.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.donation.enums.DonationStatus;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import com.company.project.entity.enums.DonationStatus;
+import lombok.*;
 
 @Entity
 @Table(name = "donations")
@@ -40,3 +43,4 @@ public class Donation extends BaseEntity {
 
     private LocalDateTime donatedAt;
 }
+

@@ -1,8 +1,10 @@
-package com.company.project.entity;
+package com.company.project.module.familytree.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.familytree.enums.DuplicateStatus;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
-import com.company.project.entity.enums.DuplicateStatus;
 
 @Entity
 @Table(name = "duplicate_suggestions")
@@ -32,3 +34,4 @@ public class DuplicateSuggestion extends BaseEntity {
 
     private String note;
 }
+

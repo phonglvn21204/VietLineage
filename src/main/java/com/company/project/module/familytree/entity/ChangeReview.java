@@ -1,8 +1,10 @@
-package com.company.project.entity;
+package com.company.project.module.familytree.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.familytree.enums.ReviewDecision;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
-import com.company.project.entity.enums.ReviewDecision;
 
 @Entity
 @Table(name = "change_reviews")
@@ -27,3 +29,4 @@ public class ChangeReview extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String comment;
 }
+

@@ -1,10 +1,11 @@
-package com.company.project.entity;
+package com.company.project.module.clan.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDateTime;
-import com.company.project.entity.enums.MembershipStatus;
+import lombok.*;
 
 @Entity
 @Table(name = "clan_memberships",
@@ -33,3 +34,4 @@ public class ClanMembership extends BaseEntity {
 
     private LocalDateTime joinedAt;
 }
+

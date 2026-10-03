@@ -1,11 +1,12 @@
-package com.company.project.entity;
+package com.company.project.module.familytree.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.familytree.enums.ChangeProposalStatus;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.ArrayList;
 import java.util.List;
-import com.company.project.entity.enums.ChangeProposalStatus;
+import lombok.*;
 
 @Entity
 @Table(name = "change_proposals")
@@ -40,3 +41,4 @@ public class ChangeProposal extends BaseEntity {
     @OneToMany(mappedBy = "proposal", fetch = FetchType.LAZY)
     private List<ChangeReview> reviews = new ArrayList<>();
 }
+

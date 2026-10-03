@@ -1,11 +1,11 @@
-package com.company.project.entity;
+package com.company.project.module.clan.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.clan.enums.ClanRoleType;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.ArrayList;
 import java.util.List;
-import com.company.project.entity.enums.ClanRoleType;
+import lombok.*;
 
 @Entity
 @Table(name = "clan_roles",
@@ -34,3 +34,4 @@ public class ClanRole extends BaseEntity {
     @OneToMany(mappedBy = "role", fetch = FetchType.LAZY)
     private List<ClanMembership> memberships = new ArrayList<>();
 }
+

@@ -1,11 +1,11 @@
-package com.company.project.entity;
+package com.company.project.module.website.entity;
 
+import com.company.project.common.entity.BaseEntity;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
 
 @Entity
 @Table(name = "access_codes")
@@ -37,3 +37,4 @@ public class AccessCode extends BaseEntity {
     @OneToMany(mappedBy = "accessCode", fetch = FetchType.LAZY)
     private List<AccessLog> accessLogs = new ArrayList<>();
 }
+

@@ -1,10 +1,11 @@
-package com.company.project.entity;
+package com.company.project.module.website.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.clan.entity.Clan;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
 
 @Entity
 @Table(name = "clan_websites")
@@ -39,3 +40,4 @@ public class ClanWebsite extends BaseEntity {
     @OneToMany(mappedBy = "website", fetch = FetchType.LAZY)
     private List<AccessCode> accessCodes = new ArrayList<>();
 }
+
