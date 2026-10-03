@@ -1,5 +1,8 @@
-package com.company.project.config;
+package com.company.project.common.config;
 
+import com.company.project.common.security.CustomAccessDeniedHandler;
+import com.company.project.common.security.CustomAuthenticationEntryPoint;
+import com.company.project.common.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -62,3 +65,4 @@ public class SecurityConfig {
         return http.build();
     }
 }
+

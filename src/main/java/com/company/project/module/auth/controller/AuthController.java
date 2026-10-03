@@ -1,20 +1,20 @@
-package com.company.project.controller;
+package com.company.project.module.auth.controller;
 
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.ForgotPasswordRequest;
-import com.company.project.dto.request.GoogleLoginRequest;
-import com.company.project.dto.request.LoginRequest;
-import com.company.project.dto.request.RefreshRequest;
-import com.company.project.dto.request.ResetPasswordRequest;
-import com.company.project.dto.request.ResendVerificationOtpRequest;
-import com.company.project.dto.request.VerifyEmailRequest;
-import com.company.project.dto.request.VerifyResetOtpRequest;
-import com.company.project.dto.response.ApiResponse;
-import com.company.project.dto.response.LoginResponse;
-import com.company.project.dto.response.RefreshResponse;
-import com.company.project.dto.response.UserResponse;
-import com.company.project.dto.response.VerifyResetOtpResponse;
-import com.company.project.service.AuthService;
+import com.company.project.common.response.ApiResponse;
+import com.company.project.module.auth.dto.request.ForgotPasswordRequest;
+import com.company.project.module.auth.dto.request.GoogleLoginRequest;
+import com.company.project.module.auth.dto.request.LoginRequest;
+import com.company.project.module.auth.dto.request.RefreshRequest;
+import com.company.project.module.auth.dto.request.ResendVerificationOtpRequest;
+import com.company.project.module.auth.dto.request.ResetPasswordRequest;
+import com.company.project.module.auth.dto.request.VerifyEmailRequest;
+import com.company.project.module.auth.dto.request.VerifyResetOtpRequest;
+import com.company.project.module.auth.dto.response.LoginResponse;
+import com.company.project.module.auth.dto.response.RefreshResponse;
+import com.company.project.module.auth.dto.response.VerifyResetOtpResponse;
+import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.dto.response.UserResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -92,3 +92,4 @@ public class AuthController {
                 null);
     }
 }
+

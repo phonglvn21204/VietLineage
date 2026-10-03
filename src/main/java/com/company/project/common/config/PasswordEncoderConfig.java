@@ -1,4 +1,4 @@
-package com.company.project.config;
+package com.company.project.common.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,3 +16,4 @@ public class PasswordEncoderConfig {
         return new BCryptPasswordEncoder();
     }
 }
+

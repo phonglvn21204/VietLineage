@@ -1,4 +1,4 @@
-package com.company.project.config;
+package com.company.project.common.security;
 
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,3 +29,4 @@ public class JwtSecurityValidator {
         }
     }
 }
+

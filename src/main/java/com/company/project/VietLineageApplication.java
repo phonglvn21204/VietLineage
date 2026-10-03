@@ -11,3 +11,4 @@ public class VietLineageApplication {
         SpringApplication.run(VietLineageApplication.class, args);
     }
 }
+
