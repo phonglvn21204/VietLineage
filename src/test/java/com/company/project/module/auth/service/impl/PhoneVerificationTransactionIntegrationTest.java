@@ -1,21 +1,25 @@
-package com.company.project.service.impl;
+package com.company.project.module.auth.service.impl;
 
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.SendPhoneOtpRequest;
-import com.company.project.dto.request.VerifyPhoneOtpRequest;
-import com.company.project.entity.PhoneVerificationRequest;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.PhoneVerificationStatus;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.DuplicateResourceException;
-import com.company.project.exception.ServiceUnavailableException;
-import com.company.project.repository.PhoneVerificationRequestRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.AuthService;
-import com.company.project.service.MailService;
-import com.company.project.service.PhoneVerificationService;
-import com.company.project.service.TwilioVerifyClient;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.DuplicateResourceException;
+import com.company.project.common.exception.ServiceUnavailableException;
+import com.company.project.common.service.mail.MailService;
+import com.company.project.module.auth.dto.request.SendPhoneOtpRequest;
+import com.company.project.module.auth.dto.request.VerifyPhoneOtpRequest;
+import com.company.project.module.auth.entity.PhoneVerificationRequest;
+import com.company.project.module.auth.enums.PhoneVerificationStatus;
+import com.company.project.module.auth.repository.PhoneVerificationRequestRepository;
+import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.auth.service.PhoneVerificationService;
+import com.company.project.module.auth.service.TwilioVerifyClient;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
+import java.time.Instant;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,11 +27,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-
-import java.time.Instant;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -240,3 +239,4 @@ class PhoneVerificationTransactionIntegrationTest {
                 .containsExactly(first.getId());
     }
 }
+

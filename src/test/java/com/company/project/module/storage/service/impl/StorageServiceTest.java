@@ -1,10 +1,13 @@
-package com.company.project.service.impl;
+package com.company.project.module.storage.service.impl;
 
-import com.company.project.dto.request.PresignedUploadRequest;
-import com.company.project.dto.response.PresignedUploadResponse;
-import com.company.project.entity.enums.UploadTargetType;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.ServiceUnavailableException;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.ServiceUnavailableException;
+import com.company.project.module.storage.dto.request.PresignedUploadRequest;
+import com.company.project.module.storage.dto.response.PresignedUploadResponse;
+import com.company.project.module.storage.enums.UploadTargetType;
+import java.net.URL;
+import java.time.Duration;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,10 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
-
-import java.net.URL;
-import java.time.Duration;
-import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -200,3 +199,4 @@ class StorageServiceTest {
         assertThat(response.getPublicUrl()).isEqualTo("https://r2.example.com/vietlineage-media/" + response.getObjectKey());
     }
 }
+

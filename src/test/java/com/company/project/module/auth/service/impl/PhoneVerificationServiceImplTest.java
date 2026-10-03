@@ -1,21 +1,30 @@
-package com.company.project.service.impl;
+package com.company.project.module.auth.service.impl;
 
-import com.company.project.dto.request.SendPhoneOtpRequest;
-import com.company.project.dto.request.VerifyPhoneOtpRequest;
-import com.company.project.entity.PhoneVerificationRequest;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.PhoneVerificationStatus;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.DuplicateResourceException;
-import com.company.project.exception.ServiceUnavailableException;
-import com.company.project.exception.TooManyRequestsException;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.repository.PhoneVerificationRequestRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.PhoneNormalizer;
-import com.company.project.service.PhoneVerificationRateLimiter;
-import com.company.project.service.TwilioVerifyClient;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.DuplicateResourceException;
+import com.company.project.common.exception.ServiceUnavailableException;
+import com.company.project.common.exception.TooManyRequestsException;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.module.auth.dto.request.SendPhoneOtpRequest;
+import com.company.project.module.auth.dto.request.VerifyPhoneOtpRequest;
+import com.company.project.module.auth.entity.PhoneVerificationRequest;
+import com.company.project.module.auth.enums.PhoneVerificationStatus;
+import com.company.project.module.auth.repository.PhoneVerificationRequestRepository;
+import com.company.project.module.auth.service.PhoneNormalizer;
+import com.company.project.module.auth.service.PhoneVerificationRateLimiter;
+import com.company.project.module.auth.service.TwilioVerifyClient;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,18 +37,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionCallback;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-
-import java.time.Instant;
-import java.util.Optional;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -709,3 +708,4 @@ class PhoneVerificationServiceImplTest {
         service.verifyOtp(1L, verifyRequest("123456"));
     }
 }
+
