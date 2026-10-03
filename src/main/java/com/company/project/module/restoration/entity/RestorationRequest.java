@@ -1,10 +1,12 @@
-package com.company.project.entity;
+package com.company.project.module.restoration.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.media.entity.MediaAsset;
+import com.company.project.module.restoration.enums.RestorationStatus;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.LocalDateTime;
-import com.company.project.entity.enums.RestorationStatus;
+import lombok.*;
 
 @Entity
 @Table(name = "restoration_requests")
@@ -38,3 +40,4 @@ public class RestorationRequest extends BaseEntity {
 
     private LocalDateTime requestedAt;
 }
+

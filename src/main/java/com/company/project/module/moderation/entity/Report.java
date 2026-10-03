@@ -1,8 +1,10 @@
-package com.company.project.entity;
+package com.company.project.module.moderation.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.moderation.enums.ReportStatus;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
-import com.company.project.entity.enums.ReportStatus;
 
 @Entity
 @Table(name = "reports")
@@ -32,3 +34,4 @@ public class Report extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private ReportStatus status;
 }
+

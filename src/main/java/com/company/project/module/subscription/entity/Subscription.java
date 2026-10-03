@@ -1,11 +1,11 @@
-package com.company.project.entity;
+package com.company.project.module.subscription.entity;
 
+import com.company.project.common.entity.BaseEntity;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
 
 @Entity
 @Table(name = "subscriptions")
@@ -39,3 +39,4 @@ public class Subscription extends BaseEntity {
     @OneToMany(mappedBy = "subscription", fetch = FetchType.LAZY)
     private List<SubscriptionProperty> properties = new ArrayList<>();
 }
+

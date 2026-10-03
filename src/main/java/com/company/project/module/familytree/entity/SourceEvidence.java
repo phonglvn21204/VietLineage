@@ -1,5 +1,6 @@
-package com.company.project.entity;
+package com.company.project.module.familytree.entity;
 
+import com.company.project.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -28,3 +29,4 @@ public class SourceEvidence extends BaseEntity {
 
     private String fileUrl;
 }
+

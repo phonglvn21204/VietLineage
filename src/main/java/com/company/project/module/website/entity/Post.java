@@ -1,11 +1,12 @@
-package com.company.project.entity;
+package com.company.project.module.website.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.website.enums.PostStatus;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.ArrayList;
 import java.util.List;
-import com.company.project.entity.enums.PostStatus;
+import lombok.*;
 
 @Entity
 @Table(name = "posts")
@@ -43,3 +44,4 @@ public class Post extends BaseEntity {
     @OneToMany(mappedBy = "post", fetch = FetchType.LAZY)
     private List<PostProperty> properties = new ArrayList<>();
 }
+

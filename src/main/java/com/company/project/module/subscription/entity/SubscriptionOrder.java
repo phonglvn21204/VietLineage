@@ -1,11 +1,12 @@
-package com.company.project.entity;
+package com.company.project.module.subscription.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.subscription.enums.SubscriptionStatus;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import com.company.project.entity.enums.SubscriptionStatus;
+import lombok.*;
 
 @Entity
 @Table(name = "subscription_orders")
@@ -38,3 +39,4 @@ public class SubscriptionOrder extends BaseEntity {
 
     private LocalDateTime expiredAt;
 }
+

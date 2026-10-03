@@ -1,12 +1,28 @@
-package com.company.project.entity;
+package com.company.project.module.user.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.audit.entity.AuditLog;
+import com.company.project.module.audit.entity.SecurityLog;
+import com.company.project.module.clan.entity.ClanCommitteeMembership;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.donation.entity.Donation;
+import com.company.project.module.familytree.entity.ChangeProposal;
+import com.company.project.module.familytree.entity.ChangeReview;
+import com.company.project.module.familytree.entity.FamilyMember;
+import com.company.project.module.familytree.entity.ModificationHistory;
+import com.company.project.module.invitation.entity.Invitation;
+import com.company.project.module.moderation.entity.Report;
+import com.company.project.module.notification.entity.Notification;
+import com.company.project.module.notification.entity.NotificationPreference;
+import com.company.project.module.subscription.entity.SubscriptionOrder;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.website.entity.AccessLog;
+import com.company.project.module.website.entity.Post;
 import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import com.company.project.entity.enums.UserStatus;
+import lombok.*;
 
 @Entity
 @Table(
@@ -139,3 +155,4 @@ public class User extends BaseEntity {
     @OneToMany(mappedBy = "invitee", fetch = FetchType.LAZY)
     private List<Invitation> receivedInvitations = new ArrayList<>();
 }
+

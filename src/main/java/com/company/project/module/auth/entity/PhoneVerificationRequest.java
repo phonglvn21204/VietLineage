@@ -1,5 +1,8 @@
-package com.company.project.entity;
+package com.company.project.module.auth.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.auth.enums.PhoneVerificationStatus;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -12,14 +15,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import com.company.project.entity.enums.PhoneVerificationStatus;
+import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.Instant;
 
 /**
  * Tracks a pending Twilio Verify SMS OTP request for a specific user.
@@ -89,3 +90,4 @@ public class PhoneVerificationRequest extends BaseEntity {
     @Column(name = "window_start", nullable = false)
     private Instant windowStart;
 }
+

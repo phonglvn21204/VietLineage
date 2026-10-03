@@ -1,8 +1,9 @@
-package com.company.project.entity;
+package com.company.project.module.audit.entity;
 
+import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
-
 
 @Entity
 @Table(name = "security_logs")
@@ -26,3 +27,4 @@ public class SecurityLog extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String details;
 }
+
