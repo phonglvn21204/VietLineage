@@ -10,7 +10,8 @@
 - Đọc thêm khi đụng phần việc liên quan:
   - Style code: `.agent/rules/code-style-guide.md`
   - Hiện trạng chi tiết codebase: `docs/codebase-report-2026-09-16.md`
-- Module mới phải theo đúng slice chuẩn trong `memory.md` (Controller → Service → Impl → Repository → Entity + MapStruct).
+- Kiến trúc backend là **modular monolith theo domain**: `common/*` cho hạ tầng dùng chung và `module/<domain>/*` cho nghiệp vụ. Module mới phải nằm dưới `com.company.project.module.<domain>` và theo slice `controller → dto → service → service/impl → repository → entity/enums → mapper` khi các lớp đó cần thiết.
+- **Không tạo lại** các package layer toàn cục cũ như `com.company.project.controller`, `service`, `repository`, `entity`, `dto`, `mapper`, `exception`.
 
 ## 2. Cập nhật sau — `memory.md`
 
