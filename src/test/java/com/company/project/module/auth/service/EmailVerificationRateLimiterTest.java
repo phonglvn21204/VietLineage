@@ -1,12 +1,11 @@
-package com.company.project.service;
+package com.company.project.module.auth.service;
 
-import com.company.project.exception.TooManyRequestsException;
-import org.junit.jupiter.api.Test;
-
+import com.company.project.common.exception.TooManyRequestsException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -70,3 +69,4 @@ class EmailVerificationRateLimiterTest {
         limiter.check();
     }
 }
+

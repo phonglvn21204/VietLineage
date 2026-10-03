@@ -1,9 +1,12 @@
-package com.company.project.repository;
+package com.company.project.module.location.repository;
 
-import com.company.project.entity.Clan;
-import com.company.project.entity.Location;
-import com.company.project.entity.enums.AncestralLocationType;
-import com.company.project.entity.enums.LocationVisibility;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.location.entity.Location;
+import com.company.project.module.location.enums.AncestralLocationType;
+import com.company.project.module.location.enums.LocationVisibility;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -11,10 +14,6 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-
-import java.util.EnumSet;
-import java.util.Set;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -111,3 +110,4 @@ class LocationVisibilityRepositoryTest {
                 privateOne.getId(), clan.getId(), publicOnly)).isEmpty();
     }
 }
+

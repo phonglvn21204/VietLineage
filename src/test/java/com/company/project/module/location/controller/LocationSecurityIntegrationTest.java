@@ -1,23 +1,25 @@
-package com.company.project.controller;
+package com.company.project.module.location.controller;
 
-import com.company.project.config.JwtTokenProvider;
-import com.company.project.entity.Clan;
-import com.company.project.entity.ClanMembership;
-import com.company.project.entity.ClanRole;
-import com.company.project.entity.Location;
-import com.company.project.entity.Event;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.AncestralLocationType;
-import com.company.project.entity.enums.ClanRoleType;
-import com.company.project.entity.enums.LocationVisibility;
-import com.company.project.entity.enums.MembershipStatus;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.repository.ClanMembershipRepository;
-import com.company.project.repository.ClanRepository;
-import com.company.project.repository.ClanRoleRepository;
-import com.company.project.repository.LocationRepository;
-import com.company.project.repository.EventRepository;
-import com.company.project.repository.UserRepository;
+import com.company.project.common.security.JwtTokenProvider;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.entity.ClanRole;
+import com.company.project.module.clan.enums.ClanRoleType;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.repository.ClanRoleRepository;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.event.repository.EventRepository;
+import com.company.project.module.location.entity.Location;
+import com.company.project.module.location.enums.AncestralLocationType;
+import com.company.project.module.location.enums.LocationVisibility;
+import com.company.project.module.location.repository.LocationRepository;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
+import java.time.LocalDateTime;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,9 +27,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -487,3 +486,4 @@ class LocationSecurityIntegrationTest {
     }
 
 }
+

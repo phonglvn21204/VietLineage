@@ -1,11 +1,10 @@
-package com.company.project.controller;
+package com.company.project.common.testsupport;
 
+import java.util.Map;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.Map;
 
 /**
  * Test-only endpoint (src/test, never packaged) exposing the current
@@ -22,3 +21,4 @@ public class TestPrincipalController {
                 "authenticated", authentication.isAuthenticated());
     }
 }
+

@@ -1,15 +1,17 @@
-package com.company.project.controller;
+package com.company.project.module.auth.controller;
 
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.LoginRequest;
-import com.company.project.dto.request.ResetPasswordRequest;
-import com.company.project.dto.request.VerifyResetOtpRequest;
-import com.company.project.dto.response.LoginResponse;
-import com.company.project.repository.PasswordResetTokenRepository;
-import com.company.project.repository.RefreshTokenRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.AuthService;
-import com.company.project.service.MailService;
+import com.company.project.common.service.mail.MailService;
+import com.company.project.module.auth.dto.request.LoginRequest;
+import com.company.project.module.auth.dto.request.ResetPasswordRequest;
+import com.company.project.module.auth.dto.request.VerifyResetOtpRequest;
+import com.company.project.module.auth.dto.response.LoginResponse;
+import com.company.project.module.auth.repository.PasswordResetTokenRepository;
+import com.company.project.module.auth.repository.RefreshTokenRepository;
+import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.repository.UserRepository;
+import java.time.Instant;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
@@ -18,9 +20,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.time.Instant;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -66,8 +65,8 @@ class PasswordResetRollbackTest {
         authService.register(register);
         ArgumentCaptor<String> verifyOtpCaptor = ArgumentCaptor.forClass(String.class);
         verify(mailService, atLeastOnce()).sendEmailVerificationOtp(anyString(), verifyOtpCaptor.capture());
-        com.company.project.dto.request.VerifyEmailRequest verifyEmail =
-                new com.company.project.dto.request.VerifyEmailRequest();
+        com.company.project.module.auth.dto.request.VerifyEmailRequest verifyEmail =
+                new com.company.project.module.auth.dto.request.VerifyEmailRequest();
         verifyEmail.setEmail(email);
         verifyEmail.setOtp(verifyOtpCaptor.getValue());
         authService.verifyEmail(verifyEmail);
@@ -82,8 +81,8 @@ class PasswordResetRollbackTest {
                 .getPasswordChangedAt();
         assertThat(changedAtBefore).isNotNull();
 
-        com.company.project.dto.request.ForgotPasswordRequest forgot =
-                new com.company.project.dto.request.ForgotPasswordRequest();
+        com.company.project.module.auth.dto.request.ForgotPasswordRequest forgot =
+                new com.company.project.module.auth.dto.request.ForgotPasswordRequest();
         forgot.setEmail(email);
         authService.forgotPassword(forgot);
         ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
@@ -119,9 +118,10 @@ class PasswordResetRollbackTest {
                 .allMatch(row -> row.getUsedAt() == null);
         assertThat(refreshTokenRepository.findByUserId(userId))
                 .allMatch(row -> row.getRevokedAt() == null);
-        com.company.project.dto.request.RefreshRequest refresh =
-                new com.company.project.dto.request.RefreshRequest();
+        com.company.project.module.auth.dto.request.RefreshRequest refresh =
+                new com.company.project.module.auth.dto.request.RefreshRequest();
         refresh.setRefreshToken(tokens.getRefreshToken());
         assertThat(authService.refresh(refresh).getAccessToken()).isNotBlank();
     }
 }
+

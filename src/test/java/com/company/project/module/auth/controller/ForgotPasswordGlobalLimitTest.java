@@ -1,6 +1,7 @@
-package com.company.project.controller;
+package com.company.project.module.auth.controller;
 
-import com.company.project.service.MailService;
+import com.company.project.common.service.mail.MailService;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -8,8 +9,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.UUID;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -59,3 +58,4 @@ class ForgotPasswordGlobalLimitTest {
                         "Too many requests, please try again later"));
     }
 }
+

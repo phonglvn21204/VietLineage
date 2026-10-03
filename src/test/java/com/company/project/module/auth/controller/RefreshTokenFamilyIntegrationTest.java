@@ -1,28 +1,18 @@
-package com.company.project.controller;
+package com.company.project.module.auth.controller;
 
-import com.company.project.config.JwtTokenProvider;
-import com.company.project.dto.request.CreateUserRequest;
-import com.company.project.dto.request.LoginRequest;
-import com.company.project.dto.request.RefreshRequest;
-import com.company.project.dto.request.VerifyEmailRequest;
-import com.company.project.dto.response.LoginResponse;
-import com.company.project.entity.RefreshToken;
-import com.company.project.exception.UnauthorizedException;
-import com.company.project.repository.RefreshTokenRepository;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.AuthService;
-import com.company.project.service.MailService;
+import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.common.security.JwtTokenProvider;
+import com.company.project.common.service.mail.MailService;
+import com.company.project.module.auth.dto.request.LoginRequest;
+import com.company.project.module.auth.dto.request.RefreshRequest;
+import com.company.project.module.auth.dto.request.VerifyEmailRequest;
+import com.company.project.module.auth.dto.response.LoginResponse;
+import com.company.project.module.auth.entity.RefreshToken;
+import com.company.project.module.auth.repository.RefreshTokenRepository;
+import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mockito;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
@@ -34,6 +24,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -347,8 +346,8 @@ class RefreshTokenFamilyIntegrationTest {
         LoginResponse second = loginAgain(email);
         Long userId = userIdOf(email);
 
-        com.company.project.dto.request.ChangePasswordRequest change =
-                new com.company.project.dto.request.ChangePasswordRequest();
+        com.company.project.module.auth.dto.request.ChangePasswordRequest change =
+                new com.company.project.module.auth.dto.request.ChangePasswordRequest();
         change.setCurrentPassword("Password1");
         change.setNewPassword("Password2");
         // changePassword is exercised through HTTP to keep the chain real.
@@ -374,21 +373,21 @@ class RefreshTokenFamilyIntegrationTest {
         LoginResponse second = login(email, "Password1");
         Long userId = userIdOf(email);
 
-        com.company.project.dto.request.ForgotPasswordRequest forgot =
-                new com.company.project.dto.request.ForgotPasswordRequest();
+        com.company.project.module.auth.dto.request.ForgotPasswordRequest forgot =
+                new com.company.project.module.auth.dto.request.ForgotPasswordRequest();
         forgot.setEmail(email);
         authService.forgotPassword(forgot);
         ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
         verify(mailService).sendPasswordResetOtp(anyString(), otpCaptor.capture());
 
-        com.company.project.dto.request.VerifyResetOtpRequest verifyReq =
-                new com.company.project.dto.request.VerifyResetOtpRequest();
+        com.company.project.module.auth.dto.request.VerifyResetOtpRequest verifyReq =
+                new com.company.project.module.auth.dto.request.VerifyResetOtpRequest();
         verifyReq.setEmail(email);
         verifyReq.setOtp(otpCaptor.getValue());
         String resetToken = authService.verifyResetOtp(verifyReq).getResetToken();
 
-        com.company.project.dto.request.ResetPasswordRequest reset =
-                new com.company.project.dto.request.ResetPasswordRequest();
+        com.company.project.module.auth.dto.request.ResetPasswordRequest reset =
+                new com.company.project.module.auth.dto.request.ResetPasswordRequest();
         reset.setResetToken(resetToken);
         reset.setNewPassword("Password2");
         authService.resetPassword(reset);
@@ -513,3 +512,4 @@ class RefreshTokenFamilyIntegrationTest {
                 .andExpect(status().isOk());
     }
 }
+

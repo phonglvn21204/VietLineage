@@ -1,16 +1,19 @@
-package com.company.project.controller;
+package com.company.project.module.storage.controller;
 
-import com.company.project.config.JwtTokenProvider;
-import com.company.project.dto.request.PresignedUploadRequest;
-import com.company.project.dto.response.PresignedUploadResponse;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UploadTargetType;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.exception.BadRequestException;
-import com.company.project.exception.ServiceUnavailableException;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.StorageService;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.ServiceUnavailableException;
+import com.company.project.common.security.JwtTokenProvider;
+import com.company.project.module.storage.dto.request.PresignedUploadRequest;
+import com.company.project.module.storage.dto.response.PresignedUploadResponse;
+import com.company.project.module.storage.enums.UploadTargetType;
+import com.company.project.module.storage.service.StorageService;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,10 +22,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.Instant;
-import java.util.Map;
-import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -168,3 +167,4 @@ class StorageControllerSecurityIntegrationTest {
                 .andExpect(jsonPath("$.message").value("Storage service is not configured"));
     }
 }
+

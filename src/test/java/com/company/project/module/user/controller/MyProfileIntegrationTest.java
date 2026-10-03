@@ -1,13 +1,15 @@
-package com.company.project.controller;
+package com.company.project.module.user.controller;
 
-import com.company.project.config.JwtTokenProvider;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.GoogleIdTokenVerifierPort;
-import com.company.project.service.GoogleIdentity;
+import com.company.project.common.security.JwtTokenProvider;
+import com.company.project.module.auth.service.GoogleIdTokenVerifierPort;
+import com.company.project.module.auth.service.GoogleIdentity;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -15,9 +17,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -318,3 +317,4 @@ class MyProfileIntegrationTest {
                 .isEqualTo("My Chosen Name");
     }
 }
+

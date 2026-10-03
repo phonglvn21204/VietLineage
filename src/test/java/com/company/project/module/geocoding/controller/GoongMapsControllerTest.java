@@ -1,12 +1,14 @@
-package com.company.project.controller;
+package com.company.project.module.geocoding.controller;
 
-import com.company.project.config.JwtTokenProvider;
-import com.company.project.dto.response.GoongPlaceResponse;
-import com.company.project.dto.response.GoongSuggestionResponse;
-import com.company.project.entity.User;
-import com.company.project.entity.enums.UserStatus;
-import com.company.project.repository.UserRepository;
-import com.company.project.service.GoongMapsService;
+import com.company.project.common.security.JwtTokenProvider;
+import com.company.project.module.geocoding.dto.response.GoongPlaceResponse;
+import com.company.project.module.geocoding.dto.response.GoongSuggestionResponse;
+import com.company.project.module.geocoding.service.GoongMapsService;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
+import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,9 +16,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
-import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -131,3 +130,4 @@ class GoongMapsControllerTest {
         verify(goong).geocode("Huế");
     }
 }
+
