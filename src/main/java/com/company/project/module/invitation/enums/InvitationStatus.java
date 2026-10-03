@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.invitation.enums;
+
 
 public enum InvitationStatus {
     PENDING,
@@ -7,3 +8,4 @@ public enum InvitationStatus {
     EXPIRED,
     CANCELLED
 }
+

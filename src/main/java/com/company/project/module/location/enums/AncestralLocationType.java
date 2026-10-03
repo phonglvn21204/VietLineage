@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.location.enums;
+
 
 /** Kinds of ancestral/clan locations supported by VietLineage. */
 public enum AncestralLocationType {
@@ -8,3 +9,4 @@ public enum AncestralLocationType {
     HISTORICAL_SITE,
     OTHER
 }
+

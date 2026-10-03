@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.website.enums;
+
 
 public enum PostStatus {
     DRAFT,
@@ -6,3 +7,4 @@ public enum PostStatus {
     HIDDEN,
     DELETED
 }
+

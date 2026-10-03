@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.clan.enums;
+
 
 public enum MembershipStatus {
     ACTIVE,
@@ -7,3 +8,4 @@ public enum MembershipStatus {
     REMOVED,
     BANNED
 }
+

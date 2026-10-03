@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.media.enums;
+
 
 public enum MediaType {
     IMAGE,
@@ -7,3 +8,4 @@ public enum MediaType {
     DOCUMENT,
     OTHER
 }
+

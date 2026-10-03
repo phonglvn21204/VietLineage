@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.familytree.enums;
+
 
 public enum Gender {
     MALE,
@@ -6,3 +7,4 @@ public enum Gender {
     OTHER,
     UNKNOWN
 }
+

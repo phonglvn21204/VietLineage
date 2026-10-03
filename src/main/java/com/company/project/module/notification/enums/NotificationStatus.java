@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.notification.enums;
+
 
 public enum NotificationStatus {
     PENDING,
@@ -6,3 +7,4 @@ public enum NotificationStatus {
     FAILED,
     READ
 }
+

@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.location.enums;
+
 
 /** Access policy metadata; actual authorization is implemented in Task 12B. */
 public enum LocationVisibility {
@@ -6,3 +7,4 @@ public enum LocationVisibility {
     MEMBERS_ONLY,
     PRIVATE
 }
+

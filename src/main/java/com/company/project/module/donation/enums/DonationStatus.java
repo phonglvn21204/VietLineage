@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.donation.enums;
+
 
 public enum DonationStatus {
     PENDING,
@@ -6,3 +7,4 @@ public enum DonationStatus {
     FAILED,
     REFUNDED
 }
+
