@@ -1,13 +1,12 @@
-package com.company.project.dto.response;
+package com.company.project.module.familytree.dto.response;
 
-import com.company.project.entity.enums.Gender;
+import com.company.project.module.familytree.enums.Gender;
+import java.time.LocalDate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDate;
 
 @Getter @Setter @Builder
 @NoArgsConstructor @AllArgsConstructor
@@ -24,3 +23,4 @@ public class FamilyMemberResponse {
     private String avatarUrl;
     private Integer generationLevel;
 }
+

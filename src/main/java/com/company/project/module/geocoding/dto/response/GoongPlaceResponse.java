@@ -1,4 +1,5 @@
-package com.company.project.dto.response;
+package com.company.project.module.geocoding.dto.response;
+
 
 /** Address and optional administrative fields, plus confirmed finite coordinates. */
 public record GoongPlaceResponse(
@@ -11,3 +12,4 @@ public record GoongPlaceResponse(
         Double latitude,
         Double longitude) {
 }
+

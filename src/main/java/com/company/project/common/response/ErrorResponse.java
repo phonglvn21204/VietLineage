@@ -1,12 +1,11 @@
-package com.company.project.dto.response;
+package com.company.project.common.response;
 
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
 
 /**
  * Error payload for non-validation / diagnostic responses.
@@ -24,3 +23,4 @@ public class ErrorResponse {
     private LocalDateTime timestamp;
     private String path;
 }
+

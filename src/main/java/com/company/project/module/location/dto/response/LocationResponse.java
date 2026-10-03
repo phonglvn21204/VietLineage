@@ -1,15 +1,14 @@
-package com.company.project.dto.response;
+package com.company.project.module.location.dto.response;
 
-import com.company.project.entity.Location;
-import com.company.project.entity.enums.AncestralLocationType;
-import com.company.project.entity.enums.LocationVisibility;
+import com.company.project.module.location.entity.Location;
+import com.company.project.module.location.enums.AncestralLocationType;
+import com.company.project.module.location.enums.LocationVisibility;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
 
 /**
  * Allowlist view of a Location. Never exposes the JPA entity (no
@@ -52,3 +51,4 @@ public class LocationResponse {
                 .build();
     }
 }
+

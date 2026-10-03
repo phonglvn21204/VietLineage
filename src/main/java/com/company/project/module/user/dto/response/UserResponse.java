@@ -1,6 +1,6 @@
-package com.company.project.dto.response;
+package com.company.project.module.user.dto.response;
 
-import com.company.project.entity.enums.UserStatus;
+import com.company.project.module.user.enums.UserStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,3 +19,4 @@ public class UserResponse {
     private boolean phoneVerified;
     private boolean emailVerified;
 }
+

@@ -1,4 +1,5 @@
-package com.company.project.dto.response;
+package com.company.project.module.geocoding.dto.response;
+
 
 /** Public, allowlisted fields; Goong raw JSON and API key are never sent to clients. */
 public record GoongSuggestionResponse(
@@ -10,3 +11,4 @@ public record GoongSuggestionResponse(
         String district,
         String province) {
 }
+

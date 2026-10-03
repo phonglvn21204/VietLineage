@@ -1,13 +1,12 @@
-package com.company.project.dto.response;
+package com.company.project.module.invitation.dto.response;
 
-import com.company.project.entity.enums.InvitationStatus;
+import com.company.project.module.invitation.enums.InvitationStatus;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.time.LocalDateTime;
 
 @Getter @Setter @Builder
 @NoArgsConstructor @AllArgsConstructor
@@ -21,3 +20,4 @@ public class InvitationResponse {
     private InvitationStatus status;
     private LocalDateTime expiredAt;
 }
+

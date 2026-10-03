@@ -1,5 +1,6 @@
-package com.company.project.dto.response;
+package com.company.project.module.auth.dto.response;
 
+import com.company.project.module.user.dto.response.UserResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -15,3 +16,4 @@ public class LoginResponse {
     private long expiresIn;
     private UserResponse user;
 }
+

@@ -1,4 +1,4 @@
-package com.company.project.dto.response;
+package com.company.project.module.familytree.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,3 +15,4 @@ public class FamilyTreeResponse {
     private String description;
     private String avatarUrl;
 }
+

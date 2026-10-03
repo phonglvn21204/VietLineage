@@ -1,4 +1,4 @@
-package com.company.project.dto.response;
+package com.company.project.module.auth.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -14,3 +14,4 @@ public class RefreshResponse {
     private String tokenType;
     private long expiresIn;
 }
+
