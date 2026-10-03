@@ -1,13 +1,12 @@
-package com.company.project.dto.request;
+package com.company.project.module.familytree.dto.request;
 
-import com.company.project.entity.enums.Gender;
+import com.company.project.module.familytree.enums.Gender;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.Setter;
-
-import java.time.LocalDate;
 
 @Getter @Setter
 public class CreateFamilyMemberRequest {
@@ -33,3 +32,4 @@ public class CreateFamilyMemberRequest {
     private Integer generationLevel;
     private Long userId;
 }
+

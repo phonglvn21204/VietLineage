@@ -1,5 +1,7 @@
-package com.company.project.dto.request;
+package com.company.project.module.user.dto.request;
 
+import com.company.project.module.auth.dto.request.PasswordPolicy;
+import com.company.project.module.auth.dto.request.TrimmedEmailDeserializer;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -24,3 +26,4 @@ public class CreateUserRequest {
     @Size(max = 20)
     private String phone;
 }
+

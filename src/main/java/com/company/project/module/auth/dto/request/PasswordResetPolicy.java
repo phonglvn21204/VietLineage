@@ -1,4 +1,5 @@
-package com.company.project.dto.request;
+package com.company.project.module.auth.dto.request;
+
 
 /**
  * Single source of truth for the email-OTP password-reset flow limits.
@@ -29,3 +30,4 @@ public final class PasswordResetPolicy {
     /** Reset-token validity after issue. */
     public static final int RESET_TOKEN_EXPIRY_MINUTES = 10;
 }
+

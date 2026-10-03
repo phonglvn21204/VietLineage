@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.auth.dto.request;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import jakarta.validation.constraints.Email;
@@ -13,3 +13,4 @@ public class ForgotPasswordRequest {
     @NotBlank @Email @Size(max = 255)
     private String email;
 }
+

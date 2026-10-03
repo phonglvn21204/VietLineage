@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.familytree.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -20,3 +20,4 @@ public class CreateFamilyTreeRequest {
     @Size(max = 512)
     private String avatarUrl;
 }
+

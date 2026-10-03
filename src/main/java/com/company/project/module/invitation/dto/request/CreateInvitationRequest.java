@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.invitation.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -20,3 +20,4 @@ public class CreateInvitationRequest {
 
     private Long inviteeId;
 }
+

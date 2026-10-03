@@ -1,4 +1,6 @@
-package com.company.project.dto.request;
+package com.company.project.module.auth.dto.request;
+
+import com.company.project.module.user.dto.request.CreateUserRequest;
 
 /**
  * Shared password policy (single source of truth). Referenced by
@@ -19,3 +21,4 @@ public final class PasswordPolicy {
     public static final String MESSAGE =
             "Password must contain at least one uppercase letter, one lowercase letter and one digit";
 }
+

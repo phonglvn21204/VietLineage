@@ -1,6 +1,6 @@
-package com.company.project.dto.request;
+package com.company.project.module.clan.dto.request;
 
-import com.company.project.entity.enums.ClanRoleType;
+import com.company.project.module.clan.enums.ClanRoleType;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -20,3 +20,4 @@ public class CreateClanRoleRequest {
     @Size(max = 2000)
     private String description;
 }
+

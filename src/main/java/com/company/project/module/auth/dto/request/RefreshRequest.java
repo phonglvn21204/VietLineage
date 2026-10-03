@@ -1,4 +1,4 @@
-package com.company.project.dto.request;
+package com.company.project.module.auth.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
@@ -9,3 +9,4 @@ public class RefreshRequest {
     @NotBlank
     private String refreshToken;
 }
+

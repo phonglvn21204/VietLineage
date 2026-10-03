@@ -1,6 +1,6 @@
-package com.company.project.dto.request;
+package com.company.project.module.storage.dto.request;
 
-import com.company.project.entity.enums.UploadTargetType;
+import com.company.project.module.storage.enums.UploadTargetType;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -33,3 +33,4 @@ public class PresignedUploadRequest {
     @Min(value = 1, message = "File size must be greater than 0")
     private Long fileSize;
 }
+
