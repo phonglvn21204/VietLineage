@@ -1,4 +1,4 @@
-package com.company.project.exception;
+package com.company.project.common.exception;
 
 import org.springframework.http.HttpStatus;
 
@@ -12,3 +12,4 @@ public class AccessDeniedException extends BusinessException {
         super("ACCESS_DENIED", message, HttpStatus.FORBIDDEN);
     }
 }
+

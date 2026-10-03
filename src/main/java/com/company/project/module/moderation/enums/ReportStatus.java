@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.moderation.enums;
+
 
 public enum ReportStatus {
     PENDING,
@@ -6,3 +7,4 @@ public enum ReportStatus {
     RESOLVED,
     REJECTED
 }
+

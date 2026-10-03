@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.familytree.enums;
+
 
 public enum RelationshipType {
     PARENT_CHILD,
@@ -9,3 +10,4 @@ public enum RelationshipType {
     GRANDPARENT_GRANDCHILD,
     OTHER
 }
+

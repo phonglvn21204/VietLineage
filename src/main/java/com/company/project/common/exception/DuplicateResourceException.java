@@ -1,4 +1,4 @@
-package com.company.project.exception;
+package com.company.project.common.exception;
 
 import org.springframework.http.HttpStatus;
 
@@ -11,3 +11,4 @@ public class DuplicateResourceException extends BusinessException {
         super("DUPLICATE_RESOURCE", message, HttpStatus.CONFLICT);
     }
 }
+

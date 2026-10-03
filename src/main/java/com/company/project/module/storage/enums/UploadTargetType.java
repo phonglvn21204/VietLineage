@@ -1,4 +1,4 @@
-package com.company.project.entity.enums;
+package com.company.project.module.storage.enums;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -16,3 +16,4 @@ public enum UploadTargetType {
     private final long maxSizeBytes;
     private final String folderPrefix;
 }
+

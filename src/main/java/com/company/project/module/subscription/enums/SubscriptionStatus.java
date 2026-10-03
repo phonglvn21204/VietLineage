@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.subscription.enums;
+
 
 public enum SubscriptionStatus {
     TRIAL,
@@ -7,3 +8,4 @@ public enum SubscriptionStatus {
     CANCELLED,
     PENDING
 }
+

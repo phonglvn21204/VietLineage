@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.restoration.enums;
+
 
 public enum RestorationStatus {
     PENDING,
@@ -6,3 +7,4 @@ public enum RestorationStatus {
     DONE,
     REJECTED
 }
+

@@ -1,4 +1,4 @@
-package com.company.project.exception;
+package com.company.project.common.exception;
 
 import org.springframework.http.HttpStatus;
 
@@ -13,3 +13,4 @@ public class ServiceUnavailableException extends BusinessException {
         super("SERVICE_UNAVAILABLE", message, HttpStatus.SERVICE_UNAVAILABLE);
     }
 }
+

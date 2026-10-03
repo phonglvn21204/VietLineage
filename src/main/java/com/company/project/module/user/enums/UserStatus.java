@@ -1,4 +1,5 @@
-package com.company.project.entity.enums;
+package com.company.project.module.user.enums;
+
 
 public enum UserStatus {
     ACTIVE,
@@ -6,3 +7,4 @@ public enum UserStatus {
     PENDING,
     BANNED
 }
+
