@@ -8,11 +8,6 @@ import com.company.project.module.geocoding.service.GoongMapsService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.URI;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -22,6 +17,12 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
+
+import java.net.URI;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Goong v2, fixed official HTTPS host, finite connect/read timeouts.
@@ -44,6 +45,25 @@ public class GoongMapsServiceImpl implements GoongMapsService {
         this.client = client;
         this.mapper = mapper;
         this.apiKey = apiKey;
+    }
+
+    private static Double number(JsonNode node, String field, int max) {
+        JsonNode value = node.path(field);
+        if (!value.isNumber()) {
+            return null;
+        }
+        double result = value.doubleValue();
+        return Double.isFinite(result) && result >= -max && result <= max ? result : null;
+    }
+
+    private static String text(JsonNode node, String field) {
+        JsonNode value = node.path(field);
+        return value.isTextual() && !value.asText().isBlank() ? value.asText() : null;
+    }
+
+    private static BusinessException upstreamUnavailable() {
+        return new BusinessException("GOONG_UNAVAILABLE", "Map lookup temporarily unavailable",
+                HttpStatus.SERVICE_UNAVAILABLE);
     }
 
     @Override
@@ -137,7 +157,9 @@ public class GoongMapsServiceImpl implements GoongMapsService {
         return List.copyOf(places);
     }
 
-    /** Only provider-defined path segments (never user-controlled URL or path). */
+    /**
+     * Only provider-defined path segments (never user-controlled URL or path).
+     */
     private UriComponentsBuilder endpoint(String officialPath) {
         return UriComponentsBuilder.fromHttpUrl(GOONG_BASE).path(officialPath);
     }
@@ -211,25 +233,6 @@ public class GoongMapsServiceImpl implements GoongMapsService {
         return new GoongPlaceResponse(text(node, "place_id"), text(node, "name"),
                 text(node, "formatted_address"), text(compound, "commune"),
                 text(compound, "district"), text(compound, "province"), latitude, longitude);
-    }
-
-    private static Double number(JsonNode node, String field, int max) {
-        JsonNode value = node.path(field);
-        if (!value.isNumber()) {
-            return null;
-        }
-        double result = value.doubleValue();
-        return Double.isFinite(result) && result >= -max && result <= max ? result : null;
-    }
-
-    private static String text(JsonNode node, String field) {
-        JsonNode value = node.path(field);
-        return value.isTextual() && !value.asText().isBlank() ? value.asText() : null;
-    }
-
-    private static BusinessException upstreamUnavailable() {
-        return new BusinessException("GOONG_UNAVAILABLE", "Map lookup temporarily unavailable",
-                HttpStatus.SERVICE_UNAVAILABLE);
     }
 }
 

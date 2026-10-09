@@ -1,13 +1,28 @@
 package com.company.project.module.familytree.repository;
 
 import com.company.project.module.familytree.entity.FamilyMember;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-@Repository
-public interface FamilyMemberRepository extends JpaRepository<FamilyMember, Long> {
-    Page<FamilyMember> findByFamilyTreeId(Long familyTreeId, Pageable pageable);
-}
+import java.util.Optional;
 
+@Repository
+public interface FamilyMemberRepository
+        extends JpaRepository<FamilyMember, Long>,
+                JpaSpecificationExecutor<FamilyMember>,
+                FamilyMemberSearchRepository {
+    Page<FamilyMember> findByFamilyTreeId(Long familyTreeId, Pageable pageable);
+
+    // Scalar first touch avoids a stale member in the persistence context before acquiring the tree
+    // lock.
+    @Query("select m.familyTree.id from FamilyMember m where m.id = :id")
+    Optional<Long> findTreeId(@Param("id") Long id);
+
+    Optional<FamilyMember> findByIdAndFamilyTreeId(Long id, Long treeId);
+}

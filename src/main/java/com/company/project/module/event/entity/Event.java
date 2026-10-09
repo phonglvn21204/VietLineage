@@ -9,15 +9,19 @@ import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.notification.entity.NotificationRule;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.*;
 
 @Entity
 @Table(name = "events")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Event extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -60,9 +64,9 @@ public class Event extends BaseEntity {
     @Builder.Default
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-        name = "event_media",
-        joinColumns = @JoinColumn(name = "event_id"),
-        inverseJoinColumns = @JoinColumn(name = "media_asset_id")
+            name = "event_media",
+            joinColumns = @JoinColumn(name = "event_id"),
+            inverseJoinColumns = @JoinColumn(name = "media_asset_id")
     )
     private List<MediaAsset> mediaAssets = new ArrayList<>();
 }

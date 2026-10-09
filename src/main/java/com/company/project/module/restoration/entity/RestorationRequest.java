@@ -5,13 +5,17 @@ import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.restoration.enums.RestorationStatus;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
 import lombok.*;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "restoration_requests")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class RestorationRequest extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

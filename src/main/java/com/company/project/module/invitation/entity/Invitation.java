@@ -5,13 +5,17 @@ import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.invitation.enums.InvitationStatus;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
 import lombok.*;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "invitations")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Invitation extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,7 +44,9 @@ public class Invitation extends BaseEntity {
 
     private LocalDateTime expiredAt;
 
-    /** Old invitations cannot be trusted: caller forged inviterId before hardening. */
+    /**
+     * Old invitations cannot be trusted: caller forged inviterId before hardening.
+     */
     @Column(name = "trusted_issuance", nullable = false, columnDefinition = "boolean default false")
     @Builder.Default
     private boolean trustedIssuance = false;

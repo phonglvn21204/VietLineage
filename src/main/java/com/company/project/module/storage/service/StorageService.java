@@ -8,7 +8,7 @@ public interface StorageService {
     /**
      * Generates a pre-signed PUT URL for uploading an image directly to Cloudflare R2 / AWS S3.
      *
-     * @param userId ID of the authenticated user requesting the upload
+     * @param userId  ID of the authenticated user requesting the upload
      * @param request metadata describing the upload (target type, file name, content type, size)
      * @return pre-signed upload response containing the upload URL and final public URL
      */

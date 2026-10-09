@@ -1,11 +1,8 @@
 package com.company.project.common.response;
 
+import lombok.*;
+
 import java.time.LocalDateTime;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * Error payload for non-validation / diagnostic responses.

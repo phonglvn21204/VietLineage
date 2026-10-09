@@ -1,0 +1,82 @@
+package com.company.project.module.familytree.controller;
+
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.response.ApiResponse;
+import com.company.project.module.familytree.dto.response.KinshipResponse;
+import com.company.project.module.familytree.enums.KinshipJuniorAddress;
+import com.company.project.module.familytree.enums.KinshipMode;
+import com.company.project.module.familytree.enums.KinshipVocabulary;
+import com.company.project.module.familytree.service.KinshipService;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Set;
+
+@RestController
+@RequiredArgsConstructor
+@Validated
+@RequestMapping("/api/v1/family-trees/{treeId}")
+public class KinshipController {
+    private final KinshipService service;
+
+    @GetMapping("/kinship")
+    public ApiResponse<KinshipResponse> kinship(
+            @PathVariable Long treeId,
+            @RequestParam @Positive Long fromMemberId,
+            @RequestParam @Positive Long toMemberId,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(40) int maxDepth,
+            @RequestParam(defaultValue = "5") @Min(1) @Max(20) int maxPaths,
+            @RequestParam(defaultValue = "false") boolean includeArchived,
+            @RequestParam(defaultValue = "BLOOD") KinshipMode mode,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    LocalDate asOf,
+            @RequestParam(required = false) KinshipVocabulary kinshipVocabulary,
+            @RequestParam(required = false) KinshipJuniorAddress kinshipJuniorAddress,
+            @RequestParam Map<String, String> parameters) {
+        if (!Set.of(
+                        "fromMemberId",
+                        "toMemberId",
+                        "maxDepth",
+                        "maxPaths",
+                        "includeArchived",
+                        "mode",
+                        "asOf",
+                        "kinshipVocabulary",
+                        "kinshipJuniorAddress")
+                .containsAll(parameters.keySet())) {
+            throw new BadRequestException("Unsupported kinship parameter");
+        }
+        if ((parameters.containsKey("kinshipVocabulary") && kinshipVocabulary == null)
+                || (parameters.containsKey("kinshipJuniorAddress")
+                        && kinshipJuniorAddress == null)) {
+            throw new BadRequestException(
+                    "Kinship vocabulary and junior address must not be blank");
+        }
+        return ApiResponse.success(
+                service.kinship(
+                        treeId,
+                        fromMemberId,
+                        toMemberId,
+                        maxDepth,
+                        maxPaths,
+                        includeArchived,
+                        mode,
+                        asOf,
+                        kinshipVocabulary,
+                        kinshipJuniorAddress));
+    }
+}

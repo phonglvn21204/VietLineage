@@ -11,7 +11,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-/** Trust comes ONLY from a server-persisted clan.owner_id, NEVER client role/membership. */
+/**
+ * Trust comes ONLY from a server-persisted clan.owner_id, NEVER client role/membership.
+ */
 @Component
 @RequiredArgsConstructor
 public class ClanAuthorization {

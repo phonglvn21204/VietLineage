@@ -10,11 +10,17 @@ import org.springframework.data.domain.Pageable;
 
 public interface UserService {
     UserResponse createUser(CreateUserRequest request);
+
     UserResponse getUserById(Long id);
+
     PageResponse<UserResponse> getAllUsers(Pageable pageable);
+
     PageResponse<UserResponse> getUsersByStatus(UserStatus status, Pageable pageable);
+
     UserResponse updateUser(Long id, UpdateUserRequest request);
+
     UserResponse updateMyProfile(Long id, UpdateMyProfileRequest request);
+
     void deactivateUser(Long id);
 }
 

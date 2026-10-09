@@ -1,18 +1,18 @@
 package com.company.project.module.auth.repository;
 
 import com.company.project.module.auth.entity.PasswordResetOtp;
-import com.company.project.module.user.repository.UserRepository;
 import jakarta.persistence.LockModeType;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface PasswordResetOtpRepository extends JpaRepository<PasswordResetOtp, Long> {
@@ -52,7 +52,9 @@ public interface PasswordResetOtpRepository extends JpaRepository<PasswordResetO
     @Query("update PasswordResetOtp o set o.usedAt = :now where o.user.id = :userId and o.usedAt is null")
     int supersedeUnused(@Param("userId") Long userId, @Param("now") Instant now);
 
-    /** Unlocked read for maintenance/tests (locked variant needs a TX). */
+    /**
+     * Unlocked read for maintenance/tests (locked variant needs a TX).
+     */
     List<PasswordResetOtp> findByUserId(Long userId);
 
     Optional<PasswordResetOtp> findFirstByUserIdOrderByIdDesc(Long userId);

@@ -6,13 +6,14 @@ import com.company.project.module.geocoding.dto.response.GoongPlaceResponse;
 import com.company.project.module.geocoding.dto.response.GoongSuggestionResponse;
 import com.company.project.module.geocoding.service.GoongMapsService;
 import com.company.project.module.geocoding.service.GoongRateLimiter;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * Task 12C: Goong REST proxy. All routes remain JWT-protected through the

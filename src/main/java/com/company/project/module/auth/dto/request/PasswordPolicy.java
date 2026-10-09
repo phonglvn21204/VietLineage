@@ -9,16 +9,14 @@ import com.company.project.module.user.dto.request.CreateUserRequest;
  */
 public final class PasswordPolicy {
 
-    private PasswordPolicy() {
-    }
-
     public static final int MIN_LENGTH = 8;
     public static final int MAX_LENGTH = 100;
-
     public static final String PATTERN =
             "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d).*$";
-
     public static final String MESSAGE =
             "Password must contain at least one uppercase letter, one lowercase letter and one digit";
+
+    private PasswordPolicy() {
+    }
 }
 

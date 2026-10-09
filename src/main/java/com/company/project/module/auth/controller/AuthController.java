@@ -1,14 +1,7 @@
 package com.company.project.module.auth.controller;
 
 import com.company.project.common.response.ApiResponse;
-import com.company.project.module.auth.dto.request.ForgotPasswordRequest;
-import com.company.project.module.auth.dto.request.GoogleLoginRequest;
-import com.company.project.module.auth.dto.request.LoginRequest;
-import com.company.project.module.auth.dto.request.RefreshRequest;
-import com.company.project.module.auth.dto.request.ResendVerificationOtpRequest;
-import com.company.project.module.auth.dto.request.ResetPasswordRequest;
-import com.company.project.module.auth.dto.request.VerifyEmailRequest;
-import com.company.project.module.auth.dto.request.VerifyResetOtpRequest;
+import com.company.project.module.auth.dto.request.*;
 import com.company.project.module.auth.dto.response.LoginResponse;
 import com.company.project.module.auth.dto.response.RefreshResponse;
 import com.company.project.module.auth.dto.response.VerifyResetOtpResponse;
@@ -18,11 +11,7 @@ import com.company.project.module.user.dto.response.UserResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")

@@ -20,8 +20,6 @@ import com.company.project.module.location.enums.LocationVisibility;
 import com.company.project.module.location.repository.LocationRepository;
 import com.company.project.module.location.service.LocationService;
 import com.company.project.module.user.entity.User;
-import java.util.EnumSet;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -29,6 +27,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.EnumSet;
+import java.util.Set;
 
 /**
  * Task 12B.2 transitional policy: authenticated users see PUBLIC; ACTIVE members

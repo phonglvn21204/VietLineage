@@ -1,0 +1,105 @@
+name: vietlineage-local
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: vietlineage_local
+      POSTGRES_USER: vietlineage
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}
+    ports:
+      - "127.0.0.1:${LOCAL_DB_PORT:-15432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vietlineage -d vietlineage_local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    build: ./docker/minio
+    image: vietlineage-local-minio:2025-10-15
+    environment:
+      MINIO_ROOT_USER: vietlineage-local
+      MINIO_ROOT_PASSWORD: ${LOCAL_MINIO_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}
+    ports:
+      - "127.0.0.1:${LOCAL_MINIO_API_PORT:-19000}:9000"
+      - "127.0.0.1:${LOCAL_MINIO_CONSOLE_PORT:-19001}:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  minio-init:
+    image: vietlineage-local-minio:2025-10-15
+    pull_policy: never
+    entrypoint: ["/bin/sh", "/setup/init.sh"]
+    environment:
+      MINIO_ROOT_USER: vietlineage-local
+      MINIO_ROOT_PASSWORD: ${LOCAL_MINIO_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}
+    volumes:
+      - ./docker/minio/init.sh:/setup/init.sh:ro
+    depends_on:
+      minio:
+        condition: service_healthy
+
+  backend:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://postgres:5432/vietlineage_local
+      DB_USER: vietlineage
+      DB_PASS: ${LOCAL_DB_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}
+      JWT_SECRET: ${LOCAL_JWT_SECRET:?Run scripts/Start-LocalDev.ps1 first}
+      OTP_PEPPER: ${LOCAL_OTP_PEPPER:?Run scripts/Start-LocalDev.ps1 first}
+      STORAGE_S3_ENDPOINT: http://minio:9000
+      STORAGE_S3_PRESIGNER_ENDPOINT: http://localhost:${LOCAL_MINIO_API_PORT:-19000}
+      STORAGE_S3_PATH_STYLE: "true"
+      STORAGE_S3_REGION: us-east-1
+      STORAGE_S3_BUCKET: vietlineage-media
+      STORAGE_PRIVATE_BUCKET: vietlineage-evidence
+      STORAGE_PRIVATE_BUCKET_CONFIRMED: "true"
+      STORAGE_ACCESS_KEY_ID: vietlineage-local
+      STORAGE_SECRET_ACCESS_KEY: ${LOCAL_MINIO_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}
+      STORAGE_PUBLIC_BASE_URL: http://localhost:${LOCAL_MINIO_API_PORT:-19000}/vietlineage-media
+      SPRING_H2_CONSOLE_ENABLED: "false"
+      # Local stack has no SMTP account; its health must not depend on Gmail credentials.
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "127.0.0.1:${LOCAL_API_PORT:-18080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 40s
+
+  seed:
+    image: postgres:17-alpine
+    entrypoint: ["psql", "-X", "--set=ON_ERROR_STOP=1", "--file=/fixtures/seed.sql"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: vietlineage_local
+      PGUSER: vietlineage
+      PGPASSWORD: ${LOCAL_DB_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}
+      DEMO_PASSWORD: ${LOCAL_DEMO_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}
+    volumes:
+      - ./docker/seed.sql:/fixtures/seed.sql:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  minio-data:

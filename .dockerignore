@@ -1,0 +1,8 @@
+.git
+.idea
+.codegraph
+.env*
+target
+docs
+memory.md
+*.iml

@@ -5,9 +5,11 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-@Getter @Setter
+@Getter
+@Setter
 public class CreateClanRequest {
-    @NotBlank @Size(min = 2, max = 255)
+    @NotBlank
+    @Size(min = 2, max = 255)
     private String name;
 
     @Size(max = 50)

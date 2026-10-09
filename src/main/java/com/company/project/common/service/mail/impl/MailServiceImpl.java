@@ -3,7 +3,6 @@ package com.company.project.common.service.mail.impl;
 import com.company.project.common.service.mail.MailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +11,8 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+
+import java.nio.charset.StandardCharsets;
 
 /**
  * Gmail-SMTP mail sender. Never logs recipients, codes, or credentials.
@@ -26,51 +27,15 @@ class MailServiceImpl implements MailService {
     @Value("${spring.mail.username:VietLineage}")
     private String from;
 
-    @Override
-    public void sendPasswordResetOtp(String toEmail, String otp) {
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true,
-                    StandardCharsets.UTF_8.name());
-            helper.setFrom(from);
-            helper.setTo(toEmail);
-            helper.setSubject("VietLineage - Password Reset Verification");
-            helper.setText(plainBody(otp), htmlBody(otp));
-            mailSender.send(message);
-            log.info("Password reset OTP sent");
-        } catch (MessagingException | MailException e) {
-            log.error("Failed to send password reset OTP");
-            throw new MailSendException("Failed to deliver password reset email", e);
-        }
-    }
-
-    @Override
-    public void sendEmailVerificationOtp(String toEmail, String otp) {
-        try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true,
-                    StandardCharsets.UTF_8.name());
-            helper.setFrom(from);
-            helper.setTo(toEmail);
-            helper.setSubject("VietLineage - Verify Your Email");
-            helper.setText(verifyPlainBody(otp), verifyHtmlBody(otp));
-            mailSender.send(message);
-            log.info("Email verification OTP sent");
-        } catch (MessagingException | MailException e) {
-            log.error("Failed to send email verification OTP");
-            throw new MailSendException("Failed to deliver verification email", e);
-        }
-    }
-
     private static String verifyPlainBody(String otp) {
         return """
                 VietLineage - Verify Your Email
-
+                
                 Your verification code is: %s
-
+                
                 It is valid for 5 minutes. Enter it in the
                 app to activate your account.
-
+                
                 If you did not register this account, please ignore this email.
                 """.formatted(otp == null ? "" : otp);
     }
@@ -106,12 +71,12 @@ class MailServiceImpl implements MailService {
     private static String plainBody(String otp) {
         return """
                 VietLineage - Password Reset Verification
-
+                
                 Your verification code is: %s
-
+                
                 It is valid for 5 minutes. Enter it in the
                 app to continue resetting your password.
-
+                
                 If you did not request a password reset, please ignore this email.
                 """.formatted(otp == null ? "" : otp);
     }
@@ -152,6 +117,42 @@ class MailServiceImpl implements MailService {
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;");
+    }
+
+    @Override
+    public void sendPasswordResetOtp(String toEmail, String otp) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true,
+                    StandardCharsets.UTF_8.name());
+            helper.setFrom(from);
+            helper.setTo(toEmail);
+            helper.setSubject("VietLineage - Password Reset Verification");
+            helper.setText(plainBody(otp), htmlBody(otp));
+            mailSender.send(message);
+            log.info("Password reset OTP sent");
+        } catch (MessagingException | MailException e) {
+            log.error("Failed to send password reset OTP");
+            throw new MailSendException("Failed to deliver password reset email", e);
+        }
+    }
+
+    @Override
+    public void sendEmailVerificationOtp(String toEmail, String otp) {
+        try {
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true,
+                    StandardCharsets.UTF_8.name());
+            helper.setFrom(from);
+            helper.setTo(toEmail);
+            helper.setSubject("VietLineage - Verify Your Email");
+            helper.setText(verifyPlainBody(otp), verifyHtmlBody(otp));
+            mailSender.send(message);
+            log.info("Email verification OTP sent");
+        } catch (MessagingException | MailException e) {
+            log.error("Failed to send email verification OTP");
+            throw new MailSendException("Failed to deliver verification email", e);
+        }
     }
 }
 

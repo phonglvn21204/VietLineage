@@ -1,6 +1,5 @@
 package com.company.project.module.familytree.enums;
 
-
 public enum ChangeProposalStatus {
     DRAFT,
     PENDING,
@@ -8,4 +7,3 @@ public enum ChangeProposalStatus {
     REJECTED,
     CANCELLED
 }
-

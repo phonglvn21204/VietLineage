@@ -80,7 +80,8 @@ class PhoneVerificationTransactionIntegrationTest {
     }
 
     private static String uniqueLocalPhone() {
-        return "09" + ThreadLocalRandom.current().nextInt(10_000_000, 100_000_000);
+        // Keep fixtures in a valid Vietnamese mobile prefix; random 09x included invalid 0992 numbers.
+        return "091" + ThreadLocalRandom.current().nextInt(1_000_000, 10_000_000);
     }
 
     private static String normalized(String localPhone) {

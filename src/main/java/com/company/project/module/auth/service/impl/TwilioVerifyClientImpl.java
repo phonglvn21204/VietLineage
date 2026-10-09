@@ -7,11 +7,12 @@ import com.twilio.exception.ApiException;
 import com.twilio.rest.verify.v2.service.Verification;
 import com.twilio.rest.verify.v2.service.VerificationCheck;
 import jakarta.annotation.PostConstruct;
-import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
+
+import java.util.Arrays;
 
 /**
  * Real Twilio Verify v2 implementation. Never instantiated during unit tests
@@ -46,6 +47,15 @@ class TwilioVerifyClientImpl implements TwilioVerifyClient {
         this.configured = !accountSid.isBlank() && !authToken.isBlank() && !verifyServiceSid.isBlank();
     }
 
+    /**
+     * Returns only the country-code prefix to avoid PII in logs.
+     */
+    private static String maskPhone(String e164) {
+        if (e164 == null || e164.length() < 3) return "***";
+        // e.g. "+84" for a Vietnamese number — never reveals digits beyond the CC.
+        return e164.substring(0, Math.min(4, e164.length())) + "***";
+    }
+
     @PostConstruct
     void validate() {
         boolean postgres = Arrays.asList(environment.getActiveProfiles()).contains("postgres");
@@ -58,7 +68,7 @@ class TwilioVerifyClientImpl implements TwilioVerifyClient {
             log.info("Twilio Verify client initialized (service SID present)");
         } else {
             log.warn("Twilio credentials not configured — SMS OTP calls will return 503. " +
-                     "Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID to enable.");
+                    "Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID to enable.");
         }
     }
 
@@ -106,13 +116,6 @@ class TwilioVerifyClientImpl implements TwilioVerifyClient {
         if (!configured) {
             throw new ServiceUnavailableException("SMS service not configured");
         }
-    }
-
-    /** Returns only the country-code prefix to avoid PII in logs. */
-    private static String maskPhone(String e164) {
-        if (e164 == null || e164.length() < 3) return "***";
-        // e.g. "+84" for a Vietnamese number — never reveals digits beyond the CC.
-        return e164.substring(0, Math.min(4, e164.length())) + "***";
     }
 }
 

@@ -1,0 +1,32 @@
+# PostgreSQL baseline và chuyển dữ liệu
+
+Ngày 04/10/2026. Chỉ áp dụng trong maintenance window với backup đã thử restore. Script không reset database và không đọc `.env`; credentials qua DB_URL/DB_USER/DB_PASS hoặc biến PG* của PostgreSQL CLI. Không ghi những biến này vào report.
+
+## Database mới
+
+Profile postgres bật Flyway, baseline-on-migrate=false, Hibernate validate. Database rỗng chạy V1 (50 bảng ứng dụng/join), sau đó validate model. Settings xưng hô bổ sung kinship_vocabulary (mặc định NORTHERN), kinship_junior_address (CHAU) và bảng family_tree_kinship_terms gồm tối đa 16 khóa enum được API hỗ trợ; nhãn tùy chỉnh không thay đổi quan hệ hoặc quyền. Không dùng Hibernate update trong vận hành. V1 này thuộc giai đoạn base chưa deploy; từ khi deploy migration này, các thay đổi tiếp theo phải dùng migration mới, không sửa checksum V1 đã apply.
+
+## Database hiện có từ main 65f8d77
+
+1. Dừng tất cả instance API/writer. Chạy inventory.sql, kiểm tra schema đúng nguồn main, history và dữ liệu lỗi. Script hỗ trợ schema Hibernate của main 65f8d77; schema đã có member_names hoặc Flyway history sẽ bị từ chối. Schema khác cần diff/review riêng, không dùng repair để bỏ qua.
+2. Backup bằng pg_dump --format=custom, thử restore vào database riêng, lưu backup hạn chế quyền truy cập. Ghi row counts và thời điểm cutoff; không đưa dump PII vào Git. Rollback trước mở API bằng restore backup sang DB riêng rồi chuyển kết nối, không DROP database để “undo”. Dữ liệu viết sau cutoff phải reconcile riêng.
+3. Chạy `psql -1 -v ON_ERROR_STOP=1 -f docs/genealogy-schema/upgrade-from-main-65f8d77.sql` với kết nối PG* đúng DB đích. Các thay đổi DDL/backfill ngày/visibility trong một transaction; lỗi rollback. Không chạy script hai lần.
+4. Rebuild search bằng Java normalizer dùng trong API. Tạo classpath: `mvn -q test-compile dependency:build-classpath -Dmdep.outputFile=target/maintenance-classpath.txt`. PowerShell: `$taskClasspath = 'target/classes;' + (Get-Content target/maintenance-classpath.txt -Raw).Trim()`. Chạy `java --class-path "$taskClasspath" scripts/GenealogySchemaMaintenance.java dry-run`; mặc định chỉ in counts. Sau khi dừng API/verify backup, set GENEALOGY_MAINTENANCE_MODE=true và thay dry-run bằng rebuild-search. Một transaction, tree locks, batches 500, tăng version khi sửa; chạy lại idempotent.
+5. Verify schema trước baseline bằng profile postgres nhưng `spring.flyway.enabled=false`, `spring.jpa.hibernate.ddl-auto=validate` trên DB staging đã restore/upgrade; chạy integration regression và đối chiếu counts/legacy values. Không dùng update để che cột thiếu.
+6. Chỉ sau verify, set GENEALOGY_SCHEMA_VALIDATED=true rồi chạy Java command mark-baseline. Command dùng Flyway API baselineVersion=1, không tự repair history cũ. Mở API với profile postgres bình thường; Flyway validate và Hibernate validate phải đều pass. Nếu DB đã có history V1 cũ, **không dùng đường này**: giữ migration đã apply, thiết kế incremental migration trên bản sao DB.
+
+## Chính sách dữ liệu cũ
+
+Không suy cha mẹ từ tên hoặc thứ tự ADOPTIVE_CHILD. Cạnh cùng cây chỉ được điền tree_id, mọi statement cũ vẫn DISPUTED/RESTRICTED; cạnh khác cây để tree_id NULL, không vào suy luận. Self statement cũ vẫn lưu disputed để rà nguồn, API không cho tạo mới. Owner xác minh rồi tạo lại typed relationship qua API, giữ bản cũ làm nguồn. Hồ sơ legacy RESTRICTED, UNKNOWN trừ khi có date_of_death; ngày SQL cũ trở thành SOLAR/DAY/EXACT giữ cùng giá trị. Không auto consent user_id, không dựa role legacy để gán clan owner.
+
+Ancestry/order cycles vẫn được chặn bằng validator + database tree lock trong API; FK/check/partial unique không thay thế việc đó. Deploy phải kiểm quyền private bucket, versioning/object lock/lifecycle, backup retention, ví dụ xưng hô của gia đình và dữ liệu lịch âm; báo cáo test ghi rõ những bước không thể xác minh bằng fixture.
+
+## Bằng chứng và lệnh kiểm tra staging
+
+Kết quả trước khi thêm settings/bộ xưng hô vùng miền: ngày 04/10/2026 full clean install H2, PostgreSQL 16.15 và 17.10 mỗi môi trường 607/607 PASS. PG16 fresh schema 4/4, upgrade từ bản restore main 48/48 trước baseline, sau baseline 17/17 PASS. Backfill cùng normalizer API đổi 3 rows rồi 0 ở lần chạy lại. Các kết quả này không chứng minh schema 50 bảng mới đã được verify; trạng thái mới nhất tại [báo cáo kiểm thử](../genealogy-search-test-report.md).
+
+Schema 50 bảng mới đã verify trong phiên bộ xưng hô: full H2/PG17.10 clean install 737/737 mỗi môi trường; fresh PG17 SQL 6/6. Bản sao fixture main restore vào DB riêng, chạy script transaction từ 43→50 bảng giữ 3/4/1/1 rows, defaults NORTHERN/CHAU; Java backfill 3 rồi 0, regression upgrade 34/34 trước baseline và 9/9 sau baseline (Flyway bật, Hibernate validate). PG16 chưa chạy lại cho schema mới; không áp script vào DB thật của người dùng.
+
+Chỉ chạy các fixture kiểm tra trên database test dùng riêng, tên bắt đầu bằng `genealogy_`, không chạy lên DB production. Full suite tạo dữ liệu, có fixture OTP cố định nên dùng DB mới cho mỗi full run. Schema checks explicit: `mvn -q test -Dtest=GenealogyPostgresSchemaVerification -Dspring.profiles.active=postgres -Duser.timezone=UTC`. Legacy checks chỉ chạy sau nạp `src/test/resources/genealogy/legacy-main-fixture.sql` vào schema main **trên DB test**, upgrade và backfill; dùng `-Dtest=GenealogyLegacyUpgradeVerification`. Không nạp legacy fixture vào dữ liệu thật. Regression trước baseline thêm `-Dspring.flyway.enabled=false` nhưng giữ `ddl-auto=validate`; sau baseline bỏ override đó.
+
+Chuyển backup PG17 sang staging PG16 trong phiên thử nghiệm dùng pg_restore 17 xuất SQL, bỏ riêng `SET transaction_timeout = 0` (PG17-only), restore transaction vào DB test mới; không dùng pg_restore 16 đọc custom dump của 17. Production phải dùng công cụ/phiên bản backup phù hợp DB nguồn và thử restore đúng phiên bản đích.

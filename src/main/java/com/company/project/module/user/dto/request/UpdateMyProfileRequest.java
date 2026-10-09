@@ -2,6 +2,7 @@ package com.company.project.module.user.dto.request;
 
 import com.company.project.common.exception.BadRequestException;
 import com.fasterxml.jackson.databind.JsonNode;
+
 import java.util.Iterator;
 import java.util.Set;
 
@@ -10,7 +11,7 @@ import java.util.Set;
  * - omitted: keep existing value
  * - avatarUrl: null or blank: clear existing avatar
  * - fullName: null: invalid (do not erase the account's name)
- *
+ * <p>
  * Reject unknown fields rather than silently accepting attempts to change
  * phone/email/status/password/Google subject through a generic profile API.
  */

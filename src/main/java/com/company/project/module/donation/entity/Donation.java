@@ -6,14 +6,18 @@ import com.company.project.module.donation.enums.DonationStatus;
 import com.company.project.module.event.entity.Event;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import lombok.*;
 
 @Entity
 @Table(name = "donations")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Donation extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -1,9 +1,10 @@
 package com.company.project.module.auth.service;
 
 import com.company.project.common.exception.TooManyRequestsException;
-import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import java.time.Clock;
 
 /**
  * JVM-global, phone-independent flood guard for phone-OTP send requests.
@@ -34,7 +35,9 @@ public class PhoneVerificationRateLimiter {
         this.maxPerMinute = maxPerMinute;
     }
 
-    /** Test hook: deterministic time without waiting for minute edges. */
+    /**
+     * Test hook: deterministic time without waiting for minute edges.
+     */
     void setClock(Clock clock) {
         this.clock = clock;
     }

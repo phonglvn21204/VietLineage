@@ -1,10 +1,6 @@
 package com.company.project.module.auth.service.impl;
 
-import com.company.project.common.exception.BadRequestException;
-import com.company.project.common.exception.DuplicateResourceException;
-import com.company.project.common.exception.ServiceUnavailableException;
-import com.company.project.common.exception.TooManyRequestsException;
-import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.common.exception.*;
 import com.company.project.module.auth.dto.request.SendPhoneOtpRequest;
 import com.company.project.module.auth.dto.request.VerifyPhoneOtpRequest;
 import com.company.project.module.auth.entity.PhoneVerificationRequest;
@@ -17,16 +13,17 @@ import com.company.project.module.auth.service.TwilioVerifyClient;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.user.repository.UserRepository;
-import java.sql.SQLException;
-import java.time.Instant;
-import java.util.Objects;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -48,8 +45,6 @@ class PhoneVerificationServiceImpl implements PhoneVerificationService {
 
     @Value("${app.phone-verification.max-sends-per-hour:5}")
     private int maxSendsPerHour;
-
-    private record SendReservation(String requestId, String normalizedPhone, boolean alreadyVerified) {}
 
     @Override
     public void sendOtp(Long userId, SendPhoneOtpRequest request) {
@@ -148,14 +143,12 @@ class PhoneVerificationServiceImpl implements PhoneVerificationService {
         pvRequestRepository.save(pvr);
     }
 
-    private record PendingSnapshot(String phone, String requestId) {}
-
     @Override
     public void verifyOtp(Long userId, VerifyPhoneOtpRequest request) {
         PendingSnapshot snapshot = transactionTemplate.execute(status -> {
             PhoneVerificationRequest pvr = pvRequestRepository.findByUserId(userId)
                     .orElseThrow(() -> new BadRequestException("No pending phone verification"));
-            
+
             if (pvr.getPendingPhone() == null || pvr.getRequestId() == null) {
                 throw new BadRequestException("No pending phone verification");
             }
@@ -178,7 +171,7 @@ class PhoneVerificationServiceImpl implements PhoneVerificationService {
 
         try {
             transactionTemplate.executeWithoutResult(status ->
-                commitVerification(userId, snapshot.requestId(), snapshot.phone())
+                    commitVerification(userId, snapshot.requestId(), snapshot.phone())
             );
         } catch (DataIntegrityViolationException ex) {
             if (isVerifiedPhoneUniqueViolation(ex)) {
@@ -195,7 +188,7 @@ class PhoneVerificationServiceImpl implements PhoneVerificationService {
         PhoneVerificationRequest pvr = pvRequestRepository.findWithLockByUserId(userId)
                 .orElseThrow(() -> new BadRequestException("No pending phone verification"));
 
-        if (!Objects.equals(pvr.getRequestId(), snapshotRequestId) 
+        if (!Objects.equals(pvr.getRequestId(), snapshotRequestId)
                 || !Objects.equals(pvr.getPendingPhone(), snapshotPhone)) {
             throw new BadRequestException("Phone verification request has changed");
         }
@@ -210,7 +203,7 @@ class PhoneVerificationServiceImpl implements PhoneVerificationService {
         user.setPhone(snapshotPhone);
         user.setVerifiedPhone(snapshotPhone);
         user.setPhoneVerified(true);
-        
+
         userRepository.saveAndFlush(user);
 
         pvr.setPendingPhone(null);
@@ -258,6 +251,12 @@ class PhoneVerificationServiceImpl implements PhoneVerificationService {
             normalized = normalized.substring(dotIndex + 1);
         }
         return normalized.replace("\"", "");
+    }
+
+    private record SendReservation(String requestId, String normalizedPhone, boolean alreadyVerified) {
+    }
+
+    private record PendingSnapshot(String phone, String requestId) {
     }
 }
 

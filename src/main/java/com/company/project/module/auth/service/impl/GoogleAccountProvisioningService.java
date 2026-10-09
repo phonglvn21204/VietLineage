@@ -5,21 +5,22 @@ import com.company.project.module.auth.service.GoogleIdentity;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.user.repository.UserRepository;
-import java.security.SecureRandom;
-import java.util.Base64;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+
 @Service
 @RequiredArgsConstructor
 public class GoogleAccountProvisioningService {
 
+    private static final SecureRandom RANDOM = new SecureRandom();
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     /**
      * Separate transaction: a DB unique collision rolls back ONLY this insert.
