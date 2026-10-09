@@ -3,7 +3,9 @@ package com.company.project.module.storage.enums;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-/** Supported target domains for presigned uploads in VietLineage. */
+/**
+ * Supported target domains for presigned uploads in VietLineage.
+ */
 @Getter
 @RequiredArgsConstructor
 public enum UploadTargetType {

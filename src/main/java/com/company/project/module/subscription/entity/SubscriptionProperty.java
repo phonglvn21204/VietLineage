@@ -6,8 +6,11 @@ import lombok.*;
 
 @Entity
 @Table(name = "subscription_properties")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class SubscriptionProperty extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

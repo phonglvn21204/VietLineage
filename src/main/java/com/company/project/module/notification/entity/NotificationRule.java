@@ -8,8 +8,11 @@ import lombok.*;
 
 @Entity
 @Table(name = "notification_rules")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class NotificationRule extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

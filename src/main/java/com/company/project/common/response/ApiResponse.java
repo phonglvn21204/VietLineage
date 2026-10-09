@@ -1,12 +1,9 @@
 package com.company.project.common.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.*;
+
 import java.time.LocalDateTime;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /**
  * Standard API response wrapper (style-guide section 12).
@@ -21,6 +18,7 @@ public class ApiResponse<T> {
 
     private int status;
     private String message;
+    private String errorCode;
     private T data;
     private LocalDateTime timestamp;
 

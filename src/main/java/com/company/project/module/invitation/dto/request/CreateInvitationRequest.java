@@ -7,7 +7,8 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-@Getter @Setter
+@Getter
+@Setter
 public class CreateInvitationRequest {
     @NotNull
     private Long clanId;
@@ -15,7 +16,9 @@ public class CreateInvitationRequest {
     @NotNull
     private Long inviterId;
 
-    @NotBlank @Email @Size(max = 255)
+    @NotBlank
+    @Email
+    @Size(max = 255)
     private String inviteeEmail;
 
     private Long inviteeId;

@@ -14,15 +14,16 @@ import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.user.mapper.UserMapper;
 import com.company.project.module.user.repository.UserRepository;
 import com.company.project.module.user.service.UserService;
-import java.net.URI;
-import java.time.Instant;
-import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.net.URI;
+import java.time.Instant;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -95,7 +96,9 @@ class UserServiceImpl implements UserService {
         return userMapper.toResponse(userRepository.save(user));
     }
 
-    /** Existing owner-only PUT /users/{id}; retain it for API compatibility. */
+    /**
+     * Existing owner-only PUT /users/{id}; retain it for API compatibility.
+     */
     @Override
     @Transactional
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
@@ -129,7 +132,9 @@ class UserServiceImpl implements UserService {
         return normalized;
     }
 
-    /** Validates a URL syntactically only; never fetches user-supplied URLs. */
+    /**
+     * Validates a URL syntactically only; never fetches user-supplied URLs.
+     */
     private String normalizeAvatarUrl(String avatarUrl) {
         if (avatarUrl == null || avatarUrl.isBlank()) {
             return null;

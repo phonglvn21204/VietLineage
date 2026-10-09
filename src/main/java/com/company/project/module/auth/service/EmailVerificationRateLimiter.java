@@ -1,9 +1,10 @@
 package com.company.project.module.auth.service;
 
 import com.company.project.common.exception.TooManyRequestsException;
-import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import java.time.Clock;
 
 /**
  * JVM-global, email-independent flood guard for verification resends.
@@ -26,7 +27,9 @@ public class EmailVerificationRateLimiter {
         this.maxPerMinute = maxPerMinute;
     }
 
-    /** Test hook: deterministic time without waiting for minute edges. */
+    /**
+     * Test hook: deterministic time without waiting for minute edges.
+     */
     void setClock(Clock clock) {
         this.clock = clock;
     }

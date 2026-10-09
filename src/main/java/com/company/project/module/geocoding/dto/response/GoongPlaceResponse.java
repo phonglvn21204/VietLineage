@@ -1,7 +1,9 @@
 package com.company.project.module.geocoding.dto.response;
 
 
-/** Address and optional administrative fields, plus confirmed finite coordinates. */
+/**
+ * Address and optional administrative fields, plus confirmed finite coordinates.
+ */
 public record GoongPlaceResponse(
         String placeId,
         String name,

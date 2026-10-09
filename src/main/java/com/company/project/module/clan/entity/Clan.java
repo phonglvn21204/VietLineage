@@ -9,14 +9,18 @@ import com.company.project.module.media.entity.MediaAlbum;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.website.entity.ClanWebsite;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.util.ArrayList;
 import java.util.List;
-import lombok.*;
 
 @Entity
 @Table(name = "clans")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Clan extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -34,7 +38,9 @@ public class Clan extends BaseEntity {
 
     private String coverUrl;
 
-    /** Trusted owner issued ONLY by createClan. Null for all pre-hardening clans. */
+    /**
+     * Trusted owner issued ONLY by createClan. Null for all pre-hardening clans.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;

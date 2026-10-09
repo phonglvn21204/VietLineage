@@ -26,6 +26,14 @@ public class PhoneNormalizer {
     private static final PhoneNumberUtil PHONE_UTIL = PhoneNumberUtil.getInstance();
 
     /**
+     * Masks all but the first 4 characters for safe log/message inclusion.
+     */
+    private static String mask(String phone) {
+        if (phone.length() <= 4) return "***";
+        return phone.substring(0, 4) + "***";
+    }
+
+    /**
      * Parses {@code raw} and returns its E.164 representation.
      *
      * @param raw phone string as entered by the user (e.g. {@code 0912345678}
@@ -51,12 +59,6 @@ public class PhoneNormalizer {
         } catch (NumberParseException e) {
             throw new BadRequestException("Invalid phone number format: " + mask(trimmed));
         }
-    }
-
-    /** Masks all but the first 4 characters for safe log/message inclusion. */
-    private static String mask(String phone) {
-        if (phone.length() <= 4) return "***";
-        return phone.substring(0, 4) + "***";
     }
 }
 

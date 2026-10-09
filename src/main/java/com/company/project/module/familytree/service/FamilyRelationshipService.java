@@ -1,0 +1,18 @@
+package com.company.project.module.familytree.service;
+
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.familytree.dto.request.CreateFamilyRelationshipRequest;
+import com.company.project.module.familytree.dto.response.FamilyRelationshipResponse;
+import com.fasterxml.jackson.databind.JsonNode;
+
+import org.springframework.data.domain.Pageable;
+
+public interface FamilyRelationshipService {
+    FamilyRelationshipResponse create(Long treeId, CreateFamilyRelationshipRequest data);
+
+    FamilyRelationshipResponse update(Long treeId, Long id, JsonNode body);
+
+    FamilyRelationshipResponse get(Long treeId, Long id);
+
+    PageResponse<FamilyRelationshipResponse> list(Long treeId, Pageable page);
+}

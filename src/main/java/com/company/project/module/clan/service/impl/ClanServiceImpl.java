@@ -5,11 +5,7 @@ import com.company.project.common.exception.DuplicateResourceException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.exception.ValidationException;
 import com.company.project.common.response.PageResponse;
-import com.company.project.module.clan.dto.request.AddClanMemberRequest;
-import com.company.project.module.clan.dto.request.AssignRoleRequest;
-import com.company.project.module.clan.dto.request.CreateClanRequest;
-import com.company.project.module.clan.dto.request.CreateClanRoleRequest;
-import com.company.project.module.clan.dto.request.UpdateClanRequest;
+import com.company.project.module.clan.dto.request.*;
 import com.company.project.module.clan.dto.response.ClanMemberCandidateResponse;
 import com.company.project.module.clan.dto.response.ClanResponse;
 import com.company.project.module.clan.dto.response.ClanRoleResponse;
@@ -31,10 +27,6 @@ import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import java.sql.SQLException;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -42,6 +34,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -58,8 +55,6 @@ class ClanServiceImpl implements ClanService {
     private final ClanMapper clanMapper;
     private final ClanAuthorization clanAuthorization;
     private final Validator validator;
-
-    private record CandidateEmail(@NotBlank @Email @Size(max = 255) String value) {}
 
     @Override
     @Transactional
@@ -125,7 +120,9 @@ class ClanServiceImpl implements ClanService {
         Long userId = request.getUserId();
         User u = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User", userId));
         membershipRepository.findByUserIdAndClanId(userId, clanId)
-                .ifPresent(existing -> { throw membershipConflict(existing.getStatus()); });
+                .ifPresent(existing -> {
+                    throw membershipConflict(existing.getStatus());
+                });
         ClanRole role;
         if (request.getRoleId() == null) {
             role = roleRepository.findByClanIdAndCode(clanId, ClanRoleType.MEMBER)
@@ -182,11 +179,15 @@ class ClanServiceImpl implements ClanService {
             return new BusinessException("MEMBERSHIP_EXISTS", "Membership already exists", HttpStatus.CONFLICT);
         }
         return switch (status) {
-            case ACTIVE -> new BusinessException("ALREADY_MEMBER", "User is already an active clan member", HttpStatus.CONFLICT);
-            case PENDING -> new BusinessException("MEMBERSHIP_PENDING", "Clan membership is pending", HttpStatus.CONFLICT);
+            case ACTIVE ->
+                    new BusinessException("ALREADY_MEMBER", "User is already an active clan member", HttpStatus.CONFLICT);
+            case PENDING ->
+                    new BusinessException("MEMBERSHIP_PENDING", "Clan membership is pending", HttpStatus.CONFLICT);
             case BANNED -> new BusinessException("MEMBERSHIP_BANNED", "Clan membership is banned", HttpStatus.CONFLICT);
-            case REMOVED -> new BusinessException("MEMBERSHIP_REMOVED", "Clan membership was removed", HttpStatus.CONFLICT);
-            case INACTIVE -> new BusinessException("MEMBERSHIP_INACTIVE", "Clan membership is inactive", HttpStatus.CONFLICT);
+            case REMOVED ->
+                    new BusinessException("MEMBERSHIP_REMOVED", "Clan membership was removed", HttpStatus.CONFLICT);
+            case INACTIVE ->
+                    new BusinessException("MEMBERSHIP_INACTIVE", "Clan membership is inactive", HttpStatus.CONFLICT);
         };
     }
 
@@ -196,7 +197,7 @@ class ClanServiceImpl implements ClanService {
                     && UNIQUE_VIOLATION_SQL_STATE.equals(constraint.getSQLState())
                     && constraint.getConstraintName() != null
                     && constraint.getConstraintName().toLowerCase(Locale.ROOT)
-                            .contains(MEMBERSHIP_UNIQUE_CONSTRAINT)) {
+                    .contains(MEMBERSHIP_UNIQUE_CONSTRAINT)) {
                 return true;
             }
             if (cause instanceof SQLException sql
@@ -262,6 +263,9 @@ class ClanServiceImpl implements ClanService {
             role.setName(request.getCode().name());
         }
         return clanMapper.toRoleResponse(roleRepository.save(role));
+    }
+
+    private record CandidateEmail(@NotBlank @Email @Size(max = 255) String value) {
     }
 }
 

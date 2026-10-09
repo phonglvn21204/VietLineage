@@ -3,7 +3,6 @@ package com.company.project.module.user.repository;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
 import jakarta.persistence.LockModeType;
-import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,12 +11,17 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
+
     boolean existsByEmail(String email);
 
-    /** Scalar lookup; never load User before acquiring its lock. */
+    /**
+     * Scalar lookup; never load User before acquiring its lock.
+     */
     @Query("select u.id from User u where u.googleSubject = :subject")
     Optional<Long> findIdByGoogleSubject(@Param("subject") String subject);
 

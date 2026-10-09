@@ -3,14 +3,18 @@ package com.company.project.module.media.entity;
 import com.company.project.common.entity.BaseEntity;
 import com.company.project.module.clan.entity.Clan;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.util.ArrayList;
 import java.util.List;
-import lombok.*;
 
 @Entity
 @Table(name = "media_albums")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class MediaAlbum extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

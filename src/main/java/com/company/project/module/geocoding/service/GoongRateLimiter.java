@@ -1,14 +1,11 @@
 package com.company.project.module.geocoding.service;
 
 import com.company.project.common.exception.BusinessException;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+
+import java.util.*;
 
 /**
  * Simple per-JVM abuse guard (NOT a distributed quota or billing guarantee).
@@ -30,13 +27,19 @@ public class GoongRateLimiter {
         this.globalLimit = Math.max(1, globalLimit);
     }
 
+    private static void expire(Deque<Long> calls, long now) {
+        while (!calls.isEmpty() && now - calls.peekFirst() >= WINDOW_MS) {
+            calls.removeFirst();
+        }
+    }
+
     public synchronized void acquire(Long authenticatedUserId) {
         if (authenticatedUserId == null) {
             throw new BusinessException("UNAUTHENTICATED", "Authentication required", HttpStatus.UNAUTHORIZED);
         }
         long now = System.currentTimeMillis();
         expire(globalCalls, now);
-        for (Iterator<Map.Entry<Long, Deque<Long>>> it = userCalls.entrySet().iterator(); it.hasNext();) {
+        for (Iterator<Map.Entry<Long, Deque<Long>>> it = userCalls.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Long, Deque<Long>> entry = it.next();
             expire(entry.getValue(), now);
             if (entry.getValue().isEmpty()) {
@@ -49,12 +52,6 @@ public class GoongRateLimiter {
         }
         calls.addLast(now);
         globalCalls.addLast(now);
-    }
-
-    private static void expire(Deque<Long> calls, long now) {
-        while (!calls.isEmpty() && now - calls.peekFirst() >= WINDOW_MS) {
-            calls.removeFirst();
-        }
     }
 }
 

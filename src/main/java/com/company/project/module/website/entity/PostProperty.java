@@ -6,8 +6,11 @@ import lombok.*;
 
 @Entity
 @Table(name = "post_properties")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class PostProperty extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

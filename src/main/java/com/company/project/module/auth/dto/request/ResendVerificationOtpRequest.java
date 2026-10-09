@@ -7,10 +7,13 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-@Getter @Setter
+@Getter
+@Setter
 public class ResendVerificationOtpRequest {
     @JsonDeserialize(using = TrimmedEmailDeserializer.class)
-    @NotBlank @Email @Size(max = 255)
+    @NotBlank
+    @Email
+    @Size(max = 255)
     private String email;
 }
 

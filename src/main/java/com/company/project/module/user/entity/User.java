@@ -19,21 +19,25 @@ import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.website.entity.AccessLog;
 import com.company.project.module.website.entity.Post;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import lombok.*;
 
 @Entity
 @Table(
-    name = "users",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "uk_users_verified_phone", columnNames = "verified_phone"),
-        @UniqueConstraint(name = "uk_users_google_subject", columnNames = "google_subject")
-    }
+        name = "users",
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_users_verified_phone", columnNames = "verified_phone"),
+                @UniqueConstraint(name = "uk_users_google_subject", columnNames = "google_subject")
+        }
 )
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class User extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -45,7 +49,9 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private String passwordHash;
 
-    /** Stable subject from verified Google ID Token; null for password-only accounts. */
+    /**
+     * Stable subject from verified Google ID Token; null for password-only accounts.
+     */
     @Column(name = "google_subject", length = 255)
     private String googleSubject;
 
@@ -58,7 +64,9 @@ public class User extends BaseEntity {
     @Column(name = "email_verified", nullable = false, columnDefinition = "boolean default true")
     private boolean emailVerified;
 
-    /** When the current password was set; null for rows created before it existed. */
+    /**
+     * When the current password was set; null for rows created before it existed.
+     */
     private Instant passwordChangedAt;
 
     private String fullName;

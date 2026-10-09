@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ClanCommitteeMembershipRepository extends JpaRepository<ClanCommitteeMembership, Long> {
     Page<ClanCommitteeMembership> findByTermId(Long termId, Pageable pageable);
+
     Page<ClanCommitteeMembership> findByMemberId(Long memberId, Pageable pageable);
 }
 

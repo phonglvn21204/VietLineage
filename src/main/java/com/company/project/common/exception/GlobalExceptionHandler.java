@@ -3,8 +3,6 @@ package com.company.project.common.exception;
 import com.company.project.common.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
-import java.util.HashMap;
-import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +11,9 @@ import org.springframework.mail.MailException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Global handler (style-guide section 8). Always returns {@link ApiResponse}.
@@ -25,8 +26,9 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex, HttpServletRequest request) {
         log.error("Business error [{}] at {}: {}", ex.getErrorCode(), request.getRequestURI(), ex.getMessage());
         HttpStatus status = ex.getHttpStatus() != null ? ex.getHttpStatus() : HttpStatus.BAD_REQUEST;
-        return ResponseEntity.status(status)
-                .body(ApiResponse.error(status.value(), ex.getMessage()));
+        ApiResponse<Void> body = ApiResponse.error(status.value(), ex.getMessage());
+        body.setErrorCode(ex.getErrorCode());
+        return ResponseEntity.status(status).body(body);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -62,7 +64,9 @@ public class GlobalExceptionHandler {
                         "Email service temporarily unavailable"));
     }
 
-    /** Invalid JSON / missing required body is a client error, never 500. */
+    /**
+     * Invalid JSON / missing required body is a client error, never 500.
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnreadableBody(
             HttpMessageNotReadableException ex, HttpServletRequest request) {

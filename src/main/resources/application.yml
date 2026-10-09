@@ -58,6 +58,8 @@ logging:
   level:
     root: INFO
     com.company.project: DEBUG
+    # Constraint exception details can contain failing private names/notes/URLs; scoped handlers log metadata only.
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
 
 server:
   port: 8080
@@ -93,8 +95,14 @@ app:
     s3:
       # Custom endpoint for Cloudflare R2 (https://<account_id>.r2.cloudflarestorage.com) or MinIO; blank for AWS S3
       endpoint: ${STORAGE_S3_ENDPOINT:}
+      # External signing URL when the backend uses an internal Docker hostname.
+      presigner-endpoint: ${STORAGE_S3_PRESIGNER_ENDPOINT:}
+      path-style-access-enabled: ${STORAGE_S3_PATH_STYLE:false}
       region: ${STORAGE_S3_REGION:auto}
       bucket: ${STORAGE_S3_BUCKET:vietlineage-media}
+      # Separate bucket; verify anonymous access is denied before setting the confirmation flag.
+      private-bucket: ${STORAGE_PRIVATE_BUCKET:}
+      private-bucket-confirmed: ${STORAGE_PRIVATE_BUCKET_CONFIRMED:false}
       access-key-id: ${STORAGE_ACCESS_KEY_ID:}
       secret-access-key: ${STORAGE_SECRET_ACCESS_KEY:}
       # Public CDN/domain to access uploaded images (e.g. https://media.vietlineage.vn or https://pub-xxx.r2.dev)

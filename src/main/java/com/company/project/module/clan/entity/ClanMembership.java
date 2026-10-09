@@ -4,14 +4,18 @@ import com.company.project.common.entity.BaseEntity;
 import com.company.project.module.clan.enums.MembershipStatus;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
 import lombok.*;
+
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "clan_memberships",
         uniqueConstraints = @UniqueConstraint(name = "uk_clan_memberships_user_clan", columnNames = {"user_id", "clan_id"}))
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ClanMembership extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

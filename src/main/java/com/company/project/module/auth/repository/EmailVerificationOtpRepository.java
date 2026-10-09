@@ -2,12 +2,13 @@ package com.company.project.module.auth.repository;
 
 import com.company.project.module.auth.entity.EmailVerificationOtp;
 import jakarta.persistence.LockModeType;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.stereotype.Repository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EmailVerificationOtpRepository extends JpaRepository<EmailVerificationOtp, Long> {
@@ -29,7 +30,9 @@ public interface EmailVerificationOtpRepository extends JpaRepository<EmailVerif
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<EmailVerificationOtp> findByUserIdAndUsedAtIsNullOrderByIdDesc(Long userId);
 
-    /** Unlocked read for maintenance/tests (locked variant needs a TX). */
+    /**
+     * Unlocked read for maintenance/tests (locked variant needs a TX).
+     */
     List<EmailVerificationOtp> findByUserId(Long userId);
 
     Optional<EmailVerificationOtp> findFirstByUserIdOrderByIdDesc(Long userId);

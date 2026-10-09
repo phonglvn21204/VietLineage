@@ -10,17 +10,22 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-@Getter @Setter
+@Getter
+@Setter
 public class CreateUserRequest {
     @JsonDeserialize(using = TrimmedEmailDeserializer.class)
-    @NotBlank @Email @Size(max = 255)
+    @NotBlank
+    @Email
+    @Size(max = 255)
     private String email;
 
-    @NotBlank @Size(min = PasswordPolicy.MIN_LENGTH, max = PasswordPolicy.MAX_LENGTH)
+    @NotBlank
+    @Size(min = PasswordPolicy.MIN_LENGTH, max = PasswordPolicy.MAX_LENGTH)
     @Pattern(regexp = PasswordPolicy.PATTERN, message = PasswordPolicy.MESSAGE)
     private String password;
 
-    @NotBlank @Size(min = 2, max = 100)
+    @NotBlank
+    @Size(min = 2, max = 100)
     private String fullName;
 
     @Size(max = 20)

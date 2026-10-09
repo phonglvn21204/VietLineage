@@ -1,22 +1,9 @@
 package com.company.project.module.auth.service.impl;
 
-import com.company.project.common.exception.AccessDeniedException;
-import com.company.project.common.exception.BadRequestException;
-import com.company.project.common.exception.DuplicateResourceException;
-import com.company.project.common.exception.ServiceUnavailableException;
-import com.company.project.common.exception.UnauthorizedException;
+import com.company.project.common.exception.*;
 import com.company.project.common.security.JwtTokenProvider;
 import com.company.project.common.service.mail.MailService;
-import com.company.project.module.auth.dto.request.ChangePasswordRequest;
-import com.company.project.module.auth.dto.request.ForgotPasswordRequest;
-import com.company.project.module.auth.dto.request.GoogleLoginRequest;
-import com.company.project.module.auth.dto.request.LoginRequest;
-import com.company.project.module.auth.dto.request.PasswordResetPolicy;
-import com.company.project.module.auth.dto.request.RefreshRequest;
-import com.company.project.module.auth.dto.request.ResendVerificationOtpRequest;
-import com.company.project.module.auth.dto.request.ResetPasswordRequest;
-import com.company.project.module.auth.dto.request.VerifyEmailRequest;
-import com.company.project.module.auth.dto.request.VerifyResetOtpRequest;
+import com.company.project.module.auth.dto.request.*;
 import com.company.project.module.auth.dto.response.LoginResponse;
 import com.company.project.module.auth.dto.response.RefreshResponse;
 import com.company.project.module.auth.dto.response.VerifyResetOtpResponse;
@@ -28,13 +15,7 @@ import com.company.project.module.auth.repository.EmailVerificationOtpRepository
 import com.company.project.module.auth.repository.PasswordResetOtpRepository;
 import com.company.project.module.auth.repository.PasswordResetTokenRepository;
 import com.company.project.module.auth.repository.RefreshTokenRepository;
-import com.company.project.module.auth.service.AuthService;
-import com.company.project.module.auth.service.EmailVerificationRateLimiter;
-import com.company.project.module.auth.service.ForgotPasswordRateLimiter;
-import com.company.project.module.auth.service.GoogleIdTokenVerifierPort;
-import com.company.project.module.auth.service.GoogleIdentity;
-import com.company.project.module.auth.service.OtpHashService;
-import com.company.project.module.auth.service.SmtpOutageGuard;
+import com.company.project.module.auth.service.*;
 import com.company.project.module.user.dto.request.CreateUserRequest;
 import com.company.project.module.user.dto.response.UserResponse;
 import com.company.project.module.user.entity.User;
@@ -44,18 +25,6 @@ import com.company.project.module.user.repository.UserRepository;
 import com.company.project.module.user.service.UserService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.util.Base64;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -64,12 +33,21 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.*;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @Transactional(readOnly = true)
 class AuthServiceImpl implements AuthService {
 
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private final UserService userService;
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -87,7 +65,23 @@ class AuthServiceImpl implements AuthService {
     private final GoogleIdTokenVerifierPort googleVerifier;
     private final GoogleAccountProvisioningService googleAccountProvisioningService;
 
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static Long subjectAsLong(Claims claims) {
+        try {
+            return Long.valueOf(claims.getSubject());
+        } catch (NumberFormatException | NullPointerException e) {
+            throw new UnauthorizedException("Invalid refresh token");
+        }
+    }
+
+    private static String sha256Hex(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
+    }
 
     @Override
     @Transactional
@@ -169,7 +163,9 @@ class AuthServiceImpl implements AuthService {
         return issueLoginResponse(user);
     }
 
-    /** Google ID Token is never a VietLineage access/refresh token. */
+    /**
+     * Google ID Token is never a VietLineage access/refresh token.
+     */
     @Override
     @Transactional
     public LoginResponse googleLogin(GoogleLoginRequest request) {
@@ -200,7 +196,9 @@ class AuthServiceImpl implements AuthService {
         return issueLoginResponse(user);
     }
 
-    /** Same refresh-family issuance for password and Google login. */
+    /**
+     * Same refresh-family issuance for password and Google login.
+     */
     private LoginResponse issueLoginResponse(User user) {
         return LoginResponse.builder()
                 .accessToken(jwtTokenProvider.generateAccessToken(user.getId()))
@@ -374,8 +372,8 @@ class AuthServiceImpl implements AuthService {
                         .isAfter(now))
                 .orElse(false)
                 || otpRepository.countByUserIdAndCreatedAtAfter(
-                        userId, now.minusHours(1))
-                        >= PasswordResetPolicy.MAX_SENDS_PER_HOUR;
+                userId, now.minusHours(1))
+                >= PasswordResetPolicy.MAX_SENDS_PER_HOUR;
         if (limited) {
             return;
         }
@@ -637,8 +635,8 @@ class AuthServiceImpl implements AuthService {
                         .isAfter(now))
                 .orElse(false)
                 || verificationOtpRepository.countByUserIdAndCreatedAtAfter(
-                        user.getId(), now.minusHours(1))
-                        >= PasswordResetPolicy.MAX_SENDS_PER_HOUR;
+                user.getId(), now.minusHours(1))
+                >= PasswordResetPolicy.MAX_SENDS_PER_HOUR;
         if (limited) {
             return;
         }
@@ -665,14 +663,6 @@ class AuthServiceImpl implements AuthService {
     private User findActiveUserForUpdate(Long userId) {
         return userRepository.findByIdAndStatus(userId, UserStatus.ACTIVE)
                 .orElseThrow(() -> new UnauthorizedException("Account is not active"));
-    }
-
-    private static Long subjectAsLong(Claims claims) {
-        try {
-            return Long.valueOf(claims.getSubject());
-        } catch (NumberFormatException | NullPointerException e) {
-            throw new UnauthorizedException("Invalid refresh token");
-        }
     }
 
     private String storeRefreshToken(User user, String familyId) {
@@ -717,16 +707,6 @@ class AuthServiceImpl implements AuthService {
             return jwtTokenProvider.parseToken(token);
         } catch (JwtException | IllegalArgumentException e) {
             throw new UnauthorizedException("Invalid refresh token");
-        }
-    }
-
-    private static String sha256Hex(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 not available", e);
         }
     }
 }

@@ -6,14 +6,18 @@ import com.company.project.module.event.entity.Event;
 import com.company.project.module.location.enums.AncestralLocationType;
 import com.company.project.module.location.enums.LocationVisibility;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.util.ArrayList;
 import java.util.List;
-import lombok.*;
 
 @Entity
 @Table(name = "locations")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Location extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,13 +30,17 @@ public class Location extends BaseEntity {
     @Column(nullable = false)
     private String name;
 
-    /** Classified family location. Legacy records are backfilled to OTHER. */
+    /**
+     * Classified family location. Legacy records are backfilled to OTHER.
+     */
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "location_type", nullable = false, length = 32)
     private AncestralLocationType locationType = AncestralLocationType.OTHER;
 
-    /** Safe default: do not expose locations to guests unless explicitly published. */
+    /**
+     * Safe default: do not expose locations to guests unless explicitly published.
+     */
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "visibility", nullable = false, length = 16)

@@ -7,14 +7,18 @@ import com.company.project.module.media.enums.MediaType;
 import com.company.project.module.restoration.entity.RestorationRequest;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
+import lombok.*;
+
 import java.util.ArrayList;
 import java.util.List;
-import lombok.*;
 
 @Entity
 @Table(name = "media_assets")
-@Getter @Setter @Builder
-@NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class MediaAsset extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
