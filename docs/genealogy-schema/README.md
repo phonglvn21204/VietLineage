@@ -8,6 +8,32 @@ occurrence/rule/preference/jobs. [EVENT-01E.2](../event-01e2-baseline-report.md)
 cuối ở báo cáo media. Nội dung EVENT-01B bên dưới là lịch sử. Không áp V1 mới lên
 DB có history cũ hoặc repair.
 
+**DB test cũ không có Flyway history:** có đường bảo trì bổ sung
+`upgrade-event-notification-media.sql` sau `upgrade-from-main-65f8d77.sql`.
+Chỉ dùng khi inventory xác nhận đúng schema đầu vào, backup đã thử restore và
+không có writer. Chạy **cả hai file trong một transaction** bằng `psql -1 -v
+ON_ERROR_STOP=1`; không áp V1 trực tiếp, không sửa V1 hoặc bật baseline tự động.
+Script bổ sung chỉ nhận PostgreSQL 16 và DB `vietlineage_test`/rehearsal
+`genealogy_upgrade_*`, từ chối history/partial upgrade/replay; giữ Event legacy
+OTHER/DRAFT và không cấp quyền hay xóa dữ liệu. Hai CHECK Location hiện có trong
+V1 được thêm nếu schema thủ công cũ còn thiếu và dữ liệu hợp lệ. Giữ nguyên
+defaults và index legacy, không ép xóa chúng chỉ để giống schema V1 rỗng.
+
+Trên bản restore, đối chiếu metadata với V1 rỗng, kiểm fingerprint các cột cũ,
+rebuild search bằng Java nếu có hồ sơ, rồi chạy opt-in
+`ExistingDatabaseStartupVerification` với `vietlineage.schema.startup.verify=true`
+và Hibernate validate. Flyway chỉ tắt trong bước kiểm tra **trước baseline**;
+sau đó đăng ký baseline 1 bằng maintenance CLI đã có, bật lại Flyway và kiểm
+startup/HTTP health. Test này không seed user, mock toàn bộ provider và tắt
+mail health probe; không chứng minh SMTP/S3/Twilio hoạt động thật.
+
+Maintenance CLI phải chạy Java với `-Duser.timezone=UTC` như các lệnh Maven.
+Full regression chỉ trên DB test mới, không trên DB giữ dữ liệu; giới hạn context
+cache/pool ở process test nếu nhiều Spring contexts vượt max_connections của PG.
+DB `vietlineage_test` đã nâng cấp và kiểm startup với Flyway bật ngày 11/10;
+[báo cáo thực thi](existing-test-database-upgrade-2026-10-11.md) có backup,
+kiểm bảo toàn dữ liệu và kết quả PostgreSQL 1159/1159. Không chạy lại hai script.
+
 Script upgrade-from-main-65f8d77.sql bên dưới là đường nâng cấp gia phả lịch sử,
 không tạo schema Event/notification 02A/02B đầy đủ. Không chạy bước mark-baseline
 với source mới sau script này khi Hibernate validate chưa đạt. DB có dữ liệu
