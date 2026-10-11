@@ -1,0 +1,31 @@
+package com.company.project.module.event.dto.response;
+
+import com.company.project.module.event.enums.EventStatus;
+import com.company.project.module.event.enums.EventType;
+import com.company.project.module.event.support.EventValidation;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import java.time.LocalDateTime;
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record EventResponse(
+        Long id,
+        Long clanId,
+        Long organizerId,
+        String name,
+        String description,
+        EventType type,
+        EventStatus status,
+        @JsonFormat(shape = JsonFormat.Shape.STRING) LocalDateTime startTime,
+        @JsonFormat(shape = JsonFormat.Shape.STRING) LocalDateTime endTime,
+        Long relatedMemberId,
+        Long relatedTreeId,
+        Long locationId,
+        long version,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt) {
+    public String getTimeZone() {
+        return EventValidation.TIME_ZONE;
+    }
+}

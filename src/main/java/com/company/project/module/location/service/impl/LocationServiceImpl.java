@@ -14,6 +14,7 @@ import com.company.project.module.event.repository.EventRepository;
 import com.company.project.module.location.dto.request.CreateLocationRequest;
 import com.company.project.module.location.dto.request.UpdateLocationRequest;
 import com.company.project.module.location.dto.response.LocationResponse;
+import com.company.project.module.location.support.LocationConstraintViolation;
 import com.company.project.module.location.entity.Location;
 import com.company.project.module.location.enums.AncestralLocationType;
 import com.company.project.module.location.enums.LocationVisibility;
@@ -172,7 +173,10 @@ class LocationServiceImpl implements LocationService {
             locationRepository.flush(); // surface FK violation inside this handler
         } catch (DataIntegrityViolationException ex) {
             // Covers concurrent reference insert between exists-check and delete.
-            throw locationInUse();
+            if (LocationConstraintViolation.eventReference(ex)) {
+                throw locationInUse();
+            }
+            throw ex;
         }
     }
 

@@ -190,6 +190,7 @@ class MemberLifecycleIntegrationTest extends GenealogyTestFixture {
                 s -> {
                     assertThat(em.find(Event.class, eventId).getRelatedMember().getId())
                             .isEqualTo(target.getId());
+                    assertThat(em.find(Event.class, eventId).getVersion()).isEqualTo(1);
                     assertThat(em.find(FamilyMember.class, target.getId()).getMediaAssets())
                             .hasSize(1);
                 });
