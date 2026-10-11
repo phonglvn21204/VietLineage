@@ -4,7 +4,10 @@ import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.exception.ServiceUnavailableException;
 import com.company.project.module.storage.dto.request.PresignedUploadRequest;
 import com.company.project.module.storage.dto.response.PresignedUploadResponse;
+import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.storage.service.StorageService;
+import com.company.project.module.storage.support.ImageUploadPolicy;
+import com.company.project.module.storage.support.PrivateMediaObjects;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -24,12 +27,7 @@ import java.util.UUID;
 @Slf4j
 class S3StorageServiceImpl implements StorageService {
 
-    private static final Map<String, String> ALLOWED_IMAGE_MIME_TYPES = Map.of(
-            "image/jpeg", ".jpg",
-            "image/png", ".png",
-            "image/webp", ".webp",
-            "image/gif", ".gif"
-    );
+    private static final Map<String, String> ALLOWED_IMAGE_MIME_TYPES = ImageUploadPolicy.MIME_TYPES;
 
     private static final DateTimeFormatter DATE_PATH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM");
 
@@ -40,6 +38,7 @@ class S3StorageServiceImpl implements StorageService {
     private final String publicBaseUrl;
     private final int durationMinutes;
     private final boolean configured;
+    private final PrivateMediaObjects privateFiles;
 
     S3StorageServiceImpl(
             S3Presigner s3Presigner,
@@ -49,8 +48,10 @@ class S3StorageServiceImpl implements StorageService {
             @Value("${app.storage.s3.access-key-id:}") String accessKeyId,
             @Value("${app.storage.s3.secret-access-key:}") String secretAccessKey,
             @Value("${app.storage.s3.public-base-url:}") String publicBaseUrl,
-            @Value("${app.storage.s3.presigned-duration-minutes:10}") int durationMinutes) {
+            @Value("${app.storage.s3.presigned-duration-minutes:10}") int durationMinutes,
+            PrivateMediaObjects privateFiles) {
         this.s3Presigner = s3Presigner;
+        this.privateFiles = privateFiles;
         this.bucket = bucket;
         this.endpoint = endpoint;
         this.region = (region == null || region.isBlank()) ? "auto" : region;
@@ -120,6 +121,21 @@ class S3StorageServiceImpl implements StorageService {
                 .expiresAt(expiresAt)
                 .requiredHeaders(Map.of("Content-Type", normalizedMime))
                 .build();
+    }
+
+    @Override
+    public PrivateMediaFileResponse privateMediaUpload(String key, String contentType, long size) {
+        return privateFiles.upload(key, contentType, size);
+    }
+
+    @Override
+    public String sealPrivateMedia(String sourceKey, String sealedKey, String contentType, long size) {
+        return privateFiles.seal(sourceKey, sealedKey, contentType, size);
+    }
+
+    @Override
+    public PrivateMediaFileResponse privateMediaDownload(String key) {
+        return privateFiles.download(key);
     }
 
     private String buildPublicUrl(String objectKey) {

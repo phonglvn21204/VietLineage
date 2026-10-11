@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.company.project.common.exception.ServiceUnavailableException;
 import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.event.repository.EventRepository;
 import com.company.project.module.familytree.GenealogyTestFixture;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyRelationship;
@@ -59,6 +61,7 @@ class MemberPrivacyIntegrationTest extends GenealogyTestFixture {
     @Autowired MemberAccountLinkRepository links;
     @Autowired FamilyRelationshipRepository edges;
     @Autowired TransactionTemplate tx;
+    @Autowired EventRepository events;
     @MockBean EvidenceFileStorage files;
     User owner, reader, outsider;
     FamilyTree tree;
@@ -162,6 +165,8 @@ class MemberPrivacyIntegrationTest extends GenealogyTestFixture {
                                 .validFrom(rawDate)
                                 .build());
         var p = created(reader);
+        var event = events.saveAndFlush(Event.builder().clan(tree.getClan()).relatedMember(member)
+                .name("Private fixture event").description("Private fixture description").build());
         var completed = response(process(p, true, owner).andExpect(status().isOk()));
         assertThat(completed.get("status").asText()).isEqualTo("COMPLETED");
         var fresh = members.findById(member.getId()).orElseThrow();
@@ -179,6 +184,10 @@ class MemberPrivacyIntegrationTest extends GenealogyTestFixture {
                             assertThat(e.getSourceUrl()).isNull();
                         });
         assertThat(edges.findById(edge.getId()).orElseThrow().getValidFrom().getRawText()).isNull();
+        var sanitizedEvent = events.findById(event.getId()).orElseThrow();
+        assertThat(sanitizedEvent.getVersion()).isGreaterThan(event.getVersion());
+        assertThat(sanitizedEvent.getName()).doesNotContain("Private fixture");
+        assertThat(sanitizedEvent.getDescription()).isNull();
         assertThat(links.existsByConfirmedMemberId(member.getId())).isFalse();
         assertThat(
                         names.findAll().stream()

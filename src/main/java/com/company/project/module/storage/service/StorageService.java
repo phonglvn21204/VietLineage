@@ -2,6 +2,7 @@ package com.company.project.module.storage.service;
 
 import com.company.project.module.storage.dto.request.PresignedUploadRequest;
 import com.company.project.module.storage.dto.response.PresignedUploadResponse;
+import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 
 public interface StorageService {
 
@@ -13,5 +14,11 @@ public interface StorageService {
      * @return pre-signed upload response containing the upload URL and final public URL
      */
     PresignedUploadResponse generatePresignedUploadUrl(Long userId, PresignedUploadRequest request);
+
+    PrivateMediaFileResponse privateMediaUpload(String key, String contentType, long size);
+
+    String sealPrivateMedia(String sourceKey, String sealedKey, String contentType, long size);
+
+    PrivateMediaFileResponse privateMediaDownload(String key);
 }
 

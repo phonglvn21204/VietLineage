@@ -1,10 +1,26 @@
 # PostgreSQL baseline và chuyển dữ liệu
 
+**Hiện tại 11/10: [Event private media](../event-media-backend-report.md)** thêm
+event_media_uploads và unique event_media pair vào V1 cho DB mới (52 bảng
+ứng dụng/join). [EVENT-02 backend](../event-02-backend-report.md) trước đó thêm
+occurrence/rule/preference/jobs. [EVENT-01E.2](../event-01e2-baseline-report.md)
+đã kiểm cold-start PG16 không rehearsal trước các bổ sung 02; kết quả source
+cuối ở báo cáo media. Nội dung EVENT-01B bên dưới là lịch sử. Không áp V1 mới lên
+DB có history cũ hoặc repair.
+
+Script upgrade-from-main-65f8d77.sql bên dưới là đường nâng cấp gia phả lịch sử,
+không tạo schema Event/notification 02A/02B đầy đủ. Không chạy bước mark-baseline
+với source mới sau script này khi Hibernate validate chưa đạt. DB có dữ liệu
+hoặc history cũ cần diff/migration được duyệt riêng; không tự cập nhật script
+legacy, checksum hoặc dùng ddl-auto=update để vượt gate.
+
 Ngày 04/10/2026. Chỉ áp dụng trong maintenance window với backup đã thử restore. Script không reset database và không đọc `.env`; credentials qua DB_URL/DB_USER/DB_PASS hoặc biến PG* của PostgreSQL CLI. Không ghi những biến này vào report.
+
+**Bổ sung EVENT-01B (10/10/2026):** Event model mới cần event_type/status/version; V1 và script gia phả dưới đây giữ nguyên, chưa tự tạo metadata Event. Không chạy source mới lên DB chưa nâng cấp rồi bật update/repair để che lỗi. DDL và đường rehearsal riêng, giữ V1/history, ở [docs/event-schema/README.md](../event-schema/README.md); đây không phải migration triển khai tự động hoặc cho phép sửa DB đang có.
 
 ## Database mới
 
-Profile postgres bật Flyway, baseline-on-migrate=false, Hibernate validate. Database rỗng chạy V1 (50 bảng ứng dụng/join), sau đó validate model. Settings xưng hô bổ sung kinship_vocabulary (mặc định NORTHERN), kinship_junior_address (CHAU) và bảng family_tree_kinship_terms gồm tối đa 16 khóa enum được API hỗ trợ; nhãn tùy chỉnh không thay đổi quan hệ hoặc quyền. Không dùng Hibernate update trong vận hành. V1 này thuộc giai đoạn base chưa deploy; từ khi deploy migration này, các thay đổi tiếp theo phải dùng migration mới, không sửa checksum V1 đã apply.
+Profile postgres bật Flyway, baseline-on-migrate=false, Hibernate validate. Database rỗng chạy V1 (52 bảng ứng dụng/join), sau đó validate model. Settings xưng hô bổ sung kinship_vocabulary (mặc định NORTHERN), kinship_junior_address (CHAU) và bảng family_tree_kinship_terms gồm tối đa 16 khóa enum được API hỗ trợ; nhãn tùy chỉnh không thay đổi quan hệ hoặc quyền. Không dùng Hibernate update trong vận hành. V1 này thuộc giai đoạn base chưa deploy; từ khi deploy migration này, các thay đổi tiếp theo phải dùng migration mới, không sửa checksum V1 đã apply.
 
 ## Database hiện có từ main 65f8d77
 
