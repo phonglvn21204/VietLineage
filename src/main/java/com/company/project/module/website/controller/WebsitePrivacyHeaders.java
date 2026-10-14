@@ -15,7 +15,8 @@ import java.io.IOException;
 public class WebsitePrivacyHeaders extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().matches("/api/v1/clans/[^/]+/website(?:/.*)?");
+        return !request.getRequestURI().matches("/api/v1/clans/[^/]+/website(?:/.*)?")
+                && !request.getRequestURI().startsWith("/api/v1/public/clan-websites/");
     }
 
     @Override

@@ -5,6 +5,12 @@ param(
     [string]$Maven = 'mvn.cmd',
     [string]$FocusedTests = '',
     [switch]$VerifyFreshBaseline,
+    [switch]$VerifyWebsite,
+    [switch]$VerifyWebsiteLoad,
+    [switch]$WebsiteLoadOnly,
+    [switch]$WebsiteMultiprocessOnly,
+    [switch]$VerifySharingRecovery,
+    [switch]$SharingRecoveryOnly,
     [switch]$VerifyDonationLoad,
     [switch]$DonationLoadOnly,
     [string]$DonationLoadFilter = '',
@@ -14,6 +20,11 @@ param(
 $ErrorActionPreference = 'Stop'
 if (-not $RunSyntheticDonationTests) { throw 'Explicit -RunSyntheticDonationTests opt-in required.' }
 if ($DonationLoadOnly -and -not $VerifyDonationLoad) { throw 'DonationLoadOnly requires VerifyDonationLoad.' }
+if ($WebsiteLoadOnly -and -not $VerifyWebsiteLoad) { throw 'WebsiteLoadOnly requires VerifyWebsiteLoad.' }
+if ($WebsiteMultiprocessOnly -and -not $WebsiteLoadOnly) { throw 'WebsiteMultiprocessOnly requires explicit WebsiteLoadOnly diagnostic.' }
+if ($SharingRecoveryOnly -and -not $VerifySharingRecovery) { throw 'SharingRecoveryOnly requires VerifySharingRecovery.' }
+if ($SharingRecoveryOnly -and ($WebsiteLoadOnly -or $DonationLoadOnly)) { throw 'Select only one diagnostic-only mode.' }
+if ($WebsiteLoadOnly -and $DonationLoadOnly) { throw 'Select only one diagnostic load-only mode.' }
 if ($DonationLoadFilter -and (-not $VerifyDonationLoad -or $DonationLoadFilter -notmatch '^[A-Za-z0-9_]+$')) {
     throw 'DonationLoadFilter requires VerifyDonationLoad and a simple method name.'
 }
@@ -191,6 +202,7 @@ try {
     Set-RunEnvironment 'MAIL_HOST' '127.0.0.1'
     Set-RunEnvironment 'STORAGE_PRIVATE_BUCKET_CONFIRMED' 'false'
     Set-RunEnvironment 'DONATION_HTTP_E2E' 'true'
+    Set-RunEnvironment 'WEBSITE_HTTP_E2E' $(if ($VerifyWebsite) { 'true' } else { $null })
     Set-RunEnvironment 'DONATION01F_OUTPUT' $OutputRoot
     Set-RunEnvironment 'DONATION01F_PG_BIN' $PgBin
     if ($VerifyFreshBaseline) { Set-RunEnvironment 'DB_BASELINE_VERIFY' 'true' }
@@ -227,7 +239,7 @@ try {
     }
     $httpSummary = $null
     $baselineSummary = $null
-    if (-not $DonationLoadOnly) {
+    if (-not ($DonationLoadOnly -or $WebsiteLoadOnly -or $SharingRecoveryOnly)) {
     Use-Postgres $httpDb
     Invoke-Maven 'http-compile' (@('clean', 'test-compile', '-DskipTests=true') + @($common | Where-Object { $_ -ne '-DskipTests=false' }))
     $classpathFile = Join-Path $OutputRoot 'test-classpath.txt'
@@ -256,6 +268,15 @@ try {
     if ($httpExit -ne 0) { throw 'Standalone HTTP/restore failed; sanitized diagnostics are in the local log.' }
     $httpSummary = Get-Content -LiteralPath (Join-Path $OutputRoot 'http-summary.json') -Raw | ConvertFrom-Json
     if ($httpSummary.httpCases -le 0 -or $httpSummary.restoreHttpCases -le 0 -or $httpSummary.failures -ne 0) { throw 'Missing HTTP summary.' }
+    $websiteSummary = $null
+    if ($VerifyWebsite) {
+        $websiteSummary = Get-Content -LiteralPath (Join-Path $OutputRoot 'website-summary.json') -Raw | ConvertFrom-Json
+        $websiteSql = Get-Content -LiteralPath (Join-Path $OutputRoot 'website-constraint-summary.json') -Raw | ConvertFrom-Json
+        if ($websiteSummary.routesCovered -ne 22 -or $websiteSummary.httpCases -le 0 -or $websiteSummary.restoreHttpCases -le 0 -or
+                $websiteSummary.defaultPolicyCases -le 0 -or $websiteSummary.failures -ne 0 -or $websiteSummary.blocked -ne 0 -or
+                $websiteSql.nativeConstraintProbes -ne 4 -or $websiteSql.failures -ne 0) { throw 'Website gates incomplete.' }
+        Select-String -LiteralPath $httpLog -Pattern '^WEBSITE ' | ForEach-Object { Write-Output $_.Line }
+    }
     Use-H2
     Invoke-Maven 'h2-fast' (@('clean', 'install') + @($common | Where-Object { $_ -ne '-DexcludedGroups=' }) + '-DexcludedGroups=postgres-concurrency') -Tests
     if ($VerifyFreshBaseline) {
@@ -284,6 +305,60 @@ try {
         Write-Output 'REGRESSION NOT RUN in load-only diagnostic; a full release run remains required.'
     }
     $loadSummary = $null
+    $websiteLoadSummary = $null
+    $sharingRecoverySummary = $null
+    if ($VerifySharingRecovery) {
+        $sharingRecoveryDb = 'donation01f_' + $suffix + '_website_local'
+        Invoke-Pg 'createdb' @('--no-password', '-h', '127.0.0.1', '-p', "$port", '-U', $dbUser, $sharingRecoveryDb)
+        Set-RunEnvironment 'SHARING_RECOVERY_VERIFY' 'true'
+        Set-RunEnvironment 'SHARING_RECOVERY_CLOCK' ([DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))
+        Set-RunEnvironment 'DB_BASELINE_VERIFY' $(if ($VerifyFreshBaseline) { 'true' } else { $null })
+        Use-Postgres $sharingRecoveryDb $VerifyFreshBaseline.IsPresent
+        Invoke-Maven 'sharing-recovery-compile' (@('clean', 'test-compile', '-DskipTests=true') + @($common | Where-Object { $_ -ne '-DskipTests=false' }))
+        $recoveryClasspathFile = Join-Path $OutputRoot 'sharing-recovery-classpath.txt'
+        Invoke-Maven 'sharing-recovery-classpath' @('-B', '-ntp', 'dependency:build-classpath', '-Dmdep.includeScope=test', "-Dmdep.outputFile=$recoveryClasspathFile")
+        $recoveryClasspath = (Join-Path $snapshot 'target\test-classes') + ';' + (Join-Path $snapshot 'target\classes') + ';' +
+            (Get-Content -LiteralPath $recoveryClasspathFile -Raw).Trim()
+        $recoveryLog = Join-Path $OutputRoot 'sharing-recovery.log'
+        & $java '-Duser.timezone=UTC' -cp $recoveryClasspath 'com.company.project.module.website.SharingRecoveryVerification' *> $recoveryLog
+        $recoveryExit = $LASTEXITCODE
+        Select-String -LiteralPath $recoveryLog -Pattern '^SHARING RECOVERY ' | ForEach-Object { Write-Output $_.Line }
+        if ($recoveryExit -ne 0) { throw 'Scoped sharing recovery gate failed; private diagnostics retained.' }
+        $sharingRecoverySummary = Get-Content -LiteralPath (Join-Path $OutputRoot 'sharing-recovery-summary.json') -Raw | ConvertFrom-Json
+        if ($sharingRecoverySummary.passed -le 0 -or $sharingRecoverySummary.failures -ne 0 -or $sharingRecoverySummary.activation -ne $false) {
+            throw 'Scoped sharing recovery summary incomplete.'
+        }
+    }
+    if ($VerifyWebsiteLoad) {
+        $websiteLoadDb = 'donation01f_' + $suffix + '_website_load'
+        Invoke-Pg 'createdb' @('--no-password', '-h', '127.0.0.1', '-p', "$port", '-U', $dbUser, $websiteLoadDb)
+        Set-RunEnvironment 'WEBSITE_LOAD_VERIFY' 'true'
+        Set-RunEnvironment 'WEBSITE_LOAD_KEY' (New-RunSecret)
+        Set-RunEnvironment 'WEBSITE_LOAD_CLOCK' ([DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))
+        Set-RunEnvironment 'DB_BASELINE_VERIFY' $(if ($VerifyFreshBaseline) { 'true' } else { $null })
+        Use-Postgres $websiteLoadDb $VerifyFreshBaseline.IsPresent
+        if ($WebsiteMultiprocessOnly) {
+            Invoke-Maven 'website-load-compile' (@('clean', 'test-compile', '-DskipTests=true') + @($common | Where-Object { $_ -ne '-DskipTests=false' }))
+            Write-Output 'WEBSITE SCALE TESTS NOT RUN in multiprocess-only diagnostic.'
+        } else {
+            Invoke-Maven 'pg-website-load' (@('clean', 'test', '-Dtest=WebsiteLoadVerification') + $common) -Tests
+            Select-String -LiteralPath (Join-Path $OutputRoot 'pg-website-load.log') -Pattern '^WEBSITE LOAD ' |
+                ForEach-Object { Write-Output $_.Line }
+        }
+        $websiteClasspathFile = Join-Path $OutputRoot 'website-load-classpath.txt'
+        Invoke-Maven 'website-load-classpath' @('-B', '-ntp', 'dependency:build-classpath', '-Dmdep.includeScope=test', "-Dmdep.outputFile=$websiteClasspathFile")
+        $websiteClasspath = (Join-Path $snapshot 'target\test-classes') + ';' + (Join-Path $snapshot 'target\classes') + ';' +
+            (Get-Content -LiteralPath $websiteClasspathFile -Raw).Trim()
+        $websiteLoadLog = Join-Path $OutputRoot 'website-multiprocess.log'
+        & $java '-Duser.timezone=UTC' -cp $websiteClasspath 'com.company.project.module.website.WebsiteMultiProcessVerification' *> $websiteLoadLog
+        $websiteLoadExit = $LASTEXITCODE
+        Select-String -LiteralPath $websiteLoadLog -Pattern '^WEBSITE MULTIPROCESS ' | ForEach-Object { Write-Output $_.Line }
+        if ($websiteLoadExit -ne 0) { throw 'Website multiprocess gate failed; private sanitized diagnostics retained.' }
+        $websiteLoadSummary = Get-Content -LiteralPath (Join-Path $OutputRoot 'website-multiprocess-summary.json') -Raw | ConvertFrom-Json
+        $websiteScales = @(Get-ChildItem -LiteralPath $OutputRoot -Filter 'website-load-scale-*.json')
+        if ($websiteLoadSummary.processes -ne 2 -or $websiteLoadSummary.passed -ne 11 -or $websiteLoadSummary.failures -ne 0 -or
+                (-not $WebsiteMultiprocessOnly -and $websiteScales.Count -ne 2)) { throw 'Website load gates incomplete.' }
+    }
     if ($VerifyDonationLoad) {
         $loadDb = 'donation01f_' + $suffix + '_load'
         Invoke-Pg 'createdb' @('--no-password', '-h', '127.0.0.1', '-p', "$port", '-U', $dbUser, $loadDb)
@@ -307,7 +382,7 @@ try {
     if ((& git -C $projectRoot rev-parse HEAD).Trim() -ne $initialHead -or
             (& git -C $projectRoot branch --show-current).Trim() -ne $initialBranch) { throw 'Git branch/HEAD changed.' }
     [pscustomobject]@{ PostgreSQL = $version; SourceInputs = $sourceHashes.Count; PostgreSQLOnlyCases = $pgOnly.Count;
-        Http = $httpSummary;
+        Http = $httpSummary; Website = $websiteSummary; WebsiteLoad = $websiteLoadSummary; SharingRecovery = $sharingRecoverySummary;
         Baseline = $baselineSummary; Load = $loadSummary; Maven = @($results) } | ConvertTo-Json -Depth 8 |
         Set-Content -LiteralPath (Join-Path $OutputRoot 'verification-summary.json') -Encoding utf8
     Write-Output "SOURCE snapshot PASS: $($sourceHashes.Count) byte-identical inputs; workspace target/research untouched"
@@ -329,8 +404,12 @@ try {
 }
 if (Test-Path -LiteralPath (Join-Path $data 'postmaster.pid')) { throw 'Owned postmaster still running.' }
 Assert-TestPortFree
-if ($DonationLoadOnly) {
+if ($WebsiteLoadOnly) {
+    Write-Output 'WEBSITE LOAD DIAGNOSTIC SUCCESS; full regression NOT RUN; no real sharing policy acceptance.'
+} elseif ($DonationLoadOnly) {
     Write-Output 'DONATION LOAD DIAGNOSTIC SUCCESS; full regression NOT RUN; no real provider acceptance.'
+} elseif ($SharingRecoveryOnly) {
+    Write-Output 'SHARING RECOVERY DIAGNOSTIC SUCCESS; full regression NOT RUN; operational activation remains closed.'
 } else {
     Write-Output 'DONATION-01F VERIFICATION SUCCESS; no existing database migration or production provider acceptance.'
 }

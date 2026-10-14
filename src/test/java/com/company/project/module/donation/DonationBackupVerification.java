@@ -35,7 +35,10 @@ public final class DonationBackupVerification {
             financialInvariants(c);
             expected = fingerprint(c);
         }
-        require(expected.tables().size() == 64, "Expected 63 application tables plus Flyway history");
+        require(expected.tables().size() == 66, "Expected 65 application tables plus Flyway history");
+        require(expected.tables().containsKey("website_access_grants") && expected.tables().containsKey("website_access_budgets"),
+                "Website sharing tables missing from backup fingerprint");
+        require(expected.sequences().size() == 61, "Expected all 61 current-release sequences");
         System.out.println("BACKUP capture PASS: all public table rows, sequences, constraints/indexes/functions/triggers");
     }
 
@@ -95,6 +98,23 @@ public final class DonationBackupVerification {
                     + "insert into donation_notices(id,created_at,updated_at,donation_id,recipient_id,notification_id,source_key,kind,owner_only) "
                     + "select -9000000,now(),now(),donation_id,recipient_id,-9000000,source_key,kind,owner_only from donation_notices order by id limit 1",
                     "23505", "uk_donation_notice_source");
+            if ("true".equals(System.getenv("WEBSITE_HTTP_E2E"))) {
+                require(number(c, "select count(*) from clan_websites") == 4
+                        && number(c, "select count(*) from website_access_grants") >= 4, "Website backup rows missing");
+                rejected(c, "website-grant-digest", "insert into website_access_grants "
+                        + "(id,website_id,access_code_id,token_digest,issued_at,expires_at,audience_epoch,access_epoch) "
+                        + "select -9100000,website_id,access_code_id,token_digest,issued_at,expires_at,audience_epoch,access_epoch "
+                        + "from website_access_grants order by id limit 1", "23505", "uk_website_grants_digest");
+                rejected(c, "website-grant-code-scope", "update website_access_grants g set website_id="
+                        + "(select min(w.id) from clan_websites w where w.id<>g.website_id) where g.id="
+                        + "(select min(id) from website_access_grants)", "23503", "fk_website_grants_code_scope");
+                rejected(c, "website-code-identity", "update access_codes set max_uses=max_uses+1 where id="
+                        + "(select min(id) from access_codes where trusted_issuance)", "23514", "ck_website_code_identity");
+                rejected(c, "website-deleted-slug", "update posts p set slug=(select p2.slug from posts p2 "
+                        + "where p2.website_id=p.website_id and p2.id<>p.id order by p2.id limit 1) where p.status='DELETED'",
+                        "23505", "uk_posts_website_slug");
+                Files.writeString(output.resolve("website-constraint-summary.json"), "{\"nativeConstraintProbes\":4,\"failures\":0}", StandardCharsets.UTF_8);
+            }
             require(expected.equals(fingerprint(c)), "Constraint probes changed restored data");
         }
         Files.writeString(output.resolve("backup-summary.json"), new ObjectMapper().writeValueAsString(Map.of(
@@ -102,16 +122,35 @@ public final class DonationBackupVerification {
                 "nativeConstraintProbes", 10, "failures", 0, "mockProofMetadataOnly", true)), StandardCharsets.UTF_8);
     }
 
+    void assertRestoredAfterWebsiteReads(DataSource restored) throws Exception {
+        try (Connection c = restored.getConnection()) {
+            Fingerprint actual = fingerprint(c);
+            Map<String, String> before = new LinkedHashMap<>(expected.tables());
+            Map<String, String> after = new LinkedHashMap<>(actual.tables());
+            require(before.remove("website_access_budgets") != null && after.remove("website_access_budgets") != null,
+                    "Limiter table absent");
+            require(before.equals(after) && expected.sequences().equals(actual.sequences())
+                    && expected.schema().equals(actual.schema()), "Restore reads changed non-budget rows or schema");
+            require(number(c, "select count(*) from website_access_budgets") == 129
+                    && number(c, "select count(*) from website_access_budgets where id not between 0 and 128 "
+                    + "or attempts not between 0 and 500") == 0, "Restored limiter is unbounded");
+            financialInvariants(c);
+            System.out.println("WEBSITE RESTORE PASS: only bounded committed limiter counters changed after guest reads");
+        }
+    }
+
     private void financialInvariants(Connection c) throws SQLException {
         boolean fresh = "true".equals(System.getenv("DB_BASELINE_VERIFY"));
-        require(number(c, "select count(*) from flyway_schema_history") == (fresh ? 3 : 6), "Unexpected migration lineage size");
+        require(number(c, "select count(*) from flyway_schema_history") == (fresh ? 4 : 7), "Unexpected migration lineage size");
         require(fresh ? number(c, "select count(*) from flyway_schema_history where success and version='1' and type='SQL' "
                 + "and script='" + FreshPostgresMigrationStrategy.SCRIPT + "'") == 1
                     && number(c, "select count(*) from flyway_schema_history where success and version='2' and type='SQL' "
                     + "and script='V2__clan_website_foundation.sql'") == 1
                     && number(c, "select count(*) from flyway_schema_history where success and version='3' and type='SQL' "
                     + "and script='V3__clan_website_posts.sql'") == 1
-                : number(c, "select count(*) from flyway_schema_history where success and version in ('1','2','3','4','5','6')") == 6,
+                    && number(c, "select count(*) from flyway_schema_history where success and version='4' and type='SQL' "
+                    + "and script='V4__clan_website_sharing.sql'") == 1
+                : number(c, "select count(*) from flyway_schema_history where success and version in ('1','2','3','4','5','6','7')") == 7,
                 "Expected fresh or legacy migration lineage missing");
         require(number(c, "select count(*) from pg_constraint where connamespace='public'::regnamespace and not convalidated") == 0,
                 "Unvalidated constraint");

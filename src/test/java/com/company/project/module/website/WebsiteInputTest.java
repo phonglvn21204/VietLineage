@@ -35,7 +35,7 @@ class WebsiteInputTest {
     @ParameterizedTest
     @ValueSource(strings = {"{\"version\":0}", "{\"version\":-1,\"title\":\"x\"}", "{\"version\":0.5,\"title\":\"x\"}",
             "{\"version\":\"0\",\"title\":\"x\"}", "{\"version\":0,\"title\":null}",
-            "{\"version\":0,\"visibility\":\"PUBLIC\"}", "{\"version\":0,\"theme\":\"<script>\"}",
+            "{\"version\":0,\"visibility\":\"UNKNOWN\"}", "{\"version\":0,\"theme\":\"<script>\"}",
             "{\"version\":0,\"title\":\"x\",\"slug\":\"another\"}"})
     void patchIsStrict(String raw) {
         assertThatThrownBy(() -> UpdateWebsiteRequest.parse(raw)).isInstanceOf(WebsiteException.class);

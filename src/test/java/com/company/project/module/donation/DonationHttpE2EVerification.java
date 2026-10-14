@@ -12,6 +12,7 @@ import com.company.project.module.familytree.service.EvidenceFileStorage;
 import com.company.project.module.geocoding.service.GoongMapsService;
 import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.storage.service.StorageService;
+import com.company.project.module.website.WebsiteHttpE2EVerification;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -96,15 +97,22 @@ public final class DonationHttpE2EVerification {
             DonationHttpE2EVerification original;
             RestoreState state;
             DonationBackupVerification backup;
+            WebsiteHttpE2EVerification website = null;
+            WebsiteHttpE2EVerification.State websiteState = null;
             try (ConfigurableApplicationContext context = start(url)) {
                 runtime(context, url, output);
                 original = new DonationHttpE2EVerification(context);
                 state = original.run();
+                if ("true".equals(System.getenv("WEBSITE_HTTP_E2E"))) {
+                    website = new WebsiteHttpE2EVerification(context);
+                    websiteState = website.run();
+                }
                 backup = new DonationBackupVerification(context.getBean(DataSource.class), output);
                 backup.capture();
             }
             String restoredUrl = backup.restore(url);
             DonationHttpE2EVerification restored;
+            WebsiteHttpE2EVerification restoredWebsite = null;
             try (ConfigurableApplicationContext context = start(restoredUrl)) {
                 runtime(context, restoredUrl, output);
                 backup.assertRestored(context.getBean(DataSource.class));
@@ -112,7 +120,21 @@ public final class DonationHttpE2EVerification {
                 restored.restoreReads(state);
                 backup.assertRestored(context.getBean(DataSource.class));
                 backup.constraintProbes(context.getBean(DataSource.class));
+                if (websiteState != null) {
+                    restoredWebsite = new WebsiteHttpE2EVerification(context);
+                    restoredWebsite.restoreReads(websiteState);
+                    backup.assertRestoredAfterWebsiteReads(context.getBean(DataSource.class));
+                }
                 verifyNoInteractions(context.getBean(MailService.class));
+            }
+            if (websiteState != null) {
+                try (ConfigurableApplicationContext context = start(restoredUrl, false)) {
+                    runtime(context, restoredUrl, output);
+                    WebsiteHttpE2EVerification defaults = new WebsiteHttpE2EVerification(context);
+                    defaults.defaultPolicy(websiteState);
+                    website.summary(websiteState, restoredWebsite, defaults);
+                    verifyNoInteractions(context.getBean(MailService.class));
+                }
             }
             Map<String, Object> totals = Map.of("httpCases", original.passed, "httpRequests", original.requests,
                     "restoreHttpCases", restored.passed, "restoreHttpRequests", restored.requests,
@@ -142,8 +164,16 @@ public final class DonationHttpE2EVerification {
     }
 
     private static ConfigurableApplicationContext start(String url) {
+        return start(url, "true".equals(System.getenv("WEBSITE_HTTP_E2E")));
+    }
+
+    private static ConfigurableApplicationContext start(String url, boolean testSharing) {
         String profiles = "true".equals(System.getenv("DB_BASELINE_VERIFY")) ? "postgres,postgres-fresh-upgrade" : "postgres";
-        return new SpringApplicationBuilder(VietLineageApplication.class, Providers.class).run(
+        SpringApplicationBuilder builder = new SpringApplicationBuilder(VietLineageApplication.class, Providers.class);
+        if (testSharing) {
+            builder.sources(WebsiteHttpE2EVerification.Providers.class);
+        }
+        return builder.run(
                 "--spring.profiles.active=" + profiles, "--spring.datasource.url=" + url,
                 "--spring.datasource.username=vl_donation01f", "--spring.datasource.password=",
                 "--spring.jpa.hibernate.ddl-auto=validate", "--spring.flyway.enabled=true",

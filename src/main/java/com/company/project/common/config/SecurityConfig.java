@@ -3,6 +3,7 @@ package com.company.project.common.config;
 import com.company.project.common.security.CustomAccessDeniedHandler;
 import com.company.project.common.security.CustomAuthenticationEntryPoint;
 import com.company.project.common.security.JwtAuthenticationFilter;
+import com.company.project.module.website.support.WebsiteGuestAuthenticationGuard;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -53,6 +54,9 @@ public class SecurityConfig {
                             "/api/v1/auth/verify-email",
                             "/api/v1/auth/resend-verification-otp").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/public/clan-websites/*",
+                            "/api/v1/public/clan-websites/*/posts", "/api/v1/public/clan-websites/*/posts/*").permitAll();
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/public/clan-websites/*/access").permitAll();
                     auth.requestMatchers("/swagger-ui/**", "/swagger-ui.html",
                             "/v3/api-docs/**").permitAll();
                     auth.requestMatchers("/actuator/health", "/actuator/info").permitAll();
@@ -61,7 +65,8 @@ public class SecurityConfig {
                     }
                     auth.anyRequest().authenticated();
                 })
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(new WebsiteGuestAuthenticationGuard(authenticationEntryPoint), JwtAuthenticationFilter.class);
         return http.build();
     }
 }

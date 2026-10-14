@@ -23,6 +23,7 @@ import com.company.project.module.website.service.PostService;
 import com.company.project.module.website.support.PostInput;
 import com.company.project.module.website.support.WebsiteAuthorization;
 import com.company.project.module.website.support.WebsiteInput;
+import com.company.project.module.website.support.WebsiteSharingPolicy;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -43,6 +44,7 @@ class PostServiceImpl implements PostService {
     private final AuditLogRepository audit;
     private final PostMapper mapper;
     private final EntityManager em;
+    private final WebsiteSharingPolicy sharingPolicy;
 
     @Override
     @Transactional
@@ -100,7 +102,8 @@ class PostServiceImpl implements PostService {
         Post post = locked(userId, clanId, id, request.version());
         editable(post);
         if (post.getWebsite().getVisibility() != WebsiteVisibility.PRIVATE) {
-            throw WebsiteException.state();
+            sharingPolicy.requireApproved();
+            sharingPolicy.requirePostPublication(post);
         }
         WebsiteInput.slug(post.getSlug(), 100);
         WebsiteInput.text(post.getTitle(), 255);

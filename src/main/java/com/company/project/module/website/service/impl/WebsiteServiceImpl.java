@@ -17,6 +17,10 @@ import com.company.project.module.website.repository.ClanWebsiteRepository;
 import com.company.project.module.website.service.WebsiteService;
 import com.company.project.module.website.support.WebsiteAuthorization;
 import com.company.project.module.website.support.WebsiteInput;
+import com.company.project.module.website.support.WebsiteSharingPolicy;
+import com.company.project.module.website.repository.PostRepository;
+import com.company.project.module.website.entity.Post;
+import com.company.project.module.website.enums.PostStatus;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,6 +38,8 @@ class WebsiteServiceImpl implements WebsiteService {
     private final WebsiteMapper mapper;
     private final AuditLogRepository audit;
     private final EntityManager em;
+    private final WebsiteSharingPolicy sharingPolicy;
+    private final PostRepository posts;
 
     @Override
     @Transactional
@@ -64,9 +70,24 @@ class WebsiteServiceImpl implements WebsiteService {
         String title = request.title() == null ? website.getTitle() : request.title();
         String description = request.description() == null ? website.getDescription() : request.description();
         String theme = request.themeProvided() ? "DEFAULT" : website.getTheme();
+        WebsiteVisibility visibility = request.visibility() == null ? website.getVisibility() : request.visibility();
         if (Objects.equals(title, website.getTitle()) && Objects.equals(description, website.getDescription())
-                && Objects.equals(theme, website.getTheme())) {
+                && Objects.equals(theme, website.getTheme()) && visibility == website.getVisibility()) {
             throw WebsiteException.invalid();
+        }
+        if (visibility != website.getVisibility()) {
+            if (visibility != WebsiteVisibility.PRIVATE) {
+                sharingPolicy.requireApproved();
+                sharingPolicy.requireAudience(website, visibility, title, description);
+            }
+            for (Long id : posts.lockPublished(website.getId())) {
+                Post post = posts.findById(id).orElseThrow(WebsiteAuthorization::notFound);
+                em.refresh(post);
+                post.setStatus(PostStatus.HIDDEN);
+            }
+            website.setAudienceEpoch(Math.addExact(website.getAudienceEpoch(), 1));
+            website.setAccessEpoch(Math.addExact(website.getAccessEpoch(), 1));
+            website.setVisibility(visibility);
         }
         website.setTitle(title);
         website.setDescription(description);
@@ -81,8 +102,12 @@ class WebsiteServiceImpl implements WebsiteService {
             throw WebsiteException.invalid();
         }
         ClanWebsite website = locked(userId, clanId, request.version());
-        if (Boolean.TRUE.equals(website.getIsPublished()) || website.getVisibility() != WebsiteVisibility.PRIVATE) {
+        if (Boolean.TRUE.equals(website.getIsPublished())) {
             throw WebsiteException.state();
+        }
+        if (website.getVisibility() != WebsiteVisibility.PRIVATE) {
+            sharingPolicy.requireApproved();
+            sharingPolicy.requireWebsitePublication(website);
         }
         // Legacy records require explicit review; the old publication flag is not evidence of approval.
         WebsiteInput.slug(website.getSlug());

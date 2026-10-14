@@ -46,11 +46,11 @@ class WebsiteMigrationIntegrationTest {
     @Test
     void coldStartAndReplayMatchFullLegacySchemaWithoutChangingBaseline() throws Exception {
         DataSource legacy = database();
-        assertThat(legacy(legacy, "6").migrate().migrationsExecuted).isEqualTo(6);
+        assertThat(legacy(legacy, "7").migrate().migrationsExecuted).isEqualTo(7);
         DataSource fresh = database();
         Flyway upgraded = upgrade(fresh);
         guard().migrate(upgraded);
-        assertThat(new JdbcTemplate(fresh).queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(3);
+        assertThat(new JdbcTemplate(fresh).queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(4);
         assertThat(DonationBackupVerification.schemaFingerprint(fresh)).isEqualTo(DonationBackupVerification.schemaFingerprint(legacy));
         Object before = DonationBackupVerification.databaseFingerprint(fresh);
         guard().migrate(upgraded);
@@ -251,8 +251,7 @@ class WebsiteMigrationIntegrationTest {
         switch (kind) {
             case "failed-v3" -> jdbc.update("update flyway_schema_history set success=false where version='3'");
             case "unknown-v3" -> jdbc.update("update flyway_schema_history set script='UNKNOWN.sql' where version='3'");
-            case "extra-v4" -> jdbc.update("insert into flyway_schema_history(installed_rank,version,description,type,script,installed_by,execution_time,success) "
-                    + "values(4,'4','Synthetic','SQL','UNKNOWN.sql','vl_donation01f',0,true)");
+            case "extra-v4" -> jdbc.update("update flyway_schema_history set script='UNKNOWN.sql' where version='4'");
             case "checksum-v3" -> jdbc.update("update flyway_schema_history set checksum=checksum+1 where version='3'");
             default -> throw new AssertionError("Unknown history case");
         }
@@ -273,6 +272,100 @@ class WebsiteMigrationIntegrationTest {
                 + "(900003,now(),now(),900001,900001,'Synthetic',null,'Preserve',null,'DRAFT')");
     }
 
+    @Test
+    void sharingUpgradePreservesLegacySecretsAndLogsWithoutInventingTrust() throws Exception {
+        for (boolean fresh : new boolean[]{false, true}) {
+            DataSource source = database();
+            if (fresh) {
+                Flyway.configure().dataSource(source).locations(FreshPostgresMigrationStrategy.LOCATION,
+                        FreshPostgresUpgradeStrategy.UPGRADE_LOCATION).target("3").schemas("public").defaultSchema("public").load().migrate();
+            } else {
+                legacy(source, "6").migrate();
+            }
+            JdbcTemplate jdbc = new JdbcTemplate(source);
+            postFixture(jdbc);
+            jdbc.update("insert into access_codes(id,created_at,updated_at,website_id,code,note,max_uses,used_count,expires_at,is_active) "
+                    + "values(900001,now(),now(),900001,'synthetic-legacy-code','Preserve',7,2,'2026-12-01 09:00:00',true)");
+            jdbc.update("insert into access_logs(created_at,updated_at,access_code_id,ip_address,user_agent) "
+                    + "values(now(),now(),900001,'synthetic-peer','synthetic-agent')");
+            var before = jdbc.queryForMap("select code,note,max_uses,used_count,expires_at,is_active from access_codes where id=900001");
+            if (fresh) {
+                guard().migrate(upgrade(source));
+            } else {
+                legacy(source, "7").migrate();
+            }
+            assertThat(jdbc.queryForMap("select code,note,max_uses,used_count,expires_at,is_active from access_codes where id=900001")).isEqualTo(before);
+            assertThat(jdbc.queryForObject("select trusted_issuance from access_codes where id=900001", Boolean.class)).isFalse();
+            assertThat(jdbc.queryForObject("select code_digest from access_codes where id=900001", String.class)).isNull();
+            assertThat(jdbc.queryForObject("select count(*) from access_logs where access_code_id=900001", Long.class)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("select count(*) from website_access_grants", Long.class)).isZero();
+            assertThat(jdbc.queryForObject("select count(*) from website_access_budgets", Long.class)).isEqualTo(129);
+            assertThatThrownBy(() -> jdbc.update("update access_codes set trusted_issuance=true where id=900001"))
+                    .satisfies(error -> nativeConstraint(error, "23514", "ck_website_code_identity"));
+        }
+    }
+
+    @Test
+    void sharingConstraintsRejectDuplicateDigestWrongScopeAndInvalidTimeNatively() throws Exception {
+        for (boolean fresh : new boolean[]{false, true}) {
+            DataSource source = database();
+            if (fresh) {
+                guard().migrate(upgrade(source));
+            } else {
+                legacy(source, "7").migrate();
+            }
+            JdbcTemplate jdbc = new JdbcTemplate(source);
+            postFixture(jdbc);
+            jdbc.update("insert into clans(id,created_at,updated_at,name,code,owner_id) values(900002,now(),now(),'Synthetic','OTHER-SYNTHETIC',900001)");
+            jdbc.update("insert into clan_websites(id,created_at,updated_at,clan_id,slug) values(900002,now(),now(),900002,'other-synthetic')");
+            jdbc.update("insert into access_codes(id,created_at,updated_at,website_id,trusted_issuance,code_digest,issued_at,valid_until,"
+                    + "issuing_owner_id,issued_audience_epoch,issued_access_epoch,max_uses,used_count,is_active) "
+                    + "values(900001,now(),now(),900001,true,repeat('a',64),now(),now()+interval '1 day',900001,0,0,1,0,true)");
+            assertThatThrownBy(() -> jdbc.update("insert into access_codes(created_at,updated_at,website_id,code_digest) "
+                    + "values(now(),now(),900001,repeat('a',64))"))
+                    .satisfies(error -> nativeConstraint(error, "23505", "uk_access_codes_digest"));
+            assertThatThrownBy(() -> jdbc.update("update access_codes set used_count=2 where id=900001"))
+                    .satisfies(error -> nativeConstraint(error, "23514", "ck_access_codes_modern"));
+            assertThatThrownBy(() -> jdbc.update("update access_codes set valid_until=now()+interval '2 days' where id=900001"))
+                    .satisfies(error -> nativeConstraint(error, "23514", "ck_website_code_identity"));
+            String grant = "insert into website_access_grants(website_id,access_code_id,token_digest,issued_at,expires_at,audience_epoch,access_epoch) ";
+            jdbc.update(grant + "values(900001,900001,repeat('b',64),now(),now()+interval '1 minute',0,0)");
+            assertThatThrownBy(() -> jdbc.update(grant + "values(900001,900001,repeat('b',64),now(),now()+interval '1 minute',0,0)"))
+                    .satisfies(error -> nativeConstraint(error, "23505", "uk_website_grants_digest"));
+            assertThatThrownBy(() -> jdbc.update(grant + "values(900002,900001,repeat('c',64),now(),now()+interval '1 minute',0,0)"))
+                    .satisfies(error -> nativeConstraint(error, "23503", "fk_website_grants_code_scope"));
+            assertThatThrownBy(() -> jdbc.update(grant + "values(900001,900001,repeat('c',64),now(),now()+interval '16 minutes',0,0)"))
+                    .satisfies(error -> nativeConstraint(error, "23514", "ck_website_grants_validity"));
+            assertThatThrownBy(() -> jdbc.update("insert into website_access_budgets(id) values(129)"))
+                    .satisfies(error -> nativeConstraint(error, "23514", "ck_website_budget_bound"));
+            assertThat(jdbc.queryForObject("select count(*) from pg_constraint where connamespace='public'::regnamespace and not convalidated", Long.class)).isZero();
+        }
+    }
+
+    @Test
+    void sharingMigrationFailureRollsBackOnlyItsOwnDdlAndData() throws Exception {
+        for (boolean fresh : new boolean[]{false, true}) {
+            DataSource source = database();
+            if (fresh) {
+                Flyway.configure().dataSource(source).locations(FreshPostgresMigrationStrategy.LOCATION,
+                        FreshPostgresUpgradeStrategy.UPGRADE_LOCATION).target("3").schemas("public").defaultSchema("public").load().migrate();
+            } else {
+                legacy(source, "6").migrate();
+            }
+            JdbcTemplate jdbc = new JdbcTemplate(source);
+            jdbc.execute("create index idx_website_grants_expiry on users(id)");
+            Object before = DonationBackupVerification.databaseFingerprint(source);
+            assertThatThrownBy(() -> {
+                if (fresh) {
+                    guard().migrate(upgrade(source));
+                } else {
+                    legacy(source, "7").migrate();
+                }
+            }).isInstanceOf(RuntimeException.class);
+            assertThat(DonationBackupVerification.databaseFingerprint(source)).isEqualTo(before);
+        }
+    }
+
     private Flyway legacy(DataSource source, String target) {
         return Flyway.configure().dataSource(source).locations("classpath:db/migration").target(target)
                 .schemas("public").defaultSchema("public").baselineOnMigrate(false).cleanDisabled(true).load();
@@ -280,7 +373,7 @@ class WebsiteMigrationIntegrationTest {
 
     private Flyway upgrade(DataSource source) {
         return Flyway.configure().dataSource(source).locations(FreshPostgresMigrationStrategy.LOCATION,
-                FreshPostgresUpgradeStrategy.UPGRADE_LOCATION).target("3").schemas("public").defaultSchema("public")
+                FreshPostgresUpgradeStrategy.UPGRADE_LOCATION).target("4").schemas("public").defaultSchema("public")
                 .baselineOnMigrate(false).cleanDisabled(true).validateOnMigrate(true).outOfOrder(false).load();
     }
 

@@ -129,13 +129,17 @@ class WebsiteIntegrationTest extends EventIntegrationFixture {
     }
 
     @Test
-    void legacyFlagAndWrongAudienceOrEpochDoNotPublish() throws Exception {
+    void legacyFlagAndStaleAudienceEpochDoNotPublish() throws Exception {
         ClanWebsite legacy = websites.saveAndFlush(ClanWebsite.builder().clan(clan).slug("legacy-" + UUID.randomUUID())
                 .title(PRIVATE_MARKER).description("Legacy description").theme("DEFAULT").isPublished(true).build());
         call(reader, "GET", "/content", null, 404);
         JsonNode h = call(owner, "POST", "/unpublish", Map.of("version", legacy.getVersion()), 200);
         JsonNode p = publish(h);
-        tx(() -> websites.findById(legacy.getId()).orElseThrow().setVisibility(WebsiteVisibility.PUBLIC));
+        tx(() -> {
+            ClanWebsite row = websites.findById(legacy.getId()).orElseThrow();
+            row.setVisibility(WebsiteVisibility.PUBLIC);
+            row.setAudienceEpoch(1);
+        });
         call(reader, "GET", "/content", null, 404);
         tx(() -> { ClanWebsite row = websites.findById(legacy.getId()).orElseThrow(); row.setVisibility(WebsiteVisibility.PRIVATE); row.setAudienceEpoch(2); });
         call(reader, "GET", "/content", null, 404);

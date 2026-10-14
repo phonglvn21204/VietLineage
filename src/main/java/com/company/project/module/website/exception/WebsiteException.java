@@ -32,4 +32,12 @@ public class WebsiteException extends BusinessException {
     public static WebsiteException postDuplicate() {
         return new WebsiteException("POST_SLUG_CONFLICT", "Post identity is unavailable", HttpStatus.CONFLICT);
     }
+
+    public static WebsiteException unavailable() {
+        return new WebsiteException("WEBSITE_SHARING_UNAVAILABLE", "Website sharing is unavailable", HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    public static WebsiteException limited() {
+        return new WebsiteException("WEBSITE_ACCESS_LIMIT", "Website access limit exceeded", HttpStatus.TOO_MANY_REQUESTS);
+    }
 }

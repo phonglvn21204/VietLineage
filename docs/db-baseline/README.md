@@ -7,6 +7,34 @@
 | Existing SQL/BASELINE history | postgres | classpath:db/migration | Original immutable V1-V4, subject to separate rollout approval |
 | New, empty PostgreSQL 16 DB | postgres,postgres-fresh | classpath:db/fresh-baseline | One V1__vietlineage_fresh_baseline.sql |
 
+**CLAN-WEB-01B update, 12/10/2026:** the table above describes the protected
+bootstrap lineages, not the complete schema required by the newer Website model.
+The original chain now has incremental `V5__clan_website_foundation.sql`; the
+immutable fresh V1 has an equivalent `V2__clan_website_foundation.sql` under
+`db/fresh-upgrades`. The user approved implementation/testing on new owned TEMP
+databases only, NOT deployment to an existing database.
+
+**CLAN-WEB-01C update:** the user separately approved Post V6 for the legacy
+lineage and equivalent fresh V3, with guarded target=3, on new owned TEMP test
+databases only. V1-V5 and fresh V1-V2 remain immutable. Duplicate legacy non-null
+Post slugs within one website refuse the upgrade atomically; no content is
+renamed/deleted to make migration pass. See the
+[Post schema plan](../clan-web-01c-model-schema-plan.md).
+
+**CLAN-WEB-01D update (13/10/2026):** sharing adds approved legacy V7/fresh V4
+and guarded target=4, only tested on new owned TEMP databases. V1-V6 and fresh
+V1-V3 remain immutable. Legacy codes/logs retain their original values but are
+not trusted grants. PUBLIC/PROTECTED production sharing remains default 503
+until operational policy approval. See [sharing schema plan](../clan-web-01d-model-schema-plan.md).
+
+For the current model a new/fresh-lineage database needs explicit profiles
+`postgres,postgres-fresh-upgrade`, with both fresh-baseline/fresh-upgrades locations
+and target=4. Bootstrap-only `postgres,postgres-fresh` remains target=1 with its
+original guard; it deliberately does not create Website upgrade columns and is
+not sufficient to start the current JPA model. Never activate both fresh profiles
+or edit fresh V1 to make Hibernate validation pass. See the
+[Website schema plan](../clan-web-01b-model-schema-plan.md).
+
 The old migration files are NOT deleted, moved out of the runtime upgrade path,
 rewritten or repaired. Local evidence says vietlineage_test was explicitly
 baselined at 1; teammate/shared/production applied history is UNKNOWN, not assumed
@@ -31,8 +59,9 @@ manifest. The source files in db/migration remain the live compatibility path.
 The consolidated SQL is a generated artifact, not an editable replacement for
 the old V1 checksum.
 
-Future schema changes must use separately reviewed incremental migrations rather
-than regenerating this protected four-source baseline.
+V5/V6/V7 are deliberately NOT added to this four-source generator/archive. New changes
+are incremental migrations for their respective lineages; regeneration would
+change applied checksums and duplicate the separately approved upgrade.
 
 Check source/snapshot equivalence without overwriting anything:
 
@@ -72,6 +101,20 @@ The guard is not an authorization substitute or permission to select a real DB.
 Do not enable this profile on an existing DB; select an explicitly approved NEW
 database and verify its identity/history first.
 
+## Fresh Upgrade Guard
+
+`FreshPostgresUpgradeStrategy` is separate from the untouched bootstrap guard.
+The opt-in upgrade profile requires postgres, mandatory DB_URL/DB_USER, exactly
+the two known classpath locations/public schema/history table, target=4,
+validate-on-migrate, clean-disabled and no automatic baseline/out-of-order.
+Before metadata writes it permits only PG16 with an empty target, exact successful
+SQL fresh V1, exact successful SQL fresh V1+Website V2, or that exact prefix plus
+successful SQL Post V3, optionally followed by the exact successful sharing V4.
+Versions/script names/order must all match. Legacy/BASELINE,
+failed/unknown history, nonempty no-history targets and unsafe settings are refused.
+Flyway still validates checksums; no repair is performed. Schema/data backup and
+rollout approval remain separate operational gates.
+
 ## Test Gate
 
 Use the guarded runner against only a new owned TEMP PostgreSQL cluster:
@@ -89,6 +132,11 @@ replay, old/nonempty target refusals, checksum drift and transactional DDL failu
 The injected failure/checksum corruption occurs only in new fake test databases,
 not the source file or any existing history. Refusals preserve fixture fingerprints.
 
+That historical reference is now explicitly pinned to target=4, preserving its
+original purpose. The current-release runner separately starts the app with fresh
+V1+V2+V3+V4 and compares full regression selections with legacy V1-V7. This does not
+rewrite the 11-case bootstrap evidence or approve database rollout.
+
 Then real HTTP/backup/restore uses the fresh profile with mocked mail/bank/proof,
 followed by full H2 fast, full legacy PostgreSQL and full fresh PostgreSQL suites.
 Both PG case sets must be identical; H2 excludes native concurrency explicitly.
@@ -98,15 +146,3 @@ Actual results, file hashes and remaining risks belong in implementation-report.
 The generator and guard have no business API and do not change money, user/clan
 permissions, Event scheduling/media or genealogy logic. No IntelliJ restart, live
 target build, DB reset, commit/push or research file inclusion is authorized here.
-
-## Website/Post Incremental Schema
-
-The PRIVATE Website/Post model uses legacy V1-V6, or the explicit profiles
-`postgres,postgres-fresh-upgrade` for immutable fresh V1 plus upgrades V2-V3.
-The guarded upgrade target is 3. The original bootstrap-only profile remains
-target 1 for its historical baseline verification; it is not the current model.
-V1-V4 and consolidated fresh V1 are unchanged. The baseline comparator continues
-to pin its historical V1-V4 reference before the incremental upgrades run.
-These paths have only been approved for new test databases. Restarting an existing
-postgres application can apply pending migrations, so a source push is not DB
-rollout authorization. Sharing migrations/policy belong to a separate delivery.

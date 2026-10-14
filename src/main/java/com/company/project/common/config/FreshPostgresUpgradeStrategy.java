@@ -22,6 +22,7 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String UPGRADE_LOCATION = "classpath:db/fresh-upgrades";
     public static final String SCRIPT = "V2__clan_website_foundation.sql";
     public static final String POST_SCRIPT = "V3__clan_website_posts.sql";
+    public static final String SHARING_SCRIPT = "V4__clan_website_sharing.sql";
     private final Environment environment;
 
     @Override
@@ -32,7 +33,7 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                 || !Arrays.equals(config.getLocations(), new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
                     new Location(UPGRADE_LOCATION)})
                 || !"public".equals(config.getDefaultSchema()) || !Arrays.equals(config.getSchemas(), new String[]{"public"})
-                || !MigrationVersion.fromVersion("3").equals(config.getTarget())
+                || !MigrationVersion.fromVersion("4").equals(config.getTarget())
                 || !"flyway_schema_history".equals(config.getTable()) || config.isBaselineOnMigrate()
                 || !config.isValidateOnMigrate() || !config.isCleanDisabled() || config.isOutOfOrder()) {
             throw new IllegalStateException("Fresh PostgreSQL upgrade requires its protected profile/settings");
@@ -62,8 +63,10 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                     if (!row(rows, "2", SCRIPT)) {
                         throw existingTarget();
                     }
-                    if (rows.next() && (!row(rows, "3", POST_SCRIPT) || rows.next())) {
-                        throw existingTarget();
+                    if (rows.next()) {
+                        if (!row(rows, "3", POST_SCRIPT) || rows.next() && (!row(rows, "4", SHARING_SCRIPT) || rows.next())) {
+                            throw existingTarget();
+                        }
                     }
                 }
             }

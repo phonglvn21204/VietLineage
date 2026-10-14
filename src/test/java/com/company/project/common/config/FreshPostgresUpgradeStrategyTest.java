@@ -37,7 +37,7 @@ class FreshPostgresUpgradeStrategyTest {
         when(flyway.getConfiguration()).thenReturn(config);
         when(config.getLocations()).thenReturn(new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
                 new Location(FreshPostgresUpgradeStrategy.UPGRADE_LOCATION)});
-        when(config.getTarget()).thenReturn(MigrationVersion.fromVersion("3"));
+        when(config.getTarget()).thenReturn(MigrationVersion.fromVersion("4"));
         when(config.getSchemas()).thenReturn(new String[]{"public"});
         when(config.getDefaultSchema()).thenReturn("public");
         when(config.getTable()).thenReturn("flyway_schema_history");
@@ -110,6 +110,10 @@ class FreshPostgresUpgradeStrategyTest {
         }
         try (var legacy = new ClassPathResource("db/migration/V6__clan_website_posts.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V3__clan_website_posts.sql").getInputStream()) {
+            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+        }
+        try (var legacy = new ClassPathResource("db/migration/V7__clan_website_sharing.sql").getInputStream();
+                var fresh = new ClassPathResource("db/fresh-upgrades/V4__clan_website_sharing.sql").getInputStream()) {
             assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
         }
     }
