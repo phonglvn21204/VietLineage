@@ -1,6 +1,7 @@
 package com.company.project.module.donation;
 
 import com.company.project.common.config.FreshPostgresMigrationStrategy;
+import com.company.project.common.config.FreshPostgresUpgradeStrategy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import java.util.Arrays;
@@ -22,13 +23,17 @@ class DonationFinancialSchemaIntegrationTest extends DonationFinancialFixture {
     @Test
     void realPostgresAndVersionThreeHaveValidatedFinancialConstraintsWithoutCascade() {
         assertThat(jdbc.queryForObject("select current_setting('server_version_num')::integer", Integer.class)).isBetween(160000, 169999);
-        boolean fresh = Arrays.asList(environment.getActiveProfiles()).contains("postgres-fresh");
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(fresh ? 1 : 4);
+        boolean fresh = Arrays.asList(environment.getActiveProfiles()).contains("postgres-fresh-upgrade");
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(fresh ? 3 : 6);
         if (fresh) {
             assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version='1' and type='SQL' and success and script=?",
                     Long.class, FreshPostgresMigrationStrategy.SCRIPT)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version='2' and type='SQL' and success and script=?",
+                    Long.class, FreshPostgresUpgradeStrategy.SCRIPT)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version='3' and type='SQL' and success and script=?",
+                    Long.class, FreshPostgresUpgradeStrategy.POST_SCRIPT)).isEqualTo(1);
         } else {
-            assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version in ('1','2','3','4') and success", Long.class)).isEqualTo(4);
+            assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version in ('1','2','3','4','5','6') and success", Long.class)).isEqualTo(6);
         }
         assertThat(jdbc.queryForObject("select count(*) from pg_constraint where conname in ('uk_donation_bank_transaction',"
                 + "'fk_entry_proof_scope','fk_entry_bank_scope','fk_entry_parent_scope','fk_proof_upload_binding',"

@@ -92,7 +92,7 @@ function Use-Postgres([string]$Database, [bool]$Fresh = $false) {
     Set-RunEnvironment 'DB_USER' $dbUser
     Set-RunEnvironment 'DB_PASS' ''
     # Current model upgrades immutable fresh V1 through its separately guarded incremental path.
-    Set-RunEnvironment 'SPRING_PROFILES_ACTIVE' $(if ($Fresh) { 'postgres,postgres-fresh' } else { 'postgres' })
+    Set-RunEnvironment 'SPRING_PROFILES_ACTIVE' $(if ($Fresh) { 'postgres,postgres-fresh-upgrade' } else { 'postgres' })
     Set-RunEnvironment 'SPRING_DATASOURCE_URL' $env:DB_URL
     Set-RunEnvironment 'SPRING_DATASOURCE_USERNAME' $dbUser
     Set-RunEnvironment 'SPRING_DATASOURCE_PASSWORD' ''

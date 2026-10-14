@@ -1,0 +1,21 @@
+# Explicit current-release upgrade for the immutable fresh V1 lineage.
+# Activate postgres,postgres-fresh-upgrade, never postgres-fresh at the same time.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASS:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/fresh-baseline,classpath:db/fresh-upgrades
+    schemas: public
+    default-schema: public
+    table: flyway_schema_history
+    target: "3"
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    clean-disabled: true
+    out-of-order: false

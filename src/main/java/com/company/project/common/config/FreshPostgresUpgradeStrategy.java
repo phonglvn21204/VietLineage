@@ -1,0 +1,102 @@
+package com.company.project.common.config;
+
+import lombok.RequiredArgsConstructor;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.Location;
+import org.flywaydb.core.api.MigrationVersion;
+import org.flywaydb.core.api.configuration.Configuration;
+import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Component;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.List;
+
+@Component
+@Profile("postgres-fresh-upgrade")
+@RequiredArgsConstructor
+public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
+    public static final String UPGRADE_LOCATION = "classpath:db/fresh-upgrades";
+    public static final String SCRIPT = "V2__clan_website_foundation.sql";
+    public static final String POST_SCRIPT = "V3__clan_website_posts.sql";
+    private final Environment environment;
+
+    @Override
+    public void migrate(Flyway flyway) {
+        Configuration config = flyway.getConfiguration();
+        List<String> profiles = Arrays.asList(environment.getActiveProfiles());
+        if (!profiles.contains("postgres") || !profiles.contains("postgres-fresh-upgrade") || profiles.contains("postgres-fresh")
+                || !Arrays.equals(config.getLocations(), new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
+                    new Location(UPGRADE_LOCATION)})
+                || !"public".equals(config.getDefaultSchema()) || !Arrays.equals(config.getSchemas(), new String[]{"public"})
+                || !MigrationVersion.fromVersion("3").equals(config.getTarget())
+                || !"flyway_schema_history".equals(config.getTable()) || config.isBaselineOnMigrate()
+                || !config.isValidateOnMigrate() || !config.isCleanDisabled() || config.isOutOfOrder()) {
+            throw new IllegalStateException("Fresh PostgreSQL upgrade requires its protected profile/settings");
+        }
+        try (Connection c = config.getDataSource().getConnection()) {
+            c.setReadOnly(true);
+            requireTarget(c);
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Unable to verify the fresh PostgreSQL upgrade target");
+        }
+        flyway.migrate();
+    }
+
+    private void requireTarget(Connection c) throws SQLException {
+        if (!"PostgreSQL".equals(c.getMetaData().getDatabaseProductName()) || c.getMetaData().getDatabaseMajorVersion() != 16) {
+            throw new IllegalStateException("Fresh PostgreSQL upgrade requires PostgreSQL 16");
+        }
+        boolean history = count(c, "select count(*) from pg_catalog.pg_class r join pg_catalog.pg_namespace n on n.oid=r.relnamespace "
+                + "where n.nspname='public' and r.relname='flyway_schema_history' and r.relkind='r'") == 1;
+        if (history) {
+            try (var statement = c.createStatement(); var rows = statement.executeQuery(
+                    "select version,type,script,success from public.flyway_schema_history order by installed_rank")) {
+                if (!rows.next() || !row(rows, "1", FreshPostgresMigrationStrategy.SCRIPT)) {
+                    throw existingTarget();
+                }
+                if (rows.next()) {
+                    if (!row(rows, "2", SCRIPT)) {
+                        throw existingTarget();
+                    }
+                    if (rows.next() && (!row(rows, "3", POST_SCRIPT) || rows.next())) {
+                        throw existingTarget();
+                    }
+                }
+            }
+            return;
+        }
+        long objects = count(c, "select count(*) from pg_catalog.pg_class r join pg_catalog.pg_namespace n on n.oid=r.relnamespace "
+                + "where n.nspname !~ '^pg_' and n.nspname<>'information_schema'")
+                + count(c, "select count(*) from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid=p.pronamespace "
+                + "where n.nspname !~ '^pg_' and n.nspname<>'information_schema'")
+                + count(c, "select count(*) from pg_catalog.pg_type t join pg_catalog.pg_namespace n on n.oid=t.typnamespace "
+                + "where n.nspname !~ '^pg_' and n.nspname<>'information_schema'")
+                + count(c, "select count(*) from pg_catalog.pg_namespace where nspname !~ '^pg_' "
+                + "and nspname not in ('public','information_schema')");
+        if (objects != 0) {
+            throw existingTarget();
+        }
+    }
+
+    private boolean row(ResultSet rows, String version, String script) throws SQLException {
+        return version.equals(rows.getString(1)) && "SQL".equals(rows.getString(2))
+                && script.equals(rows.getString(3)) && rows.getBoolean(4);
+    }
+
+    private long count(Connection c, String sql) throws SQLException {
+        try (var statement = c.createStatement(); var rows = statement.executeQuery(sql)) {
+            if (!rows.next()) {
+                throw existingTarget();
+            }
+            return rows.getLong(1);
+        }
+    }
+
+    private IllegalStateException existingTarget() {
+        return new IllegalStateException("Fresh upgrade refuses existing schema or a different migration lineage");
+    }
+}

@@ -142,7 +142,7 @@ public final class DonationHttpE2EVerification {
     }
 
     private static ConfigurableApplicationContext start(String url) {
-        String profiles = "true".equals(System.getenv("DB_BASELINE_VERIFY")) ? "postgres,postgres-fresh" : "postgres";
+        String profiles = "true".equals(System.getenv("DB_BASELINE_VERIFY")) ? "postgres,postgres-fresh-upgrade" : "postgres";
         return new SpringApplicationBuilder(VietLineageApplication.class, Providers.class).run(
                 "--spring.profiles.active=" + profiles, "--spring.datasource.url=" + url,
                 "--spring.datasource.username=vl_donation01f", "--spring.datasource.password=",

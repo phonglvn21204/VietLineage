@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 import static com.company.project.module.donation.DonationHttpE2EVerification.require;
 
 /** Synthetic financial backup gate; called only by the opt-in standalone harness. */
-final class DonationBackupVerification {
+public final class DonationBackupVerification {
     private final DataSource original;
     private final Path output;
     private Fingerprint expected;
@@ -104,10 +104,14 @@ final class DonationBackupVerification {
 
     private void financialInvariants(Connection c) throws SQLException {
         boolean fresh = "true".equals(System.getenv("DB_BASELINE_VERIFY"));
-        require(number(c, "select count(*) from flyway_schema_history") == (fresh ? 1 : 4), "Unexpected migration lineage size");
+        require(number(c, "select count(*) from flyway_schema_history") == (fresh ? 3 : 6), "Unexpected migration lineage size");
         require(fresh ? number(c, "select count(*) from flyway_schema_history where success and version='1' and type='SQL' "
                 + "and script='" + FreshPostgresMigrationStrategy.SCRIPT + "'") == 1
-                : number(c, "select count(*) from flyway_schema_history where success and version in ('1','2','3','4')") == 4,
+                    && number(c, "select count(*) from flyway_schema_history where success and version='2' and type='SQL' "
+                    + "and script='V2__clan_website_foundation.sql'") == 1
+                    && number(c, "select count(*) from flyway_schema_history where success and version='3' and type='SQL' "
+                    + "and script='V3__clan_website_posts.sql'") == 1
+                : number(c, "select count(*) from flyway_schema_history where success and version in ('1','2','3','4','5','6')") == 6,
                 "Expected fresh or legacy migration lineage missing");
         require(number(c, "select count(*) from pg_constraint where connamespace='public'::regnamespace and not convalidated") == 0,
                 "Unvalidated constraint");
@@ -166,13 +170,13 @@ final class DonationBackupVerification {
         return new Fingerprint(Map.copyOf(tables), Map.copyOf(sequences), List.copyOf(schema));
     }
 
-    static List<String> schemaFingerprint(DataSource source) throws SQLException {
+    public static List<String> schemaFingerprint(DataSource source) throws SQLException {
         try (Connection c = source.getConnection()) {
             return new DonationBackupVerification(source, Path.of(".")).fingerprint(c).schema();
         }
     }
 
-    static Object databaseFingerprint(DataSource source) throws SQLException {
+    public static Object databaseFingerprint(DataSource source) throws SQLException {
         try (Connection c = source.getConnection()) {
             return new DonationBackupVerification(source, Path.of(".")).fingerprint(c);
         }

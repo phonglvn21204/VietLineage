@@ -98,3 +98,15 @@ Actual results, file hashes and remaining risks belong in implementation-report.
 The generator and guard have no business API and do not change money, user/clan
 permissions, Event scheduling/media or genealogy logic. No IntelliJ restart, live
 target build, DB reset, commit/push or research file inclusion is authorized here.
+
+## Website/Post Incremental Schema
+
+The PRIVATE Website/Post model uses legacy V1-V6, or the explicit profiles
+`postgres,postgres-fresh-upgrade` for immutable fresh V1 plus upgrades V2-V3.
+The guarded upgrade target is 3. The original bootstrap-only profile remains
+target 1 for its historical baseline verification; it is not the current model.
+V1-V4 and consolidated fresh V1 are unchanged. The baseline comparator continues
+to pin its historical V1-V4 reference before the incremental upgrades run.
+These paths have only been approved for new test databases. Restarting an existing
+postgres application can apply pending migrations, so a source push is not DB
+rollout authorization. Sharing migrations/policy belong to a separate delivery.
