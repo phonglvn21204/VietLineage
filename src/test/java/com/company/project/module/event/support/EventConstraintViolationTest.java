@@ -12,7 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class EventConstraintViolationTest {
     @ParameterizedTest
-    @ValueSource(strings = {"fkelftp4x6uecyry3nbjg8wv3rn", "fkfmuc0iur9gdu3nnlxjmslbito", "fkh1op3uneorrw24lyv4eya6mg3"})
+    @ValueSource(strings = {"fkelftp4x6uecyry3nbjg8wv3rn", "fkfmuc0iur9gdu3nnlxjmslbito", "fkh1op3uneorrw24lyv4eya6mg3",
+            "fk_campaign_event", "fk_campaign_event_scope"})
     void onlyKnownInboundForeignKeysAreDeleteDependencies(String name) {
         assertThat(EventConstraintViolation.deleteDependency(error(name, "23503"))).isTrue();
     }
@@ -21,6 +22,8 @@ class EventConstraintViolationTest {
     @ValueSource(strings = {"23505", "23502", "23514", "08006"})
     void otherSqlStatesAreNotDependencyConflict(String state) {
         assertThat(EventConstraintViolation.deleteDependency(error("fkelftp4x6uecyry3nbjg8wv3rn", state))).isFalse();
+        assertThat(EventConstraintViolation.deleteDependency(error("fk_campaign_event", state))).isFalse();
+        assertThat(EventConstraintViolation.deleteDependency(error("fk_campaign_event_scope", state))).isFalse();
     }
 
     @Test

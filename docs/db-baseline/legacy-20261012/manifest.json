@@ -1,0 +1,22 @@
+[
+  {
+    "File": "V1__baseline.sql",
+    "Bytes": 121473,
+    "SHA256": "9ED9335A674ED9F684F5F0F6792BE395ED76A745252F51D8A55F86A6B9B0BFD2"
+  },
+  {
+    "File": "V2__donation_foundation.sql",
+    "Bytes": 14047,
+    "SHA256": "F9E62843D339CDF60966FEFD9B1BA67DFFFF963E3021098152D5B226522CAB07"
+  },
+  {
+    "File": "V3__donation_financial_history.sql",
+    "Bytes": 16504,
+    "SHA256": "E3EBFEC10D88E83E9FF17A91B9FC2BAFA21998A4E324004BCFD6B3AE3C85AE88"
+  },
+  {
+    "File": "V4__donation_in_app_notifications.sql",
+    "Bytes": 2095,
+    "SHA256": "FB2604E08586D96C2692672663AF3F2AA1EA61793E5657D227717840BFF13F9E"
+  }
+]

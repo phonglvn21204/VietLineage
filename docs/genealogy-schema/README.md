@@ -1,5 +1,33 @@
 # PostgreSQL baseline và chuyển dữ liệu
 
+**DB-BASELINE-01 (12/10):** có đường khởi tạo DB PostgreSQL 16 mới bằng một V1
+đầy đủ ở `db/fresh-baseline`, dùng đồng thời profile `postgres,postgres-fresh`.
+Đường `postgres` / `db/migration` và các file V1–V4 cũ vẫn được giữ bất biến để
+tương thích history hiện có; không tự đổi profile, apply pending migration,
+repair hoặc reset DB đang dùng. Xem [hướng dẫn baseline mới](../db-baseline/README.md).
+Các thông tin V1/V2/V3 và số bảng ngày 11/10 bên dưới là lịch sử theo từng task;
+V4 Donation IN_APP hiện đưa schema đầy đủ lên 63 bảng ứng dụng/join.
+
+**DONATION-01D (11/10):** source có thêm `V3__donation_financial_history.sql`
+(5 bảng bank registry/refund/journal/proof/ticket; tổng 62 bảng ứng dụng/join).
+Chỉ migrate trên PostgreSQL 16 TEMP mới, **không áp V2/V3 vào DB hiện tại**.
+V1/V2 bất biến; xem [API 01D](../donation-01d-api-contract.md) và
+[báo cáo 01D](../donation-01d-implementation-report.md). Policy ngân hàng thật và
+upload chứng từ thật fail-closed; mock PASS không là nghiệm thu vận hành.
+Startup postgres mới sẽ có thể chạy cả V2 và V3: không restart/deploy DB giữ
+dữ liệu trước inventory/backup/restore và yêu cầu rollout riêng.
+
+**DONATION-01B (11/10):** nhóm đã duyệt migration mới sau V1, giữ V1 bất biến.
+Source mới có `V2__donation_foundation.sql`, thêm 5 bảng và mở rộng Donation;
+xem [model/schema](../donation-01b-model-schema-plan.md) và
+[báo cáo kiểm thử](../donation-01b-implementation-report.md).
+Chỉ kiểm thử DB PostgreSQL 16 mới trong TEMP, **chưa áp vào DB hiện tại**.
+Lần startup postgres tiếp theo có thể tự chạy V2: không restart/deploy vào
+DB giữ dữ liệu trước review inventory/backup/restore và yêu cầu rollout riêng.
+Không chạy lại script nâng V1/baseline hoặc sửa checksum để bổ sung Donation.
+Các hướng dẫn/startup verification V1 dưới đây là đường lịch sử; không dùng
+chúng để tự nâng DB đang vận hành với source Donation mới.
+
 **Hiện tại 11/10: [Event private media](../event-media-backend-report.md)** thêm
 event_media_uploads và unique event_media pair vào V1 cho DB mới (52 bảng
 ứng dụng/join). [EVENT-02 backend](../event-02-backend-report.md) trước đó thêm
@@ -46,7 +74,7 @@ Ngày 04/10/2026. Chỉ áp dụng trong maintenance window với backup đã th
 
 ## Database mới
 
-Profile postgres bật Flyway, baseline-on-migrate=false, Hibernate validate. Database rỗng chạy V1 (52 bảng ứng dụng/join), sau đó validate model. Settings xưng hô bổ sung kinship_vocabulary (mặc định NORTHERN), kinship_junior_address (CHAU) và bảng family_tree_kinship_terms gồm tối đa 16 khóa enum được API hỗ trợ; nhãn tùy chỉnh không thay đổi quan hệ hoặc quyền. Không dùng Hibernate update trong vận hành. V1 này thuộc giai đoạn base chưa deploy; từ khi deploy migration này, các thay đổi tiếp theo phải dùng migration mới, không sửa checksum V1 đã apply.
+Profile postgres bật Flyway, baseline-on-migrate=false, Hibernate validate. Với source Donation mới, database rỗng chạy V1 (52 bảng ứng dụng/join), V2 (57), V3 (62), sau đó validate model; DB đã baseline1 chỉ chạy V2/V3 sau khi được duyệt rollout. Settings xưng hô bổ sung kinship_vocabulary (mặc định NORTHERN), kinship_junior_address (CHAU) và bảng family_tree_kinship_terms gồm tối đa 16 khóa enum được API hỗ trợ; nhãn tùy chỉnh không thay đổi quan hệ hoặc quyền. Không dùng Hibernate update trong vận hành. V1/V2 đã apply/baseline phải giữ bất biến; thay đổi tiếp theo dùng migration mới, không sửa checksum.
 
 ## Database hiện có từ main 65f8d77
 
