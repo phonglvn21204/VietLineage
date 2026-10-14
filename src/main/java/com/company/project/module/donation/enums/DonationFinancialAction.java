@@ -1,0 +1,6 @@
+package com.company.project.module.donation.enums;
+
+public enum DonationFinancialAction {
+    CREATE_DONATION, REVIEW, REQUEST_REFUND, APPROVE_REFUND, WITHDRAW_REFUND, RELEASE_REFUND,
+    RECORD_REFUND, OPEN_ISSUE, REVIEW_ISSUE, AMOUNT_CONSENT, ADJUST, DISPOSITION
+}

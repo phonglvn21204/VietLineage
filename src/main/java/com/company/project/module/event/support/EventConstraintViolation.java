@@ -8,9 +8,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class EventConstraintViolation {
-    // Immutable V1's three inbound Event FKs, also generated from the existing JPA mappings.
+    // Known inbound Event FKs from immutable V1 and the Donation V2 expansion.
     private static final Set<String> DEPENDENCY_FKS = Set.of(
-            "fkelftp4x6uecyry3nbjg8wv3rn", "fkfmuc0iur9gdu3nnlxjmslbito", "fkh1op3uneorrw24lyv4eya6mg3");
+            "fkelftp4x6uecyry3nbjg8wv3rn", "fkfmuc0iur9gdu3nnlxjmslbito", "fkh1op3uneorrw24lyv4eya6mg3",
+            "fk_campaign_event", "fk_campaign_event_scope");
     private static final Pattern H2_CONSTRAINT = Pattern.compile("^\"?([A-Za-z_][A-Za-z0-9_]*):");
 
     private EventConstraintViolation() {
