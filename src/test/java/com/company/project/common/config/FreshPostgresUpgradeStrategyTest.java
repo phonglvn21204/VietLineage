@@ -37,7 +37,7 @@ class FreshPostgresUpgradeStrategyTest {
         when(flyway.getConfiguration()).thenReturn(config);
         when(config.getLocations()).thenReturn(new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
                 new Location(FreshPostgresUpgradeStrategy.UPGRADE_LOCATION)});
-        when(config.getTarget()).thenReturn(MigrationVersion.fromVersion("4"));
+        when(config.getTarget()).thenReturn(MigrationVersion.fromVersion(FreshPostgresUpgradeStrategy.TARGET));
         when(config.getSchemas()).thenReturn(new String[]{"public"});
         when(config.getDefaultSchema()).thenReturn("public");
         when(config.getTable()).thenReturn("flyway_schema_history");
@@ -116,9 +116,63 @@ class FreshPostgresUpgradeStrategyTest {
                 var fresh = new ClassPathResource("db/fresh-upgrades/V4__clan_website_sharing.sql").getInputStream()) {
             assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
         }
+        try (var legacy = new ClassPathResource("db/migration/V8__report_foundation.sql").getInputStream();
+                var fresh = new ClassPathResource("db/fresh-upgrades/V5__report_foundation.sql").getInputStream()) {
+            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+        }
+        try (var legacy = new ClassPathResource("db/migration/V9__report_quota_foundation.sql").getInputStream();
+                var fresh = new ClassPathResource("db/fresh-upgrades/V6__report_quota_foundation.sql").getInputStream()) {
+            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+        }
+        try (var legacy = new ClassPathResource("db/migration/V10__duplicate_review_workflow.sql").getInputStream();
+                var fresh = new ClassPathResource("db/fresh-upgrades/V7__duplicate_review_workflow.sql").getInputStream()) {
+            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+        }
     }
 
     private FreshPostgresUpgradeStrategy strategy() {
         return new FreshPostgresUpgradeStrategy(environment);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7})
+    void onlyExactOrderedFreshPrefixesThroughSevenAreAccepted(int prefix) throws Exception {
+        history(prefix, false);
+        strategy().migrate(flyway);
+        verify(flyway).migrate();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8})
+    void emptyUnknownOrExtraHistoryCannotBroadenTheGuard(int prefix) throws Exception {
+        history(prefix, true);
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class);
+        verify(flyway, never()).migrate();
+    }
+
+    private void history(int prefix, boolean corrupt) throws Exception {
+        Connection c = mock(Connection.class);
+        DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+        Statement statement = mock(Statement.class);
+        ResultSet existence = mock(ResultSet.class);
+        ResultSet rows = mock(ResultSet.class);
+        when(source.getConnection()).thenReturn(c);
+        when(c.getMetaData()).thenReturn(metadata);
+        when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");
+        when(metadata.getDatabaseMajorVersion()).thenReturn(16);
+        when(c.createStatement()).thenReturn(statement);
+        when(statement.executeQuery(anyString())).thenReturn(existence, rows);
+        when(existence.next()).thenReturn(true);
+        when(existence.getLong(1)).thenReturn(1L);
+        String[] scripts = {FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
+            FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
+            FreshPostgresUpgradeStrategy.REPORT_SCRIPT, FreshPostgresUpgradeStrategy.REPORT_QUOTA_SCRIPT,
+            FreshPostgresUpgradeStrategy.DUPLICATE_REVIEW_SCRIPT};
+        int[] position = {-1};
+        when(rows.next()).thenAnswer(call -> ++position[0] < prefix);
+        when(rows.getString(1)).thenAnswer(call -> Integer.toString(position[0] + 1));
+        when(rows.getString(2)).thenReturn("SQL");
+        when(rows.getBoolean(4)).thenReturn(true);
+        when(rows.getString(3)).thenAnswer(call -> corrupt || position[0] >= scripts.length ? "UNKNOWN.sql" : scripts[position[0]]);
     }
 }

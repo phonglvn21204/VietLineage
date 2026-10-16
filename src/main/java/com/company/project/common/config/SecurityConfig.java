@@ -4,6 +4,10 @@ import com.company.project.common.security.CustomAccessDeniedHandler;
 import com.company.project.common.security.CustomAuthenticationEntryPoint;
 import com.company.project.common.security.JwtAuthenticationFilter;
 import com.company.project.module.website.support.WebsiteGuestAuthenticationGuard;
+import com.company.project.module.moderation.support.ReportQuotaAdmission;
+import com.company.project.module.moderation.support.ReportQuotaPrincipalFilter;
+import com.company.project.module.moderation.support.ReportQuotaRequestFilter;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -25,6 +29,8 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
     private final CustomAccessDeniedHandler accessDeniedHandler;
+    private final ReportQuotaAdmission reportQuotaAdmission;
+    private final ObjectMapper json;
 
     @Value("${spring.h2.console.enabled:false}")
     private boolean h2ConsoleEnabled;
@@ -66,6 +72,8 @@ public class SecurityConfig {
                     auth.anyRequest().authenticated();
                 })
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new ReportQuotaRequestFilter(reportQuotaAdmission, json), JwtAuthenticationFilter.class)
+                .addFilterAfter(new ReportQuotaPrincipalFilter(reportQuotaAdmission, json), JwtAuthenticationFilter.class)
                 .addFilterAfter(new WebsiteGuestAuthenticationGuard(authenticationEntryPoint), JwtAuthenticationFilter.class);
         return http.build();
     }

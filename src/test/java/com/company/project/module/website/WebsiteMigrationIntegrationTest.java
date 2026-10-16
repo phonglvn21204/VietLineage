@@ -46,11 +46,11 @@ class WebsiteMigrationIntegrationTest {
     @Test
     void coldStartAndReplayMatchFullLegacySchemaWithoutChangingBaseline() throws Exception {
         DataSource legacy = database();
-        assertThat(legacy(legacy, "7").migrate().migrationsExecuted).isEqualTo(7);
+        assertThat(legacy(legacy, "10").migrate().migrationsExecuted).isEqualTo(10);
         DataSource fresh = database();
         Flyway upgraded = upgrade(fresh);
         guard().migrate(upgraded);
-        assertThat(new JdbcTemplate(fresh).queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(4);
+        assertThat(new JdbcTemplate(fresh).queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(7);
         assertThat(DonationBackupVerification.schemaFingerprint(fresh)).isEqualTo(DonationBackupVerification.schemaFingerprint(legacy));
         Object before = DonationBackupVerification.databaseFingerprint(fresh);
         guard().migrate(upgraded);
@@ -373,7 +373,7 @@ class WebsiteMigrationIntegrationTest {
 
     private Flyway upgrade(DataSource source) {
         return Flyway.configure().dataSource(source).locations(FreshPostgresMigrationStrategy.LOCATION,
-                FreshPostgresUpgradeStrategy.UPGRADE_LOCATION).target("4").schemas("public").defaultSchema("public")
+                FreshPostgresUpgradeStrategy.UPGRADE_LOCATION).target(FreshPostgresUpgradeStrategy.TARGET).schemas("public").defaultSchema("public")
                 .baselineOnMigrate(false).cleanDisabled(true).validateOnMigrate(true).outOfOrder(false).load();
     }
 

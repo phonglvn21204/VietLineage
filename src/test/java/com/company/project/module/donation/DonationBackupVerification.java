@@ -35,10 +35,14 @@ public final class DonationBackupVerification {
             financialInvariants(c);
             expected = fingerprint(c);
         }
-        require(expected.tables().size() == 66, "Expected 65 application tables plus Flyway history");
+        require(expected.tables().size() == 72, "Expected 71 application tables plus Flyway history");
         require(expected.tables().containsKey("website_access_grants") && expected.tables().containsKey("website_access_budgets"),
                 "Website sharing tables missing from backup fingerprint");
-        require(expected.sequences().size() == 61, "Expected all 61 current-release sequences");
+        require(expected.tables().containsKey("report_histories") && expected.tables().containsKey("report_context_actors"),
+                "Report foundation tables missing from backup fingerprint");
+        require(expected.sequences().size() == 63, "Expected all 63 current-release sequences");
+        require(expected.sequences().containsKey("report_histories_id_seq")
+                && expected.sequences().containsKey("report_context_actors_id_seq"), "Report identity sequences missing from backup");
         System.out.println("BACKUP capture PASS: all public table rows, sequences, constraints/indexes/functions/triggers");
     }
 
@@ -141,7 +145,7 @@ public final class DonationBackupVerification {
 
     private void financialInvariants(Connection c) throws SQLException {
         boolean fresh = "true".equals(System.getenv("DB_BASELINE_VERIFY"));
-        require(number(c, "select count(*) from flyway_schema_history") == (fresh ? 4 : 7), "Unexpected migration lineage size");
+        require(number(c, "select count(*) from flyway_schema_history") == (fresh ? 7 : 10), "Unexpected migration lineage size");
         require(fresh ? number(c, "select count(*) from flyway_schema_history where success and version='1' and type='SQL' "
                 + "and script='" + FreshPostgresMigrationStrategy.SCRIPT + "'") == 1
                     && number(c, "select count(*) from flyway_schema_history where success and version='2' and type='SQL' "
@@ -150,7 +154,17 @@ public final class DonationBackupVerification {
                     + "and script='V3__clan_website_posts.sql'") == 1
                     && number(c, "select count(*) from flyway_schema_history where success and version='4' and type='SQL' "
                     + "and script='V4__clan_website_sharing.sql'") == 1
-                : number(c, "select count(*) from flyway_schema_history where success and version in ('1','2','3','4','5','6','7')") == 7,
+                    && number(c, "select count(*) from flyway_schema_history where success and version='5' and type='SQL' "
+                    + "and script='V5__report_foundation.sql'") == 1
+                    && number(c, "select count(*) from flyway_schema_history where success and version='6' and type='SQL' "
+                    + "and script='V6__report_quota_foundation.sql'") == 1
+                    && number(c, "select count(*) from flyway_schema_history where success and version='7' and type='SQL' "
+                    + "and script='V7__duplicate_review_workflow.sql'") == 1
+                : number(c, "select count(*) from flyway_schema_history where success and version in ('1','2','3','4','5','6','7','8','9','10')") == 10
+                    && number(c, "select count(*) from flyway_schema_history where success and version='9' and type='SQL' "
+                    + "and script='V9__report_quota_foundation.sql'") == 1
+                    && number(c, "select count(*) from flyway_schema_history where success and version='10' and type='SQL' "
+                    + "and script='V10__duplicate_review_workflow.sql'") == 1,
                 "Expected fresh or legacy migration lineage missing");
         require(number(c, "select count(*) from pg_constraint where connamespace='public'::regnamespace and not convalidated") == 0,
                 "Unvalidated constraint");

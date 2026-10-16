@@ -23,6 +23,10 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String SCRIPT = "V2__clan_website_foundation.sql";
     public static final String POST_SCRIPT = "V3__clan_website_posts.sql";
     public static final String SHARING_SCRIPT = "V4__clan_website_sharing.sql";
+    public static final String REPORT_SCRIPT = "V5__report_foundation.sql";
+    public static final String REPORT_QUOTA_SCRIPT = "V6__report_quota_foundation.sql";
+    public static final String DUPLICATE_REVIEW_SCRIPT = "V7__duplicate_review_workflow.sql";
+    public static final String TARGET = "7";
     private final Environment environment;
 
     @Override
@@ -33,7 +37,7 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                 || !Arrays.equals(config.getLocations(), new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
                     new Location(UPGRADE_LOCATION)})
                 || !"public".equals(config.getDefaultSchema()) || !Arrays.equals(config.getSchemas(), new String[]{"public"})
-                || !MigrationVersion.fromVersion("4").equals(config.getTarget())
+                || !MigrationVersion.fromVersion(TARGET).equals(config.getTarget())
                 || !"flyway_schema_history".equals(config.getTable()) || config.isBaselineOnMigrate()
                 || !config.isValidateOnMigrate() || !config.isCleanDisabled() || config.isOutOfOrder()) {
             throw new IllegalStateException("Fresh PostgreSQL upgrade requires its protected profile/settings");
@@ -56,18 +60,17 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
         if (history) {
             try (var statement = c.createStatement(); var rows = statement.executeQuery(
                     "select version,type,script,success from public.flyway_schema_history order by installed_rank")) {
-                if (!rows.next() || !row(rows, "1", FreshPostgresMigrationStrategy.SCRIPT)) {
-                    throw existingTarget();
-                }
-                if (rows.next()) {
-                    if (!row(rows, "2", SCRIPT)) {
+                List<String> scripts = List.of(FreshPostgresMigrationStrategy.SCRIPT, SCRIPT, POST_SCRIPT, SHARING_SCRIPT,
+                        REPORT_SCRIPT, REPORT_QUOTA_SCRIPT, DUPLICATE_REVIEW_SCRIPT);
+                int index = 0;
+                while (rows.next()) {
+                    if (index >= scripts.size() || !row(rows, Integer.toString(index + 1), scripts.get(index))) {
                         throw existingTarget();
                     }
-                    if (rows.next()) {
-                        if (!row(rows, "3", POST_SCRIPT) || rows.next() && (!row(rows, "4", SHARING_SCRIPT) || rows.next())) {
-                            throw existingTarget();
-                        }
-                    }
+                    index++;
+                }
+                if (index == 0) {
+                    throw existingTarget();
                 }
             }
             return;

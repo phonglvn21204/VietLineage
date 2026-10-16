@@ -29,11 +29,19 @@ until operational policy approval. See [sharing schema plan](../clan-web-01d-mod
 
 For the current model a new/fresh-lineage database needs explicit profiles
 `postgres,postgres-fresh-upgrade`, with both fresh-baseline/fresh-upgrades locations
-and target=4. Bootstrap-only `postgres,postgres-fresh` remains target=1 with its
+and target=7. Bootstrap-only `postgres,postgres-fresh` remains target=1 with its
 original guard; it deliberately does not create Website upgrade columns and is
 not sufficient to start the current JPA model. Never activate both fresh profiles
 or edit fresh V1 to make Hibernate validation pass. See the
 [Website schema plan](../clan-web-01b-model-schema-plan.md).
+
+**REPORT-01B update (15/10/2026):** the user approved foundation implementation
+and testing ONLY on new owned TEMP PostgreSQL16 databases. The current model adds
+legacy V8 / fresh V5 and guarded target5. V1-V7/fresh V1-V4 remain immutable;
+the four-source fresh V1 generator/archive remains unchanged. Reports retain
+legacy-untrusted rows and typed live references detach without cascading report
+history. Report API, real provenance/actions, retention/quota and database rollout
+are NOT enabled by schema approval. See [Report foundation plan](../report-01b-model-schema-plan.md).
 
 The old migration files are NOT deleted, moved out of the runtime upgrade path,
 rewritten or repaired. Local evidence says vietlineage_test was explicitly
@@ -105,11 +113,13 @@ database and verify its identity/history first.
 
 `FreshPostgresUpgradeStrategy` is separate from the untouched bootstrap guard.
 The opt-in upgrade profile requires postgres, mandatory DB_URL/DB_USER, exactly
-the two known classpath locations/public schema/history table, target=4,
+the two known classpath locations/public schema/history table, target=7,
 validate-on-migrate, clean-disabled and no automatic baseline/out-of-order.
 Before metadata writes it permits only PG16 with an empty target, exact successful
 SQL fresh V1, exact successful SQL fresh V1+Website V2, or that exact prefix plus
-successful SQL Post V3, optionally followed by the exact successful sharing V4.
+successful SQL Post V3, optionally followed by the exact successful sharing V4
+and then the exact successful Report V5, quota V6 and duplicate-review V7.
+Only contiguous prefixes1..7 are accepted.
 Versions/script names/order must all match. Legacy/BASELINE,
 failed/unknown history, nonempty no-history targets and unsafe settings are refused.
 Flyway still validates checksums; no repair is performed. Schema/data backup and
@@ -134,7 +144,7 @@ not the source file or any existing history. Refusals preserve fixture fingerpri
 
 That historical reference is now explicitly pinned to target=4, preserving its
 original purpose. The current-release runner separately starts the app with fresh
-V1+V2+V3+V4 and compares full regression selections with legacy V1-V7. This does not
+V1-V7 and compares full regression selections with legacy V1-V10. This does not
 rewrite the 11-case bootstrap evidence or approve database rollout.
 
 Then real HTTP/backup/restore uses the fresh profile with mocked mail/bank/proof,
@@ -146,3 +156,16 @@ Actual results, file hashes and remaining risks belong in implementation-report.
 The generator and guard have no business API and do not change money, user/clan
 permissions, Event scheduling/media or genealogy logic. No IntelliJ restart, live
 target build, DB reset, commit/push or research file inclusion is authorized here.
+
+Report quota V9/fresh V6 is approved only for implementation/testing on NEW owned
+PG16 TEMP databases. It seeds CLOSED, adds no real intake/provider authorization,
+does not backfill old cases and does not change any prior migration. See
+[quota verification](../report-ops-m03-quota-foundation-verification.md) for actual
+results and controls still NOT TESTED. No current-database rollout is authorized.
+
+**DUP-01B update (16/10/2026):** separately approved legacy V10/fresh V7 and
+guard target7 add metadata-only owner review on the existing duplicate_suggestions
+table. All prior migrations, the four-source generator/archive and fresh V1 remain
+immutable. No existing database rollout is authorized. See the
+[duplicate-review implementation report](../duplicate-member-01b-implementation-report.md)
+for actual native constraints, legacy preservation, concurrency and test results.

@@ -10,9 +10,11 @@ src/main/resources/db/migration/V4__donation_in_app_notifications.sql text eol=l
 src/main/resources/db/migration/V5__clan_website_foundation.sql text eol=lf whitespace=-blank-at-eof
 src/main/resources/db/migration/V6__clan_website_posts.sql text eol=lf
 src/main/resources/db/migration/V7__clan_website_sharing.sql text eol=lf
+src/main/resources/db/migration/V8__report_foundation.sql text eol=lf
 src/main/resources/db/fresh-upgrades/V2__clan_website_foundation.sql text eol=lf whitespace=-blank-at-eof
 src/main/resources/db/fresh-upgrades/V3__clan_website_posts.sql text eol=lf
 src/main/resources/db/fresh-upgrades/V4__clan_website_sharing.sql text eol=lf
+src/main/resources/db/fresh-upgrades/V5__report_foundation.sql text eol=lf
 src/main/resources/db/fresh-baseline/V1__vietlineage_fresh_baseline.sql text eol=lf
 docs/db-baseline/legacy-20261012/V1__baseline.sql text eol=crlf
 docs/db-baseline/legacy-20261012/V2__donation_foundation.sql text eol=lf

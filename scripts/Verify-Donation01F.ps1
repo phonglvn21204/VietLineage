@@ -6,11 +6,16 @@ param(
     [string]$FocusedTests = '',
     [switch]$VerifyFreshBaseline,
     [switch]$VerifyWebsite,
+    [switch]$VerifyReport,
+    [switch]$VerifyReportTransport,
+    [switch]$VerifyReportTwoNode,
+    [switch]$VerifyReportRecovery,
     [switch]$VerifyWebsiteLoad,
     [switch]$WebsiteLoadOnly,
     [switch]$WebsiteMultiprocessOnly,
     [switch]$VerifySharingRecovery,
     [switch]$SharingRecoveryOnly,
+    [switch]$ReportFoundationOnly,
     [switch]$VerifyDonationLoad,
     [switch]$DonationLoadOnly,
     [string]$DonationLoadFilter = '',
@@ -29,6 +34,12 @@ if ($DonationLoadFilter -and (-not $VerifyDonationLoad -or $DonationLoadFilter -
     throw 'DonationLoadFilter requires VerifyDonationLoad and a simple method name.'
 }
 if ($FocusedTests -and $FocusedTests -notmatch '^[A-Za-z0-9_,]+$') { throw 'FocusedTests must be simple test class names.' }
+if ($ReportFoundationOnly -and (-not $FocusedTests -or $WebsiteLoadOnly -or $DonationLoadOnly -or $SharingRecoveryOnly)) {
+    throw 'ReportFoundationOnly requires focused tests and no other diagnostic mode.'
+}
+if (($VerifyReport -or $VerifyReportTransport -or $VerifyReportTwoNode -or $VerifyReportRecovery) -and ($WebsiteLoadOnly -or $DonationLoadOnly -or $SharingRecoveryOnly)) {
+    throw 'Report HTTP cannot be combined with other diagnostic-only modes.'
+}
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $OutputRoot = [IO.Path]::GetFullPath($OutputRoot)
 $temporaryRoot = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') + '\'
@@ -190,7 +201,7 @@ foreach ($file in @(Get-Item -LiteralPath (Join-Path $projectRoot 'pom.xml')) + 
 }
 Push-Location $snapshot
 try {
-    foreach ($entry in Get-ChildItem Env: | Where-Object { $_.Name -match '^(SPRING_|DB_|MAIL_|TWILIO_|GOONG_|STORAGE_|JWT_|OTP_|GOOGLE_|PG|WEBSITE_|SHARING_|DONATION_|EVENT_|MINIO_|AWS_|S3_|R2_)' -or
+    foreach ($entry in Get-ChildItem Env: | Where-Object { $_.Name -match '^(SPRING_|DB_|MAIL_|TWILIO_|GOONG_|STORAGE_|JWT_|OTP_|GOOGLE_|PG|WEBSITE_|SHARING_|REPORT_|DONATION_|EVENT_|MINIO_|AWS_|S3_|R2_)' -or
             $_.Name -in @('JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', 'MAVEN_OPTS', 'MAVEN_ARGS') }) {
         Set-RunEnvironment $entry.Name $null
     }
@@ -203,6 +214,10 @@ try {
     Set-RunEnvironment 'STORAGE_PRIVATE_BUCKET_CONFIRMED' 'false'
     Set-RunEnvironment 'DONATION_HTTP_E2E' 'true'
     Set-RunEnvironment 'WEBSITE_HTTP_E2E' $(if ($VerifyWebsite) { 'true' } else { $null })
+    Set-RunEnvironment 'REPORT_HTTP_E2E' $(if ($VerifyReport -or $VerifyReportTransport -or $VerifyReportTwoNode -or $VerifyReportRecovery) { 'true' } else { $null })
+    Set-RunEnvironment 'REPORT_TRANSPORT_E2E' $(if ($VerifyReportTransport) { 'true' } else { $null })
+    Set-RunEnvironment 'REPORT_TWO_NODE_E2E' $(if ($VerifyReportTwoNode) { 'true' } else { $null })
+    Set-RunEnvironment 'REPORT_RECOVERY_E2E' $(if ($VerifyReportRecovery) { 'true' } else { $null })
     Set-RunEnvironment 'DONATION01F_OUTPUT' $OutputRoot
     Set-RunEnvironment 'DONATION01F_PG_BIN' $PgBin
     if ($VerifyFreshBaseline) { Set-RunEnvironment 'DB_BASELINE_VERIFY' 'true' }
@@ -239,7 +254,7 @@ try {
     }
     $httpSummary = $null
     $baselineSummary = $null
-    if (-not ($DonationLoadOnly -or $WebsiteLoadOnly -or $SharingRecoveryOnly)) {
+    if (-not ($DonationLoadOnly -or $WebsiteLoadOnly -or $SharingRecoveryOnly -or $ReportFoundationOnly)) {
     Use-Postgres $httpDb
     Invoke-Maven 'http-compile' (@('clean', 'test-compile', '-DskipTests=true') + @($common | Where-Object { $_ -ne '-DskipTests=false' }))
     $classpathFile = Join-Path $OutputRoot 'test-classpath.txt'
@@ -302,9 +317,103 @@ try {
     Write-Output "SELECTION PostgreSQL-only=$($pgOnly.Count); H2-only=$($h2Only.Count); H2 excludes postgres-concurrency explicitly"
     } else {
         $pgOnly = @()
-        Write-Output 'REGRESSION NOT RUN in load-only diagnostic; a full release run remains required.'
+        Write-Output 'FULL REGRESSION NOT RUN in diagnostic-only mode; a full release run remains required.'
     }
     $loadSummary = $null
+    $reportSummary = $null
+    if ($VerifyReport) {
+        $reportDb = 'donation01f_' + $suffix + '_report_http'
+        Invoke-Pg 'createdb' @('--no-password', '-h', '127.0.0.1', '-p', "$port", '-U', $dbUser, $reportDb)
+        Use-Postgres $reportDb $VerifyFreshBaseline.IsPresent
+        Set-RunEnvironment 'DB_BASELINE_VERIFY' $(if ($VerifyFreshBaseline) { 'true' } else { $null })
+        Invoke-Maven 'report-http-compile' (@('clean', 'test-compile', '-DskipTests=true') + @($common | Where-Object { $_ -ne '-DskipTests=false' }))
+        $reportClasspathFile = Join-Path $OutputRoot 'report-test-classpath.txt'
+        Invoke-Maven 'report-classpath' @('-B', '-ntp', 'dependency:build-classpath', '-Dmdep.includeScope=test', "-Dmdep.outputFile=$reportClasspathFile")
+        $reportClasspath = (Join-Path $snapshot 'target\test-classes') + ';' + (Join-Path $snapshot 'target\classes') + ';' +
+            (Get-Content -LiteralPath $reportClasspathFile -Raw).Trim()
+        $reportLog = Join-Path $OutputRoot 'report-http-e2e.log'
+        & $java '-Duser.timezone=UTC' '-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true' -cp $reportClasspath `
+            'com.company.project.module.moderation.ReportHttpE2EVerification' *> $reportLog
+        $reportExit = $LASTEXITCODE
+        Select-String -LiteralPath $reportLog -Pattern '^REPORT ' | ForEach-Object { Write-Output $_.Line }
+        if ($reportExit -ne 0) { throw 'Report standalone HTTP/restore failed; sanitized local diagnostics retained.' }
+        $reportSummary = Get-Content -LiteralPath (Join-Path $OutputRoot 'report-http-summary.json') -Raw | ConvertFrom-Json
+        $reportBackup = Get-Content -LiteralPath (Join-Path $OutputRoot 'report-backup-summary.json') -Raw | ConvertFrom-Json
+        if ($reportSummary.routesCovered -ne 8 -or $reportSummary.httpCases -le 0 -or $reportSummary.restoreHttpCases -le 0 -or
+                $reportSummary.defaultPolicyCases -le 0 -or $reportSummary.failures -ne 0 -or $reportSummary.blocked -ne 0 -or
+                $reportSummary.realIntakeEnabled -ne $false -or $reportBackup.nativeConstraintProbes -ne 6 -or $reportBackup.failures -ne 0) {
+            throw 'Report HTTP/restore/default-policy gates incomplete.'
+        }
+    }
+    $transportSummary = $null
+    if ($VerifyReportTransport) {
+        $transportDb = 'donation01f_' + [guid]::NewGuid().ToString('N') + '_report_http'
+        Invoke-Pg 'createdb' @('--no-password', '-h', '127.0.0.1', '-p', "$port", '-U', $dbUser, $transportDb)
+        Use-Postgres $transportDb $VerifyFreshBaseline.IsPresent
+        Set-RunEnvironment 'DB_BASELINE_VERIFY' $(if ($VerifyFreshBaseline) { 'true' } else { $null })
+        Invoke-Maven 'report-transport-compile' (@('clean', 'test-compile', '-DskipTests=true') + @($common | Where-Object { $_ -ne '-DskipTests=false' }))
+        $transportClasspathFile = Join-Path $OutputRoot 'report-transport-classpath.txt'
+        Invoke-Maven 'report-transport-classpath' @('-B', '-ntp', 'dependency:build-classpath', '-Dmdep.includeScope=test', "-Dmdep.outputFile=$transportClasspathFile")
+        $transportClasspath = (Join-Path $snapshot 'target\test-classes') + ';' + (Join-Path $snapshot 'target\classes') + ';' +
+            (Get-Content -LiteralPath $transportClasspathFile -Raw).Trim()
+        $transportLog = Join-Path $OutputRoot 'report-transport-http.log'
+        & $java '-Duser.timezone=UTC' '-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true' -cp $transportClasspath `
+            'com.company.project.module.moderation.ReportTransportHttpVerification' *> $transportLog
+        $transportExit = $LASTEXITCODE
+        Select-String -LiteralPath $transportLog -Pattern '^REPORT TRANSPORT ' | ForEach-Object { Write-Output $_.Line }
+        if ($transportExit -ne 0) { throw 'Report transport HTTP failed; sanitized local diagnostics retained.' }
+        $transportSummary = Get-Content -LiteralPath (Join-Path $OutputRoot 'report-transport-summary.json') -Raw | ConvertFrom-Json
+        if ($transportSummary.cases -le 0 -or $transportSummary.curlRequests -le 0 -or $transportSummary.wireRequests -le 0 -or
+                $transportSummary.failures -ne 0 -or $transportSummary.realReportEnabled -ne $false -or
+                $transportSummary.permitsAfterCompletion -ne 0) { throw 'Report transport gates incomplete.' }
+    }
+    $twoNodeSummary = $null
+    if ($VerifyReportTwoNode) {
+        $twoNodeDb = 'donation01f_' + [guid]::NewGuid().ToString('N') + '_report_http'
+        Invoke-Pg 'createdb' @('--no-password', '-h', '127.0.0.1', '-p', "$port", '-U', $dbUser, $twoNodeDb)
+        Use-Postgres $twoNodeDb $VerifyFreshBaseline.IsPresent
+        Set-RunEnvironment 'DB_BASELINE_VERIFY' $(if ($VerifyFreshBaseline) { 'true' } else { $null })
+        Invoke-Maven 'report-two-node-compile' (@('clean', 'test-compile', '-DskipTests=true') + @($common | Where-Object { $_ -ne '-DskipTests=false' }))
+        $twoNodeClasspathFile = Join-Path $OutputRoot 'report-two-node-classpath.txt'
+        Invoke-Maven 'report-two-node-classpath' @('-B', '-ntp', 'dependency:build-classpath', '-Dmdep.includeScope=test', "-Dmdep.outputFile=$twoNodeClasspathFile")
+        $twoNodeClasspath = (Join-Path $snapshot 'target\test-classes') + ';' + (Join-Path $snapshot 'target\classes') + ';' +
+            (Get-Content -LiteralPath $twoNodeClasspathFile -Raw).Trim()
+        $twoNodeLog = Join-Path $OutputRoot 'report-two-node-http.log'
+        & $java '-Duser.timezone=UTC' '-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true' -cp $twoNodeClasspath `
+            'com.company.project.module.moderation.ReportTwoNodeHttpVerification' *> $twoNodeLog
+        $twoNodeExit = $LASTEXITCODE
+        Select-String -LiteralPath $twoNodeLog -Pattern '^REPORT TWO-NODE ' | ForEach-Object { Write-Output $_.Line }
+        if ($twoNodeExit -ne 0) { throw 'Report two-node HTTP failed; sanitized local diagnostics retained.' }
+        $twoNodeSummary = Get-Content -LiteralPath (Join-Path $OutputRoot 'report-two-node-summary.json') -Raw | ConvertFrom-Json
+        if ($twoNodeSummary.cases -le 0 -or $twoNodeSummary.curlRequests -le 0 -or $twoNodeSummary.processes -ne 2 -or
+                $twoNodeSummary.failures -ne 0 -or $twoNodeSummary.realReportEnabled -ne $false -or $twoNodeSummary.permits -ne 0) {
+            throw 'Report two-node HTTP gates incomplete.'
+        }
+    }
+    $reportRecoverySummary = $null
+    if ($VerifyReportRecovery) {
+        $recoveryDb = 'donation01f_' + [guid]::NewGuid().ToString('N') + '_report_http'
+        Invoke-Pg 'createdb' @('--no-password', '-h', '127.0.0.1', '-p', "$port", '-U', $dbUser, $recoveryDb)
+        Use-Postgres $recoveryDb $VerifyFreshBaseline.IsPresent
+        Set-RunEnvironment 'DB_BASELINE_VERIFY' $(if ($VerifyFreshBaseline) { 'true' } else { $null })
+        Invoke-Maven 'report-recovery-compile' (@('clean', 'test-compile', '-DskipTests=true') + @($common | Where-Object { $_ -ne '-DskipTests=false' }))
+        $reportRecoveryClasspathFile = Join-Path $OutputRoot 'report-recovery-classpath.txt'
+        Invoke-Maven 'report-recovery-classpath' @('-B', '-ntp', 'dependency:build-classpath', '-Dmdep.includeScope=test', "-Dmdep.outputFile=$reportRecoveryClasspathFile")
+        $reportRecoveryClasspath = (Join-Path $snapshot 'target\test-classes') + ';' + (Join-Path $snapshot 'target\classes') + ';' +
+            (Get-Content -LiteralPath $reportRecoveryClasspathFile -Raw).Trim()
+        $reportRecoveryLog = Join-Path $OutputRoot 'report-recovery-http.log'
+        & $java '-Duser.timezone=UTC' '-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true' -cp $reportRecoveryClasspath `
+            'com.company.project.module.moderation.ReportRecoveryHttpVerification' *> $reportRecoveryLog
+        $reportRecoveryExit = $LASTEXITCODE
+        Select-String -LiteralPath $reportRecoveryLog -Pattern '^REPORT RECOVERY ' | ForEach-Object { Write-Output $_.Line }
+        if ($reportRecoveryExit -ne 0) { throw 'Report recovery quarantine drill failed; private sanitized diagnostics retained.' }
+        $reportRecoverySummary = Get-Content -LiteralPath (Join-Path $OutputRoot 'report-recovery-summary.json') -Raw | ConvertFrom-Json
+        if ($reportRecoverySummary.quarantineCurlRequests -ne 39 -or $reportRecoverySummary.restartProcesses -ne 3 -or
+                $reportRecoverySummary.failures -ne 0 -or $reportRecoverySummary.workerInvocations -ne 0 -or
+                $reportRecoverySummary.realReportEnabled -ne $false -or $reportRecoverySummary.releaseImplemented -ne $false) {
+            throw 'Report recovery quarantine evidence incomplete.'
+        }
+    }
     $websiteLoadSummary = $null
     $sharingRecoverySummary = $null
     if ($VerifySharingRecovery) {
@@ -382,10 +491,10 @@ try {
     if ((& git -C $projectRoot rev-parse HEAD).Trim() -ne $initialHead -or
             (& git -C $projectRoot branch --show-current).Trim() -ne $initialBranch) { throw 'Git branch/HEAD changed.' }
     [pscustomobject]@{ PostgreSQL = $version; SourceInputs = $sourceHashes.Count; PostgreSQLOnlyCases = $pgOnly.Count;
-        Http = $httpSummary; Website = $websiteSummary; WebsiteLoad = $websiteLoadSummary; SharingRecovery = $sharingRecoverySummary;
+        Http = $httpSummary; Website = $websiteSummary; Report = $reportSummary; ReportTransport = $transportSummary; ReportTwoNode = $twoNodeSummary; ReportRecovery = $reportRecoverySummary; WebsiteLoad = $websiteLoadSummary; SharingRecovery = $sharingRecoverySummary;
         Baseline = $baselineSummary; Load = $loadSummary; Maven = @($results) } | ConvertTo-Json -Depth 8 |
         Set-Content -LiteralPath (Join-Path $OutputRoot 'verification-summary.json') -Encoding utf8
-    Write-Output "SOURCE snapshot PASS: $($sourceHashes.Count) byte-identical inputs; workspace target/research untouched"
+    Write-Output "SOURCE snapshot PASS: $($sourceHashes.Count) byte-identical inputs; builds ran in owned source snapshot"
 } finally {
     if ($clusterOwned -and (Test-Path -LiteralPath (Join-Path $data 'postmaster.pid'))) {
         $owned = Get-Content -LiteralPath (Join-Path $data 'postmaster.pid')
@@ -410,6 +519,8 @@ if ($WebsiteLoadOnly) {
     Write-Output 'DONATION LOAD DIAGNOSTIC SUCCESS; full regression NOT RUN; no real provider acceptance.'
 } elseif ($SharingRecoveryOnly) {
     Write-Output 'SHARING RECOVERY DIAGNOSTIC SUCCESS; full regression NOT RUN; operational activation remains closed.'
+} elseif ($ReportFoundationOnly) {
+    Write-Output "REPORT DIAGNOSTIC SUCCESS; full regression NOT RUN; Report HTTP opt-in=$($VerifyReport.IsPresent); transport opt-in=$($VerifyReportTransport.IsPresent); two-node opt-in=$($VerifyReportTwoNode.IsPresent); recovery opt-in=$($VerifyReportRecovery.IsPresent); real policies remain closed."
 } else {
     Write-Output 'DONATION-01F VERIFICATION SUCCESS; no existing database migration or production provider acceptance.'
 }

@@ -1,0 +1,11 @@
+package com.company.project.module.familytree.enums;
+
+public enum DuplicateMatchWarning {
+    MANUAL_REVIEW_REQUIRED,
+    BIRTH_DATE_CONFLICT,
+    DEATH_DATE_CONFLICT,
+    GENDER_CONFLICT,
+    PARTIAL_BIRTH_DATE_ONLY,
+    SHARED_FAMILY_IS_NOT_IDENTITY,
+    DIRECT_RELATIONSHIP_BETWEEN_PROFILES
+}
