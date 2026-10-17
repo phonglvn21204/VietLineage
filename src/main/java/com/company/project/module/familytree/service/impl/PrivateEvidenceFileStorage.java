@@ -1,10 +1,10 @@
 package com.company.project.module.familytree.service.impl;
 
-import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.exception.ServiceUnavailableException;
 import com.company.project.module.familytree.dto.response.EvidenceFileResponse;
 import com.company.project.module.familytree.exception.GenealogyException;
 import com.company.project.module.familytree.service.EvidenceFileStorage;
+import com.company.project.module.familytree.validator.EvidenceObjectKeyValidator;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -62,18 +62,13 @@ class PrivateEvidenceFileStorage implements EvidenceFileStorage {
         if (!configured) {
             throw new ServiceUnavailableException("Private evidence storage is not configured");
         }
-        if (key == null
-                || !key.matches("evidence(-pending)?/[0-9]+/[0-9a-f-]{36}\\.(pdf|jpg|png|webp)")) {
-            throw new BadRequestException("Invalid private object key");
-        }
+        EvidenceObjectKeyValidator.checkKey(key);
     }
 
     @Override
     public EvidenceFileResponse upload(String key, String contentType, long size) {
         ready(key);
-        if (!key.startsWith("evidence-pending/")) {
-            throw new BadRequestException("Only pending keys can receive an upload");
-        }
+        EvidenceObjectKeyValidator.requirePendingKey(key);
         try {
             var put =
                     signer.presignPutObject(
@@ -154,9 +149,7 @@ class PrivateEvidenceFileStorage implements EvidenceFileStorage {
     @Override
     public EvidenceFileResponse download(String key) {
         ready(key);
-        if (!key.startsWith("evidence/")) {
-            throw new BadRequestException("Pending files cannot be downloaded");
-        }
+        EvidenceObjectKeyValidator.requireSealedKey(key);
         try {
             var get =
                     signer.presignGetObject(
@@ -178,9 +171,7 @@ class PrivateEvidenceFileStorage implements EvidenceFileStorage {
 
     @Override
     public void purgeEvidence(Long id) {
-        if (id == null || id < 1) {
-            throw new BadRequestException("Invalid evidence ID");
-        }
+        EvidenceObjectKeyValidator.checkEvidenceId(id);
         ready("evidence/" + id + "/" + UUID.randomUUID() + ".pdf");
         try {
             var versioning =

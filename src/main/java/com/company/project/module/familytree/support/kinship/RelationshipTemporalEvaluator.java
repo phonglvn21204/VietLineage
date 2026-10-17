@@ -1,5 +1,4 @@
-package com.company.project.module.familytree.support;
-
+package com.company.project.module.familytree.support.kinship;
 
 import com.company.project.module.familytree.enums.LifeStatus;
 import com.company.project.module.familytree.enums.ParentageKind;
@@ -14,6 +13,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 
 @Component
 public class RelationshipTemporalEvaluator {
@@ -70,4 +70,32 @@ public class RelationshipTemporalEvaluator {
                 ? TemporalState.DEFINITELY_ACTIVE
                 : TemporalState.POSSIBLY_ACTIVE;
     }
+
+    static boolean eligible(Edge edge, TemporalState state, LocalDate requested) {
+        if (state != TemporalState.INACTIVE && state != TemporalState.HISTORICAL) {
+            return true;
+        }
+        if (requested != null) {
+            return false;
+        }
+        return edge.validFrom() == null
+                || edge.validFrom().earliest() == null
+                || !edge.validFrom()
+                        .earliest()
+                        .isAfter(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+    }
+
+    static TemporalState pathState(List<Long> ids, Map<Long, TemporalState> states) {
+        boolean possible = false;
+        for (Long id : ids) {
+            TemporalState state = states.get(id);
+            if (state == TemporalState.INACTIVE || state == TemporalState.HISTORICAL) {
+                return TemporalState.HISTORICAL;
+            }
+            possible |= state == TemporalState.POSSIBLY_ACTIVE;
+        }
+        return possible ? TemporalState.POSSIBLY_ACTIVE : TemporalState.DEFINITELY_ACTIVE;
+    }
+
+
 }

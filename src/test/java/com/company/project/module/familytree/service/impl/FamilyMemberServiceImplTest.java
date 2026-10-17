@@ -13,7 +13,7 @@ import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.repository.FamilyTreeRepository;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.GenealogyAudit;
-import com.company.project.module.familytree.support.MemberProfileValidator;
+import com.company.project.module.familytree.validator.MemberProfileValidator;
 import com.company.project.module.user.repository.UserRepository;
 
 import org.junit.jupiter.api.Test;
@@ -44,7 +44,7 @@ class FamilyMemberServiceImplTest {
         FamilyMember entity = FamilyMember.builder().fullName("Nguyen Van A").build();
         FamilyMember saved =
                 FamilyMember.builder().id(1L).fullName("Nguyen Van A").familyTree(tree).build();
-        when(authorization.writeTree(1L)).thenReturn(tree);
+        when(authorization.lockTreeForWrite(1L)).thenReturn(tree);
         when(familyMemberMapper.toEntity(request)).thenReturn(entity);
         when(familyMemberRepository.save(any(FamilyMember.class))).thenReturn(saved);
         when(familyMemberMapper.toResponse(saved))

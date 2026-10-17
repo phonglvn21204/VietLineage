@@ -104,18 +104,18 @@ class ClanPrivilegeEscalationAuditTest {
                 .andExpect(status().isUnauthorized());
         assertThat(memberships.existsByUserIdAndClanId(newcomer.getId(), id)).isFalse();
     }
-    @Test void outsiderCannotCreateLeaderOrAssignOwnerRole() throws Exception {
+    @Test void outsiderCannotCreateRoleOrAssignAdministratorRole() throws Exception {
         User owner=user(), stranger=user(); long id=create(owner);
-        long leaderRoleId=roles.findByClanIdAndCode(id,ClanRoleType.LEADER).orElseThrow().getId();
+        long administratorRoleId=roles.findByClanIdAndCode(id,ClanRoleType.CLAN_ADMINISTRATOR).orElseThrow().getId();
         mvc.perform(post("/api/v1/clans/{id}/roles",id).header("Authorization",jwt(stranger))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("clanId", id, "code", "CO_LEADER", "name", "Co Leader"))))
+                .content(json.writeValueAsString(Map.of("clanId", id, "code", "CLAN_MANAGER", "name", "Clan Manager"))))
                 .andExpect(status().isForbidden());
         mvc.perform(put("/api/v1/clans/{id}/members/{uid}/role",id,owner.getId())
                 .header("Authorization",jwt(stranger)).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"roleId\":"+leaderRoleId+"}"))
+                .content("{\"roleId\":"+administratorRoleId+"}"))
                 .andExpect(status().isForbidden());
-        assertThat(roles.findByClanIdAndCode(id,ClanRoleType.CO_LEADER)).isEmpty();
+        assertThat(roles.findByClanIdAndCode(id,ClanRoleType.CLAN_MANAGER)).isEmpty();
     }
     @Test void outsiderCannotForgeInvitation() throws Exception {
         User owner=user(), outsider=user(); long id=create(owner);
@@ -130,11 +130,11 @@ class ClanPrivilegeEscalationAuditTest {
     @Test void forgedLegacyRoleCannotBecomeOwner() throws Exception {
         User owner=user(), outsider=user(), newcomer=user(); long id=create(owner);
         Clan clan=clans.findById(id).orElseThrow();
-        ClanRole leader=roles.findByClanIdAndCode(id,ClanRoleType.LEADER).orElseThrow();
+        ClanRole administrator=roles.findByClanIdAndCode(id,ClanRoleType.CLAN_ADMINISTRATOR).orElseThrow();
         memberships.saveAndFlush(ClanMembership.builder().clan(clan).user(outsider)
-                .role(leader).status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
+                .role(administrator).status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
         mvc.perform(put("/api/v1/clans/{id}",id).header("Authorization",jwt(outsider))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Fake Leader\"}"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Fake Administrator\"}"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/clans/{id}/members",id)
                 .header("Authorization",jwt(outsider))
@@ -144,14 +144,14 @@ class ClanPrivilegeEscalationAuditTest {
         assertThat(clans.findById(id).orElseThrow().getName()).isEqualTo("Secured Clan");
         assertThat(memberships.existsByUserIdAndClanId(newcomer.getId(), id)).isFalse();
     }
-    @Test void legacyClanNullOwnerRejectsEvenLeader() throws Exception {
+    @Test void legacyClanNullOwnerRejectsEvenAdministrator() throws Exception {
         User attacker=user(), newcomer=user();
         Clan legacy=clans.saveAndFlush(Clan.builder().name("Legacy")
                 .code(UUID.randomUUID().toString()).build());
-        ClanRole leader=roles.saveAndFlush(ClanRole.builder().clan(legacy)
-                .code(ClanRoleType.LEADER).name("Leader").build());
+        ClanRole administrator=roles.saveAndFlush(ClanRole.builder().clan(legacy)
+                .code(ClanRoleType.CLAN_ADMINISTRATOR).name("Clan Administrator").build());
         memberships.saveAndFlush(ClanMembership.builder().clan(legacy).user(attacker)
-                .role(leader).status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
+                .role(administrator).status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
         mvc.perform(put("/api/v1/clans/{id}",legacy.getId()).header("Authorization",jwt(attacker))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Hijacked\"}"))
                 .andExpect(status().isForbidden());
@@ -165,7 +165,7 @@ class ClanPrivilegeEscalationAuditTest {
     }
     @Test void realOwnerCanAddMemberAndAssignRole() throws Exception {
         User owner=user(), newcomer=user(); long id=create(owner);
-        long memberRoleId=roles.findByClanIdAndCode(id,ClanRoleType.MEMBER).orElseThrow().getId();
+        long memberRoleId=roles.findByClanIdAndCode(id,ClanRoleType.CLAN_MEMBER).orElseThrow().getId();
         mvc.perform(post("/api/v1/clans/{id}/members",id)
                 .header("Authorization",jwt(owner))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -174,31 +174,31 @@ class ClanPrivilegeEscalationAuditTest {
                 .andExpect(jsonPath("$.data.userId").value(newcomer.getId()))
                 .andExpect(jsonPath("$.data.clanId").value(id))
                 .andExpect(jsonPath("$.data.roleId").value(memberRoleId))
-                .andExpect(jsonPath("$.data.roleName").value("Member"))
+                .andExpect(jsonPath("$.data.roleName").value("Clan Member"))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.data.joinedAt").isNotEmpty());
-        long leaderRoleId=roles.findByClanIdAndCode(id,ClanRoleType.LEADER).orElseThrow().getId();
+        long administratorRoleId=roles.findByClanIdAndCode(id,ClanRoleType.CLAN_ADMINISTRATOR).orElseThrow().getId();
         mvc.perform(put("/api/v1/clans/{id}/members/{uid}/role",id,newcomer.getId())
                 .header("Authorization",jwt(owner)).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"roleId\":"+leaderRoleId+"}"))
+                .content("{\"roleId\":"+administratorRoleId+"}"))
                 .andExpect(status().isOk());
         assertThat(memberships.findByUserIdAndClanId(newcomer.getId(),id).orElseThrow()
-                .getRole().getId()).isEqualTo(leaderRoleId);
+                .getRole().getId()).isEqualTo(administratorRoleId);
     }
     @Test void ownerCanAddMemberWithExplicitRole() throws Exception {
         User owner=user(), newcomer=user(); long id=create(owner);
-        ClanRole elder=roles.saveAndFlush(ClanRole.builder()
+        ClanRole manager=roles.saveAndFlush(ClanRole.builder()
                 .clan(clans.findById(id).orElseThrow())
-                .code(ClanRoleType.ELDER).name("Elder").build());
+                .code(ClanRoleType.CLAN_MANAGER).name("Clan Manager").build());
         mvc.perform(post("/api/v1/clans/{id}/members",id)
                 .header("Authorization",jwt(owner))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("userId", newcomer.getId(), "roleId", elder.getId()))))
+                .content(json.writeValueAsString(Map.of("userId", newcomer.getId(), "roleId", manager.getId()))))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.data.roleId").value(elder.getId()))
-                .andExpect(jsonPath("$.data.roleName").value("Elder"));
+                .andExpect(jsonPath("$.data.roleId").value(manager.getId()))
+                .andExpect(jsonPath("$.data.roleName").value("Clan Manager"));
         assertThat(memberships.findByUserIdAndClanId(newcomer.getId(), id).orElseThrow()
-                .getRole().getId()).isEqualTo(elder.getId());
+                .getRole().getId()).isEqualTo(manager.getId());
     }
     @Test void addMemberWithoutUserIdFailsValidation() throws Exception {
         User owner=user(); long id=create(owner);

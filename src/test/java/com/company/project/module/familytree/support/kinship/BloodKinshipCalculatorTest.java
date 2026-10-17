@@ -1,4 +1,4 @@
-package com.company.project.module.familytree.support;
+package com.company.project.module.familytree.support.kinship;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -9,14 +9,19 @@ import com.company.project.module.familytree.enums.ParentRole;
 import com.company.project.module.familytree.enums.ParentageKind;
 import com.company.project.module.familytree.enums.RelationshipType;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot;
+import com.company.project.module.familytree.model.KinshipAnalysis;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 class BloodKinshipCalculatorTest {
     private final BloodKinshipCalculator calculator = new BloodKinshipCalculator();
@@ -206,6 +211,34 @@ class BloodKinshipCalculatorTest {
         assertThat(result.relations()).hasSize(2);
     }
 
+    @ParameterizedTest
+    @MethodSource("ancestorAssertionCases")
+    void ancestorAssertionMatchesStructuralDistanceInBothDirections(
+            Integer generations, boolean expectedConflict) {
+        parent(1, 2, ParentRole.FATHER);
+        parent(2, 3, ParentRole.FATHER);
+        assertion(1, 3, RelationshipType.ANCESTOR_ASSERTION, generations);
+
+        var forward = calculate(1, 3);
+        var reverse = calculate(3, 1);
+        assertThat(forward.conflictingAssertion()).isEqualTo(expectedConflict);
+        assertThat(reverse.conflictingAssertion()).isEqualTo(expectedConflict);
+        assertThat(forward.relations()).extracting(r -> r.type())
+                .containsExactly("ANCESTOR", "ASSERTED_ANCESTOR");
+        assertThat(reverse.relations()).extracting(r -> r.type())
+                .containsExactly("DESCENDANT", "ASSERTED_DESCENDANT");
+        assertThat(forward.relations().get(1).commonAncestorIds()).isEmpty();
+        assertThat(reverse.relations().get(1).commonAncestorIds()).isEmpty();
+    }
+
+    static Stream<Arguments> ancestorAssertionCases() {
+        return Stream.of(
+                Arguments.of(null, false),
+                Arguments.of(2, false),
+                Arguments.of(1, true),
+                Arguments.of(3, true));
+    }
+
     @Test
     void depthCutoffNeverClaimsNoRelationship() {
         cousins();
@@ -257,6 +290,10 @@ class BloodKinshipCalculatorTest {
     }
 
     private void assertion(long a, long b, RelationshipType type) {
+        assertion(a, b, type, null);
+    }
+
+    private void assertion(long a, long b, RelationshipType type, Integer generations) {
         node(a);
         node(b);
         edges.add(
@@ -270,7 +307,7 @@ class BloodKinshipCalculatorTest {
                         null,
                         null,
                         null,
-                        null,
+                        generations,
                         null,
                         null));
     }
@@ -297,7 +334,7 @@ class BloodKinshipCalculatorTest {
                 1L, 0L, KinshipPolicy.DESCRIPTIVE, nodes, edges, List.of(), false);
     }
 
-    private BloodKinshipCalculator.Analysis calculate(long a, long b) {
+    private KinshipAnalysis calculate(long a, long b) {
         return calculator.calculate(graph(), a, b, 20, 5);
     }
 }

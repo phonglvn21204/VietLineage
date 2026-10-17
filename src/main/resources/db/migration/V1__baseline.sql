@@ -328,7 +328,7 @@ CREATE TABLE public.clan_roles (
     description character varying(255),
     name character varying(255) NOT NULL,
     clan_id bigint NOT NULL,
-    CONSTRAINT clan_roles_code_check CHECK (((code)::text = ANY ((ARRAY['LEADER'::character varying, 'CO_LEADER'::character varying, 'ELDER'::character varying, 'MEMBER'::character varying, 'GUEST'::character varying])::text[])))
+    CONSTRAINT clan_roles_code_check CHECK (((code)::text = ANY ((ARRAY['CLAN_ADMINISTRATOR'::character varying, 'CLAN_MANAGER'::character varying, 'CLAN_MEMBER'::character varying])::text[])))
 );
 
 

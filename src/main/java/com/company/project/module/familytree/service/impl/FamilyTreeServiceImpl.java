@@ -73,7 +73,7 @@ class FamilyTreeServiceImpl implements FamilyTreeService {
     @Override
     @Transactional
     public FamilyTreeResponse settings(Long id, TreeSettingsRequest request) {
-        var tree = authorization.writeTree(id);
+        var tree = authorization.lockTreeForWrite(id);
         if (tree.getVersion() != request.getExpectedVersion()) {
             throw new GenealogyException(
                     "VERSION_CONFLICT", "Tree has changed", HttpStatus.CONFLICT);
@@ -106,7 +106,7 @@ class FamilyTreeServiceImpl implements FamilyTreeService {
     @Transactional
     public void deleteFamilyTree(Long id) {
         log.info("Deleting family tree id={}", id);
-        FamilyTree tree = authorization.writeTree(id);
+        FamilyTree tree = authorization.lockTreeForWrite(id);
         if (!tree.getMembers().isEmpty()
                 || !tree.getProposals().isEmpty()
                 || !tree.getHistories().isEmpty()) {

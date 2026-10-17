@@ -1,12 +1,12 @@
 package com.company.project.module.familytree.controller;
 
-import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.response.ApiResponse;
 import com.company.project.module.familytree.dto.response.KinshipResponse;
 import com.company.project.module.familytree.enums.KinshipJuniorAddress;
 import com.company.project.module.familytree.enums.KinshipMode;
 import com.company.project.module.familytree.enums.KinshipVocabulary;
 import com.company.project.module.familytree.service.KinshipService;
+import com.company.project.module.familytree.validator.RequestParameterAllowlist;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -47,7 +47,9 @@ public class KinshipController {
             @RequestParam(required = false) KinshipVocabulary kinshipVocabulary,
             @RequestParam(required = false) KinshipJuniorAddress kinshipJuniorAddress,
             @RequestParam Map<String, String> parameters) {
-        if (!Set.of(
+        RequestParameterAllowlist.allow(
+                parameters,
+                Set.of(
                         "fromMemberId",
                         "toMemberId",
                         "maxDepth",
@@ -56,16 +58,18 @@ public class KinshipController {
                         "mode",
                         "asOf",
                         "kinshipVocabulary",
-                        "kinshipJuniorAddress")
-                .containsAll(parameters.keySet())) {
-            throw new BadRequestException("Unsupported kinship parameter");
-        }
-        if ((parameters.containsKey("kinshipVocabulary") && kinshipVocabulary == null)
-                || (parameters.containsKey("kinshipJuniorAddress")
-                        && kinshipJuniorAddress == null)) {
-            throw new BadRequestException(
-                    "Kinship vocabulary and junior address must not be blank");
-        }
+                        "kinshipJuniorAddress"),
+                "Unsupported kinship parameter");
+        RequestParameterAllowlist.requireBound(
+                parameters,
+                "kinshipVocabulary",
+                kinshipVocabulary,
+                "Kinship vocabulary and junior address must not be blank");
+        RequestParameterAllowlist.requireBound(
+                parameters,
+                "kinshipJuniorAddress",
+                kinshipJuniorAddress,
+                "Kinship vocabulary and junior address must not be blank");
         return ApiResponse.success(
                 service.kinship(
                         treeId,

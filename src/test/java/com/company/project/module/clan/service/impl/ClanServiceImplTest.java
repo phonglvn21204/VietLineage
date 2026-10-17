@@ -57,7 +57,7 @@ class ClanServiceImplTest {
     @Mock Validator validator;
     @InjectMocks ClanServiceImpl service;
 
-    @Test void createClan_bootstrapsLeaderAndMemberRoles() {
+    @Test void createClan_bootstrapsAdministratorAndMemberRoles() {
         CreateClanRequest request = new CreateClanRequest();
         request.setName("Ho Nguyen"); request.setCode("HO_NGUYEN");
         User owner = User.builder().id(5L).email("owner@example.com").build();
@@ -75,9 +75,9 @@ class ClanServiceImplTest {
         ArgumentCaptor<ClanRole> roles = ArgumentCaptor.forClass(ClanRole.class);
         verify(roleRepository, times(2)).save(roles.capture());
         assertThat(roles.getAllValues()).extracting(ClanRole::getCode)
-                .containsExactly(ClanRoleType.LEADER, ClanRoleType.MEMBER);
+                .containsExactly(ClanRoleType.CLAN_ADMINISTRATOR, ClanRoleType.CLAN_MEMBER);
         assertThat(roles.getAllValues()).extracting(ClanRole::getName)
-                .containsExactly("Leader", "Member");
+                .containsExactly("Clan Administrator", "Clan Member");
         assertThat(roles.getAllValues()).allSatisfy(role -> assertThat(role.getClan()).isEqualTo(saved));
         ArgumentCaptor<ClanMembership> membership = ArgumentCaptor.forClass(ClanMembership.class);
         verify(membershipRepository).save(membership.capture());
@@ -92,12 +92,12 @@ class ClanServiceImplTest {
         Clan clan = Clan.builder().id(1L).build();
         User user = User.builder().id(5L).build();
         ClanRole memberRole = ClanRole.builder().id(7L).clan(clan)
-                .code(ClanRoleType.MEMBER).name("Member").build();
+                .code(ClanRoleType.CLAN_MEMBER).name("Clan Member").build();
         AddClanMemberRequest request = new AddClanMemberRequest();
         request.setUserId(5L);
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
         when(userRepository.findById(5L)).thenReturn(Optional.of(user));
-        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.MEMBER))
+        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.CLAN_MEMBER))
                 .thenReturn(Optional.of(memberRole));
 
         service.addMember(1L, request);
@@ -115,20 +115,20 @@ class ClanServiceImplTest {
     @Test void addMember_withExplicitRole_usesRequestedRole() {
         Clan clan = Clan.builder().id(1L).build();
         User user = User.builder().id(5L).build();
-        ClanRole elderRole = ClanRole.builder().id(9L).clan(clan)
-                .code(ClanRoleType.ELDER).name("Elder").build();
+        ClanRole managerRole = ClanRole.builder().id(9L).clan(clan)
+                .code(ClanRoleType.CLAN_MANAGER).name("Clan Manager").build();
         AddClanMemberRequest request = new AddClanMemberRequest();
         request.setUserId(5L);
         request.setRoleId(9L);
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
         when(userRepository.findById(5L)).thenReturn(Optional.of(user));
-        when(roleRepository.findById(9L)).thenReturn(Optional.of(elderRole));
+        when(roleRepository.findById(9L)).thenReturn(Optional.of(managerRole));
 
         service.addMember(1L, request);
 
         ArgumentCaptor<ClanMembership> membership = ArgumentCaptor.forClass(ClanMembership.class);
         verify(membershipRepository).saveAndFlush(membership.capture());
-        assertThat(membership.getValue().getRole()).isEqualTo(elderRole);
+        assertThat(membership.getValue().getRole()).isEqualTo(managerRole);
         assertThat(membership.getValue().getStatus()).isEqualTo(MembershipStatus.ACTIVE);
     }
 
@@ -141,7 +141,7 @@ class ClanServiceImplTest {
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clanA));
         when(userRepository.findById(5L)).thenReturn(Optional.of(User.builder().id(5L).build()));
         when(roleRepository.findById(9L)).thenReturn(Optional.of(ClanRole.builder()
-                .id(9L).clan(clanB).code(ClanRoleType.ELDER).build()));
+                .id(9L).clan(clanB).code(ClanRoleType.CLAN_MANAGER).build()));
 
         assertThatThrownBy(() -> service.addMember(1L, request))
                 .isInstanceOf(ValidationException.class);
@@ -155,7 +155,7 @@ class ClanServiceImplTest {
         request.setUserId(5L);
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
         when(userRepository.findById(5L)).thenReturn(Optional.of(User.builder().id(5L).build()));
-        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.MEMBER))
+        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.CLAN_MEMBER))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.addMember(1L, request))
@@ -213,8 +213,8 @@ class ClanServiceImplTest {
         request.setUserId(5L);
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
         when(userRepository.findById(5L)).thenReturn(Optional.of(user));
-        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.MEMBER))
-                .thenReturn(Optional.of(ClanRole.builder().clan(clan).code(ClanRoleType.MEMBER).build()));
+        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.CLAN_MEMBER))
+                .thenReturn(Optional.of(ClanRole.builder().clan(clan).code(ClanRoleType.CLAN_MEMBER).build()));
         when(membershipRepository.saveAndFlush(any(ClanMembership.class))).thenThrow(
                 new DataIntegrityViolationException("membership insert failed", new SQLException(
                         "unique constraint uk_clan_memberships_user_clan", "23505")));
@@ -230,8 +230,8 @@ class ClanServiceImplTest {
         request.setUserId(5L);
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
         when(userRepository.findById(5L)).thenReturn(Optional.of(User.builder().id(5L).build()));
-        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.MEMBER))
-                .thenReturn(Optional.of(ClanRole.builder().clan(clan).code(ClanRoleType.MEMBER).build()));
+        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.CLAN_MEMBER))
+                .thenReturn(Optional.of(ClanRole.builder().clan(clan).code(ClanRoleType.CLAN_MEMBER).build()));
         when(membershipRepository.saveAndFlush(any(ClanMembership.class))).thenThrow(
                 new DataIntegrityViolationException("foreign key failed", new SQLException(
                         "foreign key constraint", "23503")));
@@ -246,8 +246,8 @@ class ClanServiceImplTest {
         request.setUserId(5L);
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
         when(userRepository.findById(5L)).thenReturn(Optional.of(User.builder().id(5L).build()));
-        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.MEMBER))
-                .thenReturn(Optional.of(ClanRole.builder().clan(clan).code(ClanRoleType.MEMBER).build()));
+        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.CLAN_MEMBER))
+                .thenReturn(Optional.of(ClanRole.builder().clan(clan).code(ClanRoleType.CLAN_MEMBER).build()));
         when(membershipRepository.saveAndFlush(any(ClanMembership.class))).thenThrow(
                 new DataIntegrityViolationException("another unique constraint failed", new SQLException(
                         "unique constraint uk_other_table", "23505")));
@@ -305,7 +305,7 @@ class ClanServiceImplTest {
     @Test void findCandidate_existingActiveMembership_returnsState() {
         Clan clan = Clan.builder().id(1L).build();
         User user = User.builder().id(7L).email("user@example.com").build();
-        ClanRole role = ClanRole.builder().id(9L).name("Member").clan(clan).build();
+        ClanRole role = ClanRole.builder().id(9L).name("Clan Member").clan(clan).build();
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
         when(membershipRepository.findByUserIdAndClanId(7L, 1L))
@@ -316,7 +316,7 @@ class ClanServiceImplTest {
         assertThat(result.isAlreadyMember()).isTrue();
         assertThat(result.getMembershipStatus()).isEqualTo(MembershipStatus.ACTIVE);
         assertThat(result.getRoleId()).isEqualTo(9L);
-        assertThat(result.getRoleName()).isEqualTo("Member");
+        assertThat(result.getRoleName()).isEqualTo("Clan Member");
     }
 
     @Test void findCandidate_existingBannedMembership_returnsState() {
@@ -378,14 +378,14 @@ class ClanServiceImplTest {
 
     @Test void createRole_requiresOwner() {
         CreateClanRoleRequest request = new CreateClanRoleRequest();
-        request.setClanId(1L); request.setCode(ClanRoleType.MEMBER);
+        request.setClanId(1L); request.setCode(ClanRoleType.CLAN_MEMBER);
         Clan clan = Clan.builder().id(1L).build();
-        ClanRole saved = ClanRole.builder().id(3L).clan(clan).code(ClanRoleType.MEMBER).name("Member").build();
+        ClanRole saved = ClanRole.builder().id(3L).clan(clan).code(ClanRoleType.CLAN_MEMBER).name("Clan Member").build();
         when(clanRepository.findById(1L)).thenReturn(Optional.of(clan));
-        when(clanMapper.toRoleEntity(request)).thenReturn(ClanRole.builder().code(ClanRoleType.MEMBER).name("Member").build());
+        when(clanMapper.toRoleEntity(request)).thenReturn(ClanRole.builder().code(ClanRoleType.CLAN_MEMBER).name("Clan Member").build());
         when(roleRepository.save(any(ClanRole.class))).thenReturn(saved);
         when(clanMapper.toRoleResponse(saved)).thenReturn(ClanRoleResponse.builder()
-                .id(3L).clanId(1L).code(ClanRoleType.MEMBER).name("Member").build());
+                .id(3L).clanId(1L).code(ClanRoleType.CLAN_MEMBER).name("Clan Member").build());
         assertThat(service.createRole(request).getClanId()).isEqualTo(1L);
         verify(clanAuthorization).requireOwner(clan);
     }
@@ -398,7 +398,7 @@ class ClanServiceImplTest {
         when(membershipRepository.findByUserIdAndClanId(5L, 1L))
                 .thenReturn(Optional.of(ClanMembership.builder().clan(clanA).build()));
         when(roleRepository.findById(9L)).thenReturn(Optional.of(ClanRole.builder()
-                .id(9L).clan(clanB).code(ClanRoleType.MEMBER).build()));
+                .id(9L).clan(clanB).code(ClanRoleType.CLAN_MEMBER).build()));
         assertThatThrownBy(() -> service.assignRole(1L, 5L, request))
                 .isInstanceOf(ValidationException.class);
         verify(clanAuthorization).requireOwner(clanA);

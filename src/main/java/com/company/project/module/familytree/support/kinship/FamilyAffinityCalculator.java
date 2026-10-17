@@ -1,0 +1,215 @@
+package com.company.project.module.familytree.support.kinship;
+
+import static com.company.project.module.familytree.support.kinship.KinshipWords.childWord;
+import static com.company.project.module.familytree.support.kinship.KinshipWords.parentWord;
+import static com.company.project.module.familytree.support.kinship.RelationshipTemporalEvaluator.eligible;
+import static com.company.project.module.familytree.support.kinship.RelationshipTemporalEvaluator.pathState;
+
+import com.company.project.module.familytree.dto.response.KinshipResponse.Path;
+import com.company.project.module.familytree.dto.response.KinshipResponse.Relation;
+import com.company.project.module.familytree.enums.Gender;
+import com.company.project.module.familytree.enums.TemporalState;
+import com.company.project.module.familytree.model.FamilyGraphSnapshot.Edge;
+import com.company.project.module.familytree.model.FamilyGraphSnapshot.Node;
+import com.company.project.module.familytree.model.FamilyGraphSnapshot;
+import com.company.project.module.familytree.model.KinshipAnalysis;
+
+import java.time.LocalDate;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Enumerates supplied family facts along paths that include at least one partnership. */
+final class FamilyAffinityCalculator {
+    private static final int MAX_STATES = 5_000;
+    private static final int MAX_RELATIONS = 20;
+
+    KinshipAnalysis calculate(
+            FamilyGraphSnapshot graph, Long from, Long to, LocalDate asOf,
+            int depth, int maxPaths, Map<Long, TemporalState> states, int existingRelationCount) {
+        boolean limited = false;
+        Map<Long, List<Edge>> adjacency = buildAdjacency(graph, states, asOf);
+        ArrayDeque<Walk> queue = new ArrayDeque<>();
+        queue.add(new Walk(List.of(from), List.of()));
+        int produced = 1;
+        Map<AffinityKey, Relation> affinity = new LinkedHashMap<>();
+        while (!queue.isEmpty()) {
+            Walk path = queue.remove();
+            if (path.last().equals(to)) {
+                if (path.edges().size() > 1
+                        && path.edges().stream().anyMatch(Edge::isPartnership)) {
+                    List<Long> edgeIds = path.edges().stream().map(Edge::id).toList();
+                    TemporalState state = pathState(edgeIds, states);
+                    DirectionalLabels labels = affinityLabels(path, graph);
+                    AffinityKey key = new AffinityKey(path.members(), state);
+                    Path explanation =
+                            new Path(
+                                    null,
+                                    path.members(),
+                                    List.of(to),
+                                    edgeIds,
+                                    state.name());
+                    Relation previous = affinity.get(key);
+                    if (previous == null) {
+                        if (affinity.size() + existingRelationCount >= MAX_RELATIONS) {
+                            limited = true;
+                            break;
+                        }
+                        affinity.put(key, newRelation(labels, state, explanation));
+                    } else {
+                        affinity.put(key, appendExplanation(previous, explanation, maxPaths));
+                    }
+                }
+                continue;
+            }
+            for (var edge : adjacency.getOrDefault(path.last(), List.of())) {
+                Long next =
+                        edge.fromMemberId().equals(path.last())
+                                ? edge.toMemberId()
+                                : edge.fromMemberId();
+                if (path.members().contains(next)) {
+                    continue;
+                }
+                if (path.edges().size() >= depth) {
+                    limited = true;
+                    continue;
+                }
+                if (produced >= MAX_STATES) {
+                    limited = true;
+                    break;
+                }
+                produced++;
+                queue.add(path.append(next, edge));
+            }
+        }
+        return new KinshipAnalysis(new ArrayList<>(affinity.values()), limited, false);
+    }
+
+    private Map<Long, List<Edge>> buildAdjacency(
+            FamilyGraphSnapshot graph, Map<Long, TemporalState> states, LocalDate asOf) {
+        Map<Long, List<Edge>> adjacency = new HashMap<>();
+        for (var edge : graph.edges()) {
+            if ((edge.isParent() || edge.isPartnership())
+                    && eligible(edge, states.get(edge.id()), asOf)) {
+                adjacency.computeIfAbsent(edge.fromMemberId(), k -> new ArrayList<>()).add(edge);
+                adjacency.computeIfAbsent(edge.toMemberId(), k -> new ArrayList<>()).add(edge);
+            }
+        }
+        return adjacency;
+    }
+
+    private Relation newRelation(DirectionalLabels labels, TemporalState state, Path explanation) {
+        String suffix = state == TemporalState.HISTORICAL ? " (quan hệ lịch sử)" : "";
+        return Relation.builder().type("AFFINITY").basis("FAMILY_PATH")
+                .fromCallsTo(labels.fromCallsTo() + suffix)
+                .toCallsFrom(labels.toCallsFrom() + suffix)
+                .temporalState(state.name()).paths(List.of(explanation)).build();
+    }
+
+    private Relation appendExplanation(Relation relation, Path explanation, int maxPaths) {
+        if (relation.paths().size() >= maxPaths) {
+            return relation.toBuilder().explanationsTruncated(true).build();
+        }
+        var paths = new ArrayList<>(relation.paths());
+        paths.add(explanation);
+        return relation.toBuilder().paths(paths).build();
+    }
+
+    private DirectionalLabels affinityLabels(Walk path, FamilyGraphSnapshot graph) {
+        List<Direction> directions = new ArrayList<>();
+        for (int i = 0; i < path.edges().size(); i++) {
+            Edge edge = path.edges().get(i);
+            directions.add(
+                    edge.isPartnership()
+                            ? Direction.TO_PARTNER
+                            : edge.fromMemberId().equals(path.members().get(i))
+                                    ? Direction.TO_CHILD : Direction.TO_PARENT);
+        }
+        if (directions.equals(List.of(Direction.TO_CHILD, Direction.TO_PARTNER))) {
+            Node child = graph.nodes().get(path.members().get(1));
+            return new DirectionalLabels(
+                    inlawChild(graph.nodes().get(path.last())), inlawParent(path.edges().get(0), child));
+        }
+        if (directions.equals(List.of(Direction.TO_PARTNER, Direction.TO_PARENT))) {
+            Node spouse = graph.nodes().get(path.members().get(1));
+            return new DirectionalLabels(
+                    inlawParent(path.edges().get(1), spouse), inlawChild(graph.nodes().get(path.members().get(0))));
+        }
+        if (directions.equals(List.of(Direction.TO_PARENT, Direction.TO_PARTNER))) {
+            return new DirectionalLabels("phối ngẫu của " + parentWord(path.edges().get(0)), "con của phối ngẫu");
+        }
+        if (directions.equals(List.of(Direction.TO_PARTNER, Direction.TO_CHILD))) {
+            return new DirectionalLabels("con của phối ngẫu", "phối ngẫu của " + parentWord(path.edges().get(1)));
+        }
+        if (directions.equals(List.of(Direction.TO_PARENT, Direction.TO_CHILD, Direction.TO_PARTNER))) {
+            return new DirectionalLabels("phối ngẫu của anh/chị/em", "anh/chị/em của phối ngẫu");
+        }
+        if (directions.equals(List.of(Direction.TO_PARTNER, Direction.TO_PARENT, Direction.TO_CHILD))) {
+            return new DirectionalLabels("anh/chị/em của phối ngẫu", "phối ngẫu của anh/chị/em");
+        }
+        String fromCallsTo = "";
+        String toCallsFrom = "";
+        for (int i = 0; i < path.edges().size(); i++) {
+            Edge edge = path.edges().get(i);
+            String term =
+                    edge.isPartnership()
+                            ? "phối ngẫu"
+                            : directions.get(i) == Direction.TO_PARENT
+                                    ? parentWord(edge)
+                                    : childWord(edge);
+            fromCallsTo = term + (fromCallsTo.isEmpty() ? "" : " của " + fromCallsTo);
+        }
+        for (int i = path.edges().size() - 1; i >= 0; i--) {
+            Edge edge = path.edges().get(i);
+            String term =
+                    edge.isPartnership()
+                            ? "phối ngẫu"
+                            : directions.get(i) == Direction.TO_CHILD
+                                    ? parentWord(edge)
+                                    : childWord(edge);
+            toCallsFrom = term + (toCallsFrom.isEmpty() ? "" : " của " + toCallsFrom);
+        }
+        return new DirectionalLabels(fromCallsTo, toCallsFrom);
+    }
+
+    private String inlawChild(Node person) {
+        return person.gender() == Gender.FEMALE
+                ? "con dâu"
+                : person.gender() == Gender.MALE ? "con rể" : "phối ngẫu của con";
+    }
+
+    private String inlawParent(Edge parent, Node spouse) {
+        return parentWord(parent)
+                + " của "
+                + (spouse.gender() == Gender.FEMALE
+                        ? "vợ"
+                        : spouse.gender() == Gender.MALE ? "chồng" : "phối ngẫu");
+    }
+
+    private enum Direction { TO_PARENT, TO_CHILD, TO_PARTNER }
+
+    private record DirectionalLabels(String fromCallsTo, String toCallsFrom) {}
+
+    private record AffinityKey(List<Long> memberIds, TemporalState temporalState) {
+        private AffinityKey {
+            memberIds = List.copyOf(memberIds);
+        }
+    }
+
+    private record Walk(List<Long> members, List<Edge> edges) {
+        Long last() {
+            return members.get(members.size() - 1);
+        }
+
+        Walk append(Long next, Edge edge) {
+            var ids = new ArrayList<>(members);
+            ids.add(next);
+            var links = new ArrayList<>(edges);
+            links.add(edge);
+            return new Walk(List.copyOf(ids), List.copyOf(links));
+        }
+    }
+}

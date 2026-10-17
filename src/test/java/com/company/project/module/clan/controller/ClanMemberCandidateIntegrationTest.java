@@ -130,7 +130,7 @@ class ClanMemberCandidateIntegrationTest {
     @Test void ordinaryMemberCannotProbeCandidate() throws Exception {
         User owner = user("owner"), member = user("member"), target = user("target");
         Clan clan = clan(owner);
-        ClanRole memberRole = roles.findByClanIdAndCode(clan.getId(), ClanRoleType.MEMBER).orElseThrow();
+        ClanRole memberRole = roles.findByClanIdAndCode(clan.getId(), ClanRoleType.CLAN_MEMBER).orElseThrow();
         membership(clan, member, MembershipStatus.ACTIVE, memberRole);
 
         MvcResult result = lookup(clan, member, target.getEmail());
@@ -139,11 +139,11 @@ class ClanMemberCandidateIntegrationTest {
         assertThat(result.getResponse().getContentAsString()).doesNotContain(target.getEmail());
     }
 
-    @Test void forgedLeaderCannotProbeCandidate() throws Exception {
+    @Test void forgedAdministratorCannotProbeCandidate() throws Exception {
         User owner = user("owner"), forged = user("forged"), target = user("target");
         Clan clan = clan(owner);
-        ClanRole leader = roles.findByClanIdAndCode(clan.getId(), ClanRoleType.LEADER).orElseThrow();
-        membership(clan, forged, MembershipStatus.ACTIVE, leader);
+        ClanRole administrator = roles.findByClanIdAndCode(clan.getId(), ClanRoleType.CLAN_ADMINISTRATOR).orElseThrow();
+        membership(clan, forged, MembershipStatus.ACTIVE, administrator);
 
         MvcResult result = lookup(clan, forged, target.getEmail());
 
@@ -191,7 +191,7 @@ class ClanMemberCandidateIntegrationTest {
     @Test void activeCandidateIncludesClanRole() throws Exception {
         User owner = user("owner"), target = user("target");
         Clan clan = clan(owner);
-        ClanRole memberRole = roles.findByClanIdAndCode(clan.getId(), ClanRoleType.MEMBER).orElseThrow();
+        ClanRole memberRole = roles.findByClanIdAndCode(clan.getId(), ClanRoleType.CLAN_MEMBER).orElseThrow();
         membership(clan, target, MembershipStatus.ACTIVE, memberRole);
 
         MvcResult result = lookup(clan, owner, target.getEmail());
@@ -201,7 +201,7 @@ class ClanMemberCandidateIntegrationTest {
         assertThat(candidate.path("alreadyMember").asBoolean()).isTrue();
         assertThat(candidate.path("membershipStatus").asText()).isEqualTo("ACTIVE");
         assertThat(candidate.path("roleId").asLong()).isEqualTo(memberRole.getId());
-        assertThat(candidate.path("roleName").asText()).isEqualTo("Member");
+        assertThat(candidate.path("roleName").asText()).isEqualTo("Clan Member");
     }
 
     @Test void bannedCandidateIsReadOnlyAndAllowsNullRole() throws Exception {
@@ -245,7 +245,7 @@ class ClanMemberCandidateIntegrationTest {
     @Test void membershipInAnotherClanDoesNotLeak() throws Exception {
         User ownerA = user("owner-a"), ownerB = user("owner-b"), target = user("target");
         Clan clanA = clan(ownerA), clanB = clan(ownerB);
-        ClanRole roleA = roles.findByClanIdAndCode(clanA.getId(), ClanRoleType.MEMBER).orElseThrow();
+        ClanRole roleA = roles.findByClanIdAndCode(clanA.getId(), ClanRoleType.CLAN_MEMBER).orElseThrow();
         membership(clanA, target, MembershipStatus.ACTIVE, roleA);
 
         MvcResult result = lookup(clanB, ownerB, target.getEmail());

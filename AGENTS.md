@@ -10,8 +10,9 @@
 - Đọc thêm khi đụng phần việc liên quan:
   - Style code: `.agent/rules/code-style-guide.md`
   - Hiện trạng chi tiết codebase: `docs/codebase-report-2026-09-16.md`
-- Kiến trúc backend là **modular monolith theo domain**: `common/*` cho hạ tầng dùng chung và `module/<domain>/*` cho nghiệp vụ. Module mới phải nằm dưới `com.company.project.module.<domain>` và theo slice `controller → dto → service → service/impl → repository → entity/enums → mapper` khi các lớp đó cần thiết.
+- Kiến trúc backend là **modular monolith theo domain**: `common/*` cho hạ tầng dùng chung và `module/<domain>/*` cho nghiệp vụ. Module mới phải nằm dưới `com.company.project.module.<domain>` và theo slice `controller → dto → service → service/impl → repository → entity/enums → mapper` (kèm `validator/` cho input validator và `support/` cho calculator/authorization khi các lớp đó cần thiết).
 - **Không tạo lại** các package layer toàn cục cũ như `com.company.project.controller`, `service`, `repository`, `entity`, `dto`, `mapper`, `exception`.
+- Validation chia 2 loại: **input thuần** (shape payload, allowlist field, format URL/key, giới hạn token/page) đặt ở `module/<domain>/validator/`; **invariant phải chạy dưới lock cây/transaction** (version conflict, cycle, race, check toàn cây) giữ trong service — không tách khỏi lock.
 
 ## 2. Cập nhật sau — `memory.md`
 
