@@ -175,7 +175,7 @@ public final class FreshBaselineVerification {
     }
 
     private static Flyway legacy(DataSource source) {
-        return Flyway.configure().dataSource(source).locations("classpath:db/migration").schemas("public").defaultSchema("public")
+        return Flyway.configure().dataSource(source).locations("classpath:db/migration").target("4").schemas("public").defaultSchema("public")
                 .baselineOnMigrate(false).cleanDisabled(true).load();
     }
 
