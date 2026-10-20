@@ -1,0 +1,61 @@
+package com.company.project.module.event.support;
+
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.event.exception.EventException;
+import com.company.project.module.user.entity.User;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+public class EventAuthorization {
+    private final ClanAuthorization caller;
+    private final ClanRepository clans;
+    private final ClanMembershipRepository memberships;
+
+    public User caller(Long principalId) {
+        User user = caller.caller();
+        if (!user.getId().equals(principalId)) {
+            throw new AccessDeniedException("Event caller mismatch");
+        }
+        return user;
+    }
+
+    public Clan clan(Long id) {
+        requireId(id);
+        return clans.findById(id).orElseThrow(EventAuthorization::notFound);
+    }
+
+    public boolean isOwner(User user, Clan clan) {
+        return clan.getOwner() != null && user.getId().equals(clan.getOwner().getId());
+    }
+
+    public void requireRead(User user, Clan clan) {
+        if (clan.getOwner() == null || !isOwner(user, clan)
+                && !memberships.existsByUserIdAndClanIdAndStatus(user.getId(), clan.getId(), MembershipStatus.ACTIVE)) {
+            throw notFound();
+        }
+    }
+
+    public void requireWrite(User user, Clan clan) {
+        if (!isOwner(user, clan)) {
+            throw new AccessDeniedException("Only the verified clan owner may manage events");
+        }
+    }
+
+    public static void requireId(Long id) {
+        if (id == null || id <= 0) {
+            throw EventException.invalidRequest();
+        }
+    }
+
+    public static ResourceNotFoundException notFound() {
+        return new ResourceNotFoundException("Event resource not found");
+    }
+}

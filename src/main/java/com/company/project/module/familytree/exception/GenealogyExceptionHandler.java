@@ -1,6 +1,7 @@
 package com.company.project.module.familytree.exception;
 
 import com.company.project.common.response.ApiResponse;
+import com.company.project.module.familytree.support.DuplicateReviewConstraints;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -52,6 +53,11 @@ public class GenealogyExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> constraint(DataIntegrityViolationException ex) {
+        if (DuplicateReviewConstraints.recognized(ex)) {
+            ApiResponse<Void> body = ApiResponse.error(409, "Duplicate review conflicts with current data");
+            body.setErrorCode("GENEALOGY_CONFLICT");
+            return ResponseEntity.status(409).body(body);
+        }
         Throwable cause = ex.getMostSpecificCause();
         if (cause instanceof SQLException sql
                 && "23505".equals(sql.getSQLState())

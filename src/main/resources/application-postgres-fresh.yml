@@ -1,0 +1,21 @@
+# Activate BOTH profiles: postgres,postgres-fresh. Existing databases use postgres only.
+# An explicit DB_URL/DB_USER is required; there is no fallback to the existing database.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASS:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/fresh-baseline
+    schemas: public
+    default-schema: public
+    table: flyway_schema_history
+    target: "1"
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    clean-disabled: true
+    out-of-order: false

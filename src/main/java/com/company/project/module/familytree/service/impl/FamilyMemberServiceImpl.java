@@ -25,6 +25,8 @@ import com.company.project.module.familytree.validator.MemberRequestValidator;
 import com.company.project.module.familytree.validator.PatchRequestParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +56,7 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
     private final FamilyMemberMapper familyMemberMapper;
     private final FamilyTreeAuthorization authorization;
     private final GenealogyAudit audit;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional
@@ -228,6 +231,10 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
         tree.setUpdatedAt(LocalDateTime.now());
         relationshipInvariants.validateMemberDates(member);
         familyMemberRepository.flush();
+        // Alias-only or same-value edits can leave the profile clean when timestamps coincide.
+        if (member.getVersion() == request.expectedVersion()) {
+            entityManager.lock(member, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        }
         audit.record(tree, "UPDATE", "MEMBER", id, request.expectedVersion(), member.getVersion());
         return response(member);
     }

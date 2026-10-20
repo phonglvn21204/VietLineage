@@ -160,7 +160,8 @@ class FamilyMemberUpdateIntegrationTest extends GenealogyTestFixture {
 
     @Test
     void replacementNamesDoesNotLeaveDuplicatesAndIncrementsVersion() throws Exception {
-        patchOwner("{\"expectedVersion\":0,\"names\":[{\"value\":\"An\"}]}");
+        JsonNode first = patchOwner("{\"expectedVersion\":0,\"names\":[{\"value\":\"An\"}]}");
+        assertThat(first.at("/data/version").longValue()).isEqualTo(1);
         JsonNode result = patchOwner("{\"expectedVersion\":1,\"names\":[{\"value\":\"An\"}]}");
         assertThat(result.at("/data/names").size()).isEqualTo(1);
         assertThat(result.at("/data/version").longValue()).isEqualTo(2);

@@ -326,13 +326,7 @@ class MemberPrivacyServiceImpl implements MemberPrivacyService {
             }
         }
         var ordered =
-                orders.findAll(
-                        (r, q, cb) ->
-                                cb.or(
-                                        cb.equal(r.get("parent").get("id"), id),
-                                        cb.equal(r.get("olderMember").get("id"), id),
-                                        cb.equal(r.get("youngerMember").get("id"), id)),
-                        PageRequest.of(0, 20_001));
+                orders.findIncidentToMember(id, PageRequest.of(0, 20_001));
         if (ordered.getTotalElements() > 20_000) {
             conflict("PRIVACY_REFERENCE_LIMIT");
         }

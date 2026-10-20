@@ -5,6 +5,7 @@ import com.company.project.common.exception.ServiceUnavailableException;
 import com.company.project.module.storage.dto.request.PresignedUploadRequest;
 import com.company.project.module.storage.dto.response.PresignedUploadResponse;
 import com.company.project.module.storage.enums.UploadTargetType;
+import com.company.project.module.storage.support.PrivateMediaObjects;
 import java.net.URL;
 import java.time.Duration;
 import java.time.Instant;
@@ -43,7 +44,7 @@ class StorageServiceTest {
                 "dummy-access-key",
                 "dummy-secret-key",
                 "https://cdn.vietlineage.vn",
-                10
+                10, mock(PrivateMediaObjects.class)
         );
     }
 
@@ -141,7 +142,7 @@ class StorageServiceTest {
                 "",
                 "",
                 "",
-                10
+                10, mock(PrivateMediaObjects.class)
         );
 
         PresignedUploadRequest request = PresignedUploadRequest.builder()
@@ -184,7 +185,7 @@ class StorageServiceTest {
                 "dummy-key",
                 "dummy-secret",
                 null,
-                10
+                10, mock(PrivateMediaObjects.class)
         );
 
         PresignedUploadRequest request = PresignedUploadRequest.builder()
