@@ -1,0 +1,75 @@
+# Tài liệu API cho Frontend — VietLineage
+
+> Ngày tạo: 2026-10-19. Nguồn sự thật duy nhất: source code trong `src/main/java/com/company/project/**`.
+> Tài liệu này mô tả **toàn bộ 190 endpoint** hiện có của backend để FE tích hợp mà không cần đọc code.
+
+## Bắt đầu đọc từ đâu
+
+1. [`00-overview.md`](00-overview.md) — base URL, xác thực JWT, format `ApiResponse`/`PageResponse`, xử lý lỗi, optimistic locking, upload file, tính năng đang khóa.
+2. Module liên quan đến màn hình đang làm (bảng bên dưới).
+3. [`_inventory.md`](_inventory.md) — bảng kiểm kê 190 endpoint (method, path, quyền, DTO) để tra cứu nhanh.
+4. [`99-open-questions.md`](99-open-questions.md) — 69 câu hỏi cần backend/product xác nhận.
+
+## Bảng tài liệu theo module
+
+| File | Nội dung | Số endpoint |
+|------|----------|-------------|
+| [`00-overview.md`](00-overview.md) | Quy ước chung + health check | 1 |
+| [`01-auth.md`](01-auth.md) | Đăng ký/đăng nhập/refresh/logout/quên mật khẩu/OTP | 12 |
+| [`02-user.md`](02-user.md) | Hồ sơ cá nhân, đổi mật khẩu, xác minh SĐT | 8 |
+| [`03-clan.md`](03-clan.md) | Clan, thành viên, vai trò | 11 |
+| [`04-invitation.md`](04-invitation.md) | Lời mời tham gia clan | 6 |
+| [`05-familytree-trees-members.md`](05-familytree-trees-members.md) | Cây gia phả, thành viên, tìm kiếm, quan hệ họ hàng, đồ thị | 16 |
+| [`05-familytree-relationships.md`](05-familytree-relationships.md) | Quan hệ, account link, sibling order | 12 |
+| [`05-familytree-privacy-proposals.md`](05-familytree-privacy-proposals.md) | Yêu cầu riêng tư, đề xuất thay đổi, lịch sử | 9 |
+| [`05-familytree-duplicates-merge.md`](05-familytree-duplicates-merge.md) | Gộp trùng, duyệt trùng, phục hồi | 7 |
+| [`05-familytree-evidence.md`](05-familytree-evidence.md) | Nguồn/ chứng cứ, upload tài liệu | 7 |
+| [`06-storage.md`](06-storage.md) | Presigned upload ảnh | 1 |
+| [`07-location.md`](07-location.md) | Địa điểm của clan | 5 |
+| [`08-geocoding.md`](08-geocoding.md) | Goong Maps: autocomplete, geocode | 4 |
+| [`09-event.md`](09-event.md) | Sự kiện, kỷ niệm, media sự kiện | 15 |
+| [`10-notification.md`](10-notification.md) | Inbox thông báo, quy tắc nhắc | 7 |
+| [`11-donation.md`](11-donation.md) | Quỹ, chiến dịch, sổ cái, hoàn tiền, chứng từ | 39 |
+| [`12-website.md`](12-website.md) | Website dòng họ, bài viết, mã truy cập, khách | 22 |
+| [`13-moderation.md`](13-moderation.md) | Báo cáo & kiểm duyệt | 8 |
+| [`_inventory.md`](_inventory.md) | Kiểm kê toàn bộ 190 endpoint | — |
+| [`_progress.md`](_progress.md) | Tiến độ viết tài liệu + kiểm tra chéo | — |
+| [`99-open-questions.md`](99-open-questions.md) | Tổng hợp câu hỏi cần xác nhận | — |
+
+Các module `subscription`, `media`, `restoration`, `audit` hiện **không có controller/endpoint**.
+
+## Quy ước chung (tóm tắt)
+
+- **Base URL dev**: `http://localhost:8080`, prefix `/api/v1`.
+- **Xác thực**: `Authorization: Bearer <access_token>` (access token 15 phút, refresh token 7 ngày). Toàn bộ endpoint yêu cầu JWT trừ danh sách `permitAll` trong [`00-overview.md`](00-overview.md) mục 2.1.
+- **Response chuẩn**: `ApiResponse<T>` gồm `status`, `message`, `errorCode`, `data`, `timestamp`. Một số endpoint trả 204 không body; endpoint raw-JSON (donation/website/moderation/event) tự parse body và có mã lỗi riêng.
+- **Phân trang**: `PageResponse<T>` với `page` bắt đầu từ **0**, `size` tối đa 100 (tùy endpoint), mặc định thường là 20.
+- **Bất nhất quán cần nhớ**: nhiều create trả HTTP 201 nhưng `body.status=200` (xem [`00-overview.md`](00-overview.md) mục 3.2). Luôn dựa vào HTTP status.
+- **Optimistic locking**: gửi `expectedVersion` (body hoặc query tùy endpoint); mã lỗi 409 khác nhau theo module (`VERSION_CONFLICT`, `EVENT_VERSION_CONFLICT`, `DONATION_VERSION_CONFLICT`, `WEBSITE_VERSION_CONFLICT`, `REPORT_VERSION_CONFLICT`...).
+- **Trong tài liệu**, mọi chỗ chưa chắc chắn đều đánh dấu `[CẦN XÁC NHẬN]` — không được coi là contract chính thức cho tới khi backend xác nhận (tổng hợp tại [`99-open-questions.md`](99-open-questions.md)).
+
+## Tính năng chưa chạy được trên cấu hình hiện tại
+
+| Tính năng | Hành vi | Chi tiết |
+|-----------|---------|----------|
+| Tạo report (moderation) | 503 `REPORT_POLICY_UNAVAILABLE`; review không bao giờ `AVAILABLE` | [`13-moderation.md`](13-moderation.md) |
+| Luồng công khai website (guest, access code, visibility non-private) | 503 `WEBSITE_SHARING_UNAVAILABLE` | [`12-website.md`](12-website.md) |
+| Chính sách ngân hàng donation | 409 `DONATION_BANK_POLICY_UNAPPROVED` | [`11-donation.md`](11-donation.md) |
+| Chứng từ donation (6 endpoint) | 503 `DONATION_PROOF_UNAVAILABLE` | [`11-donation.md`](11-donation.md) |
+
+FE nên thiết kế UI theo contract trong tài liệu nhưng hiển thị "tính năng đang phát triển" khi gặp các lỗi này.
+
+## Quy trình cập nhật tài liệu
+
+Khi backend thay đổi code:
+
+1. Đối chiếu lại source (controller → service → DTO) với file module tương ứng.
+2. Cập nhật file module, `_inventory.md` (nếu thêm/xóa endpoint) và `_progress.md`.
+3. Xóa/cập nhật mục tương ứng trong `99-open-questions.md` khi có câu trả lời.
+4. Không sửa source code trong quá trình viết tài liệu.
+
+## Kiểm chứng
+
+- Tổng số mapping trong source (`@GetMapping/@PostMapping/@PutMapping/@PatchMapping/@DeleteMapping`) = **190**, khớp `_inventory.md` và bảng tổng kết module.
+- Đã đối chiếu path/method của các controller chính (clan, familytree, event, notification, donation, website, moderation, storage, location, geocoding) với inventory.
+- Tất cả file tài liệu là UTF-8 hợp lệ, không có ký tự lỗi encoding.
