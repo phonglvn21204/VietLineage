@@ -1,7 +1,7 @@
 # 05b — FamilyTree: quan hệ, liên kết tài khoản, thứ tự anh chị em
 
 > Nguồn: `FamilyRelationshipController.java`, `MemberAccountLinkController.java`, `SiblingOrderController.java`; service impl tương ứng; DTO/enum.
-> Ngày: 2026-10-19.
+> Đối chiếu cập nhật: 2026-10-20. Xem thêm [hướng dẫn tích hợp FE](05-familytree-integration-guide.md).
 
 ## Tổng quan
 
@@ -25,6 +25,8 @@ Nhóm này có **12 endpoint**, tất cả yêu cầu JWT. Quy tắc quyền gi�
 | `SIBLING` |
 | `GRANDPARENT_GRANDCHILD` |
 | `OTHER` |
+
+**Không dùng các enum legacy trong form mới:** `ADOPTIVE_PARENT`, `ADOPTIVE_CHILD`, `SIBLING`, `GRANDPARENT_GRANDCHILD` vẫn tồn tại trong enum nhưng bị invariant từ chối. Dùng `PARENT_CHILD` với parentageKind phù hợp hoặc sourced assertion.
 
 `RelationshipStatus`: `PROPOSED`, `ACCEPTED`, `DISPUTED`, `REJECTED`
 `ParentageKind`: `BIOLOGICAL`, `ADOPTIVE`, `LEGAL`
@@ -63,7 +65,7 @@ owner POST /family-trees/{treeId}/account-links {memberId, targetUserId}
 | `toMemberId` | number (Long) | Có | `@NotNull`; member thuộc cây; với `PARENT_CHILD` đây là **con** |
 | `relationshipType` | `RelationshipType` | Có | `@NotNull` |
 | `parentageKind` | `ParentageKind` | Không | Chỉ hợp lệ với `PARENT_CHILD`, `SIBLING_ASSERTION`, `ANCESTOR_ASSERTION` |
-| `parentRole` | `ParentRole` | Không | |
+| `parentRole` | `ParentRole` | Với PARENT_CHILD | Bắt buộc cùng parentageKind; các loại khác không được có parentRole |
 | `visibility` | `GenealogyVisibility` | Không | mặc định `MEMBERS_ONLY`; `@NotNull` |
 | `status` | `RelationshipStatus` | Không | mặc định `ACCEPTED` |
 | `partnershipState` | `PartnershipState` | Không | Chỉ `SPOUSE`/`PARTNER`; tự đặt `UNKNOWN` nếu bỏ trống |
@@ -136,15 +138,21 @@ Quan hệ vợ/chồng:
 
 | HTTP | errorCode | Khi nào |
 |------|-----------|---------|
-| 400 | `BAD_REQUEST` | Validation thất bại; quan hệ không hợp lệ (vòng lặp, trùng, cha/mẹ trùng con...); `episode`/`partnershipState` sai ngữ cảnh; `parentageKind` không áp dụng; from/to trùng nhau |
+| 400 | `BAD_REQUEST` | Input sai; loại legacy; `episode`/`partnershipState` sai ngữ cảnh; thiếu parentageKind/parentRole; from/to trùng nhau |
 | 400 | — | Field lạ / JSON sai |
 | 401 | `UNAUTHORIZED` | Thiếu/hết hạn JWT |
 | 403 | `ACCESS_DENIED` | Không phải owner |
 | 404 | `RESOURCE_NOT_FOUND` | Cây hoặc member không tồn tại |
+| 409 | `ANCESTRY_CYCLE` | Tạo vòng lặp tổ tiên |
+| 409 | `DUPLICATE_RELATIONSHIP` | Trùng quan hệ ACCEPTED theo khóa nghiệp vụ |
+| 409 | `PARENT_CONFLICT` | Đã có cha/mẹ ruột ACCEPTED với cùng vai trò FATHER/MOTHER |
+| 409 | `PARENT_DATE_CONFLICT` | Ngày sinh cha/mẹ ruột không thể trước con |
+| 409 | `MEMBER_ARCHIVED` | Đầu quan hệ đã archive hoặc merge |
 
 - Lưu ý:
   - `warnings` do server tính (owner mới thấy): `UNUSUAL_BIOLOGICAL_PARENT_AGE_REVIEW_SOURCE`, `PARTNERSHIP_PERIODS_MAY_OVERLAP`.
-  - Quy tắc chống trùng/vòng lặp nằm trong `FamilyRelationshipValidator`; message lỗi cụ thể có thể là `Invalid relationship`.
+  - Quy tắc chống trùng/vòng lặp nằm trong `FamilyRelationshipInvariantServiceImpl`. PATCH cũng có thể trả các mã 409 này. `GENEALOGY_CONFLICT` là lỗi ràng buộc DB được nhận diện.
+  - Warning là cảnh báo, không chặn lưu. GET list dùng mapper trực tiếp nên không bảo đảm tính warning như GET detail/create/update.
 
 ---
 
@@ -281,7 +289,7 @@ Quan hệ vợ/chồng:
 | 403 | `ACCESS_DENIED` | Không phải owner |
 | 404 | `RESOURCE_NOT_FOUND` | Cây/member/user không tồn tại hoặc user không `ACTIVE` |
 | 409 | `MEMBER_INACTIVE` | Member archived/đã merge |
-| 409 | `LINK_TARGET_CANNOT_READ` | User đích không phải owner/member clan `ACTIVE`, trong khi member `RESTRICTED` |
+| 409 | `LINK_TARGET_CANNOT_READ` | User đích không phải Owner và (không có membership ACTIVE **hoặc** hồ sơ không MEMBERS_ONLY) |
 | 409 | `LINK_EXISTS` | Member đã có link confirmed; user đã có link confirmed trong cây; hoặc đã có PENDING cho cặp này |
 
 ---
@@ -443,8 +451,9 @@ Quan hệ vợ/chồng:
 
 ---
 
-## Điểm cần xác nhận
+## Những điểm đã xác nhận từ code
 
-- `[CẦN XÁC NHẬN]` Các mã lỗi validate quan hệ (`CYCLE`, `DUPLICATE`...) do `FamilyRelationshipValidator` ném ra; cần đọc class này nếu FE muốn map chi tiết thay vì chỉ hiển thị `message`.
-- `[CẦN XÁC NHẬN]` `AccountLinkResponse` không trả `proposedByUserId` dù entity có lưu.
-- `[CẦN XÁC NHẬN]` Sibling order yêu cầu quan hệ `PARENT_CHILD` `ACCEPTED` nhưng không kiểm tra `parentageKind`; cần xác nhận nghiệp vụ.
+- Các mã lỗi invariant đã liệt kê ở mục tạo quan hệ; FE xử lý cả ở PATCH và duyệt proposal.
+- `AccountLinkResponse` không trả người đề xuất; không có field `proposedByUserId`.
+- Sibling order yêu cầu hai cạnh PARENT_CHILD ACCEPTED cùng parent, không giới hạn parentageKind.
+- Không có DELETE relationship hoặc PATCH sibling order; xóa khai báo thứ tự rồi tạo lại là hai request riêng, không phải một transaction.

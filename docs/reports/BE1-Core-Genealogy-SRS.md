@@ -6,28 +6,31 @@
 
 **BE 1 – CORE GENEALOGY**
 
-Người phụ trách: **Lê Quang Hùng**
+Responsible team member: **Lê Quang Hùng**
 
-Phạm vi: Family Tree · Member · Relationship · Kinship Resolver · Change Request · Life Events · Audit History
+Family Tree · Member · Relationship · Kinship Resolver · Change Request · Life Events · Audit History
 
-Phiên bản tài liệu: 1.0
+Document version: 1.1
 
-Hà Nội, tháng 10 năm 2026
+Hanoi, October 2026
 
 <!-- pagebreak -->
 # I. Record of Changes
 
-| Ngày | Loại | Người phụ trách | Nội dung |
+| Date | Type | Responsible person | Change description |
 |---|---|---|---|
-| 17/10/2026 | A | Lê Quang Hùng | Đặc tả phạm vi BE 1: yêu cầu nghiệp vụ gia phả, actor, use case, ERD, API, validation và tiêu chí kiểm thử. |
+| 17 Oct 2026 | A | Lê Quang Hùng | Specify the seven Core Genealogy features, use cases, data model, APIs, validation and acceptance tests. |
+| 17 Oct 2026 | M | Lê Quang Hùng | Produce the English report and align actors with CLAN_ADMINISTRATOR, CLAN_MANAGER and CLAN_MEMBER in the current source. |
 
-A: Added; M: Modified; D: Deleted. Ngày trên là ngày lập phiên bản đặc tả, không phải ngày hoàn thành toàn bộ chức năng.
+A: Added; M: Modified; D: Deleted. These dates identify document revisions, not completion dates for every implementation requirement.
 
-**Mục đích tài liệu.** Xác định yêu cầu cho phần Core Genealogy của VietLineage, làm cơ sở thống nhất với frontend, thiết kế backend và nghiệm thu. Tài liệu đặc tả hành vi cần có; bảng trạng thái triển khai ở mục 5.7 phân biệt chức năng hiện có và phần cần bổ sung.
+**Purpose.** This specification defines the BE 1 scope of VietLineage and provides a shared reference for backend development, frontend integration and acceptance testing. Requirements describe the required product behavior. Section 5.7 distinguishes existing implementation from the remaining work.
 
-**Trách nhiệm BE 1.** Lê Quang Hùng phụ trách mô hình dữ liệu gia phả, API nghiệp vụ, kiểm tra quan hệ và chu trình, tính quan hệ và danh xưng, luồng duyệt thay đổi, sự kiện cuộc đời và lịch sử thao tác; xây dựng unit test, integration test và tài liệu API tương ứng.
+**BE 1 responsibility.** Lê Quang Hùng is responsible for the genealogy data model, business APIs, relationship validation and cycle detection, kinship calculation and forms of address, change approval, member life events and change history, together with unit tests and integration tests.
 
-**Phụ thuộc nhóm.** Module tài khoản cung cấp JWT và danh tính người dùng; module họ tộc cung cấp chủ sở hữu cùng trạng thái thành viên; frontend trình bày cây, biểu mẫu và kết quả; hạ tầng lưu trữ cung cấp nơi lưu tài liệu nguồn. Các nhóm thống nhất hợp đồng dữ liệu và lỗi trước tích hợp.
+**Team dependencies.** Account services provide authenticated identity. Clan services provide ownership, roles and membership status. The frontend presents trees, forms and results. Storage services hold supporting evidence. Interface contracts and errors must be agreed before integration.
+
+**Authorization baseline.** The current role codes are CLAN_ADMINISTRATOR, CLAN_MANAGER and CLAN_MEMBER. Genealogy write permission is still granted by the persisted clan.owner_id, rather than a role code alone. This distinction applies throughout the specification; introducing delegated manager write access would require a separate policy and backend change.
 
 <!-- toc -->
 
@@ -36,74 +39,80 @@ A: Added; M: Modified; D: Deleted. Ngày trên là ngày lập phiên bản đ�
 
 ## 1. Product Overview
 
-### 1.1 Bối cảnh và mục tiêu
+### 1.1 Background and objectives
 
-VietLineage là nền tảng lưu trữ và tra cứu gia phả Việt Nam. Core Genealogy quản lý người trong gia phả, các quan hệ giữa họ và những nguồn thông tin liên quan. Một hồ sơ gia phả có thể đại diện cho người đã mất, người chưa có tài khoản hoặc người chưa biết đầy đủ tên và ngày sinh.
+VietLineage is a digital genealogy and clan management platform for Vietnamese families. Core Genealogy stores people, the relationships between them and supporting information. A family member record may represent a deceased person, someone without an account or someone whose name and dates are only partially known.
 
-Hệ thống giúp gia đình cập nhật dữ liệu có kiểm soát, tra cứu quan hệ giữa hai người, nhận danh xưng phù hợp với cấu hình gia đình và theo dõi ai đã thay đổi dữ liệu. Cấu trúc phả hệ được mô hình hóa bằng đồ thị có hướng; cây hiển thị trên giao diện có thể chứa nhiều tuyến tổ tiên và nhiều giai đoạn hôn nhân.
+The module allows families to maintain genealogy with controlled changes, identify relationships between two people, obtain forms of address consistent with family settings and trace who changed a record. The underlying model is a directed relationship graph: a visual family tree can contain several ancestral paths and several marriage episodes.
 
-Mục tiêu của BE 1 là bảo toàn dữ liệu, ngăn quan hệ không hợp lệ, kiểm soát quyền truy cập và giải thích được kết quả suy luận. Kết quả kinship không phải chứng nhận quan hệ pháp lý hoặc kết luận về điều kiện kết hôn.
+BE 1 must preserve data integrity, prevent invalid relationships, enforce access restrictions and explain inference results. Kinship results are not legal certification of family relationships or marriage eligibility.
 
-### 1.2 Phạm vi và ranh giới
+### 1.2 Scope and boundaries
 
-| Module | Kết quả nghiệp vụ |
+| Feature | Business outcome |
 |---|---|
-| Family Tree | Tạo, xem, sửa thông tin, cấu hình quyền xem và xóa cây khi đủ điều kiện. |
-| Member | Quản lý hồ sơ, tên khác, thông tin cá nhân, ngày sinh/mất, trạng thái sống và lưu trữ hồ sơ. |
-| Relationship | Quản lý cha–con, hôn phối, nhiều giai đoạn hôn nhân và trạng thái dữ kiện. |
-| Kinship Resolver | Tìm quan hệ theo dữ liệu được phép xem, giải thích tuyến và trả danh xưng hai chiều. |
-| Change Request | Gửi đề xuất, xem, duyệt, từ chối, yêu cầu sửa và áp dụng thay đổi nguyên tử. |
-| Life Events | Quản lý mốc sự kiện gắn với một người; hiển thị dòng thời gian theo độ chính xác của ngày. |
-| Audit History | Ghi nhận người thao tác, hành động, đối tượng, thời điểm và phiên bản thay đổi. |
+| Family Tree | Create, view and edit trees, configure viewing scope and remove trees only when dependencies permit. |
+| Member | Manage personal profiles, alternative names, birth/death information, life status and archived records. |
+| Relationship | Manage parent–child relationships, partnerships, multiple marriage episodes and evidence status. |
+| Kinship Resolver | Determine relationships using accessible data, explain the paths and return forms of address in both directions. |
+| Change Request | Submit, inspect, approve, reject or request changes, and apply approved edits atomically. |
+| Life Events | Maintain milestones associated with a person and display a timeline that preserves date uncertainty. |
+| Audit History | Record the actor, action, affected entity, time and version metadata of changes. |
 
-Đăng ký/đăng nhập, quản trị thành viên họ tộc, thanh toán, bài viết, phục chế ảnh và gửi thông báo là phạm vi tích hợp. Quản lý chi/nhánh và chức danh trưởng chi không thuộc BE 1. Chuyển lịch âm và tự động nhắc giỗ chưa thuộc phạm vi nghiệm thu hiện tại.
+Registration, authentication, clan membership administration, payments, posts, image restoration and notification delivery are integration dependencies. Branch/subclan management and branch-leader titles are outside BE 1. Lunar-date conversion and automatic death-anniversary reminders are outside the current acceptance scope.
 
 ### 1.3 Context Diagram
 
-![Sơ đồ ngữ cảnh](assets/context.png)
+![Core Genealogy context diagram](assets/context.png)
 
-Chủ sở hữu và thành viên sử dụng frontend để gửi yêu cầu. BE 1 nhận danh tính từ cơ chế xác thực, kiểm tra quyền dựa trên dữ liệu họ tộc, đọc/ghi PostgreSQL và trả DTO đã lọc. Dữ liệu nguồn riêng tư chỉ được truy cập qua module lưu trữ sau kiểm tra quyền.
+Users interact through the frontend. BE 1 receives authenticated identity, verifies clan membership and ownership, reads or writes PostgreSQL and returns filtered DTOs. Access to private supporting files is mediated by the storage service after authorization.
 
 <!-- pagebreak -->
 ## 2. User Requirements
 
-### 2.1 Actors
+### 2.1 Actors and role definitions
 
-| ID | Actor | Mô tả và phạm vi quyền |
+| ID | Actor / role code | Description and effective scope |
 |---|---|---|
-| ACT-01 | Chủ sở hữu họ tộc | Người dùng khớp clan.owner_id đã lưu. Quản lý các cây thuộc họ tộc; sửa trực tiếp, duyệt đề xuất và xem audit. |
-| ACT-02 | Thành viên họ tộc đang hoạt động | Người dùng có membership ACTIVE. Xem dữ liệu được phép, tìm quan hệ và gửi đề xuất chỉnh sửa. |
-| ACT-03 | Người gửi đề xuất | Vai trò theo từng đề xuất của ACT-01 hoặc ACT-02; theo dõi đề xuất của mình khi còn đáp ứng quyền xem đối tượng. |
-| ACT-04 | Người không có quyền trong họ tộc | Người dùng ngoài họ tộc, membership không ACTIVE hoặc chưa đăng nhập. Không đọc dữ liệu gia phả được bảo vệ. |
+| ACT-01 | Clan Administrator / CLAN_ADMINISTRATOR | A clan-scoped role. Clan creation assigns this role to the creator and records that user as owner. Another administrator does not automatically become the owner. |
+| ACT-02 | Clan Manager / CLAN_MANAGER | A supported clan-scoped role. With ACTIVE membership, a non-owner manager can read permitted genealogy and submit proposals. The current genealogy service does not grant direct edits or approval merely from this role. |
+| ACT-03 | Clan Member / CLAN_MEMBER | The default role for an added member when no role is specified. ACTIVE membership permits scoped reads and proposals; it does not grant direct edits. |
+| ACT-04 | Clan Owner | An authorization capacity: the authenticated user's ID equals persisted clan.owner_id. This is not a fourth ClanRoleType value. It grants direct genealogy management, approval and audit access. |
+| ACT-05 | Proposal Submitter | A contextual actor: the user who submitted a particular proposal. This actor can inspect that proposal while its target remains accessible. |
+| ACT-06 | Unauthenticated or out-of-scope user | A person without a valid session, without appropriate clan membership, or with non-ACTIVE membership and no ownership. Protected genealogy is unavailable. |
 
-Chủ sở hữu là vai trò nghiệp vụ dựa trên owner_id, không suy từ tên role do client gửi. Nhãn LEADER/CO_LEADER hoặc tài khoản gắn với hồ sơ không tự cấp quyền sửa. User là tài khoản; FamilyMember là người trong gia phả. Hai khái niệm không đồng nhất.
+The three role codes come from ClanRoleType. The role belongs to one clan and is attached to a user through ClanMembership. Membership status is separate: ACTIVE, PENDING, INACTIVE, REMOVED or BANNED. The genealogy read check currently allows the persisted owner or an ACTIVE clan membership; it does not require a particular role code. A clan without a persisted owner fails closed.
+
+**Role versus ownership.** A role assignment does not transfer ownership. A non-owner Clan Administrator or Clan Manager must not bypass the owner check. A linked family profile also does not grant editing authority. User is an account; FamilyMember is a person in the genealogy. A person can exist without an account.
 
 ### 2.2 Use Cases
 
 #### 2.2.1 Use Case Diagram
 
-![Sơ đồ use case](assets/usecases.png)
+![Core Genealogy use case diagram](assets/usecases.png)
 
-Actor Chủ sở hữu sử dụng các chức năng đọc tương ứng và các chức năng quản trị. Mọi use case bảo vệ đều yêu cầu xác thực và kiểm tra quyền. Tính kinship sử dụng dữ liệu đồ thị đã lọc; duyệt đề xuất bao gồm kiểm tra lại và áp dụng thay đổi trong cùng transaction.
+The three clan roles share the reader/proposer capabilities when their memberships are ACTIVE. Owner-only use cases depend on the ownership condition, not the actor's role label. All protected use cases include authentication and scope authorization. Approval includes revalidation and application of changes in a single transaction.
 
 #### 2.2.2 Use Case Descriptions
 
-| ID | Use case | Actor | Kết quả đạt được |
+| ID | Use case | Actor | Expected outcome |
 |---|---|---|---|
-| UC-01 | Tạo cây gia phả | Chủ sở hữu | Cây mới thuộc đúng họ tộc. |
-| UC-02 | Xem và cấu hình cây | Chủ sở hữu, thành viên đọc | Xem cây; chủ sở hữu sửa thông tin, phạm vi xem và chính sách xưng hô. |
-| UC-03 | Xóa cây gia phả | Chủ sở hữu | Xóa cây không còn tham chiếu; từ chối nếu còn dữ liệu. |
-| UC-04 | Quản lý hồ sơ thành viên | Chủ sở hữu | Tạo, cập nhật, lưu trữ/khôi phục hoặc xóa hồ sơ đủ điều kiện. |
-| UC-05 | Tìm và xem thành viên | Chủ sở hữu, thành viên | Tìm người theo tên/bộ lọc và xem thông tin được phép. |
-| UC-06 | Quản lý quan hệ | Chủ sở hữu | Ghi nhận hoặc hiệu chỉnh quan hệ hợp lệ cùng nguồn thông tin. |
-| UC-07 | Xem đồ thị gia phả | Chủ sở hữu, thành viên | Xem các nút/cạnh thuộc phạm vi được cấp quyền. |
-| UC-08 | Tra cứu quan hệ và danh xưng | Chủ sở hữu, thành viên | Nhận quan hệ hai chiều, tuyến giải thích và trạng thái kết quả. |
-| UC-09 | Gửi đề xuất chỉnh sửa | Chủ sở hữu, thành viên | Tạo đề xuất PENDING chưa làm thay đổi gia phả. |
-| UC-10 | Theo dõi đề xuất | Chủ sở hữu, người gửi | Xem nội dung, trạng thái và nhận xét được phép. |
-| UC-11 | Xét duyệt đề xuất | Chủ sở hữu | Duyệt và áp dụng; từ chối; hoặc yêu cầu sửa. |
-| UC-12 | Quản lý sự kiện cuộc đời | Chủ sở hữu | Tạo, sửa, gỡ sự kiện gắn với hồ sơ. |
-| UC-13 | Xem dòng thời gian | Chủ sở hữu, thành viên | Xem các mốc sự kiện phù hợp quyền truy cập. |
-| UC-14 | Xem lịch sử thay đổi | Chủ sở hữu | Tra cứu actor, hành động, đối tượng và phiên bản. |
+| UC-01 | Create a family tree | Clan Owner | A tree is created under the correct clan. |
+| UC-02 | View and configure a tree | Authorized reader; Owner for configuration | A permitted tree is displayed; the owner edits its information and settings. |
+| UC-03 | Delete a family tree | Clan Owner | An unreferenced tree is removed; an in-use tree is retained. |
+| UC-04 | Manage a member profile | Clan Owner | A profile is created, updated, archived, restored or deleted when eligible. |
+| UC-05 | Search and view members | Authorized reader | Matching accessible people and their permitted details are returned. |
+| UC-06 | Manage relationships | Clan Owner | Valid relationship facts and their sources are recorded or revised. |
+| UC-07 | View the family graph | Authorized reader | Accessible nodes and edges are displayed with completeness information. |
+| UC-08 | Resolve kinship and forms of address | Authorized reader | Relationships, reciprocal forms of address and supporting paths are returned. |
+| UC-09 | Submit a change proposal | Owner or ACTIVE clan participant | A PENDING proposal is saved without modifying genealogy. |
+| UC-10 | Track a change proposal | Owner or Proposal Submitter | Accessible content, status and review feedback can be inspected. |
+| UC-11 | Review a change proposal | Clan Owner | An edit is approved and applied, rejected or returned for changes. |
+| UC-12 | Manage life events | Clan Owner | Member milestones are created, edited or removed. |
+| UC-13 | View a member timeline | Authorized reader | Permitted milestones are displayed with date precision. |
+| UC-14 | View change history | Clan Owner | The actor, action, affected entity and version metadata can be traced. |
+
+“Authorized reader” means the Clan Owner or an ACTIVE participant with one of the clan roles, subject to all applicable visibility restrictions. Ownership remains the deciding condition for direct edits and reviews.
 
 <!-- pagebreak -->
 ## 3. Functional Requirements
@@ -112,504 +121,528 @@ Actor Chủ sở hữu sử dụng các chức năng đọc tương ứng và c�
 
 #### 3.1.1 Screens Flow
 
-![Luồng màn hình dự kiến](assets/screens.png)
+![Proposed screen flow](assets/screens.png)
 
-Các màn hình là yêu cầu phối hợp frontend. Backend cung cấp API, trạng thái và lỗi; quyền của API phải được kiểm tra độc lập với việc ẩn/hiện nút trên giao diện.
+These screens define frontend integration requirements. The backend supplies APIs, statuses and errors. It must independently enforce permission even if a frontend button is incorrectly displayed or a request is submitted directly.
 
 #### 3.1.2 Screen Descriptions
 
-| ID | Màn hình | Thông tin và thao tác chính |
+| ID | Screen | Main information and actions |
 |---|---|---|
-| SCR-01 | Danh sách cây | Lọc theo họ tộc, phân trang, mở cây, tạo cây. |
-| SCR-02 | Chi tiết cây và đồ thị | Tên cây, tìm hồ sơ, chọn nút gốc, độ sâu; cảnh báo dữ liệu bị giới hạn. |
-| SCR-03 | Cấu hình cây | Thông tin cây, quyền xem, policy/bộ từ xưng hô; nút lưu có kiểm phiên bản. |
-| SCR-04 | Chi tiết/biểu mẫu hồ sơ | Hồ sơ, tên khác, ngày có độ chính xác, trạng thái sống, quan hệ và sự kiện. |
-| SCR-05 | Biểu mẫu quan hệ | Hai người, loại/vai trò quan hệ, trạng thái, episode, ngày hiệu lực, nguồn. |
-| SCR-06 | Tra cứu kinship | Chọn A/B, BLOOD/FAMILY, thời điểm, bộ từ; kết quả A gọi B/B gọi A và đường giải thích. |
-| SCR-07 | Danh sách/chi tiết đề xuất | Tóm tắt, nội dung thay đổi, phiên bản gốc; nút duyệt/từ chối/yêu cầu sửa cho chủ sở hữu. |
-| SCR-08 | Dòng thời gian/biểu mẫu sự kiện | Các mốc đời người, độ chính xác ngày, nội dung và quyền xem. |
-| SCR-09 | Lịch sử thay đổi | Thời điểm, actor, loại thao tác, loại/ID đối tượng, phiên bản cũ/mới. |
+| SCR-01 | Tree list | Clan filter, pagination, open tree and create tree. |
+| SCR-02 | Tree details and graph | Tree name, member search, focus member, depth and incomplete-result warning. |
+| SCR-03 | Tree configuration | General information, viewing scope, kinship policy and vocabulary; version-checked save. |
+| SCR-04 | Member details / form | Personal information, alternative names, date precision, life status, relationships and events. |
+| SCR-05 | Relationship form | Two members, relationship type/role, status, episode, effective dates and source. |
+| SCR-06 | Kinship search | Person A/B, BLOOD/FAMILY, date and vocabulary; reciprocal address, relationship and proof. |
+| SCR-07 | Proposal list / details | Summary, requested changes, source versions and review controls for the owner. |
+| SCR-08 | Timeline / event form | Milestones, date precision, description and visibility. |
+| SCR-09 | Change history | Time, actor, action, entity type/ID and old/new version metadata. |
 
-**Bố cục chức năng.** Chi tiết hồ sơ có phần thông tin chính và các tab Quan hệ, Sự kiện; owner có thêm thao tác sửa/lưu trữ. Màn hình kinship dành khu vực riêng cho trạng thái bất định và đường chứng minh. Màn hình duyệt hiển thị đề xuất cùng dữ liệu hiện tại trước khi xác nhận, không tự ghi đè khi có xung đột phiên bản.
+**Functional layout.** Member details include a main profile section and Relationships and Events tabs. Owner controls allow editing and archiving. Kinship results reserve visible space for uncertainty and explanations. Proposal review displays the requested edit alongside current data; stale data is not silently overwritten.
 
 #### 3.1.3 Screen Authorization
 
-| Chức năng | Chủ sở hữu | Thành viên ACTIVE | Ngoài phạm vi |
-|---|---|---|---|
-| Xem cây, tìm kiếm, xem graph/kinship | Có | Theo quyền cây và dữ liệu | Không |
-| Tạo/sửa/xóa cây | Có | Không | Không |
-| Ghi trực tiếp hồ sơ, quan hệ, sự kiện | Có | Không | Không |
-| Xem dữ liệu RESTRICTED | Có | Không | Không |
-| Gửi đề xuất | Có | Có, với đối tượng được xem | Không |
-| Xem chi tiết đề xuất | Toàn bộ trong cây | Chỉ đề xuất mình gửi và còn quyền đối tượng | Không |
-| Duyệt/từ chối/yêu cầu sửa | Có | Không | Không |
-| Xem audit | Có | Không | Không |
+The matrix below describes the current genealogy authorization baseline and the same baseline required for new features. “Scoped” means the account, clan, tree and relevant objects must all be accessible. The three role columns describe non-owners; the Owner column takes precedence when ownership is verified.
 
-Tất cả quyền trên gắn với đúng họ tộc/cây trong request. Quyền xem cây không tự mở dữ liệu RESTRICTED. Phạm vi riêng ở cấp cây và Life Events là yêu cầu bổ sung theo mục 5.7.
+| Capability | Owner | Administrator | Manager | Member |
+|---|---|---|---|---|
+| View trees, profiles, search and graph | Yes | Scoped | Scoped | Scoped |
+| Resolve kinship | Yes | Scoped | Scoped | Scoped |
+| Create/edit/delete trees | Yes | No | No | No |
+| Directly edit members, relationships or events | Yes | No | No | No |
+| Read RESTRICTED data | Yes | No | No | No |
+| Submit proposals | Yes | Scoped | Scoped | Scoped |
+| Read proposal details and feedback | Within clan/tree scope | Own proposals, scoped | Own proposals, scoped | Own proposals, scoped |
+| Approve/reject/request changes | Yes | No | No | No |
+| Read genealogy audit history | Yes | No | No | No |
+
+Administrator, Manager and Member require ACTIVE membership for non-owner access. Unauthenticated/out-of-scope users receive no protected access. A null-owner clan is unavailable. Non-owner PENDING, INACTIVE, REMOVED and BANNED memberships do not satisfy the read gate.
+
+Tree-level visibility and Life Events are additional requirements, not existing permissions already enforced by new fields. They must narrow access consistently across every relevant endpoint. No System Administrator or Guest role is introduced into this module's role model.
 
 #### 3.1.4 Non-Screen Functions
 
-| ID | Chức năng backend | Trách nhiệm |
+| ID | Backend function | Responsibility |
 |---|---|---|
-| NSF-01 | Authorization | Kiểm JWT, persisted owner, membership và quyền đến từng đối tượng. |
-| NSF-02 | Input validation | Kiểm payload, trường cho phép, enum, ngày, URL và giới hạn truy vấn. |
-| NSF-03 | Invariant validation | Khóa cây; kiểm version, cùng cây, số cha/mẹ theo vai, trùng và chu trình trước ghi. |
-| NSF-04 | Graph snapshot | Đọc snapshot nhất quán, lọc quyền trước duyệt và ghi nhận mức hoàn chỉnh. |
-| NSF-05 | Kinship calculation | Tìm proof, phân loại quan hệ, xét thời gian và ánh xạ danh xưng. |
-| NSF-06 | Proposal application | Dùng lại luồng cập nhật nghiệp vụ; commit hoặc rollback cả duyệt và thay đổi. |
-| NSF-07 | Audit recording | Ghi metadata thao tác trong transaction của thay đổi. |
+| NSF-01 | Authorization | Verify JWT identity, persisted ownership, membership and object-level access. |
+| NSF-02 | Input validation | Check payload shape, allowed fields, enums, dates, URLs and query limits. |
+| NSF-03 | Invariant validation | Lock the tree, then check versions, same-tree references, cardinality, duplicates and cycles. |
+| NSF-04 | Graph snapshot | Read consistently, filter permissions before traversal and report completeness. |
+| NSF-05 | Kinship calculation | Find proofs, classify relationships, evaluate time and select forms of address. |
+| NSF-06 | Proposal application | Reuse mutation services and commit or roll back review and changes together. |
+| NSF-07 | Audit recording | Store operation metadata within the corresponding business transaction. |
 
 <!-- pagebreak -->
 #### 3.1.5 Entity Relationship Diagram
 
-**ERD A – Cây, hồ sơ và quan hệ.** Sơ đồ thể hiện các thực thể lõi và khóa liên kết. Hai cạnh from/to trỏ tới cùng bảng FamilyMember nhưng mang vai trò khác nhau. GenealogyDate là nhóm giá trị nhúng, không phải một bảng độc lập.
+**ERD A – Accounts, clan roles and ownership.** Roles and ownership are separate relationships. A ClanRole belongs to one clan. ClanMembership links a user, clan, role and membership status. The owner reference is the source of direct genealogy write authority.
 
-![ERD lõi gia phả](assets/erd_core.png)
+![Clan role and ownership data model](assets/erd_access.png)
 
-| Thực thể | Khóa và thuộc tính chính | Ý nghĩa |
+| Entity | Main keys and attributes | Meaning |
 |---|---|---|
-| Clan | id; owner_id → User | Họ tộc sở hữu các cây; owner là nguồn quyền quản trị. |
-| FamilyTree | id; clan_id; name; description; version; kinship settings | Một cây thuộc một họ tộc; một họ tộc có thể có nhiều cây. |
-| FamilyMember | id; family_tree_id; fullName; lifeStatus; birthDate/deathDate; visibility; version | Người trong cây; không bắt buộc có tài khoản. |
-| FamilyRelationship | id; family_tree_id; from_member_id; to_member_id; type; status; episode; version | Dữ kiện quan hệ giữa hai người trong cùng cây. |
-| MemberName | id; member_id; tên; loại tên; visibility | Tên khác của một người, phục vụ tìm kiếm theo quyền. |
-| SourceEvidence | id; family_member_id; title; sourceType; visibility | Nguồn cho hồ sơ, có thể được gắn với quan hệ qua RelationshipEvidence. |
-| SiblingOrderAssertion | id; parent_id; older_member_id; younger_member_id | Thứ tự anh/chị/em có nguồn trong nhóm cùng cha/mẹ; cây xác định qua hồ sơ. |
+| User | id | Authenticated account used as owner, participant and operation actor. |
+| Clan | id; owner_id → User | Clan containing trees; owner_id can be null in legacy data, which fails closed. |
+| ClanRole | id; clan_id; code; name | Clan-scoped role; unique clan_id/code. Supported codes are CLAN_ADMINISTRATOR, CLAN_MANAGER and CLAN_MEMBER. |
+| ClanMembership | id; user_id; clan_id; role_id; status | Unique user/clan membership; role reference can be null, while status controls participant access. |
 
-**Ràng buộc cardinality.** FamilyTree 1–N FamilyMember; FamilyTree 1–N FamilyRelationship đối với dữ liệu hợp lệ mới. Cột cây của quan hệ còn cho phép null cho dữ liệu legacy; accepted bắt buộc có cây. Mỗi cạnh có đúng một đầu from và một đầu to, mỗi hồ sơ có thể tham gia nhiều cạnh. Mỗi SourceEvidence thuộc một hồ sơ; quan hệ và nguồn liên kết nhiều–nhiều qua RelationshipEvidence, duy nhất theo cặp relationship_id/evidence_id. SiblingOrderAssertion tham chiếu một cha/mẹ và hai người con có quan hệ accepted với người đó, không có tree_id riêng.
+New clan creation records the creator as owner, creates Clan Administrator and Clan Member roles and assigns the creator an ACTIVE administrator membership. CLAN_MANAGER is a supported role code but is not automatically created by that bootstrap. Role assignment must reference a role from the same clan and must not modify owner_id implicitly.
 
 <!-- pagebreak -->
-**ERD B – Đề xuất, lịch sử và sự kiện.** User là phụ thuộc tài khoản. Event là thực thể hiện có trong module/event; chức năng Life Events sử dụng liên kết related_member_id và cần bổ sung hợp đồng nghiệp vụ ở mục 3.7.
+**ERD B – Trees, people and relationships.** The diagram shows core entities and representative attributes. The from/to references point to the same FamilyMember table in different roles. GenealogyDate is an embedded value structure, not an independent table.
 
-![ERD luồng thay đổi và sự kiện](assets/erd_workflow.png)
+![Core genealogy entity relationship diagram](assets/erd_core.png)
 
-| Thực thể | Liên kết và dữ liệu chính | Ràng buộc |
+| Entity | Main keys and attributes | Meaning |
 |---|---|---|
-| ChangeProposal | family_tree_id; proposer_id; action; targetId; payload; status; version | Mỗi đề xuất thuộc một cây, do một user gửi. Payload không thực thi trực tiếp. |
-| ChangeReview | proposal_id; reviewer_id; decision; comment | Mỗi review thuộc một đề xuất; một quyết định kết thúc hợp lệ cho một đề xuất. |
-| ModificationHistory | family_tree_id; actor_id; actionType; entityType; entityId; oldValue/newValue | Lưu metadata phiên bản, không sao chép toàn bộ PII; entityId là tham chiếu theo loại đối tượng. |
-| Event | clan_id; related_member_id; organizer_id; location_id; name; description; startTime/endTime | Event hiện cho phép relatedMember null; sự kiện cuộc đời trong phạm vi BE 1 phải gắn một hồ sơ. |
-| User | id và định danh tài khoản | Tham chiếu người gửi, người duyệt, người thao tác; không lưu mật khẩu/token trong audit. |
+| FamilyTree | id; clan_id; name; description; version; kinship settings | Each tree belongs to one clan; a clan may contain multiple trees. |
+| FamilyMember | id; family_tree_id; fullName; lifeStatus; dates; visibility; version | A person in the tree, without a mandatory user account. |
+| FamilyRelationship | id; family_tree_id; from_member_id; to_member_id; type; status; episode; version | A relationship fact between two members in the same tree. |
+| MemberName | id; member_id; name; type; visibility | An alternative name, searchable only within its visibility scope. |
+| SourceEvidence | id; family_member_id; title; sourceType; visibility | A source belonging to one member, optionally attached to relationships. |
+| SiblingOrderAssertion | id; parent_id; older_member_id; younger_member_id | Sourced order within a shared-parent group; tree scope is derived through members. |
 
-Một cây có nhiều đề xuất và lịch sử. Một user có thể gửi nhiều đề xuất, thực hiện nhiều review và thao tác. Một hồ sơ có nhiều Event; mỗi Event hiện có tối đa một relatedMember. Trong dữ liệu hiện tại, Event liên kết trực tiếp với Clan; cây được xác định qua FamilyMember, không có FK event.tree_id.
+**Cardinality.** FamilyTree has zero or more members and relationships. Each new valid relationship belongs to a tree and has exactly one from-member and one to-member. Its tree FK remains nullable for legacy data; accepted relationships require a tree. A member may participate in many relationships. SourceEvidence and FamilyRelationship have a many-to-many association through RelationshipEvidence, unique by relationship_id/evidence_id. SiblingOrderAssertion references one parent and two children; it has no separate tree_id column.
 
-**Phần dữ liệu cần bổ sung.** FamilyTree cần trường visibility để đáp ứng giới hạn xem ở cấp cây. Life Events cần loại sự kiện, ngày có độ chính xác, visibility và version; startTime/endTime hiện có vẫn phục vụ sự kiện có giờ chính xác. Thiết kế vật lý chi tiết được chốt khi triển khai, không coi các trường bổ sung đã tồn tại trong migration.
+<!-- pagebreak -->
+**ERD C – Proposals, history and events.** User is an account dependency. Event already exists in module/event; Life Events will build on its related_member_id association and the additional requirements in Section 3.7.
 
-**Toàn vẹn dữ liệu.** FK và constraint đảm bảo tham chiếu cơ bản; service kiểm tra cùng cây, quyền, trạng thái và chu trình trong transaction. Không xóa dây chuyền cây/hồ sơ để vượt qua tham chiếu lịch sử. Các trường ngày không được tự điền ngày 01/01 cho thông tin chỉ biết năm.
+![Proposal, audit and event entity relationship diagram](assets/erd_workflow.png)
+
+| Entity | Associations and main data | Constraints |
+|---|---|---|
+| ChangeProposal | family_tree_id; proposer_id; action; targetId; payload; status; version | Belongs to one tree and one submitter. Payload is validated data, not executable code. |
+| ChangeReview | proposal_id; reviewer_id; decision; comment | Belongs to one proposal; final-review constraints prevent repeated finalization. |
+| ModificationHistory | family_tree_id; actor_id; actionType; entityType; entityId; oldValue/newValue | Stores version metadata rather than full personal-data snapshots. entityId is interpreted by entityType. |
+| Event | clan_id; related_member_id; organizer_id; location_id; name; description; startTime/endTime | relatedMember is optional in the existing general Event model; a life event must identify a member. |
+
+A tree has many proposals and history entries. A user can submit many proposals and perform many reviews and operations. A member can have many events; an Event has at most one relatedMember. Event directly references Clan; its tree is derived through the member rather than an event.tree_id FK.
+
+**Required data extensions.** FamilyTree needs visibility to support a tree-wide viewing restriction. Life Events need an event type, precision-aware date representation, visibility and version. Existing startTime/endTime remain available for events with precise timestamps. These are design requirements and are not presented as columns already present in the baseline migration.
+
+**Integrity.** Database foreign keys and constraints protect references; services verify scope, permissions, status and cycles under transaction locks. Cascading tree/profile deletion must not erase dependent history. A year-only date must not be converted into a fabricated 1 January date.
 
 <!-- pagebreak -->
 ### 3.2 Family Tree
 
-#### 3.2.1 Tạo và xem cây (UC-01, UC-02)
+#### 3.2.1 Create and view a tree (UC-01, UC-02)
 
-**Trigger và actor.** Chủ sở hữu chọn Tạo cây từ danh sách họ tộc. Chủ sở hữu hoặc thành viên có quyền chọn một cây để xem. Tiền điều kiện là JWT hợp lệ và họ tộc đã có chủ sở hữu tin cậy.
+**Trigger and actors.** The Clan Owner selects Create Tree from the clan's tree list. An authorized reader opens a tree. Preconditions are a valid JWT and a clan with a trusted persisted owner.
 
-**FR-FT-01 – Tạo cây.** Nhận clanId, name dài 2–255 ký tự, description tối đa 2.000 ký tự và avatarUrl tối đa 512 ký tự. Hệ thống kiểm tra quyền trên clanId, lưu cây thuộc đúng họ tộc và trả ID cùng dữ liệu cây. Client không chỉ định owner hoặc cấp quyền qua payload.
+**FR-FT-01 – Create a tree.** Accept clanId, a name of 2–255 characters, a description of at most 2,000 characters and an avatarUrl of at most 512 characters. Verify ownership for that clan, save the tree and return its identifier and details. The client cannot assign an owner or elevate privileges in the payload.
 
-**FR-FT-02 – Đọc cây.** Trả danh sách theo clanId với page bắt đầu từ 0, size từ 1 đến 100; chi tiết cây chỉ trả sau kiểm tra quyền. Họ tộc không có owner hoặc người ngoài phạm vi không được đọc. Kết quả danh sách và tổng số phải dùng cùng điều kiện quyền.
+**FR-FT-02 – Read trees.** Return a clan-scoped list with zero-based page and size from 1 to 100, or an authorized tree detail. A clan without an owner and an out-of-scope caller must not expose genealogy. List results and total counts must use the same authorization predicate.
 
-**Luồng chính.** (1) Người dùng nhập thông tin; (2) API kiểm xác thực và quyền; (3) validator kiểm payload; (4) service lưu trong transaction; (5) trả HTTP 201 cho tạo hoặc 200 cho đọc. Sai đầu vào trả 400; thao tác trái quyền bị từ chối; không tạo bản ghi một phần.
+**Main flow.** Enter information → authenticate and authorize → validate input → persist within a transaction → return HTTP 201 for creation or 200 for reading. Invalid input returns 400; unauthorized operations fail without partial creation.
 
-#### 3.2.2 Sửa thông tin và phạm vi xem (UC-02)
+#### 3.2.2 Edit information and viewing scope (UC-02)
 
-**FR-FT-03 – Thông tin cây.** Chủ sở hữu được sửa name, description và avatarUrl bằng PATCH có expectedVersion. Không cho đổi clanId hoặc owner qua API này. Trường bỏ qua giữ giá trị cũ; null chỉ được xóa trường tùy chọn. Toàn bộ payload được kiểm trước ghi; phiên bản cũ trả 409.
+**FR-FT-03 – General information.** The owner can PATCH name, description and avatarUrl with expectedVersion. clanId and owner cannot be reassigned through this endpoint. Omitted fields remain unchanged; null clears only nullable optional fields. Validate the complete merged result before saving. A stale version returns 409.
 
-**FR-FT-04 – Phạm vi cấp cây.** Hai lựa chọn yêu cầu là MEMBERS_ONLY và RESTRICTED. MEMBERS_ONLY cho chủ sở hữu và thành viên ACTIVE đọc; RESTRICTED chỉ chủ sở hữu đọc. Phạm vi hiệu lực là giao của quyền cây với quyền hồ sơ/cạnh/nguồn/sự kiện. Chuyển phạm vi phải áp dụng cho detail, list, search, count, graph, kinship và proposal, không chỉ giao diện cây.
+**FR-FT-04 – Tree-wide visibility.** The required choices are MEMBERS_ONLY and RESTRICTED. MEMBERS_ONLY permits the owner and ACTIVE participants; RESTRICTED permits only the owner. Effective access is the intersection of tree and member/relationship/source/event visibility. Changes must affect detail, list, search, count, graph, kinship and proposal access, not only the tree screen.
 
-**FR-FT-05 – Cấu hình xưng hô.** Chủ sở hữu sửa kinshipPolicy, kinshipVocabulary, kinshipJuniorAddress và bảng từ tùy chỉnh bằng settings có expectedVersion. Policy mặc định DESCRIPTIVE; vocabulary là NORTHERN/CENTRAL/SOUTHERN; junior address là CHAU/CON. Cấu hình do gia đình lựa chọn, không suy tự động từ quê quán.
+**FR-FT-05 – Kinship settings.** The owner updates kinshipPolicy, kinshipVocabulary, kinshipJuniorAddress and term overrides using version-checked settings. The default policy is DESCRIPTIVE; vocabulary choices are NORTHERN/CENTRAL/SOUTHERN; junior-address choices are CHAU/CON. The family selects its vocabulary; it is not inferred from hometown.
 
-FR-FT-03 và FR-FT-04 là phần mở rộng cần triển khai. API settings đã có không đồng nghĩa đã hỗ trợ sửa thông tin hoặc phạm vi cấp cây.
+FR-FT-03 and FR-FT-04 require implementation. The existing settings endpoint does not already provide general-information editing or tree-level visibility.
 
-#### 3.2.3 Xóa cây (UC-03)
+#### 3.2.3 Delete a tree (UC-03)
 
-**FR-FT-06 – Xóa có điều kiện.** Chỉ chủ sở hữu được xóa cây trống, không còn hồ sơ hoặc các tham chiếu nghiệp vụ như đề xuất và audit. Thành công trả 204. Nếu cây còn được tham chiếu, trả 409 và giữ dữ liệu. Giao diện xác nhận thao tác nhưng backend vẫn phải kiểm điều kiện tại thời điểm ghi.
+**FR-FT-06 – Dependency-aware deletion.** Only the owner may delete an empty, unreferenced tree. Members, proposals and audit records prevent hard deletion. Success returns 204; a referenced tree returns 409 and remains unchanged. A frontend confirmation does not replace the final backend dependency check.
 
-**Nghiệm thu.** Tạo cây đúng họ tộc; outsider không đọc được; thành viên không sửa; cập nhật stale không ghi đè; cây có audit không bị xóa. Bổ sung test cho quyền cấp cây trước nghiệm thu FR-FT-04.
+**Acceptance.** Create under the correct clan; deny outsider reads and non-owner writes; prevent stale updates; preserve trees with audit records. Test tree-wide visibility across all access paths before accepting FR-FT-04.
 
 <!-- pagebreak -->
 ### 3.3 Member
 
-#### 3.3.1 Tạo và cập nhật hồ sơ (UC-04)
+#### 3.3.1 Create and update a profile (UC-04)
 
-**Trigger và actor.** Chủ sở hữu chọn Thêm thành viên hoặc Sửa hồ sơ trong một cây. Hệ thống lấy cây từ ID, kiểm quyền và khóa cây trước thay đổi ảnh hưởng gia phả.
+**Trigger and actor.** The Clan Owner selects Add Member or Edit Profile. The service identifies the tree, verifies ownership and locks the tree before genealogy mutations.
 
-**FR-MB-01 – Hồ sơ cơ bản.** Lưu tên 1–255 ký tự, giới tính, quê quán, tiểu sử, ảnh, trạng thái sống, ngày sinh, ngày mất, ngày giỗ và tên khác. Hỗ trợ tên một ký tự và tiếng Việt Unicode. Trạng thái sống gồm ALIVE, DECEASED, UNKNOWN, MISSING; thiếu ngày mất không được tự hiểu là còn sống. Tên trùng không đủ căn cứ từ chối hoặc tự gộp hai người.
+**FR-MB-01 – Personal profile.** Store a name of 1–255 characters, gender, hometown, biography, avatar, life status, birth date, death date, death-anniversary date and alternative names. Support one-character names and Vietnamese Unicode. Life status is ALIVE, DECEASED, UNKNOWN or MISSING; missing death information must not imply that a person is alive. Matching names alone must not reject or automatically merge people.
 
-**FR-MB-02 – Ngày không đầy đủ.** GenealogyDate lưu lịch, độ chính xác, các thành phần biết được, qualifier/khoảng và văn bản nguồn. Chỉ đồng bộ dateOfBirth/dateOfDeath cũ khi có ngày dương lịch chính xác. Giữ ngày âm như nguồn gốc; không tự chuyển lịch hoặc suy năm mất từ ngày giỗ chỉ có ngày/tháng.
+**FR-MB-02 – Incomplete dates.** GenealogyDate preserves calendar, precision, known components, qualifier/range and source text. Populate legacy dateOfBirth/dateOfDeath only for exact Gregorian dates. Preserve lunar dates without automatic conversion. A death anniversary with only a day/month must not imply a year of death.
 
-**FR-MB-03 – Cập nhật nguyên tử.** PATCH phải có expectedVersion và chỉ nhận trường được cho phép. Kiểm dữ liệu cuối sau khi gộp với hồ sơ hiện tại, phân biệt bỏ trường với null; một trường sai làm cả cập nhật thất bại. Ngày mất không được chắc chắn trước ngày sinh. Sửa ngày phải kiểm lại các quan hệ accepted liên quan dưới khóa cây.
+**FR-MB-03 – Atomic updates.** PATCH requires expectedVersion and an allowed field set. Validate the merged final profile and distinguish omission from null; one invalid field rejects the whole update. Reject a death date demonstrably earlier than birth. Date changes must revalidate affected accepted relationships under the tree lock.
 
-**FR-MB-04 – Quyền riêng tư và tài khoản.** MEMBERS_ONLY cho thành viên hợp lệ; RESTRICTED chỉ chủ sở hữu. Tên khác có visibility riêng. Không gán userId qua CRUD chung và không dùng userId legacy để chứng minh quyền tự sửa. Quy trình liên kết tài khoản có xác nhận là phụ thuộc riêng.
+**FR-MB-04 – Privacy and account separation.** MEMBERS_ONLY permits eligible clan participants; RESTRICTED permits only the owner. Alternative names have their own visibility. General CRUD cannot assign userId or use a legacy userId as proof of self-edit authority. Account linking requires a separate consent-based workflow.
 
-**Luồng chính.** Nhập hồ sơ → kiểm quyền → kiểm shape và ngày → khóa/đọc dữ liệu mới nhất → kiểm version và invariant quan hệ → lưu hồ sơ/tên khác → ghi audit → trả hồ sơ. Thất bại ở bất kỳ bước kiểm tra nào không để lại cập nhật hoặc audit thành công một phần.
+**Main flow.** Enter profile → authorize → validate input/date shape → lock and read current state → validate version and relationship invariants → save profile/names → record audit → return the profile. A failed validation must not leave a partial update or a successful-change audit record.
 
-#### 3.3.2 Tìm kiếm và xem hồ sơ (UC-05)
+#### 3.3.2 Search and view profiles (UC-05)
 
-**FR-MB-05 – Tìm kiếm.** Tìm theo tên và tên khác trong cây, hỗ trợ có dấu/không dấu, gồm đ/Đ. Xếp hạng kết quả trước phân trang; toàn bộ token phải khớp một tên hoặc một alias thích hợp. Không nhân bản kết quả khi một người có nhiều tên khác. Kết quả, suggestions và count cùng tuân theo quyền.
+**FR-MB-05 – Name search.** Search names and aliases within the tree, with accent-aware and normalized Vietnamese matching including đ/Đ. Rank before pagination. All query tokens must match an appropriate single name or alias. Multiple matching aliases must not duplicate a person. Results, suggestions and counts must share the same access scope.
 
-**FR-MB-06 – Lọc theo gia phả.** Cho phép lọc tổ tiên/hậu duệ, loại quan hệ và khoảng thế hệ từ nút tham chiếu. Khoảng cách thế hệ được tính từ cạnh, không lấy generationLevel nhập tay làm bằng chứng. Khi traversal bị giới hạn, phải báo kết quả chưa đầy đủ và không trình bày tổng như một số đếm toàn cây.
+**FR-MB-06 – Genealogy filters.** Support ancestor/descendant, relationship and generation-distance filters relative to an accessible reference member. Compute generation distance from graph edges rather than relying on manually entered generationLevel. If traversal is limited, mark incompleteness and do not present a scoped count as a complete tree-wide total.
 
-#### 3.3.3 Lưu trữ, khôi phục và xóa (UC-04)
+#### 3.3.3 Archive, restore and delete (UC-04)
 
-**FR-MB-07 – Vòng đời hồ sơ.** Archive giữ dữ liệu và tham chiếu nhưng loại khỏi kết quả mặc định. Chủ sở hữu có thể chọn xem archived. Restore có expectedVersion, kiểm lại ngày và không khôi phục hồ sơ đã gộp hoặc đã xử lý xóa định danh không thể phục hồi. Hard-delete chỉ cho hồ sơ không còn tham chiếu; có quan hệ/sự kiện/nguồn hoặc phụ thuộc nghiệp vụ thì trả 409.
+**FR-MB-07 – Profile lifecycle.** Archive retains the record and references but excludes it from default results. The owner can explicitly include archived profiles. Restore requires expectedVersion and date revalidation; it cannot restore a merged source or a profile whose identifying data has been irreversibly removed. Hard deletion is allowed only without dependent names, relationships, events, evidence, media or other blocking references; otherwise return 409.
 
-**Nghiệm thu.** Lưu được người chưa rõ ngày sinh và người đã mất không rõ ngày mất; chặn mâu thuẫn ngày chắc chắn; không lộ alias kín; stale PATCH không mất dữ liệu; archive không làm mất lịch sử. Hợp nhất hồ sơ là chức năng mở rộng hiện có, không bắt buộc trong CRUD cơ bản của báo cáo này.
+**Acceptance.** Preserve unknown dates and deceased people without exact death dates; reject definite chronological conflicts; hide restricted aliases; prevent stale overwrites; preserve history on archive. Member merge exists as an additional workflow but is not required to describe basic CRUD here.
 
 <!-- pagebreak -->
 ### 3.4 Relationship
 
-#### 3.4.1 Tạo và sửa quan hệ (UC-06)
+#### 3.4.1 Create and edit relationships (UC-06)
 
-**Trigger và actor.** Chủ sở hữu chọn hai hồ sơ trong cùng cây, khai báo loại quan hệ, nguồn và dữ liệu hiệu lực. Tiền điều kiện: cả hai hồ sơ tồn tại, thuộc đúng cây và đủ điều kiện thao tác.
+**Trigger and actor.** The owner selects two eligible profiles in the same tree and supplies relationship type, source and effective-date information. Both profiles must exist and be available for mutation.
 
-**FR-RL-01 – Cha–con.** Quan hệ chuẩn PARENT_CHILD luôn theo hướng cha/mẹ → con; phân loại BIOLOGICAL, ADOPTIVE, LEGAL và vai trò cha/mẹ theo dữ kiện. Không tạo cạnh sibling/grandparent suy diễn để thay cho cấu trúc cha–con đã biết. Nếu chỉ có tài liệu xác nhận anh chị em hoặc tổ tiên mà thiếu tuyến, lưu assertion riêng có nguồn; không tự tạo người hoặc cha/mẹ giả.
+**FR-RL-01 – Parent–child relationships.** Canonical PARENT_CHILD points from parent to child, with BIOLOGICAL, ADOPTIVE or LEGAL parentage and a supported parent role. Do not store inferred sibling/grandparent edges as substitutes for known parent structure. A sourced assertion may record an ancestral or sibling claim when an intermediate path is unknown; it must not manufacture people or parent links.
 
-**FR-RL-02 – Phối ngẫu và nhiều cuộc hôn nhân.** SPOUSE/PARTNER lưu cặp canonical và episode để phân biệt từng giai đoạn. A–B và B–A không được tạo thành hai bản ghi accepted cho cùng episode. Cho phép tái hôn, nhiều phối ngẫu hoặc nhiều episode có nguồn; con riêng chỉ nối tới cha/mẹ được xác nhận, không tự nối tới người phối ngẫu mới.
+**FR-RL-02 – Partnerships and multiple marriages.** SPOUSE/PARTNER uses a canonical member pair and an episode identifier. A–B and B–A must not create two accepted records for the same episode. Preserve remarriages, different partners and sourced episodes. A new spouse does not automatically become a child's biological parent.
 
-**FR-RL-03 – Trạng thái dữ kiện.** PROPOSED, ACCEPTED, DISPUTED, REJECTED thể hiện mức chấp nhận. Chỉ dùng dữ kiện đủ điều kiện accepted để suy luận. Chủ sở hữu tạo trực tiếp bằng relationship API mặc định ACCEPTED nếu không truyền status; gắn evidence hoặc gửi đề xuất không tự chấp nhận cạnh. Khi bác bỏ dữ kiện, cập nhật trạng thái và giữ lịch sử; contract hiện tại không cung cấp DELETE relationship.
+**FR-RL-03 – Evidence status.** PROPOSED, ACCEPTED, DISPUTED and REJECTED describe acceptance of facts. Inference uses only eligible accepted data. Direct owner creation defaults to ACCEPTED when status is omitted; attaching evidence or submitting a proposal does not itself accept a relationship. Rejected facts retain status/history. The existing contract has no relationship DELETE endpoint.
 
-**FR-RL-04 – Thời gian.** Lưu ngày bắt đầu/kết thúc có độ chính xác phù hợp. Cảnh báo chủ sở hữu khi các khoảng phối ngẫu có thể chồng lấn; không coi cảnh báo là kết luận pháp lý. createdAt không thay ngày kết hôn/nhận nuôi. Quan hệ huyết thống không mất vì một người qua đời hoặc cha mẹ ly hôn.
+**FR-RL-04 – Time.** Preserve effective start/end dates with their precision. Warn the owner when partnership periods may overlap, without treating the warning as a legal ruling. createdAt is not a marriage/adoption date. Biological relationships are not removed when a person dies or parents divorce.
 
-#### 3.4.2 Validation và xử lý cycle
+#### 3.4.2 Validation and cycle handling
 
-**FR-RL-05 – Bất biến cấu trúc.** Từ chối self-edge, đầu mút khác cây, duplicate accepted và chu trình ancestry accepted. Cha/mẹ sinh học không được sinh cùng ngày hoặc sau con khi dữ liệu đủ chắc chắn. Không áp dụng điều kiện tuổi sinh học cho cha mẹ nuôi; không bác bỏ máy móc trường hợp cha mất trước khi con ra đời. Mỗi người con có tối đa một accepted BIOLOGICAL FATHER và một accepted BIOLOGICAL MOTHER; không áp giới hạn tổng hai cha mẹ cho ADOPTIVE/LEGAL/UNSPECIFIED.
+**FR-RL-05 – Structural invariants.** Reject self-edges, cross-tree endpoints, duplicate accepted facts and accepted ancestry cycles. A biological parent must not be demonstrably born on or after the child's birth. Do not apply biological-age checks to adoptive parentage or automatically reject a father who died before the child's birth. Each child has at most one accepted BIOLOGICAL FATHER and one accepted BIOLOGICAL MOTHER; there is no blanket two-parent cap across ADOPTIVE, LEGAL and UNSPECIFIED roles.
 
-**FR-RL-06 – Phát hiện chu trình.** Dựng tập cạnh ancestry accepted, gồm PARENT_CHILD và ANCESTOR_ASSERTION; khi cập nhật, thay cạnh cũ bằng cạnh dự kiến rồi kiểm đồ thị cuối. Dùng sắp xếp topo Kahn: tính indegree, lần lượt loại nút indegree 0; nếu số nút xử lý nhỏ hơn tổng số nút thì có chu trình. Độ phức tạp một lượt kiểm trên tập nút/cạnh đã nạp là O(V + E). SPOUSE/PARTNER không tham gia kiểm chu trình ancestry.
+**FR-RL-06 – Cycle detection.** Build the accepted ancestry graph including PARENT_CHILD and ANCESTOR_ASSERTION. For an update, replace the old fact with the candidate and validate the resulting graph. Use Kahn topological processing: calculate indegrees, remove zero-indegree vertices and compare the processed count with the vertex count. Fewer processed vertices indicate a cycle. One validation pass over loaded vertices/edges is O(V + E). SPOUSE/PARTNER edges are excluded from the ancestry DAG.
 
-**FR-RL-07 – An toàn đồng thời.** Transaction khóa bản ghi cây bằng khóa ghi DB trước đọc/kiểm và giữ đến khi commit. Với A→B và B→A đồng thời, tối đa một trong hai cạnh cha–con đối nghịch được commit ở trạng thái ACCEPTED; đồ thị cuối không có chu trình. expectedVersion bảo vệ thao tác trên màn hình cũ; khóa ở JVM không thay được khóa DB.
+**FR-RL-07 – Concurrency.** Acquire a database write lock on the tree before reading and validating mutation state, and hold it until transaction completion. For concurrent A→B and B→A requests, at most one opposite parent edge may commit as ACCEPTED; the final graph must remain acyclic. expectedVersion prevents stale-screen writes. A JVM-local lock is not a substitute for a database lock.
 
-**FR-RL-08 – Hai lớp validation.** Kiểm hình dạng payload, enum, trường cho phép và định dạng ngày ở validator. Kiểm chu trình, cardinality, xung đột phiên bản và invariant toàn cây trong service dưới cùng transaction/khóa cây. Proposal approval phải gọi lại cùng luật, không bỏ qua kiểm tra vì đề xuất đã được gửi trước đó.
+**FR-RL-08 – Validation boundaries.** Payload shape, enums, allowed fields and date formats belong in input validators. Whole-tree cycles, cardinality, versions and race-sensitive invariants remain inside the service transaction and tree lock. Proposal approval must reuse these checks rather than trusting an earlier submission-time validation.
 
-**Ngoại lệ và nghiệm thu.** Không tìm thấy/không được xem đầu mút trả 404; payload sai trả 400; duplicate/version conflict trả 409 theo hợp đồng lỗi. Kiểm A→B→C rồi C→A, tự nối A→A, cạnh khác cây, hướng phối ngẫu đảo và nhiều episode hợp lệ. DISPUTED có thể lưu dữ kiện mâu thuẫn để đối chiếu nhưng không làm thay đổi suy luận accepted.
+**Exceptions and acceptance.** Missing/inaccessible endpoints return 404; malformed input returns 400; duplicate, version and ancestry conflicts return 409 according to the error contract. Test A→B→C followed by C→A, A→A, cross-tree endpoints, reversed partnership endpoints and valid distinct episodes. DISPUTED facts may retain conflicting claims for review without influencing accepted inference.
 
 <!-- pagebreak -->
 ### 3.5 Kinship Resolver
 
-#### 3.5.1 Tìm quan hệ giữa hai người (UC-07, UC-08)
+#### 3.5.1 Find relationships (UC-07, UC-08)
 
-**Trigger và actor.** Người có quyền chọn người A và B, chế độ BLOOD hoặc FAMILY, thời điểm asOf nếu cần, rồi chọn Tra cứu. Cả hai phải được phép xem trong cùng cây.
+**Trigger and actor.** An authorized reader selects A and B, BLOOD or FAMILY mode, and optionally an asOf date. Both people must be accessible in the same tree.
 
-**FR-KS-01 – Snapshot theo quyền.** Lấy snapshot nhất quán của các node, edge và nguồn thứ bậc được phép xem; lọc quyền trước traversal. Không suy quan hệ qua người/cạnh bị ẩn rồi chỉ che tên trong kết quả. Response phải thể hiện graphVersion, giới hạn và mức hoàn chỉnh.
+**FR-KS-01 – Permission-filtered snapshot.** Read a consistent snapshot of authorized nodes, edges and order evidence. Apply access control before traversal. Do not infer a relationship through hidden data and merely redact its display name. Return graphVersion, limits and completeness information.
 
-**FR-KS-02 – Phân loại quan hệ.** BLOOD xét quan hệ sinh học và nguồn xác nhận phù hợp. FAMILY bổ sung nuôi/pháp lý, phối ngẫu, giám hộ/chăm sóc và thông gia theo tuyến được hỗ trợ. Kết quả có thể là cùng một người, trực hệ, cùng cha/mẹ, anh chị em, cô/chú/cậu/dì/bác, anh chị em họ hoặc thông gia; nhiều cơ sở độc lập được giữ lại.
+**FR-KS-02 – Classification.** BLOOD uses biological parentage and eligible assertions. FAMILY also considers adoptive/legal parentage, partnership episodes, guardianship, foster care and supported affinity paths. Results may include identity, direct ancestry, shared parentage, siblings, parent siblings, cousins and affinity. Preserve independent relationship bases.
 
-**FR-KS-03 – Thuật toán proof.** Duyệt các tuyến tổ tiên trong DAG trong ngân sách, ghép các tuyến có tổ tiên chung, phân loại cấu trúc và gộp proof tương đương. Không chỉ chọn đường ngắn nhất rồi coi đó là toàn bộ quan hệ. Khi chung cả ông và bà tạo cùng một quan hệ, gộp phần giải thích tương đương; khi có nhiều tuyến độc lập, trả nhiều phần tử trong relations[] cùng proof tương ứng. Assertion không được biến thành cha/mẹ hoặc LCA giả.
+**FR-KS-03 – Proof-based calculation.** Enumerate bounded ancestral paths in the DAG, join paths through common ancestors, classify structures and group equivalent proofs. Do not assume a single shortest path represents all relationships. Equivalent proofs through a shared grandparent couple can be grouped; independent relationships are returned in relations[] with their proofs. Assertions must not generate fictitious parents or lowest common ancestors.
 
-**FR-KS-04 – Bất định và giới hạn.** Trả RESOLVED, AMBIGUOUS, UNDETERMINED hoặc SEARCH_LIMIT_REACHED. Không thấy tuyến trong dữ liệu được phép xem phải thể hiện chưa xác định, không kết luận chắc chắn không họ hàng. Nếu chạm budget, công khai kết quả bị giới hạn. Ngày/nguồn/thứ bậc mâu thuẫn phải giữ bất định thay vì chọn ngẫu nhiên một kết luận.
+**FR-KS-04 – Uncertainty and limits.** Return RESOLVED, AMBIGUOUS, UNDETERMINED or SEARCH_LIMIT_REACHED. Absence of a path in accessible data means undetermined, not proof that people are unrelated. Exceeding the budget must be visible. Conflicting sources, dates or relative-order evidence must not be resolved by arbitrary selection.
 
-#### 3.5.2 Xác định danh xưng
+#### 3.5.2 Resolve forms of address
 
-**FR-KS-05 – Hai chiều.** fromCallsTo là A gọi B, toCallsFrom là B gọi A; trả mô tả cấu trúc riêng trong fromToDescription/toFromDescription. Lời gọi “con” từ cô/chú không làm đổi loại quan hệ thành cha–con. Đường giải thích chỉ chứa ID và dữ liệu tối thiểu được phép xem.
+**FR-KS-05 – Reciprocal output.** fromCallsTo means A addressing B; toCallsFrom is the reverse. Keep structural descriptions separately in fromToDescription/toFromDescription. The Vietnamese form “con” used by an aunt or uncle does not change the relationship into parent–child. Proof paths expose only accessible IDs and minimal explanatory information.
 
-**FR-KS-06 – Thứ bậc có nguồn.** Với cô/chú/cậu/dì/bác, xét người đó với cha/mẹ trong tuyến, không so tuổi trực tiếp với cháu. Với anh/em họ, policy PARENT_ORDER dùng thứ tự nhánh cha mẹ; AGE_ORDER dùng khoảng ngày sinh đủ chắc chắn. DESCRIPTIVE trả mô tả trung tính. Sinh đôi, ngày thiếu hoặc khoảng chồng lấn không đủ để tự đoán thứ bậc.
+**FR-KS-06 – Sourced relative order.** For parent-sibling terms, compare that person with the parent in the relationship path, not with the child's age. For cousins, PARENT_ORDER uses the relevant parental branch order, while AGE_ORDER uses sufficiently certain birth-date intervals. DESCRIPTIVE returns neutral descriptions. Twins, incomplete dates and overlapping date intervals do not justify guessing seniority.
 
-**FR-KS-07 – Bộ từ.** Áp dụng preset và từ tùy chỉnh của gia đình. Query vocabulary/junior address chỉ ảnh hưởng request; trường không truyền lấy mặc định cây; không ghi lại settings hoặc tăng graphVersion. Preset không được trình bày như cách gọi duy nhất cho mọi gia đình trong vùng. Thiếu chứng cứ, giới tính chưa rõ hoặc proof bị cắt phải ưu tiên mô tả trung tính.
+**FR-KS-07 – Vocabulary selection.** Apply the family's preset and term overrides. Request-level vocabulary/junior-address parameters affect that request only; omitted values inherit tree settings without a write or graphVersion increment. A regional preset is not a universal rule for every family in that region. Missing evidence, unspecified gender, conflicting order or truncated proofs must favor neutral descriptions.
 
-**FR-KS-08 – asOf và ngân sách.** Xét ngày hiệu lực theo các khoảng chắc chắn/có thể. Phân biệt DEFINITELY_ACTIVE, POSSIBLY_ACTIVE, INACTIVE, HISTORICAL, NOT_APPLICABLE. maxDepth mặc định 20, từ 1 đến 40; maxPaths mặc định 5, từ 1 đến 20; includeArchived mặc định false, chủ sở hữu mới được chọn dữ liệu lưu trữ. Snapshot có ngân sách nguồn 10.000 node/40.000 edge/10.000 order; hết ngân sách không được báo đầy đủ.
+**FR-KS-08 – Temporal evaluation and budgets.** Distinguish DEFINITELY_ACTIVE, POSSIBLY_ACTIVE, INACTIVE, HISTORICAL and NOT_APPLICABLE using effective-date intervals. maxDepth defaults to 20 and ranges from 1 to 40; maxPaths defaults to 5 and ranges from 1 to 20. includeArchived defaults to false and is owner-only when enabled. Source budgets are 10,000 nodes, 40,000 edges and 10,000 order assertions; exhaustion must not be reported as complete analysis.
 
-**Ví dụ nghiệm thu.** A và B chung cha nhưng mẹ một người chưa biết: trả quan hệ chung cha, không tự khẳng định cùng cha khác mẹ. Cậu trẻ hơn cháu vẫn ở vai trên. Cha mẹ ly hôn không làm mất huyết thống. Con nuôi đồng thời là cháu huyết thống phải giữ được hai cơ sở. Đảo A/B phải đảo đúng lời gọi và tuyến giải thích.
+**Acceptance examples.** A shared father with one unknown mother does not establish half-sibling status. An uncle younger than his nephew remains in the parental generation. Divorce does not remove blood relationships. A person who is both an adopted child and a biological grandchild retains both bases. Reversing A/B reverses address direction correctly.
 
 <!-- pagebreak -->
 ### 3.6 Change Request
 
-#### 3.6.1 Gửi và theo dõi đề xuất (UC-09, UC-10)
+#### 3.6.1 Submit and track a proposal (UC-09, UC-10)
 
-**Trigger và actor.** Thành viên ACTIVE hoặc chủ sở hữu chọn Đề xuất chỉnh sửa tại hồ sơ/quan hệ có quyền xem. ACT-03 theo dõi đề xuất của mình; chủ sở hữu xem danh sách đề xuất trong cây.
+**Trigger and actors.** An ACTIVE Clan Administrator, Clan Manager or Clan Member, or the Clan Owner, proposes an edit to an accessible profile/relationship. The submitter tracks their proposal; the owner reviews proposals within the tree.
 
-**FR-CR-01 – Tạo đề xuất.** Nhận title bắt buộc tối đa 255 ký tự, description tối đa 4.000, action và payload dạng object tối đa 32.768 ký tự. Action chỉ gồm PATCH_MEMBER, CREATE_RELATIONSHIP, PATCH_RELATIONSHIP. PATCH phải có targetId và expectedVersion của đối tượng trong payload; CREATE_RELATIONSHIP không nhận targetId. Kiểm allowlist như API chỉnh trực tiếp; người gửi không đặt status của quan hệ để tự chấp nhận dữ kiện.
+**FR-CR-01 – Submission.** Accept a required title of at most 255 characters, description of at most 4,000 characters, action and an object payload of at most 32,768 serialized characters. Supported actions are PATCH_MEMBER, CREATE_RELATIONSHIP and PATCH_RELATIONSHIP. PATCH requires targetId and the target's expectedVersion in the payload; CREATE_RELATIONSHIP rejects targetId. Use the direct-edit allowlist; a submitter cannot set relationship status to accept their own fact.
 
-**FR-CR-02 – Không áp dụng khi gửi.** Đề xuất được lưu PENDING, không thay đổi hồ sơ/cạnh/graph dùng cho suy luận. Actor lấy từ JWT, không lấy proposerId tùy ý từ client. Legacy JSON thiếu action hợp lệ không được thực thi như lệnh.
+**FR-CR-02 – No mutation on submission.** Save PENDING without changing profiles, edges or inference results. Derive the proposer from authenticated identity, not a client-supplied proposerId. Legacy JSON without a valid action must not be executed as an instruction.
 
-**FR-CR-03 – Theo dõi theo quyền.** Danh sách phân trang chỉ trả tóm tắt, không toàn bộ payload. Chi tiết chỉ cho owner hoặc proposer, đồng thời kiểm quyền hiện tại của đối tượng. Count và list phải cùng scope. Không dùng ID đề xuất để đọc payload của cây khác. Yêu cầu bổ sung: chi tiết trả nhận xét/quyết định review để người gửi biết nội dung cần sửa; response hiện tại chưa có phần này.
+**FR-CR-03 – Scoped tracking.** Lists return summaries without full payloads. Details are available only to the owner or submitter, subject to current target access. List/count must use the same scope. Required extension: include review decisions and comments in authorized proposal details so the submitter can act on feedback. The current response does not yet expose those reviews.
 
-#### 3.6.2 Duyệt, từ chối và áp dụng (UC-11)
+#### 3.6.2 Review and apply a proposal (UC-11)
 
-**FR-CR-04 – Quyết định.** Chỉ chủ sở hữu được gửi review với expectedVersion của proposal ≥0, decision và comment bắt buộc tối đa 2.000 ký tự. APPROVED áp dụng thay đổi; REJECTED giữ gia phả; REQUEST_CHANGES chuyển proposal về DRAFT để người gửi tạo đề xuất sửa mới. Không có API sửa/resubmit draft trong contract hiện tại.
+**FR-CR-04 – Decisions.** Only the owner submits a review with proposal expectedVersion ≥0, decision and a required comment of at most 2,000 characters. APPROVED applies the edit; REJECTED does not. REQUEST_CHANGES moves the proposal to DRAFT, after which a revised submission is created as a new proposal. The existing contract does not edit/resubmit the draft in place.
 
-**FR-CR-05 – Transaction duyệt.** (1) Kiểm quyền; (2) khóa cây và đọc proposal hiện tại; (3) kiểm PENDING và version; (4) kiểm lại đối tượng, payload, version đích và invariant; (5) áp dụng qua service nghiệp vụ chung; (6) lưu review/trạng thái cùng audit; (7) commit. Stale target, cycle hoặc validation thất bại làm rollback cả áp dụng, review và trạng thái.
+**FR-CR-05 – Atomic approval.** Authorize → lock the tree and read current proposal → verify PENDING and version → revalidate target, payload, target version and invariants → apply through shared mutation services → save review/status/audit → commit. A stale target, cycle or validation error rolls back the mutation, review and status transition together.
 
-**FR-CR-06 – Chống duyệt hai lần.** Hai request duyệt cùng một proposal không được apply hai lần. Kết hợp khóa cây, trạng thái/version và constraint review để chỉ một quyết định hợp lệ được chốt. Gửi lại request sau thành công phải trả xung đột phù hợp, không ghi bản cập nhật thứ hai.
+**FR-CR-06 – Single application.** Concurrent approvals of one proposal must not apply it twice. Combine the tree lock, status/version checks and final-review constraint. Retrying an already successful approval returns an appropriate conflict without a second mutation.
 
-![Trạng thái đề xuất](assets/proposal.png)
+![Proposal review state flow](assets/proposal.png)
 
-**Ngoại lệ.** Proposal không tồn tại/ngoài scope: 404. Người không có quyền review: 403. Proposal đã được xử lý hoặc version cũ: 409. Payload không hợp lệ: 400. CANCELLED có thể được tạo bởi luồng hợp nhất hồ sơ; không suy ra có nút hủy/API cancel trong phạm vi hiện tại.
+**Exceptions.** Missing/out-of-scope proposal: 404. Non-owner review: 403. Stale or already processed proposal: 409. Invalid payload: 400. CANCELLED can be produced by member-merge lifecycle handling; its existence does not imply a user-facing cancellation endpoint.
 
-**Nghiệm thu.** Gửi đề xuất không làm đổi graph; reject không sửa đối tượng; approve sửa đúng một lần và có audit; approve stale/cycle không lưu review thành công; người gửi không đọc đề xuất của người khác. Quyền duyệt thuộc chủ sở hữu, không có quy tắc cấm owner duyệt đề xuất do chính mình gửi trong contract hiện tại.
+**Acceptance.** Submission leaves genealogy unchanged; rejection performs no mutation; approval applies once and records audit. Stale/cyclic approval leaves no successful review. Non-owner administrators/managers cannot approve. The baseline does not prohibit the owner from approving their own proposal.
 
 <!-- pagebreak -->
 ### 3.7 Life Events
 
-#### 3.7.1 Quản lý và xem sự kiện cuộc đời (UC-12, UC-13)
+#### 3.7.1 Manage and view life events (UC-12, UC-13)
 
-**Trigger và actor.** Chủ sở hữu mở tab Sự kiện của một hồ sơ để thêm, sửa hoặc gỡ một mốc; người có quyền xem mở dòng thời gian. Chức năng dưới đây là yêu cầu bổ sung trên nền Event hiện có, chưa phải API đã triển khai.
+**Trigger and actors.** The owner opens a member's Events tab to add, edit or remove a milestone. Authorized readers open the timeline. The following requirements extend the existing Event model; the CRUD/timeline APIs are not implemented yet.
 
-**FR-LE-01 – Mốc sự kiện.** Mỗi sự kiện cuộc đời gắn đúng một FamilyMember thuộc cây và clan của request. Gồm tên 1–255 ký tự, loại sự kiện, mô tả tối đa 5.000 ký tự, ngày có độ chính xác, địa điểm tùy chọn và visibility. Timeline hiển thị BIRTH, DEATH, MARRIAGE, DIVORCE, EDUCATION, CAREER, MIGRATION, OTHER. API sự kiện nhập tay chỉ chấp nhận EDUCATION/CAREER/MIGRATION/OTHER; các mốc còn lại đọc từ hồ sơ/quan hệ.
+**FR-LE-01 – Milestones.** Each life event identifies one FamilyMember in the request's tree and clan. Data includes a name of 1–255 characters, event type, description of at most 5,000 characters, precision-aware dates, optional location and visibility. The timeline supports BIRTH, DEATH, MARRIAGE, DIVORCE, EDUCATION, CAREER, MIGRATION and OTHER. Manual event APIs accept only EDUCATION/CAREER/MIGRATION/OTHER; other milestones are derived from profiles/relationships.
 
-**FR-LE-02 – Tính nhất quán.** Mốc sinh/mất và hôn nhân trên timeline đọc từ hồ sơ/quan hệ làm nguồn chính. Không cho nhập bản sao có nội dung mâu thuẫn như một nguồn chính thứ hai. Yêu cầu thay đổi ngày sinh/mất hoặc hôn nhân phải dẫn tới API hồ sơ/quan hệ tương ứng. Các sự kiện EDUCATION/CAREER/MIGRATION/OTHER được CRUD độc lập; hệ thống phân biệt rõ mốc suy ra và sự kiện nhập tay.
+**FR-LE-02 – Authoritative sources.** Birth/death and marriage milestones use profile/relationship facts as their source of truth. Do not permit a conflicting manual duplicate as a second primary source. Changes to those facts go through their corresponding profile/relationship APIs. Distinguish derived milestones from manually entered events.
 
-**FR-LE-03 – Ngày và thứ tự.** Dùng GenealogyDate cho sự kiện chỉ biết năm/tháng/ngày hoặc ngày âm; dùng startTime/endTime cho lịch có giờ chính xác. Nếu đồng thời gửi hai biểu diễn, chúng phải nhất quán. Không bịa giờ 00:00 để thể hiện thời điểm chưa biết. Từ chối khi dữ liệu chứng minh chắc chắn ngày kết thúc trước ngày bắt đầu; ngày thiếu giữ tính bất định. Sự kiện chưa biết ngày hiển thị nhóm riêng; cùng khoảng thời gian sắp thứ tự ổn định theo ID, không ngụ ý biết thứ tự thực tế.
+**FR-LE-03 – Dates and order.** Use GenealogyDate for year-only, month-only, uncertain or lunar dates and startTime/endTime for precise timestamps. If both representations are supplied, they must agree. Do not fabricate midnight for an unknown time. Reject an end demonstrably before the start; preserve uncertainty otherwise. Display undated events separately. Stable ID ordering within an overlapping interval must not imply a known real-world sequence.
 
-**FR-LE-04 – Quyền.** Chỉ chủ sở hữu ghi. Quyền đọc là giao của tree, member và event; sự kiện không làm lộ hồ sơ RESTRICTED. Location nếu được chọn phải cùng clan và được phép sử dụng. Thành viên đọc không được thao tác CRUD dù ẩn/hiện nút sai trên frontend.
+**FR-LE-04 – Access control.** Only the owner writes. Read access is the intersection of tree, member and event visibility. An event must not reveal a restricted person. An optional Location must belong to the same clan and be permitted for use. Non-owner administrators and managers do not receive event-write permission automatically.
 
-**FR-LE-05 – Ghi và gỡ.** PATCH/DELETE có expectedVersion, kiểm quyền và khóa cây trước kiểm/ghi; ghi audit trong transaction. Nếu Event đang có notification rule, donation, media hoặc tham chiếu khác, không xóa dây chuyền: trả 409 để xử lý phụ thuộc theo module phụ trách. Xóa thành công trả 204; dữ liệu lịch sử vẫn giữ metadata thao tác.
+**FR-LE-05 – Mutation and removal.** PATCH/DELETE requires expectedVersion, authorization and a tree lock before checks and writes. Record audit in the same transaction. If an Event has notification rules, donations, media or other blocking references, do not cascade-delete them; return 409 for dependency-aware handling. Successful deletion returns 204 while audit metadata remains.
 
-**FR-LE-06 – Dòng thời gian.** GET có phân trang, chỉ trả sự kiện được phép và đánh dấu nguồn PROFILE, RELATIONSHIP hoặc EVENT. Không gửi thông báo, không tự chuyển lịch âm và không tự lên lịch giỗ. Đề xuất thay đổi sự kiện qua Change Request chưa nằm trong ba action hiện có.
+**FR-LE-06 – Timeline.** Provide paginated accessible milestones with source markers PROFILE, RELATIONSHIP or EVENT. Do not send notifications, convert lunar dates or schedule anniversaries implicitly. Change proposals for event edits are outside the three currently supported proposal actions.
 
-**Nghiệm thu.** Tạo/sửa/xóa sự kiện nhập tay; chặn cross-tree/cross-clan; kiểm quyền RESTRICTED; chặn stale update; ngày chỉ biết năm vẫn giữ nguyên độ chính xác; mốc sinh trên timeline cập nhật theo hồ sơ; xóa Event có donation phải bị từ chối. Cần bổ sung DTO, service, controller, migration và test trước khi tuyên bố hoàn thành module.
+**Acceptance.** Test manual CRUD, cross-tree/cross-clan denial, restricted data, stale updates, year-only precision, derived birth milestones and deletion blocked by donation references. Add DTOs, services, controllers, appropriate schema changes and tests before declaring the feature complete.
 
 <!-- pagebreak -->
 ### 3.8 Audit History
 
-#### 3.8.1 Ghi và tra cứu lịch sử (UC-14)
+#### 3.8.1 Record and inspect history (UC-14)
 
-**Trigger và actor.** Hệ thống tự ghi sau thao tác nghiệp vụ hợp lệ; chủ sở hữu mở Lịch sử của cây. Thành viên thường không được truy cập API history.
+**Trigger and actor.** The system records valid committed operations automatically. The owner opens the tree's History view. Non-owner clan roles cannot access the genealogy history API.
 
-**FR-AH-01 – Dữ liệu lịch sử.** Mỗi bản ghi có cây, actor từ JWT, actionType, entityType, entityId, createdAt và metadata phiên bản trước/sau. Các thao tác hồ sơ, quan hệ và luồng duyệt phải truy vết được. API không cho client tự tạo, sửa hoặc xóa lịch sử.
+**FR-AH-01 – Recorded data.** Each entry identifies tree, authenticated actor, actionType, entityType, entityId, createdAt and prior/new version metadata. Profile, relationship and approval operations must be traceable. Clients cannot create, modify or delete history entries through a public API.
 
-**FR-AH-02 – Đồng nhất transaction.** Audit đi cùng commit nghiệp vụ. Validation thất bại hoặc transaction rollback không tạo một lịch sử thành công giả. Duyệt thành công ghi riêng audit cho proposal và audit mutation cho đối tượng. Hiện chưa có correlationId để tự động nối hai bản ghi thành một chuỗi thay đổi.
+**FR-AH-02 – Transaction consistency.** Audit commits with the business mutation. Validation failure or rollback must not leave a successful-change history entry. Successful approval records separate proposal-review and entity-mutation audit entries. A correlationId that automatically links these records is not currently available.
 
-**FR-AH-03 – Giảm dữ liệu nhạy cảm.** oldValue/newValue dùng cho metadata phiên bản, không mặc định lưu bản sao tên, ngày sinh/mất, tiểu sử, tài liệu nguồn, URL ký hoặc token. Lịch sử hiện tại hỗ trợ truy vết thao tác; không phải chức năng xem toàn bộ diff nội dung hoặc khôi phục phiên bản tự động.
+**FR-AH-03 – Personal-data minimization.** oldValue/newValue store version metadata, not full copies of names, birth/death dates, biographies, source documents, signed URLs or tokens. Existing history supports operation tracing, not a complete content diff or automatic version restoration.
 
-**FR-AH-04 – Tra cứu.** Trả danh sách phân trang trong cây theo thứ tự mới nhất, size tối đa 100. Kiểm owner trước truy vấn và count. Trả actorId/action/entity/version để giao diện trình bày; không mở hồ sơ tài khoản khác chỉ vì actorId xuất hiện trong lịch sử.
+**FR-AH-04 – Retrieval.** Return tree-scoped paginated records in newest-first order with a maximum page size of 100. Verify ownership before querying or counting. Expose actorId/action/entity/version metadata without granting access to another user's account profile merely because their ID appears in audit.
 
-**FR-AH-05 – Phủ thao tác mở rộng.** Khi bổ sung sửa thông tin cây, quyền cây và Life Events, phải bổ sung audit tương ứng. Cây đã có audit là cây có tham chiếu; không được hard-delete để mất dấu lịch sử. Thời hạn lưu, sao lưu và quy trình xóa dữ liệu cần thống nhất trong vận hành.
+**FR-AH-05 – Coverage for new features.** Add corresponding audit records when tree information, tree visibility and Life Events are implemented. A tree containing audit is referenced and cannot be hard-deleted. Retention, backups and data-removal procedures require an operational policy.
 
-**Nghiệm thu.** Một cập nhật thành công có actor và phiên bản đúng; request giả actor không đổi người ghi; request thất bại không để lại audit thành công; thành viên/outsider không đọc history; oldValue/newValue không chứa PII của hồ sơ. Không tuyên bố audit chống sửa bởi DBA hoặc có chữ ký chống can thiệp khi chưa có cơ chế riêng.
+**Acceptance.** Actor/version are correct; client-supplied actor data cannot impersonate another user; rollback does not leave successful audit; all non-owner roles are denied history; oldValue/newValue contain no copied profile PII. The implementation must not claim DBA-resistant tamper protection without a separate mechanism.
 
 <!-- pagebreak -->
 ## 4. Non-Functional Requirements
 
 ### 4.1 External Interfaces
 
-| Giao diện | Yêu cầu |
+| Interface | Requirement |
 |---|---|
-| Frontend ↔ BE 1 | REST JSON UTF-8 dưới /api/v1; JWT Bearer trên endpoint bảo vệ; giữ ApiResponse/PageResponse hiện có. |
-| Tài khoản và họ tộc | Dùng principal đã xác thực, owner_id lưu trong DB và membership ACTIVE. Không nhận quyền từ payload. |
-| Cơ sở dữ liệu | PostgreSQL cho môi trường kiểm thử tích hợp/triển khai; Flyway quản lý schema, Hibernate validate ở profile postgres. |
-| Lưu trữ chứng cứ | Metadata và URL tải tuân ACL; không đưa URL riêng tư vào audit/log hoặc kết quả của người không có quyền. |
-| Tài liệu API | Đồng bộ controller/DTO/OpenAPI; tham số, enum, mã lỗi và ví dụ phải khớp cùng phiên bản. |
+| Frontend ↔ BE 1 | REST JSON UTF-8 under /api/v1; JWT Bearer on protected endpoints; existing ApiResponse/PageResponse conventions. |
+| Accounts and clans | Authenticated principal, persisted owner_id and membership status are authoritative. Roles are clan-scoped; a role label alone does not grant ownership. |
+| Database | PostgreSQL for deployment and integration acceptance; Flyway-managed schema and Hibernate validate in the postgres profile. |
+| Evidence storage | Source metadata and downloads follow ACL; private URLs are excluded from unauthorized output, audit and logs. |
+| API documentation | Controllers, DTOs and OpenAPI must agree on parameters, enums, errors and examples. |
 
-Ngày chính xác truyền dạng YYYY-MM-DD; timestamp phải công bố múi giờ. Ngày gia phả không đầy đủ truyền cấu trúc có calendar/precision và thành phần biết được. asOf mặc định theo ngày Việt Nam của nghiệp vụ. HTTP 204 không có body; không suy body.status luôn trùng HTTP nếu chưa chuẩn hóa wrapper hiện tại.
+Exact dates use YYYY-MM-DD. Timestamps must have a documented timezone convention. Partial genealogy dates use structured calendar/precision/components. The default asOf date follows Vietnam business time. HTTP 204 has no response body. Do not assume the existing wrapper's body.status always equals the transport status without verifying or standardizing that contract.
 
 ### 4.2 Quality Attributes
 
-Các ngưỡng hiệu năng và vận hành dưới đây là **mục tiêu nghiệm thu đề xuất**, cần đo trên môi trường được thống nhất; không phải kết quả benchmark mới.
+The performance and operational thresholds below are proposed acceptance targets to measure in an agreed environment, not newly measured results.
 
-| ID | Thuộc tính | Tiêu chí chấp nhận và phương pháp kiểm |
+| ID | Attribute | Acceptance criterion and verification |
 |---|---|---|
-| NFR-01 | Bảo mật dữ liệu | Mọi read/count/path kiểm quyền; toàn bộ test cross-tree, hidden-node, forged role và no-JWT phải pass. HTTPS tại cổng triển khai; không log token/PII. |
-| NFR-02 | Tính toàn vẹn | 0 chu trình accepted, 0 apply kép, 0 ghi đè stale trong các kịch bản đồng thời trên PostgreSQL; xác minh trạng thái DB sau test. |
-| NFR-03 | Nhất quán đọc | Graph/kinship dùng snapshot nhất quán; không trộn node/cạnh từ các thời điểm cập nhật khác nhau; giới hạn có cờ báo rõ. |
-| NFR-04 | Hiệu năng đọc | Mục tiêu p95 ≤500 ms cho đọc/search, ≤1.500 ms cho kinship trong cây 10.000 hồ sơ; đo 20 người dùng đồng thời trong 10 phút sau warm-up. |
-| NFR-05 | Môi trường đo | Ghi CPU/RAM/JDK/DB, dataset, số cạnh và cấu hình pool; đề xuất baseline 4 vCPU/8 GB RAM. Báo riêng lỗi, throughput, p95 và tỷ lệ chạm budget. |
-| NFR-06 | Khả năng phục hồi | Lỗi DB/validation không commit một phần; backup hằng ngày và diễn tập restore; mục tiêu RPO ≤24 giờ, RTO ≤4 giờ cho môi trường triển khai. |
-| NFR-07 | Khả dụng | Mục tiêu 99,5% thời gian/tháng ngoài bảo trì đã thông báo; thu thập bằng health/monitoring, không coi test unit là bằng chứng SLA. |
-| NFR-08 | Dễ sử dụng | Lỗi chỉ rõ trường/nhóm lỗi, không mất dữ liệu nhập; kết quả bất định không hiển thị như đã xác định; toàn bộ tiếng Việt hiển thị đúng Unicode. |
-| NFR-09 | Khả năng bảo trì | Modular monolith theo domain; input validator tách invariant dưới lock; dùng service chung cho direct edit và approve; không nhân đôi luật nghiệp vụ. |
-| NFR-10 | Kiểm thử và phát hành | Unit + HTTP integration + PostgreSQL concurrency/constraint pass; mỗi thay đổi nghiệp vụ có case hợp lệ, sai dữ liệu và trái quyền tương ứng. |
+| NFR-01 | Security | Every read/count/path enforces scope. Cross-tree, hidden-node, forged-role, non-owner role and no-JWT tests pass. Use HTTPS at deployment ingress and exclude tokens/PII from logs. |
+| NFR-02 | Integrity | Zero accepted cycles, double applications or stale overwrites in PostgreSQL concurrency cases; verify final database state. |
+| NFR-03 | Read consistency | Graph/kinship uses a consistent snapshot, without mixing versions of nodes and edges; truncation is explicitly reported. |
+| NFR-04 | Read performance | Target p95 ≤500 ms for read/search and ≤1,500 ms for kinship on a 10,000-profile tree; measure 20 concurrent users for 10 minutes after warm-up. |
+| NFR-05 | Measurement conditions | Record CPU/RAM/JDK/DB, dataset, edge counts and pool settings; proposed baseline 4 vCPU/8 GB RAM. Report errors, throughput, p95 and budget-exhaustion rate separately. |
+| NFR-06 | Recoverability | Database/validation errors do not partially commit. Daily backups and restore rehearsal target RPO ≤24 hours and RTO ≤4 hours. |
+| NFR-07 | Availability | Target 99.5% monthly availability outside announced maintenance, measured by monitoring rather than inferred from unit tests. |
+| NFR-08 | Usability | Errors identify actionable fields/categories, preserve entered data and clearly distinguish uncertain results. Vietnamese names display correctly. |
+| NFR-09 | Maintainability | Use domain modules; separate input validators from locked invariants; share direct-edit and approval business rules. |
+| NFR-10 | Verification | Unit, HTTP integration and PostgreSQL constraint/concurrency checks pass. Cover valid, invalid and unauthorized cases for each business change. |
 
-Mọi benchmark bị SEARCH_LIMIT_REACHED phải được báo cùng tỷ lệ giới hạn, không dùng để khẳng định thuật toán đã xử lý đầy đủ toàn cây. H2 hỗ trợ phản hồi nhanh nhưng không thay thế kiểm tra constraint và khóa đồng thời trên PostgreSQL.
+Benchmarks that return SEARCH_LIMIT_REACHED must disclose that rate and must not claim complete analysis of the entire dataset. H2 provides fast feedback but does not replace PostgreSQL locking and constraint verification.
 
 <!-- pagebreak -->
 ## 5. Requirement Appendix
 
 ### 5.1 Business Rules
 
-| ID | Quy tắc |
+| ID | Rule definition |
 |---|---|
-| BR-01 | Mỗi cây thuộc một Clan; quyền quản trị theo persisted clan.owner_id. |
-| BR-02 | Tất cả read/write gia phả yêu cầu JWT; PUBLIC/guest access không nằm trong baseline. |
-| BR-03 | User không đồng nhất FamilyMember; CRUD hồ sơ không tự liên kết tài khoản. |
-| BR-04 | Hai đầu mút quan hệ phải thuộc cùng cây; không có self-edge. |
-| BR-05 | Ancestry ACCEPTED không có chu trình; SPOUSE/PARTNER không là cạnh ancestry. |
-| BR-06 | Cha mẹ sinh học kiểm cardinality theo vai trò; nuôi/pháp lý không bị gộp vào giới hạn hai cha mẹ. |
-| BR-07 | Không kết luận cùng cha khác mẹ khi một bên chưa biết mẹ; không suy cha/mẹ từ hôn phối. |
-| BR-08 | Phối ngẫu dùng cặp canonical và episode; tái hôn không xóa lịch sử hôn nhân trước. |
-| BR-09 | PROPOSED/DISPUTED/REJECTED không tự trở thành bằng chứng accepted trong suy luận. |
-| BR-10 | Ngày thiếu giữ độ chính xác; không tự điền ngày, chuyển lịch âm hoặc dùng createdAt làm ngày hiệu lực. |
-| BR-11 | Từ chối chronology chắc chắn không hợp lệ; tuổi cha mẹ ngoài khoảng tham chiếu chỉ cảnh báo khi phù hợp, không thay luật pháp. |
-| BR-12 | Scope phải áp dụng trước search/count/traversal; dữ kiện kín không được dùng làm cầu nối suy luận. |
-| BR-13 | Mọi mutation cấu trúc giữ khóa cây qua check→write; expectedVersion chặn dữ liệu client cũ. |
-| BR-14 | Đề xuất chỉ có tác dụng sau APPROVED; duyệt và apply là một transaction. |
-| BR-15 | REQUEST_CHANGES tạo DRAFT; client gửi proposal mới sau chỉnh sửa theo contract hiện tại. |
-| BR-16 | Danh xưng đi sau quan hệ/proof; thiếu thông tin dùng mô tả, không đoán thứ bậc từ tuổi cháu. |
-| BR-17 | Không tìm thấy quan hệ không đồng nghĩa không họ hàng; hết budget phải công khai giới hạn. |
-| BR-18 | Archive giữ tham chiếu; hard-delete hồ sơ bị chặn khi còn phụ thuộc nghiệp vụ. Cây có hồ sơ, đề xuất hoặc audit không được hard-delete. |
-| BR-19 | Audit lấy actor server-side, lưu metadata cần thiết và không mặc định sao chép PII. |
-| BR-20 | Life Event và phạm vi cây phải tuân quyền giao nhau; timeline không tự cập nhật cha mẹ/hôn nhân. |
+| BR-01 | A tree belongs to one clan. Direct genealogy management is authorized by persisted clan.owner_id. |
+| BR-02 | The supported role codes are CLAN_ADMINISTRATOR, CLAN_MANAGER and CLAN_MEMBER. Role assignment alone does not transfer ownership or grant direct genealogy writes. |
+| BR-03 | All protected genealogy endpoints require JWT. Non-owner reads require ACTIVE membership; null-owner clans fail closed. |
+| BR-04 | User and FamilyMember are separate concepts; profile CRUD cannot create account consent or assign userId. |
+| BR-05 | Relationship endpoints belong to the same tree and cannot be the same person. |
+| BR-06 | Accepted ancestry is acyclic. SPOUSE/PARTNER does not participate in the ancestry DAG. |
+| BR-07 | Biological parent cardinality is role-specific; adoptive/legal/unspecified parentage is not subject to a blanket two-parent cap. |
+| BR-08 | Unknown parentage does not prove half-sibling status. Partnership does not imply parentage. |
+| BR-09 | Partnerships use a canonical pair and episode; remarriage preserves prior episodes. |
+| BR-10 | PROPOSED/DISPUTED/REJECTED facts do not automatically become accepted inference evidence. |
+| BR-11 | Partial dates preserve precision; do not invent missing components, convert lunar dates or use createdAt as an effective date. |
+| BR-12 | Reject demonstrably invalid chronology. Parent-age reference warnings are not legal conclusions or universal historical restrictions. |
+| BR-13 | Apply visibility before search/count/traversal; hidden data cannot bridge an inferred path. |
+| BR-14 | Structural mutations retain the tree lock across validation and write; expectedVersion prevents stale edits. |
+| BR-15 | A proposal affects genealogy only after approval; review and application share a transaction. |
+| BR-16 | REQUEST_CHANGES produces DRAFT; a corrected submission is a new proposal under the current contract. |
+| BR-17 | Forms of address follow structure and evidence; missing order uses a neutral description. |
+| BR-18 | No discovered path does not prove unrelatedness. Exhausted budgets must be reported. |
+| BR-19 | Archive retains references. Profile deletion is blocked by business dependencies; trees with profiles, proposals or audit cannot be hard-deleted. |
+| BR-20 | Audit derives the actor server-side and stores necessary metadata without full PII snapshots. |
+| BR-21 | Tree, member and event permissions intersect; a timeline entry cannot silently create parentage or marriage facts. |
 
 ### 5.2 Common Requirements
 
-**CR-01.** ID từ path/query/body đều phải được kiểm scope, không chỉ kiểm tồn tại. Đối tượng không có hoặc không được phép xem sử dụng phản hồi không tiết lộ dữ liệu; quyền ghi sai trong scope đã biết trả 403 theo contract.
+**CR-01 – Scope.** Validate IDs from paths, queries and bodies against permissions, not existence alone. Missing/inaccessible objects use a non-disclosing response; unauthorized writes to a known scope use 403 as defined by the contract.
 
-**CR-02.** PATCH có allowlist, quy tắc omission/null rõ ràng và expectedVersion khi contract yêu cầu. Không tự ép kiểu JSON sai thành giá trị hợp lệ. Thông báo lỗi không chứa raw SQL, stack trace hoặc thông tin riêng của đối tượng khác.
+**CR-02 – Input and errors.** Use PATCH allowlists, explicit omission/null semantics and expectedVersion where required. Reject invalid JSON types rather than silently coercing them. Errors must not expose raw SQL, stack traces or another person's private data.
 
-**CR-03.** Phân trang page ≥0, size 1–100 trừ endpoint có giới hạn riêng. Thứ tự ổn định để giảm nhảy kết quả. Danh sách trả rỗng là 200; không biến không có kết quả thành lỗi 404 của collection.
+**CR-03 – Pagination.** Use page ≥0 and size 1–100 unless an endpoint defines a narrower limit. Use stable ordering. Empty collections return 200, not object-not-found 404. Counts use the same visibility predicates as results.
 
-**CR-04.** Giữ mô hình module/familytree và module/event cho nghiệp vụ tương ứng; common chỉ chứa hạ tầng dùng chung. Không tạo các package controller/service/repository/entity toàn cục mới. Ghi transaction, constraint và mã lỗi thống nhất với API hiện có.
+**CR-04 – Module boundaries.** Keep genealogy business logic in module/familytree and event logic in module/event; common contains shared infrastructure. Do not recreate global controller/service/repository/entity packages. Transactions, constraints and error mappings remain consistent with the API contract.
 
 ### 5.3 Application Messages List
 
-MSG là mã tham chiếu thông điệp giao diện trong SRS, không khẳng định backend hiện đã trả các mã MSG này. Frontend ánh xạ HTTP/errorCode thực tế sang câu phù hợp; các thông điệp không tiết lộ dữ liệu ngoài quyền.
+MSG identifiers are SRS references for interface messages, not a claim that the backend already returns these identifiers. The frontend maps actual HTTP/errorCode values to appropriate text without leaking inaccessible information.
 
-| Mã | Ngữ cảnh | Nội dung hiển thị đề xuất |
+| Code | Context | Proposed message |
 |---|---|---|
-| MSG-01 | Tạo/cập nhật thành công | Đã lưu thông tin gia phả. |
-| MSG-02 | Danh sách rỗng | Không có kết quả phù hợp trong phạm vi bạn được xem. |
-| MSG-03 | Thiếu/sai dữ liệu | Vui lòng kiểm tra các trường được đánh dấu. |
-| MSG-04 | Hết phiên/401 | Vui lòng đăng nhập để tiếp tục. |
-| MSG-05 | Ghi trái quyền/403 | Bạn không có quyền thực hiện thao tác này. |
-| MSG-06 | Không có/không được xem/404 | Không tìm thấy dữ liệu yêu cầu. |
-| MSG-07 | Xung đột version/409 | Dữ liệu đã thay đổi. Hãy tải lại và kiểm tra trước khi lưu. |
-| MSG-08 | Quan hệ tạo chu trình | Quan hệ này tạo vòng lặp tổ tiên–hậu duệ. Vui lòng kiểm tra lại. |
-| MSG-09 | Còn tham chiếu/409 | Không thể xóa vì dữ liệu đang được sử dụng. |
-| MSG-10 | Gửi đề xuất | Đã gửi đề xuất và đang chờ xét duyệt. |
-| MSG-11 | Duyệt thành công | Đã duyệt và áp dụng thay đổi. |
-| MSG-12 | UNDETERMINED | Chưa đủ dữ liệu được phép xem để xác định quan hệ. |
-| MSG-13 | AMBIGUOUS | Có nhiều khả năng hoặc thông tin chưa thống nhất. |
-| MSG-14 | SEARCH_LIMIT_REACHED | Đã chạm giới hạn tìm kiếm; kết quả có thể chưa đầy đủ. |
-| MSG-15 | Dịch vụ chưa sẵn sàng/503 | Chức năng tạm thời chưa sẵn sàng. Vui lòng thử lại sau. |
+| MSG-01 | Successful create/update | Genealogy information has been saved. |
+| MSG-02 | Empty result | No matching results are available within your access scope. |
+| MSG-03 | Invalid input | Please check the highlighted fields. |
+| MSG-04 | Missing/expired session | Please sign in to continue. |
+| MSG-05 | Unauthorized operation | You do not have permission to perform this action. |
+| MSG-06 | Missing/inaccessible object | The requested information could not be found. |
+| MSG-07 | Version conflict | This record has changed. Reload and review it before saving. |
+| MSG-08 | Ancestry cycle | This relationship would create an ancestry cycle. Please review it. |
+| MSG-09 | Dependency prevents deletion | This record cannot be deleted because it is still in use. |
+| MSG-10 | Proposal submitted | Your proposal has been submitted for review. |
+| MSG-11 | Approval applied | The proposal has been approved and the change applied. |
+| MSG-12 | UNDETERMINED | There is insufficient accessible information to determine this relationship. |
+| MSG-13 | AMBIGUOUS | Several possibilities or conflicting facts remain. |
+| MSG-14 | SEARCH_LIMIT_REACHED | The search limit was reached. Results may be incomplete. |
+| MSG-15 | Service unavailable | This feature is temporarily unavailable. Please try again later. |
 
 <!-- pagebreak -->
 ### 5.4 API Catalogue
 
-Tiền tố chung: /api/v1. Ký hiệu {treeId}, {id} là path parameter. Các bảng phân biệt route đã có và route đề xuất; phương thức/status được ghi ở mức HTTP. Với các GET bên dưới, phản hồi thành công là 200; collection dùng phân trang khi contract hỗ trợ.
+The common prefix is /api/v1. {treeId}, {memberId} and {id} denote path parameters. Existing and proposed interfaces are separated. Successful GET requests return HTTP 200; collection pagination follows each endpoint's contract.
 
-#### 5.4.1 API hiện có
+#### 5.4.1 Existing APIs
 
-| Nhóm | Method và route | Chức năng |
+| Group | Method and route | Function |
 |---|---|---|
-| Family Tree | POST /family-trees | Tạo cây; 201. |
-| Family Tree | GET /family-trees?clanId=…; GET /family-trees/{id} | Danh sách/chi tiết cây. |
-| Family Tree | PATCH /family-trees/{id}/settings | Cập nhật cấu hình và version; 200. |
-| Family Tree | DELETE /family-trees/{id} | Xóa cây đủ điều kiện; 204 hoặc 409. |
-| Member | POST /family-members | Tạo hồ sơ trong familyTreeId; 201. |
-| Member | GET /family-members?familyTreeId=…; GET /family-members/{id} | Danh sách/chi tiết hồ sơ. |
-| Member | PATCH /family-members/{id} | Cập nhật hồ sơ có expectedVersion; 200. |
-| Member | DELETE /family-members/{id} | Xóa hồ sơ đủ điều kiện; 204 hoặc 409. |
-| Member | GET /family-trees/{treeId}/members/search; GET …/members/suggestions | Tìm kiếm/gợi ý trong cây. |
-| Lifecycle | POST /family-trees/{treeId}/members/{id}/archive; POST …/{id}/restore | Lưu trữ/khôi phục có version; 200. |
-| Relationship | POST /family-trees/{treeId}/relationships | Tạo quan hệ; 201. |
-| Relationship | GET /family-trees/{treeId}/relationships; GET …/relationships/{id} | Danh sách/chi tiết quan hệ. |
-| Relationship | PATCH /family-trees/{treeId}/relationships/{id} | Sửa dữ kiện/trạng thái; 200. |
-| Graph | GET /family-trees/{treeId}/graph | Snapshot đồ thị được phép xem. |
-| Kinship | GET /family-trees/{treeId}/kinship | Quan hệ, danh xưng, proof và completeness. |
-| Change Request | POST /family-trees/{treeId}/proposals | Gửi đề xuất; 201. |
-| Change Request | GET /family-trees/{treeId}/proposals; GET …/proposals/{id} | Danh sách/chi tiết có scope. |
-| Change Request | POST /family-trees/{treeId}/proposals/{id}/review | Duyệt/từ chối/yêu cầu sửa; 200. |
-| Audit History | GET /family-trees/{treeId}/history | Lịch sử metadata; owner-only. |
+| Family Tree | POST /family-trees | Create a tree; 201. |
+| Family Tree | GET /family-trees?clanId=…; GET /family-trees/{id} | List/tree details. |
+| Family Tree | PATCH /family-trees/{id}/settings | Update version-checked settings; 200. |
+| Family Tree | DELETE /family-trees/{id} | Eligible tree deletion; 204 or 409. |
+| Member | POST /family-members | Create a profile in familyTreeId; 201. |
+| Member | GET /family-members?familyTreeId=…; GET /family-members/{id} | List/profile details. |
+| Member | PATCH /family-members/{id} | Version-checked profile update; 200. |
+| Member | DELETE /family-members/{id} | Eligible profile deletion; 204 or 409. |
+| Member | GET /family-trees/{treeId}/members/search; GET …/members/suggestions | Tree-scoped search/suggestions. |
+| Lifecycle | POST /family-trees/{treeId}/members/{id}/archive; POST …/{id}/restore | Version-checked archive/restore; 200. |
+| Relationship | POST /family-trees/{treeId}/relationships | Create a relationship; 201. |
+| Relationship | GET /family-trees/{treeId}/relationships; GET …/relationships/{id} | List/relationship details. |
+| Relationship | PATCH /family-trees/{treeId}/relationships/{id} | Update facts/status; 200. |
+| Graph | GET /family-trees/{treeId}/graph | Authorized graph snapshot. |
+| Kinship | GET /family-trees/{treeId}/kinship | Relationships, reciprocal address and proofs. |
+| Change Request | POST /family-trees/{treeId}/proposals | Submit a proposal; 201. |
+| Change Request | GET /family-trees/{treeId}/proposals; GET …/proposals/{id} | Scoped list/details. |
+| Change Request | POST /family-trees/{treeId}/proposals/{id}/review | Approve/reject/request changes; 200. |
+| Audit History | GET /family-trees/{treeId}/history | Owner-only metadata history. |
 
-Các route “…/” kế thừa nguyên prefix cây ngay trước nó. POST/GET/DELETE sibling-orders là API hỗ trợ thứ bậc đã có; account-links/evidence/privacy/merge là chức năng liên quan nhưng không mở rộng phạm vi bảy nhóm chính trong tài liệu này.
+An abbreviated “…/” route inherits the corresponding prefix in the same row. Existing sibling-order, account-link, evidence, privacy and merge interfaces support the module but do not enlarge the seven main feature groups in this specification.
 
-#### 5.4.2 API cần bổ sung
+#### 5.4.2 Required API additions
 
-| Yêu cầu | Hợp đồng route đề xuất | Dữ liệu/chính sách |
+| Requirement | Proposed contract | Data and policy |
 |---|---|---|
-| FR-FT-03, 04 | PATCH /family-trees/{id} | expectedVersion và name/description/avatarUrl/visibility; owner-only; 200. |
-| FR-CR-03 | Mở rộng GET /family-trees/{treeId}/proposals/{id} | Thêm reviews[] gồm reviewerId, decision, comment, createdAt; giữ ACL chi tiết đề xuất. |
-| FR-LE-01, 04, 05 | POST /family-trees/{treeId}/members/{memberId}/life-events | Sự kiện nhập tay, kiểm same-clan/member; 201. |
-| FR-LE-06 | GET /family-trees/{treeId}/members/{memberId}/timeline | Hợp nhất mốc PROFILE/RELATIONSHIP/EVENT theo quyền; 200. |
-| FR-LE-01, 04 | GET /family-trees/{treeId}/members/{memberId}/life-events/{eventId} | Chi tiết sự kiện nhập tay; 200. |
-| FR-LE-03, 05 | PATCH /family-trees/{treeId}/members/{memberId}/life-events/{eventId} | expectedVersion; kiểm ngày, scope và phụ thuộc; 200. |
-| FR-LE-05 | DELETE /family-trees/{treeId}/members/{memberId}/life-events/{eventId}?expectedVersion=… | Xóa đủ điều kiện; 204; có tham chiếu/version cũ: 409. |
+| FR-FT-03, 04 | PATCH /family-trees/{id} | expectedVersion and name/description/avatarUrl/visibility; owner-only; 200. |
+| FR-CR-03 | Extend GET /family-trees/{treeId}/proposals/{id} | Add reviews[] with reviewerId, decision, comment and createdAt; retain detail ACL. |
+| FR-LE-01, 04, 05 | POST /family-trees/{treeId}/members/{memberId}/life-events | Manual event, validated member/clan scope; 201. |
+| FR-LE-06 | GET /family-trees/{treeId}/members/{memberId}/timeline | Combine authorized PROFILE/RELATIONSHIP/EVENT milestones; 200. |
+| FR-LE-01, 04 | GET /family-trees/{treeId}/members/{memberId}/life-events/{eventId} | Manual event details; 200. |
+| FR-LE-03, 05 | PATCH /family-trees/{treeId}/members/{memberId}/life-events/{eventId} | expectedVersion, date/scope checks; 200. |
+| FR-LE-05 | DELETE /family-trees/{treeId}/members/{memberId}/life-events/{eventId}?expectedVersion=… | Eligible deletion; 204; dependencies/stale version: 409. |
 
-Route là hợp đồng đề xuất để nhóm thống nhất; không gọi như API đã tồn tại. Việc đặt controller cho Life Events phải giữ business service trong module/event, kiểm quyền cây qua ranh giới service rõ ràng.
+These routes are proposed contracts for implementation, not currently callable APIs. Life-event business services remain in module/event, with clear service-level access to genealogy authorization.
 
-#### 5.4.3 Ví dụ request
+#### 5.4.3 Request examples
 
-**Tra cứu hai chiều.** GET /api/v1/family-trees/10/kinship?fromMemberId=101&toMemberId=102&mode=FAMILY&asOf=2026-10-17&maxDepth=20&maxPaths=5. Các ID chỉ minh họa; caller phải có quyền đối với cây và cả hai hồ sơ.
+**Kinship query.** GET /api/v1/family-trees/10/kinship?fromMemberId=101&toMemberId=102&mode=FAMILY&asOf=2026-10-17&maxDepth=20&maxPaths=5. IDs are illustrative; the caller must have access to the tree and both profiles.
 
-**PATCH hồ sơ.** Body: {"expectedVersion":3,"fullName":"Nguyễn Văn An"}. Nếu version hiện tại khác 3, trả xung đột; không tự retry ghi đè.
+**Profile PATCH.** Body: {"expectedVersion":3,"fullName":"Nguyen Van An"}. If the current version differs from 3, return conflict rather than retrying an overwrite automatically.
 
-**Review đề xuất.** Body: {"expectedVersion":1,"decision":"APPROVED","comment":"Đã đối chiếu tài liệu gia đình."}. expectedVersion này thuộc proposal; payload PATCH bên trong proposal vẫn phải kiểm version của đối tượng đích.
+**Proposal review.** Body: {"expectedVersion":1,"decision":"APPROVED","comment":"Verified against the family record."}. This expectedVersion belongs to the proposal; a PATCH payload within it also carries the target entity's version.
 
 <!-- pagebreak -->
-### 5.5 Unit Test và Integration Test
+### 5.5 Unit and Integration Tests
 
-Unit test kiểm thuật toán/ngày/thứ bậc độc lập hạ tầng. Integration test gọi HTTP qua JWT/filter thật, service và DB; chỉ mock dịch vụ bên ngoài khi cần. Test race/constraint phải chạy lại trên PostgreSQL với database test riêng, không dùng dữ liệu thật của gia đình.
+Unit tests verify algorithms, dates and relative order independently of infrastructure. Integration tests exercise HTTP through real JWT/filter, service and database layers; external services may be mocked where appropriate. Run constraint and race tests on a dedicated PostgreSQL test database, never on real family data.
 
-Các TC dưới đây là kế hoạch nghiệm thu cần đáp ứng. Nhãn Unit/Integration chỉ cấp kiểm thử, không khẳng định đã có đủ test hoặc đã thực chạy; các chức năng mới phải bổ sung test mới. Đặc biệt cần bổ sung kiểm nhận xét review và các quyết định REQUEST_CHANGES trước nghiệm thu toàn luồng.
+The cases below are an acceptance plan. A Unit/Integration label describes the test level; it does not assert that a corresponding automated test already exists or has been executed. New functionality requires new tests, including review-feedback retrieval and the complete REQUEST_CHANGES flow.
 
-| ID | Yêu cầu / UC | Cấp kiểm thử | Kịch bản và kết quả mong đợi |
+| ID | Requirement / UC | Level | Scenario and expected result |
 |---|---|---|---|
-| TC-01 | FR-FT-01 / UC-01 | Integration | Owner tạo cây đúng clan: 201; non-owner không tạo được. |
-| TC-02 | FR-FT-02 / UC-02 | Integration | No-JWT bị từ chối; outsider không đọc/count dữ liệu cây khác. |
-| TC-03 | FR-FT-03 / UC-02 | Integration mới | PATCH tên với version cũ: 409, tên/version không bị ghi đè. |
-| TC-04 | FR-FT-04 / UC-02 | Integration mới | Cây RESTRICTED: member không xem qua detail/search/graph/kinship/proposal. |
-| TC-05 | FR-FT-06 / UC-03 | Integration | Cây mới trống xóa 204; cây có audit trả 409. |
-| TC-06 | FR-MB-01, 02 / UC-04 | Unit + Integration | Tên một ký tự, Unicode, ngày chỉ biết năm và UNKNOWN lưu đúng. |
-| TC-07 | FR-MB-02, 03 / UC-04 | Unit + Integration | Mất chắc chắn trước sinh: từ chối; ngày âm/không đủ không bị bịa ngày dương. |
-| TC-08 | FR-MB-03 / UC-04 | Integration | Payload nhiều trường có một lỗi: không đổi trường nào, không có audit thành công. |
-| TC-09 | FR-MB-04, 05 / UC-05 | Integration | Alias/hồ sơ RESTRICTED không xuất hiện trong search, suggestion hoặc count của member. |
-| TC-10 | FR-MB-05 / UC-05 | Unit + Integration | Tìm có/không dấu, đ/Đ; nhiều alias không nhân kết quả; rank trước paging. |
-| TC-11 | FR-MB-07 / UC-04 | Integration | Archive ẩn mặc định, restore có version; xóa có phụ thuộc trả 409. |
-| TC-12 | FR-RL-01, 05 / UC-06 | Unit + Integration | Self-edge/cross-tree bị chặn; parent canonical đúng chiều. |
-| TC-13 | FR-RL-05, 06 / UC-06 | Unit + Integration | A→B→C rồi C→A bị chặn; phối ngẫu không bị coi là cycle ancestry. |
-| TC-14 | FR-RL-07 / UC-06 | PostgreSQL race | A→B và B→A đồng thời: tối đa một accepted, DB cuối không cycle. |
-| TC-15 | FR-RL-02 / UC-06 | Integration + SQL | A–B và B–A cùng episode không duplicate; episode khác hợp lệ được giữ. |
-| TC-16 | FR-RL-05 / UC-06 | Unit + Integration | Chặn BIO parent chắc chắn không lớn hơn con; không áp luật này cho adoptive. |
-| TC-17 | FR-KS-01 / UC-07, 08 | Integration | Đường duy nhất đi qua node/cạnh kín không được dùng cho kết quả caller. |
-| TC-18 | FR-KS-02, 03 / UC-08 | Unit | Chung cha/mẹ thiếu dữ kiện, nhiều tổ tiên chung, nhiều tuyến độc lập cho kết quả đúng. |
-| TC-19 | FR-KS-04, 08 / UC-08 | Unit + Integration | Không tuyến → UNDETERMINED; budget hết → SEARCH_LIMIT_REACHED, không báo đầy đủ. |
-| TC-20 | FR-KS-05, 06 / UC-08 | Unit | Cậu ít tuổi hơn cháu vẫn đúng vai; đảo A/B đảo đúng lời gọi. |
-| TC-21 | FR-KS-06, 07 / UC-08 | Unit + Integration | Thứ bậc thiếu/mâu thuẫn giữ mô tả; query preset không đổi settings/version. |
-| TC-22 | FR-KS-02, 08 / UC-08 | Unit + Integration | Con nuôi/cháu huyết thống giữ nhiều cơ sở; asOf xét từng episode. |
-| TC-23 | FR-CR-01, 02 / UC-09 | Integration | Gửi PENDING không đổi member/relationship; payload lạ/status tự cấp bị chặn. |
-| TC-24 | FR-CR-03 / UC-10 | Integration | Proposer không đọc payload người khác; owner xem đúng cây. |
-| TC-25 | FR-CR-04, 05 / UC-11 | Integration | Approve áp dụng; reject không áp dụng; request-changes thành DRAFT. |
-| TC-26 | FR-CR-05, 06 / UC-11 | Integration + race | Stale/cycle rollback review; double approve chỉ apply một lần. |
-| TC-27 | FR-LE-01, 03 / UC-12 | Unit + Integration mới | CRUD sự kiện năm-only/ngày chính xác đúng dữ liệu; ngày sai bị chặn. |
-| TC-28 | FR-LE-04, 05 / UC-12 | Integration mới | Cross-tree, private và stale bị chặn; Event có donation không bị xóa cascade. |
-| TC-29 | FR-LE-02, 06 / UC-13 | Integration mới | Timeline lấy sinh/mất từ profile; không có nguồn chính mâu thuẫn; ẩn mốc riêng tư. |
-| TC-30 | FR-AH-01, 02 / UC-14 | Integration | Actor/version đúng; transaction lỗi không để audit thành công. |
-| TC-31 | FR-AH-03, 04 / UC-14 | Integration | History owner-only; không có tên/ngày/URL ký/token trong payload lịch sử. |
-| TC-32 | NFR-04, 05 | Performance mới | Đo p95/throughput/error/budget theo dataset và môi trường công bố. |
+| TC-01 | FR-FT-01 / UC-01 | Integration | Owner creates a tree in the correct clan: 201. Non-owner creation is denied. |
+| TC-02 | FR-FT-02 / UC-02 | Integration | No-JWT access is denied; outsiders cannot read or count other-clan genealogy. |
+| TC-03 | FR-FT-03 / UC-02 | New integration | Stale tree PATCH returns 409 without overwriting name/version. |
+| TC-04 | FR-FT-04 / UC-02 | New integration | RESTRICTED tree blocks non-owner detail/search/graph/kinship/proposal access. |
+| TC-05 | FR-FT-06 / UC-03 | Integration | Empty tree deletion returns 204; a tree with audit returns 409. |
+| TC-06 | FR-MB-01, 02 / UC-04 | Unit + integration | One-character/Unicode names, year-only dates and UNKNOWN status are preserved. |
+| TC-07 | FR-MB-02, 03 / UC-04 | Unit + integration | Definite death-before-birth is rejected; lunar/partial dates are not fabricated as Gregorian dates. |
+| TC-08 | FR-MB-03 / UC-04 | Integration | One invalid field rejects the entire PATCH without partial changes or successful audit. |
+| TC-09 | FR-MB-04, 05 / UC-05 | Integration | Restricted profiles/aliases do not leak through search, suggestions or counts. |
+| TC-10 | FR-MB-05 / UC-05 | Unit + integration | Accent/đ matching, deduplication and ranking before pagination are correct. |
+| TC-11 | FR-MB-07 / UC-04 | Integration | Archive hides by default; restore checks version; dependency-blocked delete returns 409. |
+| TC-12 | FR-RL-01, 05 / UC-06 | Unit + integration | Reject self/cross-tree edges; preserve canonical parent direction. |
+| TC-13 | FR-RL-05, 06 / UC-06 | Unit + integration | A→B→C then C→A is rejected; partnership is not an ancestry cycle. |
+| TC-14 | FR-RL-07 / UC-06 | PostgreSQL race | Concurrent opposite parent edges produce at most one accepted edge; final graph is acyclic. |
+| TC-15 | FR-RL-02 / UC-06 | Integration + SQL | Reversed endpoints cannot duplicate an episode; valid distinct episodes remain. |
+| TC-16 | FR-RL-05 / UC-06 | Unit + integration | Reject definite biological parent/child age conflict; do not apply it to adoptive parentage. |
+| TC-17 | FR-KS-01 / UC-07, 08 | Integration | A path through a hidden node/edge is unavailable to that caller. |
+| TC-18 | FR-KS-02, 03 / UC-08 | Unit | Handle partial shared-parent data, equivalent proofs and independent ancestral paths correctly. |
+| TC-19 | FR-KS-04, 08 / UC-08 | Unit + integration | No path returns UNDETERMINED; exhausted budget returns SEARCH_LIMIT_REACHED. |
+| TC-20 | FR-KS-05, 06 / UC-08 | Unit | A younger uncle retains the correct generation; reversing A/B reverses address direction. |
+| TC-21 | FR-KS-06, 07 / UC-08 | Unit + integration | Missing/conflicting order keeps descriptions; request vocabulary does not mutate settings/version. |
+| TC-22 | FR-KS-02, 08 / UC-08 | Unit + integration | Preserve adoptive and blood bases; asOf evaluates individual episodes. |
+| TC-23 | FR-CR-01, 02 / UC-09 | Integration | PENDING submission changes no genealogy; unknown fields/self-assigned acceptance are rejected. |
+| TC-24 | FR-CR-03 / UC-10 | Integration + additions | Scope proposal payload/count/feedback to owner or permitted submitter. |
+| TC-25 | FR-CR-04, 05 / UC-11 | Integration | Approval applies; rejection does not; request-changes produces DRAFT. |
+| TC-26 | FR-CR-05, 06 / UC-11 | Integration + race | Stale/cyclic approval rolls back review; double approval applies once. |
+| TC-27 | FR-LE-01, 03 / UC-12 | New unit + integration | Manual-event CRUD preserves partial dates; invalid chronology is rejected. |
+| TC-28 | FR-LE-04, 05 / UC-12 | New integration | Deny cross-tree/private/stale operations; do not cascade-delete donation-linked events. |
+| TC-29 | FR-LE-02, 06 / UC-13 | New integration | Timeline derives birth/death from profiles and hides restricted milestones. |
+| TC-30 | FR-AH-01, 02 / UC-14 | Integration | Correct actor/version; rollback leaves no successful-change audit entry. |
+| TC-31 | FR-AH-03, 04 / UC-14 | Integration | History is owner-only; no copied name/date/signed-URL/token payloads. |
+| TC-32 | NFR-04, 05 | New performance | Measure p95, throughput, errors and budget exhaustion under documented conditions. |
+| TC-33 | BR-01…03 / all | Role integration | Non-owner CLAN_ADMINISTRATOR and CLAN_MANAGER have no direct write, review or history access; ACTIVE scoped reads/proposals work. |
+| TC-34 | BR-02, 03 / all | Role integration | Role assignment does not change ownership; PENDING/INACTIVE/REMOVED/BANNED non-owners fail reads; null-owner clans fail closed. |
 
-**Điều kiện hoàn tất kỹ thuật.** Chạy mvn clean install trên từng phần thay đổi; ghi số test thực chạy, fail/error/skip và môi trường. Tiếp đó kiểm PostgreSQL với Flyway + Hibernate validate, ràng buộc SQL và các race trọng yếu. Test mới cho phần chưa triển khai chỉ được đánh dấu pass sau khi code và execution report tồn tại.
+**Build acceptance.** Run mvn clean install after each implemented change and report actual tests, failures, errors, skips and environment. Verify PostgreSQL with Flyway, Hibernate validate, direct SQL constraints and critical races. A planned test can be marked passed only after implementation and a recorded execution.
 
-**Bằng chứng lịch sử.** memory.md ghi ngày 14/10/2026 full suite H2 và PostgreSQL 17.10 đều 770/770 pass, 74 suite, không fail/error/skip. Đây là tổng toàn backend tại lần chạy được ghi, không phải 770 test riêng BE 1, không phải số test vừa chạy cho tài liệu và không bao phủ API Life Events chưa triển khai.
+**Historical evidence.** memory.md records a 14 October 2026 full-suite result of 770/770 passing on H2 and on PostgreSQL 17.10, with 74 suites and no failures/errors/skips. This is a historical whole-backend result, not 770 BE 1-only tests, not a run performed for this report, and not evidence for unimplemented Life Events or newly revised role cases.
+
+### 5.6 Traceability and deliverables
+
+| Requirement group | Use cases | Main rules | Acceptance tests |
+|---|---|---|---|
+| FR-FT-01…06 | UC-01…03 | BR-01…03, 14, 19 | TC-01…05, 33, 34 |
+| FR-MB-01…07 | UC-04, 05 | BR-04, 11, 13, 14, 19 | TC-06…11, 33, 34 |
+| FR-RL-01…08 | UC-06 | BR-05…12, 14 | TC-12…16, 33 |
+| FR-KS-01…08 | UC-07, 08 | BR-08, 11, 13, 17, 18 | TC-17…22, 34 |
+| FR-CR-01…06 | UC-09…11 | BR-01…03, 10, 14…16 | TC-23…26, 33, 34 |
+| FR-LE-01…06 | UC-12, 13 | BR-11, 13, 14, 19, 21 | TC-27…29, 33, 34 |
+| FR-AH-01…05 | UC-14 | BR-01, 14, 15, 19, 20 | TC-30, 31, 33 |
+| NFR-01…10 | Cross-cutting | Authorization/integrity/operations | Security/DB regression; TC-32…34 |
+
+BE 1 deliverables include the specification and ERD, API/DTO/error contracts, domain-scoped code, validation/cycle/concurrency behavior, unit/integration tests, dated build evidence and known limitations. The diagrams in this report support the specification; the project's master ERD remains a separately maintained artifact.
 
 <!-- pagebreak -->
-### 5.6 Truy vết và tiêu chí bàn giao
+### 5.7 Implementation status and remaining work
 
-| Nhóm yêu cầu | Use case | Rule chính | Test |
-|---|---|---|---|
-| FR-FT-01…06 | UC-01…03 | BR-01, 02, 13, 18 | TC-01…05 |
-| FR-MB-01…07 | UC-04, 05 | BR-03, 10, 12, 13, 18 | TC-06…11 |
-| FR-RL-01…08 | UC-06 | BR-04…11, 13 | TC-12…16 |
-| FR-KS-01…08 | UC-07, 08 | BR-07, 10, 12, 16, 17 | TC-17…22 |
-| FR-CR-01…06 | UC-09…11 | BR-09, 13…15 | TC-23…26 |
-| FR-LE-01…06 | UC-12, 13 | BR-10, 12, 13, 18, 20 | TC-27…29 |
-| FR-AH-01…05 | UC-14 | BR-13, 14, 18, 19 | TC-30, 31 |
-| NFR-01…10 | Xuyên suốt | Quyền, nhất quán, vận hành | Security/DB regression và TC-32 |
-
-Bàn giao BE 1 gồm: đặc tả và ERD; API/DTO/error contract; code đúng ranh giới module; validation/cycle và khóa đồng thời; unit/integration test; kết quả build có ngày/môi trường; danh sách giới hạn còn lại. ERD trong báo cáo là sơ đồ phục vụ đặc tả; file ERD tổng thể của dự án được quản lý riêng.
-
-### 5.7 Trạng thái triển khai và phần cần hoàn thiện
-
-| Nhóm | Hiện trạng đối chiếu 17/10/2026 | Phần còn lại trong SRS |
+| Group | Source-reviewed status on 17 Oct 2026 | Remaining work within this SRS |
 |---|---|---|
-| Family Tree | Có tạo/xem/xóa có điều kiện và PATCH settings. | API sửa name/description/avatar; trường và enforcement visibility cấp cây. |
-| Member | Có CRUD, ngày mở rộng, alias, search, archive/restore và kiểm quyền. | Tích hợp màn hình, nghiệm thu dữ liệu thực tế theo policy gia đình. |
-| Relationship | Có POST/GET/PATCH, status/episode, validation và kiểm cycle dưới lock. | Nghiệm thu bộ tình huống gia đình; không có DELETE quan hệ trong baseline. |
-| Kinship Resolver | Có BLOOD/FAMILY, proof, thời gian, danh xưng hai chiều, preset/override. | Nghiệm thu văn hóa xưng hô; không cam kết bao phủ mọi vùng/tập quán. |
-| Change Request | Có ba action, submit/list/detail/review, apply nguyên tử và chống duyệt kép. | Bổ sung nhận xét review trong response chi tiết; UI duyệt; draft sửa bằng proposal mới; chưa có event-action/cancel endpoint. |
-| Life Events | Có Event entity và repository; birth/death/deathAnniversary nằm trong hồ sơ. | CRUD/timeline API, DTO/service, dữ liệu mở rộng, quyền/version/audit và test. |
-| Audit History | Có metadata audit và GET history owner-only. | Phủ thêm tree-edit/visibility/Life Events khi các chức năng được triển khai. |
-| Non-functional | Có regression và benchmark lịch sử trong repository. | Đo lại theo cấu hình nghiệm thu; xác nhận backup/restore và SLA triển khai. |
+| Roles and authorization | Current enum has CLAN_ADMINISTRATOR, CLAN_MANAGER and CLAN_MEMBER. Genealogy writes use owner_id; non-owner reads use ACTIVE membership. | Verify role regression cases. Delegated manager writes are not implemented or assumed by this baseline. |
+| Family Tree | Create/read/dependency-aware delete and settings PATCH exist. | General-information PATCH; tree visibility storage and enforcement. |
+| Member | CRUD, precision-aware dates, aliases, search, archive/restore and authorization exist. | Frontend integration and acceptance against family data policies. |
+| Relationship | POST/GET/PATCH, status/episode, validation and locked cycle detection exist. | Family-case acceptance; relationship DELETE is not part of the baseline. |
+| Kinship Resolver | BLOOD/FAMILY, proofs, temporal evaluation, reciprocal address and vocabulary settings exist. | Cultural/family acceptance; no claim of universal customary coverage. |
+| Change Request | Three actions, submission/list/details/review, atomic application and double-approval protection exist. | Expose review feedback in authorized details; review UI; revised submissions use new proposals. |
+| Life Events | Event entity/repository exist; profile stores birth/death/anniversary information. | CRUD/timeline APIs, DTOs/services, data extensions, scope/version/audit and tests. |
+| Audit History | Metadata audit and owner-only GET history exist. | Add coverage for new tree-edit/visibility and Life Event operations. |
+| Non-functional | Historical regression and benchmark reports exist. | Measure agreed acceptance targets; verify deployment backup/restore and availability. |
 
-Thứ tự hoàn thiện đề nghị: chốt quyền cấp cây và hợp đồng Life Events; triển khai từng slice kèm migration thích hợp; bổ sung kiểm thử/audit; tích hợp frontend; nghiệm thu hiệu năng và dữ liệu gia đình. Không sửa/xóa migration đã apply để hoàn thiện phần thiếu.
+Recommended completion order: confirm tree visibility and Life Event contracts; implement each slice with appropriate schema changes; add audit and tests; integrate frontend; conduct performance and family-data acceptance. Do not modify or delete an applied migration to complete missing features.
 
-### 5.8 Tài liệu và nguồn đối chiếu
+### 5.8 Project references
 
-| Mã | Nguồn trong dự án | Nội dung sử dụng |
+| Ref. | Project source | Use in this specification |
 |---|---|---|
-| REF-01 | Mẫu Report 3 – Software Requirement Specification do nhóm cung cấp | Bố cục báo cáo, actor/use case, functional/NFR và phụ lục. |
-| REF-02 | memory.md; AGENTS.md | Kiến trúc, quyết định, giới hạn và kết quả test lịch sử. |
-| REF-03 | docs/genealogy-search-api-contract.md | Quyền, API, graph, kinship, proposal và audit. |
-| REF-04 | docs/genealogy-search-test-report.md; docs/genealogy-search-benchmark-2026-10-04.md | Phương pháp/kết quả kiểm thử và giới hạn benchmark lịch sử. |
-| REF-05 | src/main/java/com/company/project/module/familytree/ | Controller, DTO, entity, service, invariant và resolver thực tế. |
-| REF-06 | src/main/java/com/company/project/module/event/ | Event entity/repository và phạm vi Life Events hiện có. |
-| REF-07 | src/main/resources/db/migration/V1__baseline.sql | Khóa, bảng và constraint phục vụ ERD/thiết kế dữ liệu. |
-| REF-08 | src/test/java/com/company/project/module/familytree/ | Unit/integration test nghiệp vụ và các kịch bản hồi quy. |
+| REF-01 | Supplied Report 3 – Software Requirement Specification template | Overall structure, actors/use cases, functional requirements, quality attributes and appendices. |
+| REF-02 | memory.md; AGENTS.md | Architecture, decisions, limitations and dated historical test results. |
+| REF-03 | module/clan/enums/ClanRoleType.java; ClanServiceImpl.java; ClanAuthorization.java | Current role codes, role bootstrap and persisted ownership policy. |
+| REF-04 | module/familytree/support/FamilyTreeAuthorization.java | Actual read/write authorization and member visibility. |
+| REF-05 | docs/genealogy-search-api-contract.md | Graph, kinship, proposal and audit contracts, checked against current source. |
+| REF-06 | docs/genealogy-search-test-report.md; benchmark report dated 2026-10-04 | Historical test methodology, performance evidence and limits. |
+| REF-07 | src/main/java/com/company/project/module/familytree/ | Current controllers, DTOs, entities, services, validators and resolver. |
+| REF-08 | src/main/java/com/company/project/module/event/ | Existing Event model/repository and missing Life Event business APIs. |
+| REF-09 | src/main/resources/db/migration/V1__baseline.sql | Tables, references and constraints used for data-model review. |
+| REF-10 | src/test/java/com/company/project/module/familytree/ | Existing unit/integration test sources and regression scenarios. |
 
+Paths beginning with module/ are relative to src/main/java/com/company/project/. Where historical documents use different role terminology, the current ClanRoleType and authorization source take precedence for this report.

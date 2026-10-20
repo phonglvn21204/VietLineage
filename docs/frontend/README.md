@@ -6,9 +6,10 @@
 ## Bắt đầu đọc từ đâu
 
 1. [`00-overview.md`](00-overview.md) — base URL, xác thực JWT, format `ApiResponse`/`PageResponse`, xử lý lỗi, optimistic locking, upload file, tính năng đang khóa.
+   Riêng gia phả: bắt đầu với **[Familytree — Hướng dẫn tích hợp FE](05-familytree-integration-guide.md)**, cập nhật 20/10: 51 endpoint, quyền theo màn hình, payload mẫu, version, upload, cache và checklist nghiệm thu.
 2. Module liên quan đến màn hình đang làm (bảng bên dưới).
 3. [`_inventory.md`](_inventory.md) — bảng kiểm kê 190 endpoint (method, path, quyền, DTO) để tra cứu nhanh.
-4. [`99-open-questions.md`](99-open-questions.md) — 69 câu hỏi cần backend/product xác nhận.
+4. [`99-open-questions.md`](99-open-questions.md) — 69 mục ghi nhận ban đầu, có đánh dấu các mục familytree đã đối chiếu source ngày 20/10.
 
 ## Bảng tài liệu theo module
 
@@ -19,6 +20,7 @@
 | [`02-user.md`](02-user.md) | Hồ sơ cá nhân, đổi mật khẩu, xác minh SĐT | 8 |
 | [`03-clan.md`](03-clan.md) | Clan, thành viên, vai trò | 11 |
 | [`04-invitation.md`](04-invitation.md) | Lời mời tham gia clan | 6 |
+| [`05-familytree-integration-guide.md`](05-familytree-integration-guide.md) | Hướng dẫn tích hợp toàn module theo luồng màn hình | Tổng hợp 51, không cộng thêm |
 | [`05-familytree-trees-members.md`](05-familytree-trees-members.md) | Cây gia phả, thành viên, tìm kiếm, quan hệ họ hàng, đồ thị | 16 |
 | [`05-familytree-relationships.md`](05-familytree-relationships.md) | Quan hệ, account link, sibling order | 12 |
 | [`05-familytree-privacy-proposals.md`](05-familytree-privacy-proposals.md) | Yêu cầu riêng tư, đề xuất thay đổi, lịch sử | 9 |
@@ -46,7 +48,7 @@ Các module `subscription`, `media`, `restoration`, `audit` hiện **không có 
 - **Phân trang**: `PageResponse<T>` với `page` bắt đầu từ **0**, `size` tối đa 100 (tùy endpoint), mặc định thường là 20.
 - **Bất nhất quán cần nhớ**: nhiều create trả HTTP 201 nhưng `body.status=200` (xem [`00-overview.md`](00-overview.md) mục 3.2). Luôn dựa vào HTTP status.
 - **Optimistic locking**: gửi `expectedVersion` (body hoặc query tùy endpoint); mã lỗi 409 khác nhau theo module (`VERSION_CONFLICT`, `EVENT_VERSION_CONFLICT`, `DONATION_VERSION_CONFLICT`, `WEBSITE_VERSION_CONFLICT`, `REPORT_VERSION_CONFLICT`...).
-- **Trong tài liệu**, mọi chỗ chưa chắc chắn đều đánh dấu `[CẦN XÁC NHẬN]` — không được coi là contract chính thức cho tới khi backend xác nhận (tổng hợp tại [`99-open-questions.md`](99-open-questions.md)).
+- **Trong tài liệu**, các điểm cần quyết định thêm được đánh dấu `[CẦN XÁC NHẬN]`. Bộ familytree đã được bổ sung và sửa theo source ngày 20/10; các giới hạn API hiện có được ghi rõ, không phải tính năng đã triển khai.
 
 ## Tính năng chưa chạy được trên cấu hình hiện tại
 
