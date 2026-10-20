@@ -2,6 +2,7 @@
 
 > Tổng hợp toàn bộ mục `[CẦN XÁC NHẬN]` từ các tài liệu module (đối chiếu source code ngày 2026-10-19).
 > Cách dùng: tick `[x]` khi có câu trả lời từ backend/product; giữ nguyên nội dung gốc để truy vết.
+> 2026-10-20: 17/18 mục familytree dưới đây đã được đối chiếu source; dấu [x] xác nhận hành vi code, không thay cho quyết định product hay kiểm thử triển khai. Bảng số lượng là kiểm kê ban đầu. Các khoảng trống tích hợp mới xem [hướng dẫn familytree](05-familytree-integration-guide.md), mục 3, 9 và 17.
 
 ## Tổng hợp
 
@@ -55,36 +56,36 @@
 
 ### Trees & members (4)
 
-- [ ] `ruleSetVersion` trong `KinshipResponse` lấy từ `VietnameseKinshipResolver.version(graph)` — giá trị thực tế cần đọc class; ví dụ trong tài liệu chỉ minh họa. — `05-familytree-trees-members.md:717`
-- [ ] Giá trị `status`/`matchedBy` của search phụ thuộc repository query; cần đối chiếu `FamilyMemberRepository.searchMembers` nếu FE cần enum chính xác. — `05-familytree-trees-members.md:718`
-- [ ] Quy tắc validate profile (ngày sinh/ngày mất so với quan hệ) nằm trong `MemberProfileValidator`/`FamilyRelationshipValidator`; thông báo lỗi cụ thể có thể khác nhau. — `05-familytree-trees-members.md:719`
-- [ ] Trường `anniversarySchedulingStatus` mặc định `"NOT_SCHEDULED"`, `lunarConversionStatus` luôn `"NOT_CONVERTED"` (chưa có converter âm lịch). — `05-familytree-trees-members.md:720`
+- [x] ruleSetVersion: `vn-{policy}-{vocabulary}-{juniorAddress}-v2`, enum viết thường; đã sửa ví dụ.
+- [x] matchedBy: FULL_NAME_EXACT, NORMALIZED_NAME, ALIAS, TOKENS, LIST; search completeness là SCOPE_COMPLETE/LIMIT_REACHED.
+- [x] Input dùng MemberProfileValidator; rule quan hệ dùng FamilyRelationshipInvariantServiceImpl, có PARENT_DATE_CONFLICT HTTP409.
+- [x] Profile trả NOT_SCHEDULED/NOT_CONVERTED mặc định; không dùng các cờ này thay API event preview/lịch thực tế.
 
 ### Relationships (3)
 
-- [ ] Các mã lỗi validate quan hệ (`CYCLE`, `DUPLICATE`...) do `FamilyRelationshipValidator` ném ra; cần đọc class này nếu FE muốn map chi tiết thay vì chỉ hiển thị `message`. — `05-familytree-relationships.md:448`
-- [ ] `AccountLinkResponse` không trả `proposedByUserId` dù entity có lưu. — `05-familytree-relationships.md:449`
-- [ ] Sibling order yêu cầu quan hệ `PARENT_CHILD` `ACCEPTED` nhưng không kiểm tra `parentageKind`; cần xác nhận nghiệp vụ. — `05-familytree-relationships.md:450`
+- [x] ANCESTRY_CYCLE/DUPLICATE_RELATIONSHIP/PARENT_CONFLICT/PARENT_DATE_CONFLICT là HTTP409; không phải 400 chung.
+- [x] AccountLinkResponse hiện không trả proposedByUserId.
+- [x] Sibling order kiểm hai cạnh PARENT_CHILD ACCEPTED cùng parent, không giới hạn parentageKind; đây là hành vi hiện tại.
 
 ### Privacy & proposals (5)
 
-- [ ] `externalCopiesAttested` chỉ lưu cờ; backend không kiểm chứng bản sao bên ngoài. — `05-familytree-privacy-proposals.md:158`
-- [ ] Khi tạo proposal, service không kiểm tra `targetId`/member thuộc cây cho `PATCH_MEMBER` ngoài `member(treeId, targetId)` (có kiểm tra); với `PATCH_RELATIONSHIP`, target phải tồn tại. — `05-familytree-privacy-proposals.md:232`
-- [ ] Proposal `REQUEST_CHANGES` không có endpoint gửi lại; có thể là thiếu sót nghiệp vụ. — `05-familytree-privacy-proposals.md:335`
-- [ ] `title` proposal bị chuẩn hóa hiển thị (qua `VietnameseNameNormalizer.display`) — cần xác nhận quy tắc viết hoa/space. — `05-familytree-privacy-proposals.md:336`
-- [ ] Privacy process có thể trả `PROCESSING` vô thời hạn nếu FE không gọi lại; không có scheduler tự hoàn tất. — `05-familytree-privacy-proposals.md:337`
+- [x] externalCopiesAttested là xác nhận của người xử lý, không chứng minh backend đã kiểm bản sao ngoài hệ thống.
+- [x] Proposal target và member được kiểm cùng cây/quyền đọc; việc apply và kiểm invariant diễn ra khi duyệt.
+- [x] REQUEST_CHANGES → DRAFT; chưa có sửa/resubmit. Nhu cầu bổ sung endpoint là quyết định product, chưa triển khai.
+- [x] Title chuẩn hóa NFC, gộp khoảng trắng và trim, giữ kiểu chữ.
+- [x] Privacy process cần gọi lại với version mới sau purgeNotBefore; GET không tự hoàn tất.
 
 ### Duplicates & merge (3)
 
-- [ ] Không có API rollback merge tự động; cần xác nhận FE chỉ hiển thị snapshot hay có công cụ nội bộ. — `05-familytree-duplicates-merge.md:419`
-- [ ] `POST /duplicate-reviews` trả body `ApiResponse<DuplicateReviewResponse>` nhưng service bọc `created` + `review`; controller chỉ trả `review`, nên FE không biết chắc đây là tạo mới hay cập nhật ngoài HTTP status 201/200. — `05-familytree-duplicates-merge.md:420`
-- [ ] Candidate API ẩn các cặp bị `REJECTED` bởi **chính caller**; nếu owner đổi người, review cũ vẫn hiện. — `05-familytree-duplicates-merge.md:421`
+- [x] Chưa có rollback merge tự động; recovery trả snapshot để review thủ công.
+- [x] data trực tiếp là DuplicateReviewResponse; HTTP201/200 phân biệt tạo/cập nhật, không có data.created.
+- [x] Suppression chỉ cho REJECTED còn hiệu lực của caller; đổi owner/context không mặc nhiên tiếp tục ẩn cặp.
 
 ### Evidence (3)
 
 - [ ] `sourceType` không có danh mục enum cố định; cần backend chốt bộ giá trị để FE hiển thị filter. — `05-familytree-evidence.md:275`
-- [ ] Không có endpoint xóa evidence; muốn xóa phải thông qua privacy request hoặc thao tác DB nội bộ. — `05-familytree-evidence.md:276`
-- [ ] Upload URL 5 phút, download URL 60 giây là hằng số trong code; nếu deploy khác cần kiểm tra lại. — `05-familytree-evidence.md:277`
+- [x] Chưa có DELETE evidence; không dùng privacy request thay thao tác xóa riêng một chứng cứ.
+- [x] PUT URL 5 phút, GET URL 60 giây theo code hiện tại; không phải URL dùng một lần. Dùng expiresAt và kiểm thử storage/CORS thực tế.
 
 ## 07 — Location (2)
 

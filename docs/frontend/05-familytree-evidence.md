@@ -1,7 +1,7 @@
 # 05e — FamilyTree: nguồn chứng cứ & file đính kèm
 
 > Nguồn: `SourceEvidenceController.java`, `SourceEvidenceServiceImpl`, `PrivateEvidenceFileStorage`; DTO/enum.
-> Ngày: 2026-10-19.
+> Đối chiếu cập nhật: 2026-10-20. Xem [luồng upload FE](05-familytree-integration-guide.md).
 
 ## Tổng quan
 
@@ -27,8 +27,8 @@
 | `description` | string | Không | `@Size(max=10000)` |
 | `sourceType` | string | Có | `@NotBlank`, `@Size(max=100)`; được trim |
 | `sourceUrl` | string | Không | `@Size(max=2000)`; nếu có phải là URL `http`/`https`, có host, **không** chứa user-info (`user:pass@`) |
-| `visibility` | `GenealogyVisibility` | Có | `@NotNull`; **mặc định `RESTRICTED`** nếu client không gửi |
-| `relationshipIds` | number[] | Có | `@NotNull`, tối đa 30 phần tử, không trùng; mỗi ID phải là quan hệ cùng cây |
+| `visibility` | `GenealogyVisibility` | Không được null | `@NotNull`; **mặc định `RESTRICTED`** nếu client không gửi |
+| `relationshipIds` | number[] | Không được null | Bỏ qua mặc định `[]`; tối đa 30 phần tử, không trùng; mỗi ID phải là quan hệ cùng cây |
 | `expectedVersion` | number (Long) | Không | `@Min(0)`; **bị bỏ qua khi create** |
 
 Field lạ → 400 `Unsupported evidence field`.
@@ -166,8 +166,7 @@ Field lạ → 400 `Unsupported upload field`.
     "httpMethod": "PUT",
     "expiresAt": "2026-10-19T10:05:00Z",
     "requiredHeaders": {
-      "Content-Type": "application/pdf",
-      "x-amz-...": "..."
+      "Content-Type": "application/pdf"
     },
     "evidenceVersion": 1
   },
@@ -193,6 +192,7 @@ Field lạ → 400 `Unsupported upload field`.
   - `evidenceVersion` là version **sau** khi server lưu metadata pending; dùng giá trị này cho lần verify.
   - Gọi lại endpoint khi còn `UPLOAD_ISSUED` với **cùng** contentType/fileSize sẽ trả URL mới cho cùng object key.
   - FE phải PUT đúng `requiredHeaders`; S3 sẽ từ chối nếu sai.
+  - Ví dụ header chỉ minh họa; dùng toàn bộ header thực tế trả về. Với `Content-Length`, browser tự quản lý: gửi đúng File/Blob có size đã khai báo, không cố set forbidden header. Không gửi JWT của backend hoặc multipart FormData tới URL này.
 
 ---
 
@@ -264,14 +264,14 @@ Field lạ → 400 `Unsupported upload field`.
 | 503 | `SERVICE_UNAVAILABLE` | S3 lỗi/không cấu hình |
 
 - Lưu ý:
-  - URL chỉ dùng **một lần trong 60 giây**; FE nên mở ngay hoặc tải blob.
+  - URL có hiệu lực ngắn (60 giây), **không phải token dùng một lần**; FE nên mở ngay, xin URL mới khi hết hạn.
   - `evidenceVersion=null` ở response download.
-  - Evidence legacy có `fileUrl` (không phải private key) **không tải được** qua endpoint này (409 `EVIDENCE_FILE_UNVERIFIED`); dùng `sourceUrl`/`fileUrl` cũ nếu còn.
+  - Evidence legacy có `fileUrl` (không phải private key) **không tải được** qua endpoint này (409 `EVIDENCE_FILE_UNVERIFIED`). Không tự dùng URL cũ để bỏ qua luồng kiểm tra; cần quy trình xử lý legacy riêng.
 
 ---
 
-## Điểm cần xác nhận
+## Giới hạn và điểm cần thống nhất
 
-- `[CẦN XÁC NHẬN]` `sourceType` không có danh mục enum cố định; cần backend chốt bộ giá trị để FE hiển thị filter.
-- `[CẦN XÁC NHẬN]` Không có endpoint xóa evidence; muốn xóa phải thông qua privacy request hoặc thao tác DB nội bộ.
-- `[CẦN XÁC NHẬN]` Upload URL 5 phút, download URL 60 giây là hằng số trong code; nếu deploy khác cần kiểm tra lại.
+- `[CẦN XÁC NHẬN]` sourceType là chuỗi tự do; product/BE cần thống nhất danh mục hiển thị nếu FE muốn dropdown chuẩn hóa. Không có query filter sourceType ở API list hiện tại.
+- Không có DELETE evidence. Privacy request gỡ định danh là nghiệp vụ riêng, không dùng thay chức năng xóa một chứng cứ.
+- PrivateEvidenceFileStorage hiện ký URL PUT 5 phút, GET 60 giây; dùng expiresAt thực tế. Cần kiểm thử S3 CORS trên môi trường triển khai.

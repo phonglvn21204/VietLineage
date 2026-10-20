@@ -1,7 +1,7 @@
 # 05d — FamilyTree: phát hiện trùng lặp, review & gộp member
 
 > Nguồn: `MemberDuplicateController.java`, `DuplicateReviewController.java`, `MemberLifecycleController.java` (phần merge); `MemberDuplicateServiceImpl`, `DuplicateReviewServiceImpl`, `MemberLifecycleServiceImpl`; DTO/enum/support.
-> Ngày: 2026-10-19.
+> Đối chiếu cập nhật: 2026-10-20. Xem [luồng review/merge FE](05-familytree-integration-guide.md).
 
 ## Tổng quan
 
@@ -21,7 +21,7 @@
 `DuplicateMatchSignal`: `NORMALIZED_FULL_NAME_MATCH`, `ALIAS_NAME_MATCH`, `BIRTH_DATE_MATCH`, `BIRTH_YEAR_MATCH`, `DEATH_DATE_MATCH`, `SHARED_PARENT`, `SHARED_PARTNER`
 `DuplicateMatchWarning`: `MANUAL_REVIEW_REQUIRED`, `BIRTH_DATE_CONFLICT`, `DEATH_DATE_CONFLICT`, `GENDER_CONFLICT`, `PARTIAL_BIRTH_DATE_ONLY`, `SHARED_FAMILY_IS_NOT_IDENTITY`, `DIRECT_RELATIONSHIP_BETWEEN_PROFILES`
 
-Điều kiện member "eligible" cho mọi API nhóm này: cùng cây, `archived=false`, `mergedInto=null`, `erasurePending=false`, `directIdentifiersRemoved=false`, `unknownName=false`.
+Điều kiện member "eligible" của **duplicate candidates/review**: cùng cây, `archived=false`, `mergedInto=null`, `erasurePending=false`, `directIdentifiersRemoved=false`, `unknownName=false`. Merge có kiểm tra riêng, không dùng nguyên bộ điều kiện của detector; xem preview và conflicts.
 
 ---
 
@@ -50,7 +50,7 @@ Query param khác → 400 `Unsupported duplicate detection parameter`.
     "sourceMemberId": 500,
     "sourceVersion": 3,
     "detectionMethod": "EXACT_NORMALIZED_NAME_CONTEXT_V1",
-    "totalCandidates": 2,
+    "totalCandidates": 1,
     "limit": 20,
     "hasMore": false,
     "candidates": [
@@ -106,11 +106,11 @@ Query param khác → 400 `Unsupported duplicate detection parameter`.
     "memberBId": 501,
     "bVersion": 1,
     "detectionMethod": "EXACT_NORMALIZED_NAME_CONTEXT_V1",
-    "snapshotKey": "3f2a...64-hex...",
+    "snapshotKey": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
     "review": null,
     "match": {
       "rankingScore": 100,
-      "signals": ["NORMALIZED_FULL_NAME_MATCH"],
+      "signals": ["NORMALIZED_FULL_NAME_MATCH", "BIRTH_YEAR_MATCH"],
       "warnings": ["MANUAL_REVIEW_REQUIRED"]
     },
     "allowedActions": ["DISMISS", "CONFIRM"]
@@ -163,7 +163,7 @@ Query param khác → 400 `Unsupported duplicate detection parameter`.
   "expectedBVersion": 1,
   "expectedReviewVersion": -1,
   "detectionMethod": "EXACT_NORMALIZED_NAME_CONTEXT_V1",
-  "snapshotKey": "3f2a...64-hex..."
+  "snapshotKey": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 }
 ```
 
@@ -209,6 +209,7 @@ Query param khác → 400 `Unsupported duplicate detection parameter`.
 | 409 | `DUPLICATE_SCAN_LIMIT_REACHED` | Vượt giới hạn quét |
 
 - Lưu ý: `sourceMemberId`/`duplicateMemberId` trong response luôn theo thứ tự id nhỏ → lớn; không nhất thiết trùng thứ tự A/B gửi lên.
+- snapshotKey trong ví dụ chỉ minh họa định dạng. Request thật phải lấy nguyên detectionMethod/snapshotKey và các version từ preview mới nhất; không dùng chuỗi mẫu để POST.
 
 ---
 
@@ -282,7 +283,7 @@ Sai/thiếu ràng buộc → 400 `Invalid duplicate review page`; query lạ →
 ```
 
 - Các mã trong `conflicts` (nếu khác rỗng thì **không merge được**):
-  `PROFILE_INVALID`, `MERGE_LEGACY_RELATIONSHIP_REQUIRES_REVIEW`, `MERGE_SELF_OR_INVALID_RELATIONSHIP`, `MERGE_ORDER_CONFLICT`, `MERGE_FOREIGN_EVENT_REFERENCE`, hoặc errorCode từ validator quan hệ (ví dụ `CYCLE...`).
+  `PROFILE_INVALID`, `MERGE_LEGACY_RELATIONSHIP_REQUIRES_REVIEW`, `MERGE_SELF_OR_INVALID_RELATIONSHIP`, `MERGE_ORDER_CONFLICT`, `MERGE_FOREIGN_EVENT_REFERENCE`, hoặc errorCode invariant như `ANCESTRY_CYCLE`, `PARENT_CONFLICT`, `PARENT_DATE_CONFLICT`, `DUPLICATE_RELATIONSHIP`.
 - Lỗi có thể gặp:
 
 | HTTP | errorCode | Khi nào |
@@ -303,7 +304,7 @@ Sai/thiếu ràng buộc → 400 `Invalid duplicate review page`; query lạ →
 
 ## 6. POST /api/v1/family-trees/{treeId}/merge: Gộp member
 
-- Gộp `sourceMemberId` vào `targetMemberId`: chuyển alias/evidence/event/media/quan hệ/sibling order/proposal, archive source, ghi merge record.
+- Gộp `sourceMemberId` vào `targetMemberId`: chuyển alias/evidence/event/media/quan hệ/sibling order theo kế hoạch, hủy proposal PENDING liên quan nguồn, archive source và ghi merge record.
 - Xác thực/quyền: Có — JWT; **owner clan**.
 - Path params: `treeId` (Long, bắt buộc).
 - Request body (`MemberMergeRequest`):
@@ -366,7 +367,7 @@ Field lạ → 400 `Unsupported merge field`.
 | 409 | mã conflict khác | Lấy **phần tử đầu tiên** của `conflicts` từ preview |
 
 - Lưu ý:
-  - Sau merge: source `archived=true`, `mergedInto=target`; không thể restore source (restore trả `MEMBER_STATE_UNCHANGED`/`MEMBER_MERGED`... xem 05a).
+  - Sau merge: source `archived=true`, `mergedIntoId=target` trong response; không thể restore source (`MEMBER_MERGED` nếu version hợp lệ; version cũ có thể trả VERSION_CONFLICT trước).
   - Quan hệ trùng sau khi chuyển thành `DISPUTED`, giữ lại để review.
   - Account link `CONFIRMED`/`PENDING` của source bị `REVOKED`; proposal `PENDING` liên quan source bị `CANCELLED`.
   - Merge record lưu snapshot `before` (hồ sơ + quan hệ + order + id evidence/media/event/link/proposal) và `after` chỉ gồm version; **không có API tự động rollback**.
@@ -414,8 +415,9 @@ Field lạ → 400 `Unsupported merge field`.
 
 ---
 
-## Điểm cần xác nhận
+## Những điểm đã xác nhận từ code
 
-- `[CẦN XÁC NHẬN]` Không có API rollback merge tự động; cần xác nhận FE chỉ hiển thị snapshot hay có công cụ nội bộ.
-- `[CẦN XÁC NHẬN]` `POST /duplicate-reviews` trả body `ApiResponse<DuplicateReviewResponse>` nhưng service bọc `created` + `review`; controller chỉ trả `review`, nên FE không biết chắc đây là tạo mới hay cập nhật ngoài HTTP status 201/200.
-- `[CẦN XÁC NHẬN]` Candidate API ẩn các cặp bị `REJECTED` bởi **chính caller**; nếu owner đổi người, review cũ vẫn hiện.
+- Không có rollback merge tự động; recovery endpoint chỉ trả snapshot cho rà soát thủ công.
+- Duplicate review POST trả `data` trực tiếp là DuplicateReviewResponse; HTTP 201/200 phân biệt tạo/cập nhật, không có `data.created` hoặc `data.review`.
+- Suppression chỉ áp dụng cho REJECTED còn hiệu lực của caller hiện tại; đổi Owner/context thì không mặc nhiên ẩn cặp theo quyết định cũ.
+- Review CONFIRMED không tự merge; merge không tự chuyển review thành MERGED.

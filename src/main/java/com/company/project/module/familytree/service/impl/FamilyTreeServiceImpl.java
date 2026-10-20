@@ -1,5 +1,6 @@
 package com.company.project.module.familytree.service.impl;
 
+import com.company.project.common.exception.DatabaseConstraints;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.clan.entity.Clan;
@@ -23,7 +24,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 
 @Service
@@ -117,8 +117,7 @@ class FamilyTreeServiceImpl implements FamilyTreeService {
             familyTreeRepository.delete(tree);
             familyTreeRepository.flush();
         } catch (DataIntegrityViolationException ex) {
-            if (ex.getMostSpecificCause() instanceof SQLException sql
-                    && ("23503".equals(sql.getSQLState()) || "23506".equals(sql.getSQLState()))) {
+            if (DatabaseConstraints.isForeignKeyViolation(ex)) {
                 throw new GenealogyException(
                         "TREE_IN_USE", "Family tree is referenced", HttpStatus.CONFLICT);
             }

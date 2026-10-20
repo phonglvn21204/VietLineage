@@ -2,6 +2,13 @@
 
 > Cập nhật liên tục trong quá trình viết.
 
+## Cập nhật familytree — 2026-10-20
+
+- Thêm `05-familytree-integration-guide.md`: 51 endpoint, ma trận quyền, workflow màn hình, phiên bản dữ liệu, graph/search/kinship, proposal, duplicate/merge, account link, privacy, evidence, client Fetch và checklist FE.
+- Đối chiếu controller/DTO/service/validator; sửa 5 tài liệu chi tiết: HTTP409 invariant, payloadJson của list, lịch review chưa expose, ngày giỗ không năm, ruleSetVersion, matchedBy, URL tải không dùng một lần, privacy hold/purge và điều kiện duplicate khác merge.
+- Ghi rõ các khoảng trống cần BE/product thống nhất: nguồn Owner/capability cho UI, review feedback, resubmit proposal và danh mục sourceType.
+- Các con số trong bảng dưới là kiểm kê ban đầu; trạng thái giải đáp mới xem `99-open-questions.md`. Không thay route hoặc source backend.
+
 | Module | Số endpoint đã tài liệu | File | Mục CẦN XÁC NHẬN |
 |--------|-------------------------|------|-------------------|
 | overview | — | `00-overview.md` | 0 |
@@ -11,7 +18,7 @@
 | clan | 11 | `03-clan.md` | 4 |
 | invitation | 6 | `04-invitation.md` | 4 |
 | subscription | 0 | _Không có controller_ | 0 |
-| familytree | 51 | `05-familytree-*.md` (5 file) | 4 + 3 + 5 + 3 + 3 |
+| familytree | 51 | `05-familytree-*.md` (1 hướng dẫn + 5 tài liệu endpoint) | Xem trạng thái cập nhật ở 99 |
 | storage | 1 | `06-storage.md` | 0 |
 | location | 5 | `07-location.md` | 2 |
 | geocoding | 4 | `08-geocoding.md` | 1 |

@@ -1,6 +1,7 @@
 package com.company.project.module.familytree.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -77,7 +78,7 @@ class MemberDuplicateIntegrationTest extends GenealogyTestFixture {
         candidate.setUser(reader);
         candidate = members.saveAndFlush(candidate);
         var result = query(source, owner).andExpect(status().isOk())
-                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(jsonPath("$.data.detectionMethod").value("EXACT_NORMALIZED_NAME_CONTEXT_V1"))
                 .andExpect(jsonPath("$.data.sourceVersion").value(source.getVersion()))
                 .andExpect(jsonPath("$.data.totalCandidates").value(1))

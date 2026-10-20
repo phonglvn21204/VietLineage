@@ -1,7 +1,7 @@
 # 05a — Family Tree & Family Member (cây gia phả, thành viên, tìm kiếm, kinship, graph, archive)
 
 > Nguồn: `module/familytree/controller/FamilyTreeController.java`, `FamilyMemberController.java`, `FamilyMemberSearchController.java`, `KinshipController.java`, `FamilyGraphController.java`, `MemberLifecycleController.java` (archive/restore); service impl tương ứng; DTO/enum.
-> Ngày: 2026-10-19.
+> Đối chiếu cập nhật: 2026-10-20. Đọc [hướng dẫn tích hợp theo màn hình](05-familytree-integration-guide.md) trước khi nối API.
 
 ## Tổng quan
 
@@ -60,7 +60,7 @@ Quy tắc precision (validate trong `GenealogyDate.validate`):
 
 - `YEAR`: chỉ `year`.
 - `MONTH`: `year` + `month`.
-- `DAY`: `year` + `month` + `day`.
+- `DAY`: `month` + `day`, `year` có thể thiếu; riêng ngày giỗ hằng năm **không được có year**.
 - `UNKNOWN`: không có year/month/day.
 - `BEFORE`/`AFTER`: phải `SOLAR` và có `year`.
 - `UNSPECIFIED` calendar: chỉ giữ `rawText`, không có year/month/day.
@@ -319,7 +319,7 @@ Field lạ ở cấp member/name → 400 (`Unsupported member field` / `Unsuppor
     "userId": null,
     "fullName": "Nguyễn Văn An",
     "gender": "MALE",
-    "dateOfBirth": null,
+    "dateOfBirth": "1950-03-15",
     "dateOfDeath": null,
     "biography": "Trưởng chi",
     "hometown": "Nam Định",
@@ -469,6 +469,8 @@ Field lạ → 400 `Unsupported member field`. Object chỉ có `expectedVersion
 
 Nếu vượt `page*size > Integer.MAX_VALUE` → 400 `Page offset is too large`.
 
+Kết hợp filter: có `referenceMemberId` phải chọn đúng một trong `direction`/`relationType`; direction trong search chỉ nhận `ANCESTORS` hoặc `DESCENDANTS`. Có generation bounds phải có `rootMemberId`, và có root phải có ít nhất một bound. From không được lớn hơn to.
+
 - Response thành công: **HTTP 200**, `ApiResponse<MemberSearchPage>`:
 
 ```json
@@ -486,7 +488,7 @@ Nếu vượt `page*size > Integer.MAX_VALUE` → 400 `Page offset is too large`
         "hometown": "Nam Định",
         "avatarUrl": null,
         "archived": false,
-        "matchedBy": "NAME"
+        "matchedBy": "FULL_NAME_EXACT"
       }
     ],
     "pageNumber": 0,
@@ -570,36 +572,15 @@ Chỉ chấp nhận `q`, `limit`; param khác → 400 `Unsupported search parame
     "toMemberId": 501,
     "mode": "BLOOD",
     "asOf": "2026-10-19",
-    "status": "RESOLVED",
-    "message": "Quan hệ dựa trên dữ liệu được phép xem.",
-    "ruleSetVersion": "vi-kinship-v1",
+    "status": "UNDETERMINED",
+    "message": "Chưa xác định được từ dữ liệu được phép xem.",
+    "ruleSetVersion": "vn-descriptive-northern-chau-v2",
     "kinshipVocabulary": "NORTHERN",
     "kinshipJuniorAddress": "CHAU",
-    "relations": [
-      {
-        "type": "SIBLING",
-        "basis": "BLOOD",
-        "fromCallsTo": "Em trai",
-        "toCallsFrom": "Anh trai",
-        "fromToDescription": "Em trai ruột",
-        "toFromDescription": "Anh trai ruột",
-        "fromUp": 0,
-        "toUp": 0,
-        "cousinDegree": null,
-        "removed": null,
-        "commonAncestorIds": [490],
-        "paths": [
-          { "commonAncestorId": 490, "fromMembers": [490, 500], "toMembers": [490, 501], "edgeIds": [700, 701], "temporalState": "DEFINITELY_ACTIVE" }
-        ],
-        "fromSide": "PATERNAL",
-        "toSide": "PATERNAL",
-        "missingFacts": [],
-        "explanationsTruncated": false,
-        "temporalState": "DEFINITELY_ACTIVE"
-      }
-    ],
+    "relations": [],
     "pathNodes": [
-      { "id": 490, "fullName": "Nguyễn Văn Tổ", "gender": "MALE", "lifeStatus": "DECEASED", "birthYear": 1920, "earliestBirth": null, "latestBirth": null, "earliestDeath": null, "latestDeath": null, "archived": false, "mergedIntoId": null }
+      { "id": 500, "fullName": "Nguyễn Văn An", "gender": "MALE", "lifeStatus": "UNKNOWN", "birthYear": null, "earliestBirth": null, "latestBirth": null, "earliestDeath": null, "latestDeath": null, "archived": false, "mergedIntoId": null },
+      { "id": 501, "fullName": "Nguyễn Thị Bình", "gender": "FEMALE", "lifeStatus": "UNKNOWN", "birthYear": null, "earliestBirth": null, "latestBirth": null, "earliestDeath": null, "latestDeath": null, "archived": false, "mergedIntoId": null }
     ],
     "limitReached": false
   },
@@ -607,7 +588,9 @@ Chỉ chấp nhận `q`, `limit`; param khác → 400 `Unsupported search parame
 }
 ```
 
-- `status`: `RESOLVED`, `AMBIGUOUS`, `UNDETERMINED`, `SEARCH_LIMIT_REACHED`. `ruleSetVersion` lấy từ resolver, giá trị thực tế `[CẦN XÁC NHẬN]` (ví dụ minh họa).
+- Ví dụ trên là hai hồ sơ chưa xác định được quan hệ trong phạm vi được phép xem.
+- `status`: `RESOLVED`, `AMBIGUOUS`, `UNDETERMINED`, `SEARCH_LIMIT_REACHED`. `ruleSetVersion` có dạng `vn-{policy}-{vocabulary}-{juniorAddress}-v2`, phần enum viết thường; dùng giá trị server trả.
+- Khi có kết quả, mỗi relation có `type`, `basis`, `fromCallsTo`, `toCallsFrom`, `fromToDescription`, `toFromDescription`, `fromUp`, `toUp`, `cousinDegree`, `removed`, `commonAncestorIds`, `paths`, `fromSide`, `toSide`, `missingFacts`, `explanationsTruncated`, `temporalState`. Các số khoảng cách có thể null. Path có `commonAncestorId`, `fromMembers`, `toMembers`, `edgeIds`, `temporalState`; dùng `pathNodes` để hiển thị tên. `basis` không phải query mode: ví dụ `BIOLOGICAL` cho đường cha–con ruột.
 - Lỗi có thể gặp:
 
 | HTTP | errorCode | Khi nào |
@@ -650,6 +633,7 @@ Chỉ chấp nhận `q`, `limit`; param khác → 400 `Unsupported search parame
     "direction": "FAMILY",
     "depth": 3,
     "nodes": [
+      { "id": 490, "fullName": "Nguyễn Văn Tổ", "gender": "MALE", "lifeStatus": "DECEASED", "birthYear": 1920, "earliestBirth": null, "latestBirth": null, "earliestDeath": null, "latestDeath": null, "archived": false, "mergedIntoId": null },
       { "id": 500, "fullName": "Nguyễn Văn An", "gender": "MALE", "lifeStatus": "ALIVE", "birthYear": 1950, "earliestBirth": "1950-03-15", "latestBirth": "1950-03-15", "earliestDeath": null, "latestDeath": null, "archived": false, "mergedIntoId": null }
     ],
     "edges": [
@@ -708,13 +692,13 @@ Chỉ chấp nhận `q`, `limit`; param khác → 400 `Unsupported search parame
 - Path params: `treeId` (Long), `id` (Long) — bắt buộc.
 - Request body: `ExpectedVersionRequest` như mục 15.
 - Response thành công: **HTTP 200**, `ApiResponse<FamilyMemberResponse>` với `archived=false`.
-- Lỗi: như mục 15, thay `MEMBER_STATE_UNCHANGED` = member chưa archive; có thể thêm 400 `BAD_REQUEST` nếu ngày tháng không còn hợp lệ với quan hệ.
+- Lỗi: như mục 15, thay `MEMBER_STATE_UNCHANGED` = member chưa archive; `PARENT_DATE_CONFLICT` (409) nếu ngày sinh cha/mẹ ruột mâu thuẫn với con.
 
 ---
 
-## Điểm cần xác nhận
+## Những điểm đã xác nhận từ code
 
-- `[CẦN XÁC NHẬN]` `ruleSetVersion` trong `KinshipResponse` lấy từ `VietnameseKinshipResolver.version(graph)` — giá trị thực tế cần đọc class; ví dụ trong tài liệu chỉ minh họa.
-- `[CẦN XÁC NHẬN]` Giá trị `status`/`matchedBy` của search phụ thuộc repository query; cần đối chiếu `FamilyMemberRepository.searchMembers` nếu FE cần enum chính xác.
-- `[CẦN XÁC NHẬN]` Quy tắc validate profile (ngày sinh/ngày mất so với quan hệ) nằm trong `MemberProfileValidator`/`FamilyRelationshipValidator`; thông báo lỗi cụ thể có thể khác nhau.
-- `[CẦN XÁC NHẬN]` Trường `anniversarySchedulingStatus` mặc định `"NOT_SCHEDULED"`, `lunarConversionStatus` luôn `"NOT_CONVERTED"` (chưa có converter âm lịch).
+- `matchedBy`: `FULL_NAME_EXACT`, `NORMALIZED_NAME`, `ALIAS`, `TOKENS`, `LIST`.
+- Input hồ sơ do `MemberProfileValidator` kiểm tra; invariant quan hệ do `FamilyRelationshipInvariantServiceImpl` kiểm tra. Sửa ngày sinh có thể trả 409 `PARENT_DATE_CONFLICT`.
+- `anniversarySchedulingStatus` mặc định `NOT_SCHEDULED`, không phải kết quả tra lịch event. `lunarConversionStatus=NOT_CONVERTED` ở response profile.
+- `FamilyTreeResponse` chưa có visibility hoặc thông tin Owner; xem mục quyền trong hướng dẫn tích hợp.

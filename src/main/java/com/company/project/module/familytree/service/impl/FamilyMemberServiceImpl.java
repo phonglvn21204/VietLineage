@@ -1,5 +1,6 @@
 package com.company.project.module.familytree.service.impl;
 
+import com.company.project.common.exception.DatabaseConstraints;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.familytree.dto.request.CreateFamilyMemberRequest;
@@ -38,7 +39,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -136,8 +136,7 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
             familyMemberRepository.flush();
             audit.record(tree, "DELETE", "MEMBER", id, member.getVersion(), null);
         } catch (DataIntegrityViolationException ex) {
-            if (ex.getMostSpecificCause() instanceof SQLException sql
-                    && ("23503".equals(sql.getSQLState()) || "23506".equals(sql.getSQLState()))) {
+            if (DatabaseConstraints.isForeignKeyViolation(ex)) {
                 throw new GenealogyException(
                         "MEMBER_IN_USE", "Family member is referenced", HttpStatus.CONFLICT);
             }

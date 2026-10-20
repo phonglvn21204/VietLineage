@@ -26,15 +26,26 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** All writers, including proposals and merges, validate against the tree locked by the caller. */
+/**
+ * Kiểm tra quan hệ không làm sai cấu trúc gia phả trước khi bên gọi lưu dữ liệu.
+ *
+ * <p>Bên gọi phải giữ transaction và khóa cây trong suốt quá trình kiểm tra và ghi,
+ * kể cả khi duyệt đề xuất hoặc merge thành viên, để tránh hai thao tác cùng vượt qua kiểm tra.
+ */
 @Service
 @RequiredArgsConstructor
 class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvariantService {
     private final FamilyRelationshipRepository relationships;
 
+    /**
+     * Kiểm tra một quan hệ chuẩn bị tạo hoặc sửa.
+     * Nếu đã ACCEPTED, ghép quan hệ này với các quan hệ đã xác nhận của cây để kiểm tra
+     * trùng quan hệ, xung đột cha/mẹ ruột và vòng lặp trước khi lưu.
+     */
     @Override
     public void validate(FamilyRelationship edge) {
-        facts(edge, false);
+        validateRelationshipFacts(edge, false);
+        // Quan hệ chưa được xác nhận không chiếm vai trò cha/mẹ hoặc khóa chống trùng.
         if (edge.getStatus() != RelationshipStatus.ACCEPTED) {
             edge.setCanonicalKey(null);
             return;
@@ -46,21 +57,31 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
                         .stream()
                         .filter(e -> !Objects.equals(e.getId(), edge.getId()))
                         .toList();
+        // Khi sửa, thay phiên bản cũ bằng bản đang kiểm tra để không tự báo trùng.
         var finalEdges = new ArrayList<>(existing);
         finalEdges.add(edge);
         validateAll(finalEdges);
     }
 
-    private void facts(FamilyRelationship edge, boolean historical) {
+    /**
+     * Kiểm tra riêng một quan hệ: hai đầu khác nhau và cùng cây, loại quan hệ,
+     * vai trò cha/mẹ và các mốc thời gian phải hợp lệ.
+     *
+     * @param allowHistoricalMembers true khi kiểm tra cả danh sách có quan hệ lịch sử;
+     *     false khi tạo/sửa để chặn hồ sơ đã archive hoặc merge
+     */
+    private void validateRelationshipFacts(
+            FamilyRelationship edge, boolean allowHistoricalMembers) {
         if (edge.getFromMember().getId().equals(edge.getToMember().getId())) {
             throw new BadRequestException("Self relationships are invalid");
         }
         Long treeId = edge.getFamilyTree().getId();
-        for (FamilyMember m : List.of(edge.getFromMember(), edge.getToMember())) {
-            if (!treeId.equals(m.getFamilyTree().getId())) {
+        for (FamilyMember member : List.of(edge.getFromMember(), edge.getToMember())) {
+            if (!treeId.equals(member.getFamilyTree().getId())) {
                 throw new BadRequestException("Relationship endpoints must belong to the tree");
             }
-            if (!historical && (m.isArchived() || m.getMergedInto() != null)) {
+            // Giữ được quan hệ lịch sử, nhưng không cho tạo/sửa với hồ sơ đã archive hoặc merge.
+            if (!allowHistoricalMembers && (member.isArchived() || member.getMergedInto() != null)) {
                 conflict("MEMBER_ARCHIVED", "Relationship endpoint is archived");
             }
         }
@@ -69,11 +90,13 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
                 throw new BadRequestException("Parentage kind and role are required");
             }
             if (edge.getStatus() == RelationshipStatus.ACCEPTED) {
-                chronology(edge.getFromMember(), edge.getToMember(), edge.getParentageKind());
+                validateBiologicalBirthOrder(
+                        edge.getFromMember(), edge.getToMember(), edge.getParentageKind());
             }
         } else if (edge.getParentRole() != null) {
             throw new BadRequestException("Parent role applies to parent-child relationships");
         }
+        // Dùng một biểu diễn thống nhất để các quan hệ tương đương không né kiểm tra trùng/cycle.
         if (edge.getRelationshipType() == RelationshipType.ADOPTIVE_PARENT
                 || edge.getRelationshipType() == RelationshipType.ADOPTIVE_CHILD
                 || edge.getRelationshipType() == RelationshipType.SIBLING
@@ -86,6 +109,7 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
         if (edge.getValidUntil() != null) {
             edge.getValidUntil().validate();
         }
+        // Ngày có thể chỉ biết năm/tháng: chỉ chặn khi chắc chắn kết thúc trước bắt đầu.
         if (edge.getValidFrom() != null
                 && edge.getValidUntil() != null
                 && edge.getValidFrom().earliest() != null
@@ -100,58 +124,94 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
         }
     }
 
+    /**
+     * Kiểm tra danh sách quan hệ dự kiến sau chỉnh sửa hoặc merge.
+     * Các quan hệ ACCEPTED phải không trùng, không tranh cùng vai trò cha/mẹ ruột
+     * và không tạo vòng lặp tổ tiên. Hàm cũng cập nhật canonicalKey trên từng quan hệ.
+     */
     @Override
     public void validateAll(List<FamilyRelationship> finalEdges) {
-        Set<String> roles = new HashSet<>(), canonical = new HashSet<>();
-        Map<Long, List<Long>> children = new HashMap<>();
-        Map<Long, Integer> degree = new HashMap<>();
+        Set<String> biologicalParentRoles = new HashSet<>();
+        Set<String> canonicalKeys = new HashSet<>();
+        Map<Long, List<Long>> descendantsByAncestor = new HashMap<>();
+        Map<Long, Integer> incomingAncestryCounts = new HashMap<>();
         for (var edge : finalEdges) {
-            facts(edge, true);
+            // Danh sách sau chỉnh sửa/merge có thể chứa quan hệ lịch sử với hồ sơ đã archive.
+            validateRelationshipFacts(edge, true);
             if (edge.getStatus() != RelationshipStatus.ACCEPTED) {
                 edge.setCanonicalKey(null);
                 continue;
             }
+            // Mỗi người con chỉ có một FATHER và một MOTHER ruột được xác nhận.
+            // UNSPECIFIED và cha/mẹ nuôi không bị giới hạn bởi rule này.
             if (edge.getRelationshipType() == RelationshipType.PARENT_CHILD
                     && edge.getParentageKind() == ParentageKind.BIOLOGICAL
                     && edge.getParentRole() != ParentRole.UNSPECIFIED
-                    && !roles.add(edge.getToMember().getId() + ":" + edge.getParentRole())) {
+                    && !biologicalParentRoles.add(
+                            edge.getToMember().getId() + ":" + edge.getParentRole())) {
                 conflict("PARENT_CONFLICT", "An accepted biological parent already has this role");
             }
             edge.setCanonicalKey(canonicalKey(edge));
-            if (!canonical.add(edge.getCanonicalKey())) {
+            if (!canonicalKeys.add(edge.getCanonicalKey())) {
                 conflict("DUPLICATE_RELATIONSHIP", "Accepted relationship already exists");
             }
+            // Chỉ quan hệ tổ tiên có hướng mới tham gia kiểm tra cycle; vợ/chồng không tham gia.
             if (RelationshipType.isAncestry(edge.getRelationshipType())) {
-                Long a = edge.getFromMember().getId(), b = edge.getToMember().getId();
-                children.computeIfAbsent(a, k -> new ArrayList<>()).add(b);
-                degree.putIfAbsent(a, 0);
-                degree.merge(b, 1, Integer::sum);
+                Long ancestorId = edge.getFromMember().getId();
+                Long descendantId = edge.getToMember().getId();
+                descendantsByAncestor
+                        .computeIfAbsent(ancestorId, ignored -> new ArrayList<>())
+                        .add(descendantId);
+                incomingAncestryCounts.putIfAbsent(ancestorId, 0);
+                incomingAncestryCounts.merge(descendantId, 1, Integer::sum);
             }
         }
-        var queue = new ArrayDeque<Long>();
-        degree.forEach(
-                (id, n) -> {
-                    if (n == 0) {
-                        queue.add(id);
+        validateNoAncestryCycle(descendantsByAncestor, incomingAncestryCounts);
+    }
+
+    /**
+     * Phát hiện vòng lặp tổ tiên bằng cách lần lượt loại các đỉnh không còn cạnh đi vào.
+     * Nếu không xử lý hết các đỉnh thì báo ANCESTRY_CYCLE.
+     *
+     * @param descendantsByAncestor các cạnh từ tổ tiên đến hậu duệ trong đồ thị cần kiểm tra
+     * @param incomingAncestryCounts số cạnh đi vào mỗi người; bị giảm trực tiếp khi duyệt
+     */
+    private void validateNoAncestryCycle(
+            Map<Long, List<Long>> descendantsByAncestor,
+            Map<Long, Integer> incomingAncestryCounts) {
+        // Thuật toán Kahn: bắt đầu từ những người không còn cạnh tổ tiên đi vào.
+        var membersWithoutAncestors = new ArrayDeque<Long>();
+        incomingAncestryCounts.forEach(
+                (memberId, incomingCount) -> {
+                    if (incomingCount == 0) {
+                        membersWithoutAncestors.add(memberId);
                     }
                 });
-        int count = 0;
-        while (!queue.isEmpty()) {
-            Long id = queue.remove();
-            count++;
-            for (Long next : children.getOrDefault(id, List.of())) {
-                if (degree.merge(next, -1, Integer::sum) == 0) {
-                    queue.add(next);
+        int processedMemberCount = 0;
+        while (!membersWithoutAncestors.isEmpty()) {
+            Long ancestorId = membersWithoutAncestors.remove();
+            processedMemberCount++;
+            // Bỏ cạnh từ người vừa xử lý; hậu duệ hết cạnh đi vào sẽ được xử lý tiếp.
+            for (Long descendantId : descendantsByAncestor.getOrDefault(ancestorId, List.of())) {
+                if (incomingAncestryCounts.merge(descendantId, -1, Integer::sum) == 0) {
+                    membersWithoutAncestors.add(descendantId);
                 }
             }
         }
-        if (count != degree.size()) {
+        // Nếu còn người chưa xử lý thì có vòng lặp, ví dụ A → B → C → A.
+        if (processedMemberCount != incomingAncestryCounts.size()) {
             conflict("ANCESTRY_CYCLE", "Relationship would create an ancestry cycle");
         }
     }
 
+    /**
+     * Tạo khóa so sánh trùng từ loại quan hệ, hai thành viên và thông tin phân biệt
+     * như parentageKind, episode hoặc số thế hệ. Hàm chỉ trả khóa, không lưu dữ liệu.
+     * Bên gọi phải chuẩn hóa thứ tự hai đầu của quan hệ không có hướng trước khi gọi.
+     */
     @Override
     public String canonicalKey(FamilyRelationship edge) {
+        // Khóa nghiệp vụ nhận diện quan hệ trùng; bên gọi đã chuẩn hóa hai đầu vợ/chồng.
         String key =
                 edge.getRelationshipType()
                         + ":"
@@ -160,11 +220,13 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
                         + edge.getToMember().getId();
         if (edge.getRelationshipType() == RelationshipType.PARENT_CHILD) {
             key += ":" + edge.getParentageKind();
+            // Episode phân biệt các lần nhận nuôi/quan hệ pháp lý; cha/mẹ ruột không chia episode.
             if (edge.getParentageKind() != ParentageKind.BIOLOGICAL) {
                 key += ":" + edge.getEpisode();
             }
         }
         if (RelationshipType.isPartnership(edge.getRelationshipType())) {
+            // Cùng hai người vẫn có thể có nhiều lần kết hôn, nên episode là một phần của khóa.
             key += ":" + edge.getEpisode();
         }
         if (edge.getRelationshipType() == RelationshipType.ANCESTOR_ASSERTION) {
@@ -173,8 +235,13 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
         return key;
     }
 
+    /**
+     * Kiểm tra lại thứ tự ngày sinh trong các quan hệ cha/mẹ–con ACCEPTED có thành viên này.
+     * Dùng khi sửa ngày sinh hoặc khôi phục hồ sơ để tránh làm sai quan hệ đã tồn tại.
+     */
     @Override
     public void validateMemberDates(FamilyMember member) {
+        // Sửa ngày sinh hoặc khôi phục hồ sơ cũng phải kiểm tra lại quan hệ cha/mẹ–con đã có.
         for (FamilyRelationship edge :
                 relationships.findByFamilyTreeIdAndStatus(
                         member.getFamilyTree().getId(), RelationshipStatus.ACCEPTED)) {
@@ -183,33 +250,42 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
             }
             if (edge.getFromMember().getId().equals(member.getId())
                     || edge.getToMember().getId().equals(member.getId())) {
-                chronology(edge.getFromMember(), edge.getToMember(), edge.getParentageKind());
+                validateBiologicalBirthOrder(
+                        edge.getFromMember(), edge.getToMember(), edge.getParentageKind());
             }
         }
     }
 
-    private void chronology(FamilyMember parent, FamilyMember child, ParentageKind kind) {
+    /**
+     * Chặn quan hệ cha/mẹ ruột khi dữ liệu chắc chắn cho thấy cha/mẹ sinh cùng hoặc sau con.
+     * So sánh khoảng ngày để chấp nhận thông tin chưa đầy đủ; bỏ qua quan hệ không phải ruột
+     * hoặc khi không đủ mốc ngày để kết luận.
+     */
+    private void validateBiologicalBirthOrder(
+            FamilyMember parent, FamilyMember child, ParentageKind kind) {
         if (kind != ParentageKind.BIOLOGICAL) {
             return;
         }
-        GenealogyDate p =
+        GenealogyDate parentBirth =
                 parent.getBirthDate() == null
                         ? GenealogyDate.exact(parent.getDateOfBirth())
                         : parent.getBirthDate();
-        GenealogyDate c =
+        GenealogyDate childBirth =
                 child.getBirthDate() == null
                         ? GenealogyDate.exact(child.getDateOfBirth())
                         : child.getBirthDate();
-        if (p != null
-                && c != null
-                && p.earliest() != null
-                && c.latest() != null
-                && !p.earliest().isBefore(c.latest())) {
+        // Chỉ bác bỏ khi cả ngày sinh sớm nhất của cha/mẹ cũng không trước ngày muộn nhất của con.
+        // Thiếu ngày hoặc hai khoảng còn có thể hợp lý thì không suy đoán để chặn.
+        if (parentBirth != null
+                && childBirth != null
+                && parentBirth.earliest() != null
+                && childBirth.latest() != null
+                && !parentBirth.earliest().isBefore(childBirth.latest())) {
             conflict("PARENT_DATE_CONFLICT", "Biological parent is born on or after child");
         }
     }
 
     private void conflict(String code, String message) {
         throw new GenealogyException(code, message, HttpStatus.CONFLICT);
-    }
+    }   
 }

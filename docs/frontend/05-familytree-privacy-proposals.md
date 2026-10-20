@@ -1,11 +1,11 @@
 # 05c — FamilyTree: yêu cầu xóa thông tin định danh & đề xuất thay đổi
 
 > Nguồn: `MemberPrivacyController.java`, `ChangeProposalController.java`; `MemberPrivacyServiceImpl`, `ChangeProposalServiceImpl`; DTO/enum.
-> Ngày: 2026-10-19.
+> Đối chiếu cập nhật: 2026-10-20. Xem [hướng dẫn luồng FE](05-familytree-integration-guide.md).
 
 ## Tổng quan
 
-**9 endpoint**: 4 privacy request + 5 change proposal (bao gồm lịch sử thay đổi). Tất cả yêu cầu JWT. Quyền đọc = owner hoặc clan member `ACTIVE`; ghi = owner.
+**9 endpoint**: 4 privacy request + 5 change proposal (bao gồm lịch sử thay đổi). Tất cả yêu cầu JWT. Proposal theo quyền đọc cây/người gửi, duyệt và audit chỉ Owner. Privacy dùng quyền Owner/người yêu cầu/self-link như từng endpoint dưới đây; không áp dụng một rule đọc/ghi chung cho cả nhóm.
 
 ## Enum
 
@@ -81,7 +81,7 @@ Field lạ → 400 `Unsupported privacy field`.
 ## 3. GET /api/v1/family-trees/{treeId}/privacy-requests: Danh sách yêu cầu
 
 - Owner: tất cả request của cây. Non-owner: chỉ request do mình tạo.
-- Xác thực/quyền: Có — JWT; đọc được cây.
+- Xác thực/quyền: Có — JWT; Owner xem tất cả, người yêu cầu xem của mình. Luồng list privacy không gọi requireRead membership của cây.
 - Path params: `treeId` (Long, bắt buộc).
 - Query params: `page` (mặc định 0, `@Min(0)`), `size` (mặc định 20, 1–100). Sắp xếp `id ASC`.
 - Response thành công: **HTTP 200**, `ApiResponse<PageResponse<PrivacyRequestResponse>>`.
@@ -95,8 +95,8 @@ Field lạ → 400 `Unsupported privacy field`.
   1. Kiểm tra version request + version member, `status != COMPLETED`, số reference ≤ 20.000.
   2. Đánh dấu member `archived=true`, `visibility=RESTRICTED`, `erasurePending=true`.
   3. Nếu `externalCopiesHandled=false` **hoặc** member đã merge **hoặc** có reference không an toàn → `REQUIRES_MANUAL_REVIEW` (chưa xóa dữ liệu).
-  4. Nếu an toàn → `PROCESSING`, xóa file evidence private; nếu không có file private, xóa dữ liệu ngay và trả `COMPLETED`.
-  5. Nếu có file private, response trả `PROCESSING` kèm `purgeNotBefore` (hiện tại + 6 phút, chờ S3 consistency); gọi lại endpoint **sau** mốc này để hoàn tất.
+  4. Nếu an toàn → `PROCESSING`; không có file private thì có thể gỡ định danh và trả `COMPLETED` ngay.
+  5. Có file private: giữ hold, trả `PROCESSING` kèm `purgeNotBefore` (khoảng 6 phút để URL đã cấp hết hiệu lực, gồm dư thời gian lệch đồng hồ). Sau mốc này, GET lại request/version rồi gọi process để purge file và hoàn tất.
 - Xác thực/quyền: Có — JWT; **owner clan**.
 - Path params: `treeId`, `id` (Long, bắt buộc).
 - Request body (`PrivacyProcessRequest`):
@@ -154,8 +154,8 @@ Field lạ → 400 `Unsupported privacy process field`.
 
 - Lưu ý:
   - Xóa gồm: tên, evidence (title/description/url/file), quan hệ & sibling order (sourceNote), proposal (title/description/payload), merge snapshot, account link, media/event liên quan, thông tin cá nhân của member, `user=null`. Graph quan hệ **không** bị xóa — tài liệu không đảm bảo ẩn danh hoàn toàn.
-  - Response `PROCESSING` + `purgeNotBefore` ≠ lỗi; FE cần poll/gọi lại sau mốc thời gian.
-  - `[CẦN XÁC NHẬN]` `externalCopiesAttested` chỉ lưu cờ; backend không kiểm chứng bản sao bên ngoài.
+  - Response `PROCESSING` + `purgeNotBefore` ≠ lỗi; GET chỉ đọc trạng thái, không tự hoàn tất. Cần gọi process tiếp với version mới.
+  - `externalCopiesAttested` là xác nhận của người xử lý; backend không kiểm chứng bản sao bên ngoài. Lỗi storage có thể xảy ra sau khi hold đã commit: đọc lại request/member trước khi thử tiếp.
 
 ---
 
@@ -213,7 +213,7 @@ Payload theo action:
     "title": "Bổ sung quan hệ cha-con",
     "description": "Theo gia phả 1990",
     "status": "PENDING",
-    "payloadJson": "{\"fromMemberId\":490,...}"
+    "payloadJson": "{\"fromMemberId\":490,\"toMemberId\":500,\"relationshipType\":\"PARENT_CHILD\",\"parentageKind\":\"BIOLOGICAL\",\"parentRole\":\"FATHER\",\"sourceNote\":\"Gia phả bản 1990\"}"
   },
   "timestamp": "2026-10-19T10:00:00"
 }
@@ -223,13 +223,13 @@ Payload theo action:
 
 | HTTP | errorCode | Khi nào |
 |------|-----------|---------|
-| 400 | `BAD_REQUEST` | Payload không phải object/quá 32KB; sai schema payload; thiếu `targetId`/`expectedVersion`; có `status`; cây không tồn tại? (xem lưu ý) |
+| 400 | `BAD_REQUEST` | Payload không phải object/quá 32.768 ký tự serialize; sai schema; thiếu `targetId`/`expectedVersion`; proposal quan hệ có `status` |
 | 400 | — | Validation DTO/field lạ |
 | 401 | `UNAUTHORIZED` | Thiếu/hết hạn JWT |
 | 404 | `RESOURCE_NOT_FOUND` | Cây/member/quan hệ không tồn tại/không đọc được |
 
 - Lưu ý: `payloadJson` là **chuỗi JSON** (không phải object); FE cần `JSON.parse` lần nữa. Server chuẩn hóa `title` qua `VietnameseNameNormalizer.display`.
-- `[CẦN XÁC NHẬN]` Khi tạo proposal, service không kiểm tra `targetId`/member thuộc cây cho `PATCH_MEMBER` ngoài `member(treeId, targetId)` (có kiểm tra); với `PATCH_RELATIONSHIP`, target phải tồn tại.
+- Target và các member tham chiếu phải thuộc cây và đọc được. Tạo proposal không áp dụng thay đổi; các invariant được kiểm tra khi Owner approve.
 
 ---
 
@@ -246,7 +246,7 @@ Payload theo action:
 ## 7. GET /api/v1/family-trees/{treeId}/proposals: Danh sách đề xuất
 
 - Owner: tất cả; non-owner: chỉ proposal của mình và các member/quan hệ liên quan đều `MEMBERS_ONLY`, chưa archive, quan hệ `ACCEPTED`.
-- Với non-owner, `payloadJson` **luôn null** trong list.
+- Với cả Owner và non-owner, `payloadJson` **luôn null** trong list. Gọi GET detail để lấy payload.
 - Xác thực/quyền: Có — JWT; đọc được cây.
 - Path params: `treeId` (Long, bắt buộc).
 - Query params: `page` (mặc định 0, `@Min(0)`), `size` (mặc định 20, 1–100). Sắp xếp `id ASC`.
@@ -288,6 +288,7 @@ Field lạ → 400 `Unsupported review field`.
 
 - Lưu ý: approve `PATCH_MEMBER` gọi thẳng service update (bỏ qua kiểm tra quyền owner của người đề xuất — owner đang duyệt nên hợp lệ); approve `CREATE_RELATIONSHIP` ép `status=ACCEPTED`; approve `PATCH_RELATIONSHIP` dùng payload merge.
 - Khi `REQUEST_CHANGES`: `finalProposalId=null`, status `DRAFT`.
+- `comment` được lưu vào ChangeReview nhưng ProposalResponse không trả comment/review history, và chưa có GET review. FE không thể hiển thị nội dung phản hồi bằng các endpoint hiện tại.
 
 ---
 
@@ -311,8 +312,8 @@ Field lạ → 400 `Unsupported review field`.
         "actionType": "REVIEW_APPROVED",
         "entityType": "PROPOSAL",
         "entityId": 950,
-        "oldValue": "0",
-        "newValue": "1",
+        "oldValue": "{\"version\":0}",
+        "newValue": "{\"version\":1}",
         "createdAt": "2026-10-19T10:05:00"
       }
     ],
@@ -330,8 +331,9 @@ Field lạ → 400 `Unsupported review field`.
 
 ---
 
-## Điểm cần xác nhận
+## Giới hạn đã xác nhận từ code
 
-- `[CẦN XÁC NHẬN]` Proposal `REQUEST_CHANGES` không có endpoint gửi lại; có thể là thiếu sót nghiệp vụ.
-- `[CẦN XÁC NHẬN]` `title` proposal bị chuẩn hóa hiển thị (qua `VietnameseNameNormalizer.display`) — cần xác nhận quy tắc viết hoa/space.
-- `[CẦN XÁC NHẬN]` Privacy process có thể trả `PROCESSING` vô thời hạn nếu FE không gọi lại; không có scheduler tự hoàn tất.
+- REQUEST_CHANGES đưa về DRAFT, chưa có API sửa/resubmit. FE tạo proposal mới nếu gửi lại nội dung đã sửa.
+- Title được chuẩn hóa Unicode NFC, gộp khoảng trắng và trim, giữ nguyên kiểu chữ; chặn ký tự điều khiển.
+- Không có scheduler tự hoàn tất privacy process trong luồng này. GET không kích hoạt process.
+- Audit là metadata, không phải bản diff đầy đủ để khôi phục mọi field.
