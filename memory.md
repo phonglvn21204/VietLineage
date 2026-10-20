@@ -1,6 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-10-17 (DUP-01B đã implement và verify; H2 1982/1982, PostgreSQL16.15 legacy/fresh 2247/2247, BUILD SUCCESS; chưa rollout DB hiện tại, chưa commit/push trước phiên này).
+> Cập nhật lần cuối: 2026-10-19 (Tài liệu API FE `docs/frontend/`: đủ 190 endpoint/14 module, thêm README + 99-open-questions; không sửa source).
+>
+> - **FE API DOCS 19/10 — HOÀN THÀNH, CHƯA BACKEND XÁC NHẬN:** đọc-only audit controller/DTO/enum/service/support của 14 module có endpoint; tạo `docs/frontend/{00..13}`, `_inventory.md` (190 dòng khớp 190 mapping `@*Mapping` trong source), `_progress.md`, `README.md`, `99-open-questions.md` (69 mục `[CẦN XÁC NHẬN]`). Không sửa source/config/migration/test, không chạy mvn/test (không đổi code), không commit/push. `00-overview.md` đã sửa các claim sai so với source (HTTP 201 vs `body.status=200`, header `Idempotency-Key` thay `X-Idempotency-Key`, mục tính năng khóa Report/Website/Donation, bỏ 413, rate limit). Các gate hiện trạng giữ nguyên theo source: Report intake 503 (`UnapprovedReportPolicy`) + quota chưa kích hoạt, Website sharing 503 (`UnapprovedWebsiteSharingPolicy`), Donation bank policy 409 + proof store 503.
 >
 > - **DUP-01B VERIFIED 16/10:** đã triển khai review gợi ý hồ sơ trùng bằng owner-only preview/decision/list, stale-safe snapshot, CAS version, audit append, suppression có điều kiện và migration legacy V10/fresh V7/guard target7. Focused H2 167/167 và PG16.15 203/203 PASS; full H2 clean install UTC/halt-DDL 1982/1982 (145 suites), PG16.15 legacy 2247/2247 (172 suites), fresh 2247/2247 (172 suites), tất cả 0 fail/error/skip, BUILD SUCCESS. Full runner dùng PostgreSQL16.15 TEMP mới loopback15442, provider mock, không dùng 15433/5432/IntelliJ8080; PG-only 265, H2-only0, source snapshot 873 input byte-identical. Không rollout DB hiện tại, không FE/real corpus/fuzzy/cross-tree/production load; `research/` vẫn untracked.
 >

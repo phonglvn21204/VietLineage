@@ -1,0 +1,450 @@
+# 05b — FamilyTree: quan hệ, liên kết tài khoản, thứ tự anh chị em
+
+> Nguồn: `FamilyRelationshipController.java`, `MemberAccountLinkController.java`, `SiblingOrderController.java`; service impl tương ứng; DTO/enum.
+> Ngày: 2026-10-19.
+
+## Tổng quan
+
+Nhóm này có **12 endpoint**, tất cả yêu cầu JWT. Quy tắc quyền giống [05a](05-familytree-trees-members.md): đọc = owner hoặc clan member `ACTIVE`; ghi = owner clan.
+
+## Enum dùng trong nhóm
+
+`RelationshipType`:
+
+| Giá trị |
+|---------|
+| `PARENT_CHILD` |
+| `SPOUSE` |
+| `PARTNER` |
+| `GUARDIAN` |
+| `FOSTER_CARE` |
+| `SIBLING_ASSERTION` |
+| `ANCESTOR_ASSERTION` |
+| `ADOPTIVE_PARENT` |
+| `ADOPTIVE_CHILD` |
+| `SIBLING` |
+| `GRANDPARENT_GRANDCHILD` |
+| `OTHER` |
+
+`RelationshipStatus`: `PROPOSED`, `ACCEPTED`, `DISPUTED`, `REJECTED`
+`ParentageKind`: `BIOLOGICAL`, `ADOPTIVE`, `LEGAL`
+`ParentRole`: `FATHER`, `MOTHER`, `UNSPECIFIED`
+`PartnershipState`: `ACTIVE`, `DIVORCED`, `SEPARATED`, `WIDOWED`, `ANNULLED`, `ENDED`, `UNKNOWN`
+`AccountLinkStatus`: `PENDING`, `CONFIRMED`, `REVOKED`
+`GenealogyVisibility`: `MEMBERS_ONLY`, `RESTRICTED`
+
+## Luồng gọi API điển hình
+
+```
+POST /family-members (xem 05a) cho từng người
+→ POST /family-trees/{treeId}/relationships {fromMemberId, toMemberId,
+                                             relationshipType: "PARENT_CHILD", parentageKind, parentRole}
+→ POST /family-trees/{treeId}/sibling-orders (nếu cần thứ tự anh/chị/em)
+→ GET  /family-trees/{treeId}/graph (xem 05a)
+
+Liên kết tài khoản:
+owner POST /family-trees/{treeId}/account-links {memberId, targetUserId}
+→ target user POST .../account-links/{id}/confirm {expectedVersion}
+```
+
+---
+
+## 1. POST /api/v1/family-trees/{treeId}/relationships: Tạo quan hệ
+
+- Tạo cạnh quan hệ giữa 2 member trong cùng cây. Mặc định `status=ACCEPTED`, `visibility=MEMBERS_ONLY`.
+- Với quan hệ đối xứng (`SPOUSE`, `PARTNER`, `SIBLING_ASSERTION`), nếu `fromMemberId > toMemberId` server **tự hoán đổi** để chuẩn hóa.
+- Xác thực/quyền: Có — JWT; **owner clan**.
+- Path params: `treeId` (Long, bắt buộc).
+- Request body (`CreateFamilyRelationshipRequest`):
+
+| Field | Kiểu | Bắt buộc | Ràng buộc / ghi chú |
+|-------|------|----------|---------------------|
+| `fromMemberId` | number (Long) | Có | `@NotNull`; member thuộc cây; với `PARENT_CHILD` đây là **cha/mẹ** |
+| `toMemberId` | number (Long) | Có | `@NotNull`; member thuộc cây; với `PARENT_CHILD` đây là **con** |
+| `relationshipType` | `RelationshipType` | Có | `@NotNull` |
+| `parentageKind` | `ParentageKind` | Không | Chỉ hợp lệ với `PARENT_CHILD`, `SIBLING_ASSERTION`, `ANCESTOR_ASSERTION` |
+| `parentRole` | `ParentRole` | Không | |
+| `visibility` | `GenealogyVisibility` | Không | mặc định `MEMBERS_ONLY`; `@NotNull` |
+| `status` | `RelationshipStatus` | Không | mặc định `ACCEPTED` |
+| `partnershipState` | `PartnershipState` | Không | Chỉ `SPOUSE`/`PARTNER`; tự đặt `UNKNOWN` nếu bỏ trống |
+| `validFrom` | `GenealogyDate` | Không | |
+| `validUntil` | `GenealogyDate` | Không | |
+| `episode` | string | Không | ≤100; chỉ hợp lệ với partnership hoặc `PARENT_CHILD` có `parentageKind != BIOLOGICAL`; bỏ trống → server sinh UUID |
+| `sourceNote` | string | Có | `@NotBlank`, `@Size(max=2000)`; được trim |
+| `description` | string | Không | `@Size(max=255)` |
+| `assertedGenerations` | integer | Không | 1–50 |
+
+Field lạ → 400 `Unsupported relationship field`.
+
+```json
+{
+  "fromMemberId": 490,
+  "toMemberId": 500,
+  "relationshipType": "PARENT_CHILD",
+  "parentageKind": "BIOLOGICAL",
+  "parentRole": "FATHER",
+  "visibility": "MEMBERS_ONLY",
+  "sourceNote": "Gia phả bản 1990",
+  "description": "Cha ruột"
+}
+```
+
+Quan hệ vợ/chồng:
+
+```json
+{
+  "fromMemberId": 500,
+  "toMemberId": 501,
+  "relationshipType": "SPOUSE",
+  "partnershipState": "ACTIVE",
+  "validFrom": { "calendar": "SOLAR", "precision": "YEAR", "qualifier": "EXACT", "year": 1975 },
+  "sourceNote": "Giấy đăng ký kết hôn"
+}
+```
+
+- Response thành công: **HTTP 201**, body `ApiResponse<FamilyRelationshipResponse>` với `body.status=201`:
+
+```json
+{
+  "status": 201,
+  "message": "Created",
+  "data": {
+    "id": 700,
+    "familyTreeId": 100,
+    "version": 0,
+    "fromMemberId": 490,
+    "toMemberId": 500,
+    "relationshipType": "PARENT_CHILD",
+    "parentageKind": "BIOLOGICAL",
+    "parentRole": "FATHER",
+    "visibility": "MEMBERS_ONLY",
+    "status": "ACCEPTED",
+    "partnershipState": null,
+    "validFrom": null,
+    "validUntil": null,
+    "episode": null,
+    "sourceNote": "Gia phả bản 1990",
+    "description": "Cha ruột",
+    "assertedGenerations": null,
+    "warnings": []
+  },
+  "timestamp": "2026-10-19T10:00:00"
+}
+```
+
+- Lỗi có thể gặp:
+
+| HTTP | errorCode | Khi nào |
+|------|-----------|---------|
+| 400 | `BAD_REQUEST` | Validation thất bại; quan hệ không hợp lệ (vòng lặp, trùng, cha/mẹ trùng con...); `episode`/`partnershipState` sai ngữ cảnh; `parentageKind` không áp dụng; from/to trùng nhau |
+| 400 | — | Field lạ / JSON sai |
+| 401 | `UNAUTHORIZED` | Thiếu/hết hạn JWT |
+| 403 | `ACCESS_DENIED` | Không phải owner |
+| 404 | `RESOURCE_NOT_FOUND` | Cây hoặc member không tồn tại |
+
+- Lưu ý:
+  - `warnings` do server tính (owner mới thấy): `UNUSUAL_BIOLOGICAL_PARENT_AGE_REVIEW_SOURCE`, `PARTNERSHIP_PERIODS_MAY_OVERLAP`.
+  - Quy tắc chống trùng/vòng lặp nằm trong `FamilyRelationshipValidator`; message lỗi cụ thể có thể là `Invalid relationship`.
+
+---
+
+## 2. PATCH /api/v1/family-trees/{treeId}/relationships/{id}: Sửa quan hệ
+
+- PATCH theo mô hình merge: lấy response hiện tại làm nền, ghi đè các field gửi lên, validate lại toàn bộ.
+- Xác thực/quyền: Có — JWT; **owner clan**.
+- Path params: `treeId`, `id` (Long, bắt buộc).
+- Request body: object có **`expectedVersion`** + ít nhất 1 field cần đổi:
+
+| Field | Kiểu | Bắt buộc | Ràng buộc |
+|-------|------|----------|-----------|
+| `expectedVersion` | number (long) | Có | phải bằng `version` hiện tại |
+| `fromMemberId` / `toMemberId` | number | Không | member cùng cây |
+| `relationshipType` | `RelationshipType` | Không | |
+| `parentageKind` | `ParentageKind` | Không | |
+| `parentRole` | `ParentRole` | Không | |
+| `visibility` | `GenealogyVisibility` | Không | |
+| `status` | `RelationshipStatus` | Không | |
+| `partnershipState` | `PartnershipState` | Không | |
+| `validFrom` / `validUntil` | `GenealogyDate` | Không | |
+| `episode` | string | Không | ≤100 |
+| `sourceNote` | string | Không | 1–2000 |
+| `description` | string | Không | ≤255 |
+| `assertedGenerations` | integer | Không | 1–50 |
+
+```json
+{ "expectedVersion": 0, "status": "DISPUTED", "description": "Đang xác minh lại" }
+```
+
+- Response thành công: **HTTP 200**, `ApiResponse<FamilyRelationshipResponse>` với `version` mới.
+- Lỗi có thể gặp:
+
+| HTTP | errorCode | Khi nào |
+|------|-----------|---------|
+| 400 | `BAD_REQUEST` | Thiếu expectedVersion/không đủ field; field/kiểu sai; quan hệ không hợp lệ |
+| 401 | `UNAUTHORIZED` | Thiếu/hết hạn JWT |
+| 403 | `ACCESS_DENIED` | Không phải owner |
+| 404 | `RESOURCE_NOT_FOUND` | Cây/quan hệ/member không tồn tại |
+| 409 | `VERSION_CONFLICT` | Version không khớp (`Relationship has changed`) |
+
+---
+
+## 3. GET /api/v1/family-trees/{treeId}/relationships/{id}: Lấy quan hệ theo id
+
+- Xác thực/quyền: Có — JWT; đọc được cây. Non-owner chỉ xem được quan hệ `ACCEPTED` + `MEMBERS_ONLY` và 2 member đều `MEMBERS_ONLY`, chưa archive; ngược lại **404**.
+- Path params: `treeId`, `id` (Long, bắt buộc).
+- Response thành công: **HTTP 200**, `ApiResponse<FamilyRelationshipResponse>`.
+- Lỗi: 401; 404 (không tồn tại/không có quyền).
+
+---
+
+## 4. GET /api/v1/family-trees/{treeId}/relationships: Danh sách quan hệ (phân trang)
+
+- Xác thực/quyền: Có — JWT; đọc được cây.
+- Path params: `treeId` (Long, bắt buộc).
+- Query params:
+
+| Tên | Kiểu | Bắt buộc | Mặc định | Ràng buộc |
+|-----|------|----------|----------|-----------|
+| `page` | int | Không | `0` | `@Min(0)` |
+| `size` | int | Không | `20` | `@Min(1)`, `@Max(100)` |
+
+- Response thành công: **HTTP 200**, `ApiResponse<PageResponse<FamilyRelationshipResponse>>`, sắp xếp `id ASC`.
+- Lọc tự động:
+  - Owner: thấy tất cả quan hệ của cây (2 member chưa archive).
+  - Non-owner: chỉ quan hệ `ACCEPTED`, `visibility=MEMBERS_ONLY`, cả 2 member `MEMBERS_ONLY`, chưa archive.
+- Lỗi: 400; 401; 404.
+
+---
+
+## 5. GET /api/v1/family-trees/{treeId}/account-links: Danh sách liên kết tài khoản
+
+- Owner thấy tất cả; user thường chỉ thấy link có `targetUserId = mình` và member `MEMBERS_ONLY`, chưa archive.
+- Xác thực/quyền: Có — JWT; đọc được cây.
+- Path params: `treeId` (Long, bắt buộc).
+- Query params: `page` (mặc định 0, `@Min(0)`), `size` (mặc định 20, 1–100).
+- Response thành công: **HTTP 200**, `ApiResponse<PageResponse<AccountLinkResponse>>` (sắp xếp `id ASC`):
+
+```json
+{
+  "status": 200,
+  "message": "Success",
+  "data": {
+    "content": [
+      {
+        "id": 800,
+        "version": 0,
+        "treeId": 100,
+        "memberId": 500,
+        "targetUserId": 102,
+        "status": "PENDING",
+        "confirmedAt": null,
+        "revokedAt": null
+      }
+    ],
+    "pageNumber": 0,
+    "pageSize": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "last": true
+  },
+  "timestamp": "2026-10-19T10:00:00"
+}
+```
+
+- Lỗi: 400; 401; 404.
+
+---
+
+## 6. POST /api/v1/family-trees/{treeId}/account-links: Đề xuất liên kết member ↔ tài khoản
+
+- Owner tạo đề xuất liên kết một member với một user. Link ở trạng thái `PENDING`; **chỉ user đích được confirm**.
+- Xác thực/quyền: Có — JWT; **owner clan**.
+- Path params: `treeId` (Long, bắt buộc).
+- Request body (`AccountLinkRequest`):
+
+| Field | Kiểu | Bắt buộc | Ràng buộc |
+|-------|------|----------|-----------|
+| `memberId` | number (Long) | Có | `@NotNull`; member cùng cây, chưa archive/chưa merge |
+| `targetUserId` | number (Long) | Có | `@NotNull`; user `ACTIVE` |
+
+```json
+{ "memberId": 500, "targetUserId": 102 }
+```
+
+- Response thành công: **HTTP 201**, `ApiResponse<AccountLinkResponse>` (`body.status=201`), `status="PENDING"`.
+- Lỗi có thể gặp:
+
+| HTTP | errorCode | Khi nào |
+|------|-----------|---------|
+| 400 | — | Thiếu field/field lạ/JSON sai |
+| 401 | `UNAUTHORIZED` | Thiếu/hết hạn JWT |
+| 403 | `ACCESS_DENIED` | Không phải owner |
+| 404 | `RESOURCE_NOT_FOUND` | Cây/member/user không tồn tại hoặc user không `ACTIVE` |
+| 409 | `MEMBER_INACTIVE` | Member archived/đã merge |
+| 409 | `LINK_TARGET_CANNOT_READ` | User đích không phải owner/member clan `ACTIVE`, trong khi member `RESTRICTED` |
+| 409 | `LINK_EXISTS` | Member đã có link confirmed; user đã có link confirmed trong cây; hoặc đã có PENDING cho cặp này |
+
+---
+
+## 7. GET /api/v1/family-trees/{treeId}/account-links/{id}: Lấy liên kết
+
+- Owner hoặc đúng user đích được xem.
+- Xác thực/quyền: Có — JWT.
+- Path params: `treeId`, `id` (Long, bắt buộc).
+- Response thành công: **HTTP 200**, `ApiResponse<AccountLinkResponse>`.
+- Lỗi: 401; 404 (không tồn tại/không có quyền).
+
+---
+
+## 8. POST /api/v1/family-trees/{treeId}/account-links/{id}/confirm: Xác nhận liên kết
+
+- **Chỉ user đích** (`targetUserId`) được confirm. Link chuyển `CONFIRMED`.
+- Xác thực/quyền: Có — JWT; user đích.
+- Path params: `treeId`, `id` (Long, bắt buộc).
+- Request body (`ExpectedVersionRequest`):
+
+| Field | Kiểu | Bắt buộc | Ràng buộc |
+|-------|------|----------|-----------|
+| `expectedVersion` | number (Long) | Có | `@NotNull`, `@Min(0)` |
+
+```json
+{ "expectedVersion": 0 }
+```
+
+- Response thành công: **HTTP 200**, `ApiResponse<AccountLinkResponse>` với `status="CONFIRMED"`, `confirmedAt` có giá trị.
+- Lỗi có thể gặp:
+
+| HTTP | errorCode | Khi nào |
+|------|-----------|---------|
+| 400 | — | Thiếu expectedVersion/field lạ |
+| 401 | `UNAUTHORIZED` | Thiếu/hết hạn JWT hoặc caller không `ACTIVE` |
+| 403 | `ACCESS_DENIED` | Không phải user đích (`Only the target account can confirm`) |
+| 404 | `RESOURCE_NOT_FOUND` | Cây/link/member không tồn tại/không đọc được |
+| 409 | `VERSION_CONFLICT` | Version không khớp |
+| 409 | `LINK_NOT_PENDING` | Link không còn `PENDING` |
+| 409 | `MEMBER_INACTIVE` | Member archived/merge |
+| 409 | `LINK_EXISTS` | Member/user đã có link confirmed khác |
+
+---
+
+## 9. POST /api/v1/family-trees/{treeId}/account-links/{id}/revoke: Thu hồi liên kết
+
+- User đích **hoặc owner clan** được revoke. Link chuyển `REVOKED`, xóa `confirmedUser/confirmedMember`.
+- Xác thực/quyền: Có — JWT; user đích hoặc owner.
+- Path params: `treeId`, `id` (Long, bắt buộc).
+- Request body: `ExpectedVersionRequest` như mục 8.
+- Response thành công: **HTTP 200**, `ApiResponse<AccountLinkResponse>` với `status="REVOKED"`, `revokedAt` có giá trị.
+- Lỗi có thể gặp:
+
+| HTTP | errorCode | Khi nào |
+|------|-----------|---------|
+| 400 | — | Thiếu expectedVersion |
+| 401 | `UNAUTHORIZED` | Thiếu/hết hạn JWT |
+| 403 | `ACCESS_DENIED` | Không phải user đích và không phải owner |
+| 404 | `RESOURCE_NOT_FOUND` | Cây/link không tồn tại |
+| 409 | `VERSION_CONFLICT` | Version không khớp |
+| 409 | `LINK_REVOKED` | Link đã revoke trước đó |
+
+---
+
+## 10. POST /api/v1/family-trees/{treeId}/sibling-orders: Tạo thứ tự anh/chị/em
+
+- Ghi nhận `olderMemberId` sinh trước `youngerMemberId` trong cùng nhóm con của `parentId`. Cả 2 phải có quan hệ `PARENT_CHILD` `ACCEPTED` với parent.
+- Xác thực/quyền: Có — JWT; **owner clan**.
+- Path params: `treeId` (Long, bắt buộc).
+- Request body (`SiblingOrderRequest`):
+
+| Field | Kiểu | Bắt buộc | Ràng buộc |
+|-------|------|----------|-----------|
+| `parentId` | number (Long) | Có | `@NotNull`; member cùng cây |
+| `olderMemberId` | number (Long) | Có | `@NotNull`; member cùng cây |
+| `youngerMemberId` | number (Long) | Có | `@NotNull`; member cùng cây, khác older |
+| `sourceNote` | string | Có | `@NotBlank`, `@Size(max=2000)`; trim |
+| `visibility` | `GenealogyVisibility` | Không | mặc định `MEMBERS_ONLY` |
+
+```json
+{
+  "parentId": 490,
+  "olderMemberId": 500,
+  "youngerMemberId": 501,
+  "sourceNote": "Gia phả 1990 ghi anh An sinh trước",
+  "visibility": "MEMBERS_ONLY"
+}
+```
+
+- Response thành công: **HTTP 201**, body `ApiResponse<SiblingOrderResponse>` với `body.status=201`:
+
+```json
+{
+  "status": 201,
+  "message": "Created",
+  "data": {
+    "id": 850,
+    "version": 0,
+    "parentId": 490,
+    "olderMemberId": 500,
+    "youngerMemberId": 501,
+    "visibility": "MEMBERS_ONLY",
+    "sourceNote": "Gia phả 1990 ghi anh An sinh trước"
+  },
+  "timestamp": "2026-10-19T10:00:00"
+}
+```
+
+- Lỗi có thể gặp:
+
+| HTTP | errorCode | Khi nào |
+|------|-----------|---------|
+| 400 | — | Thiếu field/field lạ/validation |
+| 401 | `UNAUTHORIZED` | Thiếu/hết hạn JWT |
+| 403 | `ACCESS_DENIED` | Không phải owner |
+| 404 | `RESOURCE_NOT_FOUND` | Cây/member không tồn tại |
+| 409 | `ORDER_SELF` | older = younger |
+| 409 | `ORDER_PARENT_GROUP_REQUIRED` | Thiếu cạnh `PARENT_CHILD ACCEPTED` từ parent tới older/younger |
+| 409 | `ORDER_DUPLICATE` | Cặp older→younger đã tồn tại |
+| 409 | `ORDER_CYCLE` | Tạo vòng lặp thứ tự |
+| 409 | `MEMBER_INACTIVE` | Member archived/merge |
+
+---
+
+## 11. GET /api/v1/family-trees/{treeId}/sibling-orders: Danh sách thứ tự anh/chị/em
+
+- Xác thực/quyền: Có — JWT; đọc được cây.
+- Path params: `treeId` (Long, bắt buộc).
+- Query params: `page` (mặc định 0, `@Min(0)`), `size` (mặc định 20, 1–100).
+- Response thành công: **HTTP 200**, `ApiResponse<PageResponse<SiblingOrderResponse>>` (sắp xếp `id ASC`).
+- Lọc:
+  - Owner: tất cả (3 member chưa archive).
+  - Non-owner: chỉ `visibility=MEMBERS_ONLY`, 3 member đều `MEMBERS_ONLY`, chưa archive; `sourceNote` bị trả `null`.
+- Lỗi: 400; 401; 404.
+
+---
+
+## 12. DELETE /api/v1/family-trees/{treeId}/sibling-orders/{id}: Xóa thứ tự
+
+- Xác thực/quyền: Có — JWT; **owner clan**.
+- Path params: `treeId`, `id` (Long, bắt buộc).
+- Query params:
+
+| Tên | Kiểu | Bắt buộc | Mặc định | Ràng buộc |
+|-----|------|----------|----------|-----------|
+| `expectedVersion` | long | Có | — | `@Min(0)`; thiếu → 400 |
+
+- Response thành công: **HTTP 204 No Content**.
+- Lỗi có thể gặp:
+
+| HTTP | errorCode | Khi nào |
+|------|-----------|---------|
+| 400 | — | Thiếu/âm expectedVersion (ConstraintViolation) |
+| 401 | `UNAUTHORIZED` | Thiếu/hết hạn JWT |
+| 403 | `ACCESS_DENIED` | Không phải owner |
+| 404 | `RESOURCE_NOT_FOUND` | Cây/order không tồn tại |
+| 409 | `VERSION_CONFLICT` | Version không khớp |
+
+---
+
+## Điểm cần xác nhận
+
+- `[CẦN XÁC NHẬN]` Các mã lỗi validate quan hệ (`CYCLE`, `DUPLICATE`...) do `FamilyRelationshipValidator` ném ra; cần đọc class này nếu FE muốn map chi tiết thay vì chỉ hiển thị `message`.
+- `[CẦN XÁC NHẬN]` `AccountLinkResponse` không trả `proposedByUserId` dù entity có lưu.
+- `[CẦN XÁC NHẬN]` Sibling order yêu cầu quan hệ `PARENT_CHILD` `ACCEPTED` nhưng không kiểm tra `parentageKind`; cần xác nhận nghiệp vụ.
