@@ -113,13 +113,13 @@ database and verify its identity/history first.
 
 `FreshPostgresUpgradeStrategy` is separate from the untouched bootstrap guard.
 The opt-in upgrade profile requires postgres, mandatory DB_URL/DB_USER, exactly
-the two known classpath locations/public schema/history table, target=7,
+the two known classpath locations/public schema/history table, target=8,
 validate-on-migrate, clean-disabled and no automatic baseline/out-of-order.
 Before metadata writes it permits only PG16 with an empty target, exact successful
 SQL fresh V1, exact successful SQL fresh V1+Website V2, or that exact prefix plus
 successful SQL Post V3, optionally followed by the exact successful sharing V4
-and then the exact successful Report V5, quota V6 and duplicate-review V7.
-Only contiguous prefixes1..7 are accepted.
+and then the exact successful Report V5, quota V6, duplicate-review V7 and clan-role V8.
+Only contiguous prefixes 1..8 are accepted.
 Versions/script names/order must all match. Legacy/BASELINE,
 failed/unknown history, nonempty no-history targets and unsafe settings are refused.
 Flyway still validates checksums; no repair is performed. Schema/data backup and
@@ -144,7 +144,7 @@ not the source file or any existing history. Refusals preserve fixture fingerpri
 
 That historical reference is now explicitly pinned to target=4, preserving its
 original purpose. The current-release runner separately starts the app with fresh
-V1-V7 and compares full regression selections with legacy V1-V10. This does not
+V1-V8 and compares full regression selections with legacy V1-V11. This does not
 rewrite the 11-case bootstrap evidence or approve database rollout.
 
 Then real HTTP/backup/restore uses the fresh profile with mocked mail/bank/proof,
@@ -169,3 +169,27 @@ table. All prior migrations, the four-source generator/archive and fresh V1 rema
 immutable. No existing database rollout is authorized. See the
 [duplicate-review implementation report](../duplicate-member-01b-implementation-report.md)
 for actual native constraints, legacy preservation, concurrency and test results.
+
+**Main integration (20/10/2026):** legacy V11 and fresh V8 introduce the three
+clan-role codes without changing the protected V1 payload. LEADER becomes
+CLAN_ADMINISTRATOR; CO_LEADER and ELDER become CLAN_MANAGER; MEMBER and GUEST
+become CLAN_MEMBER. Existing destination-code rows are preferred; otherwise
+LEADER/CO_LEADER/MEMBER rows are preferred over their alternatives, then the
+lowest ID is retained. Membership references are moved within the same clan
+before redundant role definitions are removed. The retained row keeps its name
+and description; redundant definitions do not retain separate metadata.
+Clan ownership, membership identity and membership status are unchanged.
+Roles alone still confer no owner authority.
+
+The standalone regression fixture at
+`src/test/resources/clan/verify-role-migration.sql` requires a new empty database
+whose name starts with `role_migration_verify_`. Run it with
+`psql -X -v ON_ERROR_STOP=1 -f <fixture-path>` against a disposable local server.
+It checks old/new-code collisions, clan isolation, nullable references, inactive
+statuses, owner preservation and replay, then rolls back all test data.
+This fixture passed on PostgreSQL 17.10 during integration; it does not replace
+the full PostgreSQL 16 migration and concurrency gate.
+
+No existing database was upgraded. A database created from the branch's earlier
+edited V1 has a different checksum and needs a separately reviewed upgrade path;
+do not repair its history to suppress that mismatch.

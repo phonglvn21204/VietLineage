@@ -46,7 +46,7 @@ class DuplicateReviewMigrationIntegrationTest {
         assertThat(j.queryForObject("select count(*) from duplicate_suggestions where record_origin='LEGACY_UNRECONCILED' "
                 + "and family_tree_id is null and context_key is null and reviewed_at is null and version=0", Long.class))
                 .isEqualTo(4);
-        assertThat(j.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(fresh ? 7 : 10);
+        assertThat(j.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(fresh ? 8 : 11);
         assertThat(j.queryForObject("select count(*) from pg_constraint where conrelid='duplicate_suggestions'::regclass "
                 + "and conname in ('uk_duplicate_review_pair','fk_duplicate_review_source_tree',"
                 + "'fk_duplicate_review_candidate_tree','ck_duplicate_review_mvp') and convalidated", Long.class)).isEqualTo(4);
@@ -79,7 +79,7 @@ class DuplicateReviewMigrationIntegrationTest {
     }
 
     private void upgrade(DataSource source, boolean fresh) {
-        Flyway flyway = configured(source, fresh, fresh ? "7" : "10");
+        Flyway flyway = configured(source, fresh, fresh ? "8" : "11");
         if (fresh) {
             var env = new MockEnvironment();
             env.setActiveProfiles("postgres", "postgres-fresh-upgrade");

@@ -24,7 +24,7 @@ class DonationFinancialSchemaIntegrationTest extends DonationFinancialFixture {
     void realPostgresAndVersionThreeHaveValidatedFinancialConstraintsWithoutCascade() {
         assertThat(jdbc.queryForObject("select current_setting('server_version_num')::integer", Integer.class)).isBetween(160000, 169999);
         boolean fresh = Arrays.asList(environment.getActiveProfiles()).contains("postgres-fresh-upgrade");
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(fresh ? 7 : 10);
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(fresh ? 8 : 11);
         if (fresh) {
             assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version='1' and type='SQL' and success and script=?",
                     Long.class, FreshPostgresMigrationStrategy.SCRIPT)).isEqualTo(1);

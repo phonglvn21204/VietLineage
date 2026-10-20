@@ -20,3 +20,5 @@ docs/db-baseline/legacy-20261012/V1__baseline.sql text eol=crlf
 docs/db-baseline/legacy-20261012/V2__donation_foundation.sql text eol=lf
 docs/db-baseline/legacy-20261012/V3__donation_financial_history.sql text eol=lf
 docs/db-baseline/legacy-20261012/V4__donation_in_app_notifications.sql text eol=lf
+src/main/resources/db/migration/V11__clan_role_codes.sql text eol=lf
+src/main/resources/db/fresh-upgrades/V8__clan_role_codes.sql text eol=lf
