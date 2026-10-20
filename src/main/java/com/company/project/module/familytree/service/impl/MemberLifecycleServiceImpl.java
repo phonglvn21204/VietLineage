@@ -36,11 +36,12 @@ import com.company.project.module.familytree.repository.SiblingOrderAssertionRep
 import com.company.project.module.familytree.repository.SourceEvidenceRepository;
 import com.company.project.module.familytree.service.FamilyMemberService;
 import com.company.project.module.familytree.service.MemberLifecycleService;
-import com.company.project.module.familytree.support.FamilyRelationshipValidator;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.GenealogyAudit;
-import com.company.project.module.familytree.support.MemberProfileValidator;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
+import com.company.project.module.familytree.service.FamilyRelationshipInvariantService;
+import com.company.project.module.familytree.validator.MemberProfileValidator;
+import com.company.project.module.familytree.validator.MergeRequestValidator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -69,19 +70,6 @@ import java.util.Set;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 class MemberLifecycleServiceImpl implements MemberLifecycleService {
-    private static final Set<String> SOURCE_FIELDS =
-            Set.of(
-                    "fullName",
-                    "gender",
-                    "birthDate",
-                    "deathDate",
-                    "deathAnniversary",
-                    "lifeStatus",
-                    "unknownName",
-                    "biography",
-                    "hometown",
-                    "avatarUrl",
-                    "generationLevel");
     private final FamilyTreeAuthorization auth;
     private final ClanAuthorization caller;
     private final FamilyMemberRepository members;
@@ -95,7 +83,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
     private final FamilyMemberService profiles;
     private final FamilyMemberMapper memberMapper;
     private final FamilyRelationshipMapper edgeMapper;
-    private final FamilyRelationshipValidator edgeValidator;
+    private final FamilyRelationshipInvariantService relationshipInvariants;
     private final MemberProfileValidator profileValidator;
     private final GenealogyAudit audit;
     private final ObjectMapper json;
@@ -108,7 +96,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
     @Override
     @Transactional
     public FamilyMemberResponse archive(Long treeId, Long id, long version, boolean archived) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         var m = member(treeId, id);
         if (m.getVersion() != version) {
             conflict("VERSION_CONFLICT");
@@ -123,7 +111,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
             conflict("PRIVACY_REMOVAL_CANNOT_RESTORE");
         }
         if (!archived) {
-            edgeValidator.validateMemberDates(m);
+            relationshipInvariants.validateMemberDates(m);
         }
         m.setArchived(archived);
         m.setArchivedAt(archived ? LocalDateTime.now() : null);
@@ -135,12 +123,8 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
     }
 
     private Plan plan(FamilyTree tree, Long sourceId, Long targetId, Set<String> preferred) {
-        if (sourceId.equals(targetId)) {
-            throw new BadRequestException("Choose two distinct profiles");
-        }
-        if (!SOURCE_FIELDS.containsAll(preferred)) {
-            throw new BadRequestException("Unsupported source field");
-        }
+        MergeRequestValidator.checkDistinct(sourceId, targetId);
+        MergeRequestValidator.checkPreferredFields(preferred);
         var source = member(tree.getId(), sourceId);
         var target = member(tree.getId(), targetId);
         if (source.isArchived()
@@ -209,7 +193,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
                     || e.getToMember().getId().equals(targetId)) {
                 e.setToMember(candidate);
             }
-            if ((FamilyRelationshipValidator.partnership(e.getRelationshipType())
+            if ((RelationshipType.isPartnership(e.getRelationshipType())
                             || e.getRelationshipType() == RelationshipType.SIBLING_ASSERTION)
                     && e.getFromMember().getId() > e.getToMember().getId()) {
                 var swap = e.getFromMember();
@@ -217,7 +201,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
                 e.setToMember(swap);
             }
             if (e.getStatus() == RelationshipStatus.ACCEPTED) {
-                String key = edgeValidator.canonical(e);
+                String key = relationshipInvariants.canonicalKey(e);
                 var duplicate = keys.putIfAbsent(key, e);
                 if (duplicate != null) {
                     duplicate.setVisibility(restrict(duplicate.getVisibility(), e.getVisibility()));
@@ -242,7 +226,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
             failures.add("MERGE_LEGACY_RELATIONSHIP_REQUIRES_REVIEW");
         }
         try {
-            edgeValidator.validateAll(projected);
+            relationshipInvariants.validateAll(projected);
         } catch (BadRequestException ex) {
             failures.add("MERGE_SELF_OR_INVALID_RELATIONSHIP");
         } catch (BusinessException ex) {
@@ -348,7 +332,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
     @Override
     @Transactional
     public MemberMergeResponse merge(Long treeId, MemberMergeRequest request) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         var plan =
                 plan(
                         tree,

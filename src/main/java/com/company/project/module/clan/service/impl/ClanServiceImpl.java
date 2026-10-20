@@ -67,12 +67,12 @@ class ClanServiceImpl implements ClanService {
         Clan clan = clanMapper.toEntity(request);
         clan.setOwner(creator);
         Clan savedClan = clanRepository.saveAndFlush(clan);
-        ClanRole leader = roleRepository.save(ClanRole.builder()
-                .clan(savedClan).code(ClanRoleType.LEADER).name("Leader").build());
+        ClanRole administrator = roleRepository.save(ClanRole.builder()
+                .clan(savedClan).code(ClanRoleType.CLAN_ADMINISTRATOR).name("Clan Administrator").build());
         roleRepository.save(ClanRole.builder()
-                .clan(savedClan).code(ClanRoleType.MEMBER).name("Member").build());
+                .clan(savedClan).code(ClanRoleType.CLAN_MEMBER).name("Clan Member").build());
         membershipRepository.save(ClanMembership.builder()
-                .clan(savedClan).user(creator).role(leader)
+                .clan(savedClan).user(creator).role(administrator)
                 .status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
         return clanMapper.toResponse(savedClan);
     }
@@ -125,8 +125,8 @@ class ClanServiceImpl implements ClanService {
                 });
         ClanRole role;
         if (request.getRoleId() == null) {
-            role = roleRepository.findByClanIdAndCode(clanId, ClanRoleType.MEMBER)
-                    .orElseThrow(() -> new ResourceNotFoundException("Default MEMBER role for clan", clanId));
+            role = roleRepository.findByClanIdAndCode(clanId, ClanRoleType.CLAN_MEMBER)
+                    .orElseThrow(() -> new ResourceNotFoundException("Default CLAN_MEMBER role for clan", clanId));
         } else {
             role = roleRepository.findById(request.getRoleId())
                     .orElseThrow(() -> new ResourceNotFoundException("ClanRole", request.getRoleId()));

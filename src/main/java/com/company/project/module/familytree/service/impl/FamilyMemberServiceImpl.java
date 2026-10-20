@@ -1,6 +1,5 @@
 package com.company.project.module.familytree.service.impl;
 
-import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.familytree.dto.request.CreateFamilyMemberRequest;
@@ -17,13 +16,13 @@ import com.company.project.module.familytree.mapper.FamilyMemberMapper;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.repository.MemberNameRepository;
 import com.company.project.module.familytree.service.FamilyMemberService;
-import com.company.project.module.familytree.support.FamilyRelationshipValidator;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.GenealogyAudit;
-import com.company.project.module.familytree.support.MemberProfileValidator;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.MapperFeature;
+import com.company.project.module.familytree.service.FamilyRelationshipInvariantService;
+import com.company.project.module.familytree.validator.MemberProfileValidator;
+import com.company.project.module.familytree.validator.MemberRequestValidator;
+import com.company.project.module.familytree.validator.PatchRequestParser;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
@@ -52,7 +51,7 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
     private final FamilyMemberRepository familyMemberRepository;
     private final MemberNameRepository names;
     private final MemberProfileValidator profileValidator;
-    private final FamilyRelationshipValidator relationshipValidator;
+    private final FamilyRelationshipInvariantService relationshipInvariants;
     private final ObjectMapper objectMapper;
     private final FamilyMemberMapper familyMemberMapper;
     private final FamilyTreeAuthorization authorization;
@@ -63,11 +62,8 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
     @Transactional
     public FamilyMemberResponse createMember(CreateFamilyMemberRequest request) {
         log.info("Creating family member in tree={}", request.getFamilyTreeId());
-        FamilyTree tree = authorization.writeTree(request.getFamilyTreeId());
-        if (request.getUserId() != null) {
-            throw new BadRequestException(
-                    "Account links require the separate confirmation workflow");
-        }
+        FamilyTree tree = authorization.lockTreeForWrite(request.getFamilyTreeId());
+        MemberRequestValidator.requireNoAccountLink(request.getUserId());
         profileValidator.validate(request);
         FamilyMember member = familyMemberMapper.toEntity(request);
         member.setFamilyTree(tree);
@@ -118,7 +114,7 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
                 familyMemberRepository
                         .findTreeId(id)
                         .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", id));
-        FamilyTree tree = authorization.writeTree(treeId);
+        FamilyTree tree = authorization.lockTreeForWrite(treeId);
         FamilyMember member =
                 familyMemberRepository
                         .findById(id)
@@ -156,7 +152,7 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
                 familyMemberRepository
                         .findTreeId(id)
                         .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", id));
-        FamilyTree tree = authorization.writeTree(treeId);
+        FamilyTree tree = authorization.lockTreeForWrite(treeId);
         FamilyMember member =
                 familyMemberRepository
                         .findById(id)
@@ -203,20 +199,13 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
                 merged.putNull(structured);
             }
         }
-        CreateFamilyMemberRequest changed;
-        try {
-            ObjectMapper strict =
-                    objectMapper
-                            .copy()
-                            .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
-                            .enable(
-                                    DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-                                    DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS,
-                                    DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES);
-            changed = strict.treeToValue(merged, CreateFamilyMemberRequest.class);
-        } catch (Exception ex) {
-            throw new BadRequestException("Invalid profile field value");
-        }
+        CreateFamilyMemberRequest changed =
+                PatchRequestParser.parse(
+                        objectMapper,
+                        merged,
+                        true,
+                        CreateFamilyMemberRequest.class,
+                        "Invalid profile field value");
         profileValidator.validate(changed);
         // Replace aliases before touching the profile: repository queries may auto-flush dirty
         // entities.
@@ -240,7 +229,7 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
         member.setGenerationLevel(changed.getGenerationLevel());
         member.setUpdatedAt(LocalDateTime.now());
         tree.setUpdatedAt(LocalDateTime.now());
-        relationshipValidator.validateMemberDates(member);
+        relationshipInvariants.validateMemberDates(member);
         familyMemberRepository.flush();
         // Alias-only or same-value edits can leave the profile clean when timestamps coincide.
         if (member.getVersion() == request.expectedVersion()) {

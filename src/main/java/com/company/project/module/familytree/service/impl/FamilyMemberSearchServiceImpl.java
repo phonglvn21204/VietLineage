@@ -1,7 +1,6 @@
 package com.company.project.module.familytree.service.impl;
 
 import com.company.project.common.exception.AccessDeniedException;
-import com.company.project.common.exception.BadRequestException;
 import com.company.project.module.familytree.dto.request.MemberSearchRequest;
 import com.company.project.module.familytree.dto.response.MemberSearchPage;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
@@ -10,6 +9,7 @@ import com.company.project.module.familytree.service.FamilyMemberSearchService;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.MemberGraphFilter;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
+import com.company.project.module.familytree.validator.MemberSearchQueryValidator;
 
 import lombok.RequiredArgsConstructor;
 
@@ -39,23 +39,14 @@ class FamilyMemberSearchServiceImpl implements FamilyMemberSearchService {
             throw new AccessDeniedException("Archived profiles require the owner");
         }
         request.setTreeId(treeId);
-        if ((long) request.getPage() * request.getSize() > Integer.MAX_VALUE) {
-            throw new BadRequestException("Page offset is too large");
-        }
+        MemberSearchQueryValidator.validatePaging(request);
         if (!request.getQ().isBlank()) {
             request.setQ(VietnameseNameNormalizer.display(request.getQ()));
         } else {
             request.setQ("");
         }
-        if (!request.getQ().isEmpty() && request.getQ().split(" ").length > 8) {
-            throw new BadRequestException("Search supports at most 8 tokens");
-        }
-        if (request.getBirthYearFrom() != null
-                && request.getBirthYearTo() != null
-                && request.getBirthYearFrom() > request.getBirthYearTo()) {
-            throw new BadRequestException("Birth year range is reversed");
-        }
-        filter.validate(request);
+        MemberSearchQueryValidator.validateQuery(request);
+        MemberSearchQueryValidator.validateGraphFilters(request);
         if (!filter.requested(request)) {
             return MemberSearchPage.from(
                     members.searchMembers(request, owner, null), false, null, Map.of());

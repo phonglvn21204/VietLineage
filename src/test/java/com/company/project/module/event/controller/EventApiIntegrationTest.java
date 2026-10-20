@@ -215,7 +215,7 @@ class EventApiIntegrationTest extends GenealogyTestFixture {
     }
 
     @ParameterizedTest
-    @EnumSource(value = ClanRoleType.class, names = {"LEADER", "CO_LEADER"})
+    @EnumSource(value = ClanRoleType.class, names = {"CLAN_ADMINISTRATOR", "CLAN_MANAGER"})
     void roleLabelAndOrganizerDoNotGrantOwnerPermission(ClanRoleType roleType) throws Exception {
         ClanRole role = roles.saveAndFlush(ClanRole.builder().clan(clan).name("Synthetic role").code(roleType).build());
         var membership = memberships.findByUserIdAndClanId(reader.getId(), clan.getId()).orElseThrow();

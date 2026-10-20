@@ -1,11 +1,11 @@
 package com.company.project.module.familytree.controller;
 
-import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.response.ApiResponse;
 import com.company.project.module.familytree.dto.request.MemberSearchRequest;
 import com.company.project.module.familytree.dto.response.MemberSearchPage;
 import com.company.project.module.familytree.dto.response.MemberSearchResponse;
 import com.company.project.module.familytree.service.FamilyMemberSearchService;
+import com.company.project.module.familytree.validator.RequestParameterAllowlist;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -58,7 +58,7 @@ public class FamilyMemberSearchController {
             @PathVariable Long treeId,
             @Valid @ModelAttribute MemberSearchRequest request,
             @RequestParam Map<String, String> parameters) {
-        allow(parameters, PARAMETERS);
+        RequestParameterAllowlist.allow(parameters, PARAMETERS, "Unsupported search parameter");
         return ApiResponse.success(service.search(treeId, request));
     }
 
@@ -68,16 +68,11 @@ public class FamilyMemberSearchController {
             @RequestParam(defaultValue = "") @Size(max = 255) String q,
             @RequestParam(defaultValue = "10") @Min(1) @Max(20) int limit,
             @RequestParam Map<String, String> parameters) {
-        allow(parameters, Set.of("q", "limit"));
+        RequestParameterAllowlist.allow(
+                parameters, Set.of("q", "limit"), "Unsupported search parameter");
         MemberSearchRequest request = new MemberSearchRequest();
         request.setQ(q);
         request.setSize(limit);
         return ApiResponse.success(service.search(treeId, request).getContent());
-    }
-
-    private void allow(Map<String, String> parameters, Set<String> allowed) {
-        if (!allowed.containsAll(parameters.keySet())) {
-            throw new BadRequestException("Unsupported search parameter");
-        }
     }
 }

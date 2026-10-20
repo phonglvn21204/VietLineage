@@ -47,7 +47,7 @@ class MemberAccountLinkServiceImpl implements MemberAccountLinkService {
     @Override
     @Transactional
     public AccountLinkResponse propose(Long treeId, AccountLinkRequest request) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         var m =
                 members.findByIdAndFamilyTreeId(request.getMemberId(), treeId)
                         .orElseThrow(

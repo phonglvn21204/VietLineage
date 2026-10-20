@@ -76,10 +76,10 @@ class LocationSecurityIntegrationTest {
                 .code("LOCOTHER-" + UUID.randomUUID().toString().substring(0, 8))
                 .owner(stranger).build());
 
-        ClanRole leaderRole = roles.saveAndFlush(ClanRole.builder()
-                .clan(clanA).code(ClanRoleType.LEADER).name("Leader").build());
+        ClanRole administratorRole = roles.saveAndFlush(ClanRole.builder()
+                .clan(clanA).code(ClanRoleType.CLAN_ADMINISTRATOR).name("Clan Administrator").build());
         membership(member, clanA, null, MembershipStatus.ACTIVE);
-        membership(leader, clanA, leaderRole, MembershipStatus.ACTIVE);
+        membership(leader, clanA, administratorRole, MembershipStatus.ACTIVE);
         membership(banned, clanA, null, MembershipStatus.BANNED);
 
         publicOne = location(clanA, "Cong lang", AncestralLocationType.HISTORICAL_SITE, LocationVisibility.PUBLIC);
@@ -147,7 +147,7 @@ class LocationSecurityIntegrationTest {
     }
 
     @Test
-    void nonOwnerWritesReturn403AndPersistNothingEvenWithLeaderRole() throws Exception {
+    void nonOwnerWritesReturn403AndPersistNothingEvenWithAdministratorRole() throws Exception {
         long countBefore = locations.countByClanId(clanA.getId());
         String nameBefore = publicOne.getName();
 
@@ -166,10 +166,10 @@ class LocationSecurityIntegrationTest {
                         .header("Authorization", bearer(banned)))
                 .andExpect(status().isForbidden());
 
-        // A role=LEADER record is NOT trusted as owner. Even a role grant by
+        // A role=CLAN_ADMINISTRATOR record is NOT trusted as owner. Even a role grant by
         // the real owner cannot silently delegate owner-only Location writes.
         membership(stranger, clanA, roles.findByClanIdAndCode(
-                clanA.getId(), ClanRoleType.LEADER).orElseThrow(), MembershipStatus.ACTIVE);
+                clanA.getId(), ClanRoleType.CLAN_ADMINISTRATOR).orElseThrow(), MembershipStatus.ACTIVE);
         mvc.perform(post("/api/v1/clans/{id}/locations", clanA.getId())
                         .header("Authorization", bearer(stranger))
                         .contentType(MediaType.APPLICATION_JSON).content(validCreateBody()))
@@ -223,7 +223,7 @@ class LocationSecurityIntegrationTest {
                 .andExpect(jsonPath("$.data.totalElements").value(4))
                 .andExpect(jsonPath("$.data.content[?(@.visibility == 'PRIVATE')]").doesNotExist());
 
-        // owner_id, NOT LEADER role, unlocks PRIVATE.
+        // owner_id, NOT CLAN_ADMINISTRATOR role, unlocks PRIVATE.
         mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
                         .header("Authorization", bearer(leader)))
                 .andExpect(status().isOk())
@@ -304,7 +304,7 @@ class LocationSecurityIntegrationTest {
     }
 
     @Test
-    void selfPromotedLeaderCannotReadMembersOnlyOrPrivateLocations() throws Exception {
+    void selfPromotedAdministratorCannotReadMembersOnlyOrPrivateLocations() throws Exception {
         // Former self-grant exploit must now be blocked even for legacy clans.
         String attacker = bearer(stranger);
         mvc.perform(post("/api/v1/clans/{id}/members", clanA.getId())
@@ -312,13 +312,13 @@ class LocationSecurityIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"userId\":" + stranger.getId() + "}"))
                 .andExpect(status().isForbidden());
-        Long leaderRoleId = roles.findByClanIdAndCode(clanA.getId(), ClanRoleType.LEADER)
+        Long administratorRoleId = roles.findByClanIdAndCode(clanA.getId(), ClanRoleType.CLAN_ADMINISTRATOR)
                 .orElseThrow().getId();
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .put("/api/v1/clans/{id}/members/{userId}/role", clanA.getId(), stranger.getId())
                         .header("Authorization", attacker)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"roleId\":" + leaderRoleId + "}"))
+                        .content("{\"roleId\":" + administratorRoleId + "}"))
                 .andExpect(status().isForbidden());
 
         mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
@@ -414,12 +414,12 @@ class LocationSecurityIntegrationTest {
     }
 
     @Test
-    void unverifiedLegacyClanStaysPublicOnlyEvenWithLeaderRole() throws Exception {
+    void unverifiedLegacyClanStaysPublicOnlyEvenWithAdministratorRole() throws Exception {
         Clan legacy = clans.saveAndFlush(Clan.builder().name("Old clan")
                 .code("LEG-" + UUID.randomUUID().toString().substring(0, 8)).build());
-        ClanRole forgedLeader = roles.saveAndFlush(ClanRole.builder()
-                .clan(legacy).name("Old leader").code(ClanRoleType.LEADER).build());
-        membership(member, legacy, forgedLeader, MembershipStatus.ACTIVE);
+        ClanRole forgedAdministrator = roles.saveAndFlush(ClanRole.builder()
+                .clan(legacy).name("Old administrator").code(ClanRoleType.CLAN_ADMINISTRATOR).build());
+        membership(member, legacy, forgedAdministrator, MembershipStatus.ACTIVE);
         Location oldPrivate = location(legacy, "Private old", AncestralLocationType.CEMETERY,
                 LocationVisibility.PRIVATE);
         Location oldMembers = location(legacy, "Member old", AncestralLocationType.OTHER,
@@ -442,7 +442,7 @@ class LocationSecurityIntegrationTest {
     }
 
     @Test
-    void nonActiveMemberAndDelegatedLeaderDoNotGetPrivateOrWrites() throws Exception {
+    void nonActiveMemberAndDelegatedAdministratorDoNotGetPrivateOrWrites() throws Exception {
         User inactive = newUser();
         membership(inactive, clanA, null, MembershipStatus.INACTIVE);
         mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
@@ -450,10 +450,10 @@ class LocationSecurityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalElements").value(2));
 
-        ClanRole leaderRole = roles.findByClanIdAndCode(clanA.getId(), ClanRoleType.LEADER)
+        ClanRole administratorRole = roles.findByClanIdAndCode(clanA.getId(), ClanRoleType.CLAN_ADMINISTRATOR)
                 .orElseThrow();
         User co = newUser();
-        membership(co, clanA, leaderRole, MembershipStatus.ACTIVE);
+        membership(co, clanA, administratorRole, MembershipStatus.ACTIVE);
         mvc.perform(get("/api/v1/clans/{id}/locations", clanA.getId())
                         .header("Authorization", bearer(co)))
                 .andExpect(status().isOk())

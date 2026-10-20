@@ -8,9 +8,9 @@ import com.company.project.module.familytree.mapper.FamilyGraphMapper;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot;
 import com.company.project.module.familytree.service.FamilyGraphService;
 import com.company.project.module.familytree.service.KinshipService;
-import com.company.project.module.familytree.support.BloodKinshipCalculator;
-import com.company.project.module.familytree.support.FamilyKinshipCalculator;
-import com.company.project.module.familytree.support.VietnameseKinshipResolver;
+import com.company.project.module.familytree.support.kinship.BloodKinshipCalculator;
+import com.company.project.module.familytree.support.kinship.FamilyKinshipCalculator;
+import com.company.project.module.familytree.support.kinship.VietnameseKinshipResolver;
 
 import lombok.RequiredArgsConstructor;
 

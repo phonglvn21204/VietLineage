@@ -1,4 +1,4 @@
-package com.company.project.module.familytree.support;
+package com.company.project.module.familytree.support.kinship;
 
 /** Order of the first member relative to the second, independent of either person's address. */
 public enum RelativeOrder {

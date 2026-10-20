@@ -52,7 +52,8 @@ module/<domain>/
 ├── repository/
 ├── exception/          # Module-specific business exceptions and scoped advice
 ├── model/              # Internal immutable read models when needed
-├── support/            # Shared validators/calculators/authorization within the module
+├── support/            # Shared calculators/authorization/normalizers within the module
+├── validator/          # Module input validators; invariant checks under tree lock stay in services
 └── service/
     └── impl/
 ```
@@ -74,7 +75,7 @@ module/<domain>/
 - Import tường minh từng class/annotation ở đầu file; dùng `@Order(0)` với `import org.springframework.core.annotation.Order;`, không viết `@org.springframework.core.annotation.Order(0)` trong thân code.
 - Không wildcard import (kể cả static import). Chỉ giữ fully qualified type khi có xung đột simple-name thực sự không thể tránh; ghi rõ lý do tại vị trí đó.
 - Indent 4 spaces, mỗi statement một dòng; luôn dùng block `{}` cho if/else/for/while. Các annotation lớp/phương thức đặt trên dòng riêng.
-- `service/` chứa use-case interface; `service/impl/` chứa implementation. Helper thực tế của module ở `support/`, snapshot nội bộ ở `model/`; không thêm interface/factory chỉ cho helper thuần Java.
+- `service/` chứa use-case interface; `service/impl/` chứa implementation. Helper thực tế của module ở `support/` (calculator/authorization/normalizer), validator input ở `validator/`, snapshot nội bộ ở `model/`; không thêm interface/factory chỉ cho helper thuần Java. Check invariant phải chạy dưới lock cây/transaction thì giữ trong service, không dời vào validator.
 - Response HTTP không tham chiếu class trong `service/` hoặc `service/impl/`. Dùng DTO và mapper để giữ contract độc lập với internal model.
 - Exception đặc thù thuộc `module/<domain>/exception`; lỗi chung được tái sử dụng ở `common/exception`. Scoped advice chỉ xử lý controller của module đó; không nhân bản các lỗi chung cho từng module hoặc tạo folder rỗng.
 - Các ví dụ cache bên dưới không bật lại cache giai đoạn base; quyết định mới nhất trong memory.md được ưu tiên. Log nghiệp vụ không chứa tên, liên hệ hoặc nguồn/file riêng tư.
@@ -403,6 +404,7 @@ logging.level:
 
 ✅ module/<domain>/service/ chỉ chứa interface/use-case contract
 ✅ module/<domain>/service/impl/ chỉ chứa implementation
+✅ module/<domain>/validator/ chứa input validator; invariant dưới lock cây/transaction giữ trong service
 ✅ common/* chỉ chứa hạ tầng hoặc kiểu dùng chung thật sự
 ✅ Không tạo lại package layer toàn cục controller/service/repository/entity/dto/mapper
 ✅ Controller chỉ inject Service interface

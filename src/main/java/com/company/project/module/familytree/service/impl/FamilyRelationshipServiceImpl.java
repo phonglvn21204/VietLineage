@@ -1,6 +1,5 @@
 package com.company.project.module.familytree.service.impl;
 
-import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.familytree.dto.request.CreateFamilyRelationshipRequest;
@@ -18,16 +17,13 @@ import com.company.project.module.familytree.model.FamilyGraphSnapshot;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.repository.FamilyRelationshipRepository;
 import com.company.project.module.familytree.service.FamilyRelationshipService;
-import com.company.project.module.familytree.support.FamilyRelationshipValidator;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.GenealogyAudit;
-import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.company.project.module.familytree.service.FamilyRelationshipInvariantService;
+import com.company.project.module.familytree.validator.RelationshipRequestValidator;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-
-import jakarta.validation.Validator;
 
 import lombok.RequiredArgsConstructor;
 
@@ -50,19 +46,19 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     private final FamilyTreeAuthorization authorization;
     private final FamilyMemberRepository members;
     private final FamilyRelationshipRepository relationships;
-    private final FamilyRelationshipValidator relationshipValidator;
+    private final FamilyRelationshipInvariantService relationshipInvariants;
+    private final RelationshipRequestValidator requestValidator;
     private final FamilyRelationshipMapper mapper;
     private final ObjectMapper json;
-    private final Validator validator;
     private final GenealogyAudit audit;
 
     @Override
     @Transactional
     public FamilyRelationshipResponse create(Long treeId, CreateFamilyRelationshipRequest data) {
-        FamilyTree tree = authorization.writeTree(treeId);
+        FamilyTree tree = authorization.lockTreeForWrite(treeId);
         FamilyRelationship edge = FamilyRelationship.builder().familyTree(tree).build();
         apply(edge, data);
-        relationshipValidator.validate(edge);
+        relationshipInvariants.validate(edge);
         FamilyRelationship saved = relationships.saveAndFlush(edge);
         tree.setUpdatedAt(LocalDateTime.now());
         audit.record(tree, "CREATE", "RELATIONSHIP", saved.getId(), null, saved.getVersion());
@@ -72,16 +68,9 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     @Override
     @Transactional
     public FamilyRelationshipResponse update(Long treeId, Long id, JsonNode body) {
-        FamilyTree tree = authorization.writeTree(treeId);
+        FamilyTree tree = authorization.lockTreeForWrite(treeId);
         FamilyRelationship edge = find(treeId, id);
-        if (body == null
-                || !body.isObject()
-                || body.size() < 2
-                || !body.has("expectedVersion")
-                || !body.get("expectedVersion").isIntegralNumber()
-                || !body.get("expectedVersion").canConvertToLong()) {
-            throw new BadRequestException("Provide a relationship change and expectedVersion");
-        }
+        requestValidator.requirePatchShape(body);
         if (edge.getVersion() != body.get("expectedVersion").longValue()) {
             throw new GenealogyException(
                     "VERSION_CONFLICT", "Relationship has changed", HttpStatus.CONFLICT);
@@ -96,21 +85,11 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
                                 changed.set(f.getKey(), f.getValue());
                             }
                         });
-        CreateFamilyRelationshipRequest data;
-        try {
-            ObjectMapper strict =
-                    json.copy()
-                            .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
-                            .enable(
-                                    DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-                                    DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
-            data = strict.treeToValue(changed, CreateFamilyRelationshipRequest.class);
-        } catch (Exception ex) {
-            throw new BadRequestException("Invalid relationship field");
-        }
+        CreateFamilyRelationshipRequest data =
+                requestValidator.parsePatch(json, changed, CreateFamilyRelationshipRequest.class);
         FamilyRelationship candidate = FamilyRelationship.builder().id(id).familyTree(tree).build();
         apply(candidate, data);
-        relationshipValidator.validate(candidate);
+        relationshipInvariants.validate(candidate);
         mapper.copy(candidate, edge);
         edge.setUpdatedAt(LocalDateTime.now());
         tree.setUpdatedAt(LocalDateTime.now());
@@ -126,11 +105,9 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     }
 
     private void apply(FamilyRelationship edge, CreateFamilyRelationshipRequest data) {
-        if (!validator.validate(data).isEmpty()) {
-            throw new BadRequestException("Invalid relationship");
-        }
+        requestValidator.validateRequest(data);
         Long fromId = data.getFromMemberId(), toId = data.getToMemberId();
-        boolean partnership = FamilyRelationshipValidator.partnership(data.getRelationshipType());
+        boolean partnership = RelationshipType.isPartnership(data.getRelationshipType());
         if ((partnership || data.getRelationshipType() == RelationshipType.SIBLING_ASSERTION)
                 && fromId > toId) {
             Long swap = fromId;
@@ -165,32 +142,19 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         if (partnership || parentEpisode) {
             edge.setEpisode(
                     data.getEpisode() == null ? UUID.randomUUID().toString() : data.getEpisode());
-            if (parentEpisode && data.getPartnershipState() != null) {
-                throw new BadRequestException("Partnership state requires SPOUSE/PARTNER");
-            }
             edge.setPartnershipState(
                     partnership
                             ? (data.getPartnershipState() == null
                                     ? PartnershipState.UNKNOWN
                                     : data.getPartnershipState())
                             : null);
-            if (edge.getEpisode().isBlank()) {
-                throw new BadRequestException("Episode cannot be blank");
-            }
+            requestValidator.validateEpisodeRules(data, parentEpisode, edge.getEpisode());
         } else {
-            if (data.getEpisode() != null || data.getPartnershipState() != null) {
-                throw new BadRequestException(
-                        "Episode requires partnership or adoptive/legal parentage");
-            }
+            requestValidator.validateNoEpisode(data);
             edge.setEpisode(null);
             edge.setPartnershipState(null);
         }
-        if (data.getRelationshipType() != RelationshipType.PARENT_CHILD
-                && data.getRelationshipType() != RelationshipType.SIBLING_ASSERTION
-                && data.getRelationshipType() != RelationshipType.ANCESTOR_ASSERTION
-                && data.getParentageKind() != null) {
-            throw new BadRequestException("Parentage kind does not apply to this relationship");
-        }
+        requestValidator.validateParentageKindApplicability(data);
     }
 
     @Override
@@ -261,7 +225,7 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
             }
         }
         if (authorization.isOwner(edge.getFamilyTree().getClan())
-                && FamilyRelationshipValidator.partnership(edge.getRelationshipType())) {
+                && RelationshipType.isPartnership(edge.getRelationshipType())) {
             boolean overlap =
                     relationships
                             .findByFamilyTreeIdAndStatus(
@@ -270,7 +234,7 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
                             .filter(
                                     e ->
                                             !Objects.equals(e.getId(), edge.getId())
-                                                    && FamilyRelationshipValidator.partnership(
+                                                    && RelationshipType.isPartnership(
                                                             e.getRelationshipType()))
                             .filter(
                                     e ->

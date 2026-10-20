@@ -33,8 +33,8 @@ VALUES (900001, now(), now(), 'VL-DEMO', 'Họ Trần — dữ liệu giả lậ
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO clan_roles (id, created_at, updated_at, clan_id, code, name)
-VALUES (900001, now(), now(), 900001, 'LEADER', 'Chủ clan'),
-       (900002, now(), now(), 900001, 'MEMBER', 'Thành viên')
+VALUES (900001, now(), now(), 900001, 'CLAN_ADMINISTRATOR', 'Clan Administrator'),
+       (900002, now(), now(), 900001, 'CLAN_MEMBER', 'Clan Member')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO clan_memberships (id, created_at, updated_at, joined_at, status, clan_id, role_id, user_id)

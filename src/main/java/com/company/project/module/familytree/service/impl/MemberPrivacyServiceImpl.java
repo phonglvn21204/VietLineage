@@ -160,7 +160,7 @@ class MemberPrivacyServiceImpl implements MemberPrivacyService {
                 Objects.requireNonNull(
                         tx.execute(
                                 s -> {
-                                    var tree = auth.writeTree(treeId);
+                                    var tree = auth.lockTreeForWrite(treeId);
                                     var request = request(treeId, id);
                                     var member = request.getMember();
                                     if (request.getVersion() != body.getExpectedVersion()
@@ -258,7 +258,7 @@ class MemberPrivacyServiceImpl implements MemberPrivacyService {
         return Objects.requireNonNull(
                 tx.execute(
                         s -> {
-                            var tree = auth.writeTree(treeId);
+                            var tree = auth.lockTreeForWrite(treeId);
                             var request = request(treeId, id);
                             var member = request.getMember();
                             if (request.getVersion() != state.version()

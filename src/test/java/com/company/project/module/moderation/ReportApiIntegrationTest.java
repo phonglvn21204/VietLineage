@@ -410,7 +410,7 @@ class ReportApiIntegrationTest extends ReportIntegrationFixture {
                 "memberId", foreign.getId())), 404);
         send(outsider, "POST", reportBase, createBody(memberTarget()), 404);
         tx(() -> {
-            ClanRole role = ClanRole.builder().clan(clan).code(ClanRoleType.LEADER).name("Synthetic leader label").build();
+            ClanRole role = ClanRole.builder().clan(clan).code(ClanRoleType.CLAN_ADMINISTRATOR).name("Synthetic administrator label").build();
             em.persist(role);
             memberships.findByUserIdAndClanId(reader.getId(), clan.getId()).orElseThrow().setRole(role);
         });

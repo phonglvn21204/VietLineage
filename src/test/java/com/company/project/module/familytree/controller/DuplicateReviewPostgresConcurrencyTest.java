@@ -89,7 +89,7 @@ class DuplicateReviewPostgresConcurrencyTest extends DuplicateReviewFixture {
                 assertThat(release.await(30, TimeUnit.SECONDS)).isTrue();
                 return result;
             }).when(access).write(anyLong());
-            doAnswer(call -> { secondEntered.countDown(); return call.callRealMethod(); }).when(authority).writeTree(anyLong());
+            doAnswer(call -> { secondEntered.countDown(); return call.callRealMethod(); }).when(authority).lockTreeForWrite(anyLong());
         } else {
             doAnswer(call -> {
                 Object result = call.callRealMethod();
@@ -98,7 +98,7 @@ class DuplicateReviewPostgresConcurrencyTest extends DuplicateReviewFixture {
                     assertThat(release.await(30, TimeUnit.SECONDS)).isTrue();
                 }
                 return result;
-            }).when(authority).writeTree(anyLong());
+            }).when(authority).lockTreeForWrite(anyLong());
             doAnswer(call -> { secondEntered.countDown(); return call.callRealMethod(); }).when(access).write(anyLong());
         }
         var pool = Executors.newFixedThreadPool(2);

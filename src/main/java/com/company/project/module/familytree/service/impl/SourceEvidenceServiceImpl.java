@@ -1,6 +1,5 @@
 package com.company.project.module.familytree.service.impl;
 
-import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.clan.service.ClanAuthorization;
@@ -24,6 +23,7 @@ import com.company.project.module.familytree.service.EvidenceFileStorage;
 import com.company.project.module.familytree.service.SourceEvidenceService;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
+import com.company.project.module.familytree.validator.EvidenceRequestValidator;
 
 import lombok.RequiredArgsConstructor;
 
@@ -32,9 +32,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.URI;
 import java.time.LocalDateTime;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -80,23 +78,8 @@ class SourceEvidenceServiceImpl implements SourceEvidenceService {
 
     private List<FamilyRelationship> validate(Long treeId, EvidenceRequest request) {
         request.setTitle(VietnameseNameNormalizer.display(request.getTitle()));
-        if (request.getSourceUrl() != null && !request.getSourceUrl().isBlank()) {
-            try {
-                var uri = URI.create(request.getSourceUrl());
-                if (!("http".equalsIgnoreCase(uri.getScheme())
-                                || "https".equalsIgnoreCase(uri.getScheme()))
-                        || uri.getHost() == null
-                        || uri.getUserInfo() != null) {
-                    throw new IllegalArgumentException();
-                }
-            } catch (IllegalArgumentException ex) {
-                throw new BadRequestException("Invalid source URL");
-            }
-        }
-        if (new HashSet<>(request.getRelationshipIds()).size()
-                != request.getRelationshipIds().size()) {
-            throw new BadRequestException("Duplicate relationship attachment");
-        }
+        EvidenceRequestValidator.checkSourceUrl(request.getSourceUrl());
+        EvidenceRequestValidator.checkRelationshipIds(request.getRelationshipIds());
         return request.getRelationshipIds().stream()
                 .map(
                         id ->
@@ -127,7 +110,7 @@ class SourceEvidenceServiceImpl implements SourceEvidenceService {
     @Override
     @Transactional
     public EvidenceResponse create(Long treeId, EvidenceRequest request) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         var attached = validate(treeId, request);
         var source =
                 SourceEvidence.builder()
@@ -146,16 +129,12 @@ class SourceEvidenceServiceImpl implements SourceEvidenceService {
     @Override
     @Transactional
     public EvidenceResponse update(Long treeId, Long id, EvidenceRequest request) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         var source = evidence(treeId, id);
         editable(source);
-        if (request.getExpectedVersion() == null) {
-            throw new BadRequestException("expectedVersion is required");
-        }
+        EvidenceRequestValidator.checkExpectedVersion(request.getExpectedVersion());
         version(source, request.getExpectedVersion());
-        if (!source.getFamilyMember().getId().equals(request.getMemberId())) {
-            throw new BadRequestException("Evidence cannot move to another profile");
-        }
+        EvidenceRequestValidator.checkMemberUnchanged(source, request);
         var attached = validate(treeId, request);
         links.deleteByEvidenceId(id);
         links.flush();
@@ -254,7 +233,7 @@ class SourceEvidenceServiceImpl implements SourceEvidenceService {
     @Override
     @Transactional
     public EvidenceFileResponse upload(Long treeId, Long id, EvidenceUploadRequest request) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         var source = evidence(treeId, id);
         editable(source);
         version(source, request.getExpectedVersion());
@@ -303,7 +282,7 @@ class SourceEvidenceServiceImpl implements SourceEvidenceService {
     @Override
     @Transactional
     public EvidenceResponse verify(Long treeId, Long id, long expectedVersion) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         var source = evidence(treeId, id);
         editable(source);
         version(source, expectedVersion);

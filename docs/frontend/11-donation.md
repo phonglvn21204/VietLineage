@@ -90,7 +90,7 @@ Các endpoint list dùng chung parser:
 Mọi POST ghi sổ tài chính đều bắt buộc header:
 
 ```http
-Idempotency-Key: 7f3c2a1e-... 
+Idempotency-Key: 7f3c2a1e-...
 ```
 
 - Định dạng: `[A-Za-z0-9._:-]{1,128}`.

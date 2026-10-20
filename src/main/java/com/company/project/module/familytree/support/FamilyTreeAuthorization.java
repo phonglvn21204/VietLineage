@@ -49,7 +49,7 @@ public class FamilyTreeAuthorization {
         return tree;
     }
 
-    public FamilyTree writeTree(Long id) {
+    public FamilyTree lockTreeForWrite(Long id) {
         FamilyTree tree =
                 trees.findOneById(id)
                         .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", id));

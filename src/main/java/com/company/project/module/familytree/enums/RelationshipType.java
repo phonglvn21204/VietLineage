@@ -12,5 +12,13 @@ public enum RelationshipType {
     ADOPTIVE_CHILD,
     SIBLING,
     GRANDPARENT_GRANDCHILD,
-    OTHER
+    OTHER;
+
+    public static boolean isAncestry(RelationshipType type) {
+        return type == PARENT_CHILD || type == ANCESTOR_ASSERTION;
+    }
+
+    public static boolean isPartnership(RelationshipType type) {
+        return type == SPOUSE || type == PARTNER;
+    }
 }

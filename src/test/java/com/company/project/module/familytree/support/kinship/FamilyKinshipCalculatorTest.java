@@ -1,4 +1,4 @@
-package com.company.project.module.familytree.support;
+package com.company.project.module.familytree.support.kinship;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -10,6 +10,7 @@ import com.company.project.module.familytree.enums.ParentageKind;
 import com.company.project.module.familytree.enums.PartnershipState;
 import com.company.project.module.familytree.enums.RelationshipType;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot;
+import com.company.project.module.familytree.model.KinshipAnalysis;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot.Edge;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot.Node;
 
@@ -24,7 +25,7 @@ import java.util.Map;
 class FamilyKinshipCalculatorTest {
     private final BloodKinshipCalculator blood = new BloodKinshipCalculator();
     private final FamilyKinshipCalculator family =
-            new FamilyKinshipCalculator(blood, new RelationshipTemporalEvaluator());
+            new FamilyKinshipCalculator(new RelationshipTemporalEvaluator());
     private final Map<Long, Node> nodes = new LinkedHashMap<>();
     private final List<Edge> edges = new ArrayList<>();
 
@@ -102,6 +103,44 @@ class FamilyKinshipCalculatorTest {
                 .contains("HISTORICAL", "DEFINITELY_ACTIVE");
     }
 
+    @Test
+    void affinityEpisodesKeepTemporalGroupsInEncounterOrder() {
+        parent(1, 2, ParentageKind.BIOLOGICAL, ParentRole.MOTHER);
+        direct(2, 3, RelationshipType.SPOUSE, PartnershipState.DIVORCED);
+        direct(2, 3, RelationshipType.SPOUSE, PartnershipState.ACTIVE);
+
+        var forward = calculate(1, 3);
+        var reverse = calculate(3, 1);
+        assertThat(forward.limited()).isFalse();
+        assertThat(forward.relations()).extracting(r -> r.type())
+                .containsExactly("AFFINITY", "AFFINITY");
+        assertThat(forward.relations()).extracting(r -> r.temporalState())
+                .containsExactly("HISTORICAL", "DEFINITELY_ACTIVE");
+        assertThat(reverse.relations()).extracting(r -> r.temporalState())
+                .containsExactly("HISTORICAL", "DEFINITELY_ACTIVE");
+        for (int i = 0; i < forward.relations().size(); i++) {
+            assertThat(reverse.relations().get(i).fromCallsTo())
+                    .isEqualTo(forward.relations().get(i).toCallsFrom());
+            assertThat(reverse.relations().get(i).toCallsFrom())
+                    .isEqualTo(forward.relations().get(i).fromCallsTo());
+        }
+    }
+
+    @Test
+    void affinityExplanationLimitDoesNotExhaustSearch() {
+        parent(1, 2, ParentageKind.BIOLOGICAL, ParentRole.MOTHER);
+        direct(2, 3, RelationshipType.SPOUSE, PartnershipState.ACTIVE);
+        direct(2, 3, RelationshipType.SPOUSE, PartnershipState.ACTIVE);
+
+        var result = family.calculate(graph(), 1L, 3L, null, 20, 1);
+        assertThat(result.limited()).isFalse();
+        assertThat(result.relations()).hasSize(1);
+        var relation = result.relations().get(0);
+        assertThat(relation.explanationsTruncated()).isTrue();
+        assertThat(relation.paths()).hasSize(1);
+        assertThat(relation.paths().get(0).edgeIds()).containsExactly(1L, 2L);
+    }
+
     private void parent(long p, long c, ParentageKind kind, ParentRole role) {
         nodes.putIfAbsent(p, node(p, Gender.UNKNOWN));
         nodes.putIfAbsent(c, node(c, Gender.UNKNOWN));
@@ -160,7 +199,7 @@ class FamilyKinshipCalculatorTest {
                 1L, 0, KinshipPolicy.DESCRIPTIVE, nodes, edges, List.of(), false);
     }
 
-    private BloodKinshipCalculator.Analysis calculate(long a, long b) {
+    private KinshipAnalysis calculate(long a, long b) {
         return family.calculate(graph(), a, b, null, 20, 5);
     }
 }

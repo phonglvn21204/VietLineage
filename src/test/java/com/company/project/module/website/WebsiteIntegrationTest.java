@@ -98,7 +98,7 @@ class WebsiteIntegrationTest extends EventIntegrationFixture {
     void managementCannotBeInheritedFromMembershipAndOutsiderCannotReadContent() throws Exception {
         JsonNode w = create();
         publish(w);
-        ClanRole leader = roles.saveAndFlush(ClanRole.builder().clan(clan).code(ClanRoleType.LEADER).name("Synthetic leader").build());
+        ClanRole leader = roles.saveAndFlush(ClanRole.builder().clan(clan).code(ClanRoleType.CLAN_ADMINISTRATOR).name("Synthetic administrator").build());
         tx(() -> memberships.findByUserIdAndClanId(reader.getId(), clan.getId()).orElseThrow().setRole(leader));
         call(reader, "GET", "", null, 403);
         call(reader, "PATCH", "", Map.of("version", 0, "title", "No"), 403);

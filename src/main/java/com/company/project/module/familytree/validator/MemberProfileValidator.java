@@ -1,4 +1,4 @@
-package com.company.project.module.familytree.support;
+package com.company.project.module.familytree.validator;
 
 import com.company.project.common.exception.BadRequestException;
 import com.company.project.module.familytree.dto.request.CreateFamilyMemberRequest;
@@ -7,6 +7,7 @@ import com.company.project.module.familytree.entity.GenealogyDate;
 import com.company.project.module.familytree.enums.DatePrecision;
 import com.company.project.module.familytree.enums.DateQualifier;
 import com.company.project.module.familytree.enums.LifeStatus;
+import com.company.project.module.familytree.support.VietnameseNameNormalizer;
 
 import jakarta.validation.Validator;
 

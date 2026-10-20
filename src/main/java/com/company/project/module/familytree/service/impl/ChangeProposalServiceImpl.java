@@ -1,6 +1,5 @@
 package com.company.project.module.familytree.service.impl;
 
-import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.clan.service.ClanAuthorization;
@@ -31,14 +30,12 @@ import com.company.project.module.familytree.service.FamilyRelationshipService;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.GenealogyAudit;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
-import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.company.project.module.familytree.validator.ProposalPayloadValidator;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import jakarta.persistence.criteria.JoinType;
-import jakarta.validation.Validator;
 
 import lombok.RequiredArgsConstructor;
 
@@ -68,7 +65,7 @@ class ChangeProposalServiceImpl implements ChangeProposalService {
     private final GenealogyAudit audit;
     private final ChangeProposalMapper mapper;
     private final ObjectMapper json;
-    private final Validator validator;
+    private final ProposalPayloadValidator payloadValidator;
 
     private FamilyMember member(Long treeId, Long id) {
         var member =
@@ -76,24 +73,6 @@ class ChangeProposalServiceImpl implements ChangeProposalService {
                         .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", id));
         auth.requireMemberRead(member);
         return member;
-    }
-
-    private <T> T parse(JsonNode payload, Class<T> type) {
-        try {
-            var strict =
-                    json.copy()
-                            .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
-                            .enable(
-                                    DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-                                    DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
-            T result = strict.treeToValue(payload, type);
-            if (!validator.validate(result).isEmpty()) {
-                throw new IllegalArgumentException();
-            }
-            return result;
-        } catch (Exception ex) {
-            throw new BadRequestException("Invalid proposal payload");
-        }
     }
 
     @Override
@@ -104,9 +83,7 @@ class ChangeProposalServiceImpl implements ChangeProposalService {
                         .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", treeId));
         auth.requireRead(tree.getClan());
         JsonNode payload = request.getPayload();
-        if (!payload.isObject() || payload.toString().length() > 32768) {
-            throw new BadRequestException("Invalid proposal payload size");
-        }
+        payloadValidator.checkShape(payload);
         var proposal =
                 ChangeProposal.builder()
                         .familyTree(tree)
@@ -120,31 +97,18 @@ class ChangeProposalServiceImpl implements ChangeProposalService {
                         .build();
         switch (request.getAction()) {
             case PATCH_MEMBER -> {
-                if (request.getTargetId() == null) {
-                    throw new BadRequestException("targetId is required");
-                }
+                payloadValidator.checkPatchMember(request);
                 UpdateFamilyMemberRequest.fromJson(payload);
                 proposal.setSubjectMember(member(treeId, request.getTargetId()));
             }
             case CREATE_RELATIONSHIP -> {
-                if (request.getTargetId() != null || payload.has("status")) {
-                    throw new BadRequestException(
-                            "New relationship proposals cannot set targetId/status");
-                }
-                var data = parse(payload, CreateFamilyRelationshipRequest.class);
+                payloadValidator.checkCreateRelationship(request, payload);
+                var data = payloadValidator.parse(payload, CreateFamilyRelationshipRequest.class);
                 proposal.setSubjectMember(member(treeId, data.getFromMemberId()));
                 proposal.setOtherMember(member(treeId, data.getToMemberId()));
             }
             case PATCH_RELATIONSHIP -> {
-                if (request.getTargetId() == null
-                        || payload.has("status")
-                        || payload.size() < 2
-                        || !payload.has("expectedVersion")
-                        || !payload.get("expectedVersion").isIntegralNumber()
-                        || !payload.get("expectedVersion").canConvertToLong()
-                        || payload.get("expectedVersion").asLong(-1) < 0) {
-                    throw new BadRequestException("Provide targetId/version without status");
-                }
+                payloadValidator.checkPatchRelationship(request, payload);
                 var existing = relationshipService.get(treeId, request.getTargetId());
                 var merged = (ObjectNode) json.valueToTree(existing);
                 merged.remove(List.of("id", "familyTreeId", "version", "warnings"));
@@ -155,7 +119,7 @@ class ChangeProposalServiceImpl implements ChangeProposalService {
                                         merged.set(f.getKey(), f.getValue());
                                     }
                                 });
-                var data = parse(merged, CreateFamilyRelationshipRequest.class);
+                var data = payloadValidator.parse(merged, CreateFamilyRelationshipRequest.class);
                 proposal.setTargetRelationship(
                         relationships
                                 .findByIdAndFamilyTreeId(request.getTargetId(), treeId)
@@ -268,7 +232,7 @@ class ChangeProposalServiceImpl implements ChangeProposalService {
     @Override
     @Transactional
     public ProposalResponse review(Long treeId, Long id, ProposalReviewRequest request) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         var p = find(treeId, id);
         if (p.getVersion() != request.getExpectedVersion()) {
             conflict("VERSION_CONFLICT");
@@ -277,15 +241,8 @@ class ChangeProposalServiceImpl implements ChangeProposalService {
             conflict("PROPOSAL_NOT_PENDING");
         }
         if (request.getDecision() == ReviewDecision.APPROVED) {
-            if (p.getAction() == null) {
-                throw new BadRequestException("Legacy proposal requires explicit re-submission");
-            }
-            JsonNode payload;
-            try {
-                payload = json.readTree(p.getPayloadJson());
-            } catch (Exception ex) {
-                throw new BadRequestException("Invalid stored proposal");
-            }
+            payloadValidator.requireAction(p.getAction());
+            JsonNode payload = payloadValidator.stored(p.getPayloadJson());
             switch (p.getAction()) {
                 case PATCH_MEMBER -> {
                     member(treeId, p.getTargetId());
@@ -293,7 +250,7 @@ class ChangeProposalServiceImpl implements ChangeProposalService {
                             p.getTargetId(), UpdateFamilyMemberRequest.fromJson(payload));
                 }
                 case CREATE_RELATIONSHIP -> {
-                    var data = parse(payload, CreateFamilyRelationshipRequest.class);
+                    var data = payloadValidator.parse(payload, CreateFamilyRelationshipRequest.class);
                     data.setStatus(RelationshipStatus.ACCEPTED);
                     relationshipService.create(treeId, data);
                 }

@@ -66,7 +66,7 @@ class SiblingOrderServiceImpl implements SiblingOrderService {
     @Override
     @Transactional
     public SiblingOrderResponse create(Long treeId, SiblingOrderRequest request) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         if (request.getOlderMemberId().equals(request.getYoungerMemberId())) {
             conflict("ORDER_SELF");
         }
@@ -168,7 +168,7 @@ class SiblingOrderServiceImpl implements SiblingOrderService {
     @Override
     @Transactional
     public void delete(Long treeId, Long id, long version) {
-        var tree = auth.writeTree(treeId);
+        var tree = auth.lockTreeForWrite(treeId);
         var order =
                 orders.findById(id)
                         .filter(o -> o.getParent().getFamilyTree().getId().equals(treeId))

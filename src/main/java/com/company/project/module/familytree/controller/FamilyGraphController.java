@@ -1,10 +1,10 @@
 package com.company.project.module.familytree.controller;
 
-import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.response.ApiResponse;
 import com.company.project.module.familytree.dto.response.FamilyGraphResponse;
 import com.company.project.module.familytree.enums.GraphDirection;
 import com.company.project.module.familytree.service.FamilyGraphService;
+import com.company.project.module.familytree.validator.RequestParameterAllowlist;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -38,16 +38,16 @@ public class FamilyGraphController {
             @RequestParam(defaultValue = "1000") @Min(1) @Max(4000) int maxEdges,
             @RequestParam(defaultValue = "false") boolean includeArchived,
             @RequestParam Map<String, String> parameters) {
-        if (!Set.of(
+        RequestParameterAllowlist.allow(
+                parameters,
+                Set.of(
                         "focusMemberId",
                         "direction",
                         "depth",
                         "maxNodes",
                         "maxEdges",
-                        "includeArchived")
-                .containsAll(parameters.keySet())) {
-            throw new BadRequestException("Unsupported graph parameter");
-        }
+                        "includeArchived"),
+                "Unsupported graph parameter");
         return ApiResponse.success(
                 service.graph(
                         treeId,

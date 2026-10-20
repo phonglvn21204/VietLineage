@@ -83,7 +83,7 @@ class ClanMemberLifecycleIntegrationTest {
     @Test void ownerAddsMemberOnceWithDefaultRole() throws Exception {
         User owner = user(), target = user();
         Clan clan = clan(owner);
-        Long memberRoleId = roles.findByClanIdAndCode(clan.getId(), ClanRoleType.MEMBER)
+        Long memberRoleId = roles.findByClanIdAndCode(clan.getId(), ClanRoleType.CLAN_MEMBER)
                 .orElseThrow().getId();
 
         MvcResult result = add(owner, clan.getId(), target.getId());

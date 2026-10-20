@@ -1,4 +1,4 @@
-package com.company.project.module.familytree.support;
+package com.company.project.module.familytree.service.impl;
 
 import com.company.project.common.exception.BadRequestException;
 import com.company.project.module.familytree.entity.FamilyMember;
@@ -10,11 +10,12 @@ import com.company.project.module.familytree.enums.RelationshipStatus;
 import com.company.project.module.familytree.enums.RelationshipType;
 import com.company.project.module.familytree.exception.GenealogyException;
 import com.company.project.module.familytree.repository.FamilyRelationshipRepository;
+import com.company.project.module.familytree.service.FamilyRelationshipInvariantService;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -26,20 +27,12 @@ import java.util.Objects;
 import java.util.Set;
 
 /** All writers, including proposals and merges, validate against the tree locked by the caller. */
-@Component
+@Service
 @RequiredArgsConstructor
-public class FamilyRelationshipValidator {
+class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvariantService {
     private final FamilyRelationshipRepository relationships;
 
-    public static boolean ancestry(FamilyRelationship e) {
-        return e.getRelationshipType() == RelationshipType.PARENT_CHILD
-                || e.getRelationshipType() == RelationshipType.ANCESTOR_ASSERTION;
-    }
-
-    public static boolean partnership(RelationshipType type) {
-        return type == RelationshipType.SPOUSE || type == RelationshipType.PARTNER;
-    }
-
+    @Override
     public void validate(FamilyRelationship edge) {
         facts(edge, false);
         if (edge.getStatus() != RelationshipStatus.ACCEPTED) {
@@ -107,6 +100,7 @@ public class FamilyRelationshipValidator {
         }
     }
 
+    @Override
     public void validateAll(List<FamilyRelationship> finalEdges) {
         Set<String> roles = new HashSet<>(), canonical = new HashSet<>();
         Map<Long, List<Long>> children = new HashMap<>();
@@ -123,11 +117,11 @@ public class FamilyRelationshipValidator {
                     && !roles.add(edge.getToMember().getId() + ":" + edge.getParentRole())) {
                 conflict("PARENT_CONFLICT", "An accepted biological parent already has this role");
             }
-            edge.setCanonicalKey(canonical(edge));
+            edge.setCanonicalKey(canonicalKey(edge));
             if (!canonical.add(edge.getCanonicalKey())) {
                 conflict("DUPLICATE_RELATIONSHIP", "Accepted relationship already exists");
             }
-            if (ancestry(edge)) {
+            if (RelationshipType.isAncestry(edge.getRelationshipType())) {
                 Long a = edge.getFromMember().getId(), b = edge.getToMember().getId();
                 children.computeIfAbsent(a, k -> new ArrayList<>()).add(b);
                 degree.putIfAbsent(a, 0);
@@ -156,7 +150,8 @@ public class FamilyRelationshipValidator {
         }
     }
 
-    public String canonical(FamilyRelationship edge) {
+    @Override
+    public String canonicalKey(FamilyRelationship edge) {
         String key =
                 edge.getRelationshipType()
                         + ":"
@@ -169,7 +164,7 @@ public class FamilyRelationshipValidator {
                 key += ":" + edge.getEpisode();
             }
         }
-        if (partnership(edge.getRelationshipType())) {
+        if (RelationshipType.isPartnership(edge.getRelationshipType())) {
             key += ":" + edge.getEpisode();
         }
         if (edge.getRelationshipType() == RelationshipType.ANCESTOR_ASSERTION) {
@@ -178,6 +173,7 @@ public class FamilyRelationshipValidator {
         return key;
     }
 
+    @Override
     public void validateMemberDates(FamilyMember member) {
         for (FamilyRelationship edge :
                 relationships.findByFamilyTreeIdAndStatus(

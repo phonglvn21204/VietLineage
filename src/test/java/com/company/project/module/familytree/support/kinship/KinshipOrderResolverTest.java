@@ -1,4 +1,4 @@
-package com.company.project.module.familytree.support;
+package com.company.project.module.familytree.support.kinship;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

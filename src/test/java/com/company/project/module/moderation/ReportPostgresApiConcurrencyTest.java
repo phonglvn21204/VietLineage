@@ -272,7 +272,7 @@ class ReportPostgresApiConcurrencyTest extends ReportIntegrationFixture {
                 await(release);
             }
             return tree;
-        }).when(treeAuthority).writeTree(eq(tree.getId()));
+        }).when(treeAuthority).lockTreeForWrite(eq(tree.getId()));
         ExecutorService workers = Executors.newFixedThreadPool(2);
         try {
             if (domainFirst) {

@@ -23,7 +23,7 @@ import com.company.project.module.familytree.enums.RelationshipType;
 import com.company.project.module.familytree.repository.FamilyRelationshipRepository;
 import com.company.project.module.familytree.repository.MemberNameRepository;
 import com.company.project.module.familytree.service.EvidenceFileStorage;
-import com.company.project.module.familytree.support.FamilyRelationshipValidator;
+import com.company.project.module.familytree.service.FamilyRelationshipInvariantService;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
@@ -52,7 +52,7 @@ import java.util.stream.IntStream;
 class MemberDuplicateIntegrationTest extends GenealogyTestFixture {
     @Autowired MemberNameRepository names;
     @Autowired FamilyRelationshipRepository edges;
-    @Autowired FamilyRelationshipValidator edgeValidator;
+    @Autowired FamilyRelationshipInvariantService edgeInvariants;
     @Autowired JdbcTemplate jdbc;
     @MockBean EvidenceFileStorage files;
     private User owner;
@@ -139,7 +139,7 @@ class MemberDuplicateIntegrationTest extends GenealogyTestFixture {
         var other = parent(parent, candidate, RelationshipStatus.DISPUTED);
         query(source, owner).andExpect(jsonPath("$.data.totalCandidates").value(0));
         other.setStatus(RelationshipStatus.ACCEPTED);
-        other.setCanonicalKey(edgeValidator.canonical(other));
+        other.setCanonicalKey(edgeInvariants.canonicalKey(other));
         edges.saveAndFlush(other);
         var body = data(query(source, owner).andExpect(status().isOk()));
         assertThat(body.at("/candidates/0/signals").toString()).contains("SHARED_PARENT");
@@ -340,7 +340,7 @@ class MemberDuplicateIntegrationTest extends GenealogyTestFixture {
                 .parentageKind(ParentageKind.BIOLOGICAL).parentRole(ParentRole.FATHER)
                 .status(state).sourceNote("Test fixture").build();
         if (state == RelationshipStatus.ACCEPTED) {
-            edge.setCanonicalKey(edgeValidator.canonical(edge));
+            edge.setCanonicalKey(edgeInvariants.canonicalKey(edge));
         }
         return edges.saveAndFlush(edge);
     }
@@ -352,7 +352,7 @@ class MemberDuplicateIntegrationTest extends GenealogyTestFixture {
                 .relationshipType(RelationshipType.SPOUSE).status(RelationshipStatus.ACCEPTED)
                 .partnershipState(PartnershipState.ACTIVE).episode("fixture")
                 .sourceNote("Test fixture").build();
-        edge.setCanonicalKey(edgeValidator.canonical(edge));
+        edge.setCanonicalKey(edgeInvariants.canonicalKey(edge));
         edges.saveAndFlush(edge);
     }
 

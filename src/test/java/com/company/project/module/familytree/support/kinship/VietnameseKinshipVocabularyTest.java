@@ -1,4 +1,4 @@
-package com.company.project.module.familytree.support;
+package com.company.project.module.familytree.support.kinship;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,6 +23,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -36,7 +37,7 @@ class VietnameseKinshipVocabularyTest {
             new VietnameseKinshipResolver(new KinshipOrderResolver());
     private final BloodKinshipCalculator blood = new BloodKinshipCalculator();
     private final FamilyKinshipCalculator family =
-            new FamilyKinshipCalculator(blood, new RelationshipTemporalEvaluator());
+            new FamilyKinshipCalculator(new RelationshipTemporalEvaluator());
     private final Map<Long, FamilyGraphSnapshot.Node> nodes = new LinkedHashMap<>();
     private final List<FamilyGraphSnapshot.Edge> edges = new ArrayList<>();
     private final List<FamilyGraphSnapshot.Order> orders = new ArrayList<>();
@@ -363,6 +364,29 @@ class VietnameseKinshipVocabularyTest {
         assertThat(reverse ? result.toFromDescription() : result.fromToDescription())
                 .contains("phối ngẫu");
         assertThat(result.paths()).isEqualTo(raw.paths());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void affinalTitleRequiresSpouseEdgeInCurrentSnapshot(boolean reverse) {
+        uncleFamily(ParentRole.MOTHER, Gender.MALE, ParentageKind.BIOLOGICAL);
+        statedOrder(false);
+        node(6, Gender.FEMALE);
+        partnership(4, 6, RelationshipType.SPOUSE);
+        FamilyGraphSnapshot complete = snapshot();
+        long from = reverse ? 6 : 5;
+        long to = reverse ? 5 : 6;
+        Relation raw = family.calculate(complete, from, to, null, 20, 20).relations().get(0);
+        Relation titled = resolver.resolve(complete, from, to, raw);
+        assertThat(reverse ? titled.toCallsFrom() : titled.fromCallsTo()).startsWith("mợ (");
+
+        edges.removeIf(edge -> edge.type() == RelationshipType.SPOUSE);
+        Relation result = resolver.resolve(snapshot(), from, to, raw);
+        assertThat(result.fromCallsTo()).isEqualTo(raw.fromCallsTo());
+        assertThat(result.toCallsFrom()).isEqualTo(raw.toCallsFrom());
+        assertThat(result.paths()).isEqualTo(raw.paths());
+        assertThat(result.type()).isEqualTo(raw.type());
+        assertThat(result.basis()).isEqualTo(raw.basis());
     }
 
     static Stream<Arguments> spouseCases() {

@@ -145,7 +145,7 @@ public final class DonationBackupVerification {
 
     private void financialInvariants(Connection c) throws SQLException {
         boolean fresh = "true".equals(System.getenv("DB_BASELINE_VERIFY"));
-        require(number(c, "select count(*) from flyway_schema_history") == (fresh ? 7 : 10), "Unexpected migration lineage size");
+        require(number(c, "select count(*) from flyway_schema_history") == (fresh ? 8 : 11), "Unexpected migration lineage size");
         require(fresh ? number(c, "select count(*) from flyway_schema_history where success and version='1' and type='SQL' "
                 + "and script='" + FreshPostgresMigrationStrategy.SCRIPT + "'") == 1
                     && number(c, "select count(*) from flyway_schema_history where success and version='2' and type='SQL' "
