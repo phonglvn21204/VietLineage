@@ -27,7 +27,8 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String REPORT_QUOTA_SCRIPT = "V6__report_quota_foundation.sql";
     public static final String DUPLICATE_REVIEW_SCRIPT = "V7__duplicate_review_workflow.sql";
     public static final String CLAN_ROLE_SCRIPT = "V8__clan_role_codes.sql";
-    public static final String TARGET = "8";
+    public static final String SUBSCRIPTION_SCRIPT = "V9__subscription_foundation.sql";
+    public static final String TARGET = "9";
     private final Environment environment;
 
     @Override
@@ -62,7 +63,8 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
             try (var statement = c.createStatement(); var rows = statement.executeQuery(
                     "select version,type,script,success from public.flyway_schema_history order by installed_rank")) {
                 List<String> scripts = List.of(FreshPostgresMigrationStrategy.SCRIPT, SCRIPT, POST_SCRIPT, SHARING_SCRIPT,
-                        REPORT_SCRIPT, REPORT_QUOTA_SCRIPT, DUPLICATE_REVIEW_SCRIPT, CLAN_ROLE_SCRIPT);
+                        REPORT_SCRIPT, REPORT_QUOTA_SCRIPT, DUPLICATE_REVIEW_SCRIPT, CLAN_ROLE_SCRIPT,
+                        SUBSCRIPTION_SCRIPT);
                 int index = 0;
                 while (rows.next()) {
                     if (index >= scripts.size() || !row(rows, Integer.toString(index + 1), scripts.get(index))) {

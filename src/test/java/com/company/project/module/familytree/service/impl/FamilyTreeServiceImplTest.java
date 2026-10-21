@@ -12,6 +12,7 @@ import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.familytree.mapper.FamilyTreeMapper;
 import com.company.project.module.familytree.repository.FamilyTreeRepository;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
+import com.company.project.module.subscription.service.SubscriptionEntitlementService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +29,7 @@ class FamilyTreeServiceImplTest {
     @Mock private ClanRepository clanRepository;
     @Mock private FamilyTreeMapper familyTreeMapper;
     @Mock private FamilyTreeAuthorization authorization;
+    @Mock private SubscriptionEntitlementService entitlements;
 
     @InjectMocks private FamilyTreeServiceImpl familyTreeService;
 

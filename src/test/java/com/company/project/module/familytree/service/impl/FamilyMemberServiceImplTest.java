@@ -12,6 +12,7 @@ import com.company.project.module.familytree.mapper.FamilyMemberMapper;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.repository.FamilyTreeRepository;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
+import com.company.project.module.subscription.service.SubscriptionEntitlementService;
 import com.company.project.module.familytree.support.GenealogyAudit;
 import com.company.project.module.familytree.validator.MemberProfileValidator;
 import com.company.project.module.user.repository.UserRepository;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 class FamilyMemberServiceImplTest {
@@ -31,6 +33,7 @@ class FamilyMemberServiceImplTest {
     @Mock private UserRepository userRepository;
     @Mock private MemberProfileValidator profileValidator;
     @Mock private FamilyTreeAuthorization authorization;
+    @Mock private SubscriptionEntitlementService entitlements;
     @Mock private FamilyMemberMapper familyMemberMapper;
 
     @InjectMocks private FamilyMemberServiceImpl familyMemberService;
@@ -39,6 +42,7 @@ class FamilyMemberServiceImplTest {
     void createMember_success() {
         CreateFamilyMemberRequest request = new CreateFamilyMemberRequest();
         request.setFamilyTreeId(1L);
+        when(familyMemberRepository.findTreeClanId(1L)).thenReturn(Optional.of(1L));
         request.setFullName("Nguyen Van A");
         FamilyTree tree = FamilyTree.builder().id(1L).name("Gia pha").build();
         FamilyMember entity = FamilyMember.builder().fullName("Nguyen Van A").build();

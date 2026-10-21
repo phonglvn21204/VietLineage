@@ -14,6 +14,7 @@ import com.company.project.module.familytree.mapper.FamilyTreeMapper;
 import com.company.project.module.familytree.repository.FamilyTreeRepository;
 import com.company.project.module.familytree.service.FamilyTreeService;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
+import com.company.project.module.subscription.service.SubscriptionEntitlementService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +37,7 @@ class FamilyTreeServiceImpl implements FamilyTreeService {
     private final ClanRepository clanRepository;
     private final FamilyTreeMapper familyTreeMapper;
     private final FamilyTreeAuthorization authorization;
+    private final SubscriptionEntitlementService entitlements;
 
     @Override
     @Transactional
@@ -47,6 +49,7 @@ class FamilyTreeServiceImpl implements FamilyTreeService {
                         .orElseThrow(
                                 () -> new ResourceNotFoundException("Clan", request.getClanId()));
         authorization.requireWrite(clan);
+        entitlements.requireTreeSlot(clan.getId());
         FamilyTree tree = familyTreeMapper.toEntity(request);
         tree.setClan(clan);
         return familyTreeMapper.toResponse(familyTreeRepository.save(tree));

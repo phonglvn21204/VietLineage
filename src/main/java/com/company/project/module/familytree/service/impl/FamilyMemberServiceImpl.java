@@ -24,6 +24,7 @@ import com.company.project.module.familytree.service.FamilyRelationshipInvariant
 import com.company.project.module.familytree.validator.MemberProfileValidator;
 import com.company.project.module.familytree.validator.MemberRequestValidator;
 import com.company.project.module.familytree.validator.PatchRequestParser;
+import com.company.project.module.subscription.service.SubscriptionEntitlementService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
@@ -55,6 +56,7 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
     private final ObjectMapper objectMapper;
     private final FamilyMemberMapper familyMemberMapper;
     private final FamilyTreeAuthorization authorization;
+    private final SubscriptionEntitlementService entitlements;
     private final GenealogyAudit audit;
     private final EntityManager entityManager;
 
@@ -62,6 +64,9 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
     @Transactional
     public FamilyMemberResponse createMember(CreateFamilyMemberRequest request) {
         log.info("Creating family member in tree={}", request.getFamilyTreeId());
+        Long clanId = familyMemberRepository.findTreeClanId(request.getFamilyTreeId())
+                .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", request.getFamilyTreeId()));
+        entitlements.requireMemberSlot(clanId);
         FamilyTree tree = authorization.lockTreeForWrite(request.getFamilyTreeId());
         MemberRequestValidator.requireNoAccountLink(request.getUserId());
         profileValidator.validate(request);

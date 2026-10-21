@@ -1,6 +1,10 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-10-20 (Gom nhận diện lỗi khóa ngoại vào DatabaseConstraints, bỏ kiểm SQLSTATE trực tiếp khỏi service xóa thành viên/cây. H2 clean install 2004/2004 PASS.)
+> Cập nhật lần cuối: 2026-10-21 (Pull main 9825cca, tạo nhánh codex/subscription-backend-20261021, commit subscription + merge main. JDK21 H2 clean install 2023/2023 PASS.)
+>
+> - **Git pull/branch/commit/merge 21/10:** fetch origin main `9548d34→9825cca`, fast-forward local main. Tạo nhánh `codex/subscription-backend-20261021` từ nhánh refactor hiện tại giữ toàn bộ working changes (subscription backend + audit module + docs). Commit `a95001c` "feat: subscription backend with VNPay sandbox and audit write module" (54 files, +2314/−11), quét pattern secret trước khi commit: chỉ có dummy HMAC key trong test, config thật đọc `${app.subscription.vnpay.hash-secret:}` rỗng mặc định. Merge `main` vào nhánh bằng ort strategy, 0 conflict, merge commit `d838f91`. Build đầu BUILD FAILURE do test dùng `List.getFirst()` (Java 21 API) trong khi compile `release 17`; sửa `matches.getFirst()`→`matches.get(0)` ở SubscriptionIntegrationTest dòng 346, commit `99ff1f5`. `mvn clean install -Duser.timezone=UTC -Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true -DexcludedGroups=postgres-concurrency` JDK21 (ms-21.0.8) + Maven IntelliJ bundle: BUILD SUCCESS, **2023/2023 PASS**, 0 fail/error/skip, 03:09. Chưa push, chưa merge vào main (merge chỉ theo hướng main→nhánh).
+>
+> - **Subscription backend 21/10:** thêm legacy V12/fresh V9 byte-identical, catalog và đơn gắn clan/buyer, snapshot điều khoản/version, VNPay Pay 2.1.0 sandbox checkout + HMAC-SHA512 GET IPN, receipt/period nguyên tử, trạng thái review, idempotency/cancel/history, ACL owner/member, hạn mức cây và hồ sơ dưới khóa clan. `docker/seed.sql` có gói SANDBOX_30D thử nghiệm; FREE mặc định 100 cây/100.000 hồ sơ. Thêm 8 test Subscription (6 integration, 2 gateway) và 2 test migration; `mvn clean install -Duser.timezone=UTC -Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true -DexcludedGroups=postgres-concurrency` trên JDK21: **2014/2014 PASS**, 0 fail/error/skip, BUILD SUCCESS 02:32. Không có PostgreSQL16/Docker hoạt động hoặc credential VNPay sandbox để chạy native migration/race và callback thật; lệnh dựng/dọn cụm PostgreSQL17 tạm bị auto-review chặn trước thực thi (`Remove-Item -Recurse`, blocked by policy), không có DB bị thay đổi. Không rollout DB hiện có, không commit/push. Tài liệu: `docs/subscription-backend-2026-10-21.md` và plan tương ứng; log TEMP `vietlineage-subscription-verified-build.log`.
 >
 > - **Lỗi tham chiếu khi xóa 20/10:** thêm common/exception/DatabaseConstraints.isForeignKeyViolation, chuyển nguyên nhận diện root SQLException SQLSTATE 23503/23506 từ FamilyMemberServiceImpl và FamilyTreeServiceImpl sang helper. Service giữ MEMBER_IN_USE/TREE_IN_USE HTTP409, lỗi DB khác vẫn rethrow; không đổi điều kiện xóa hoặc schema. Thêm 8 test kiểm lỗi khóa ngoại có wrapper, unique/NOT NULL/check/serialization, SQLSTATE null và nguyên nhân không phải SQL. `mvn clean install -Duser.timezone=UTC -Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true -DexcludedGroups=postgres-concurrency`: BUILD SUCCESS, **2004/2004 PASS**, 0 fail/error/skip, 02:44. Không chạy PostgreSQL/native concurrency, không commit/push. Log TEMP vietlineage-delete-constraint-refactor-64f076531d1245d68ce36fb3ed0f11cb.log.
 >
@@ -263,6 +267,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- **Subscription backend sandbox (21/10):** 9 endpoint catalog/order/entitlement/VNPay IPN; quota cây và hồ sơ đã tích hợp vào writer. JDK21 full H2 2014/2014 PASS, legacy V12/fresh V9 cùng SHA-256; native PostgreSQL và IPN sandbox thật chưa được kiểm chứng. Xem tài liệu backend ngày 21/10.
+
 - **DUP-01B contract (16/10):** audit source hiện tại và lập `docs/duplicate-member-01b-business-api-contract.md`; reuse scaffold/audit, quyết định stale-safe/owner-only/canonical pair, không tự merge. CHƯA API/service/schema mới;36case PLANNED. Hồi quy source không đổi H2fast `mvn clean install` UTC/halt-DDL **1933/1933,141suites,BUILD SUCCESS**,23nativefiles excluded; không PostgreSQL/curl mới hoặc coi đây là nghiệm thu01B. V10legacy/freshV7/guardtarget7 chỉ là đề xuất chờ duyệt, không đụng DB đang dùng.
 
 - **GEN-PRIV-PERF-01 (16/10):** sửa hẹp reader scrub tải dư hồ sơ, không đổi graph reader/ACL/transaction/schema; 6 portable +1 native regression mới. Focused H2 100/100, PostgreSQL16.15 legacy101/101 và fresh7/7 PASS; process91/115ms với10062 filler commit. Full H2fast `mvn clean install` UTC/haltDDL lượt cuối **1933/1933,141suites,BUILD SUCCESS**;23native-taggedfiles excluded. Full lượt đầu có1failure Report quota chưa rõ nguyên nhân, chạy riêng và full sau đều xanh; giữ evidence/risk, không sửa Report. Xem `docs/genealogy-privacy-perf-01-implementation-report.md`, không suy ra SLA/fullPG/curl/race acceptance.
@@ -488,6 +494,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
+- **Subscription trước rollout:** cấu hình VNPay sandbox qua biến môi trường và IPN HTTPS public, chốt bảng giá/hạn mức thương mại; chạy migration/test đầy đủ trên PostgreSQL16 legacy và fresh, race nhiều connection và giao dịch thật trong sandbox. Kiểm tra property trùng trước migration và kế hoạch backup/restore DB đang dùng. Không mở checkout production/refund tự động từ test H2.
+
 - **DUP-01B bước kế tiếp:** cần người dùng duyệt contract/schema cụ thể: mở rộng duplicate_suggestions và metadata audit hiện có, V10legacy/freshV7/guardtarget7, chỉ implement/test trên PostgreSQL16TEMP mới, giữ migration cũ/DBhiệntại/ERD. Chưa có approval thì không tạoSQL/Java/API review hoặc tự coi câu đồng ý lập contract là duyệt migration. Sau approval mới triển khai và chạy B01-B36 với writer-coverage/context/lock-order/race/schema/native/curl gates; không lập lại contract. Không nối Report recovery/sharing hoặc fuzzy/cross-tree từ task này.
 
 - **Sau GEN-PRIV-PERF-01:** đã có EXPLAIN/đối chứng và fix hẹp scrub; không lập lại task đo đã xong hoặc coi là SLA. Theo dõi/điều tra failure ReportQuotaHttpIntegrationTest:127 nếu tái hiện, chưa tự sửa module khác. Với duplicate, bước tiếp có thể review chất lượng gợi ý bằng dữ liệu giả gán nhãn hoặc chốt scope durable confirm/reject; chưa có quyết định danh tính, fuzzy/cross-tree/schema/quyền mới. FullPG/curl/nativeAsia/load vẫn cần kế hoạch riêng. Report recovery chờ các đầu vào cũ, không tự nối tiếp hoặc mở gate từ task genealogy.
@@ -547,6 +555,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 10. **Production hardening (backlog Task 8 — KHÔNG làm trong base)**: gửi mail bất đồng bộ/outbox; rate-limit dùng store chia sẻ (Redis)
 
 ## LỖI ĐÃ BIẾT / RỦI RO
+
+- **Subscription 21/10:** PG16 migration/race và callback VNPay sandbox thật chưa chạy; chỉ có H2 full build, checksum SQL legacy/fresh và IPN ký bằng secret test. Giá/hạn mức đang là fixture thử nghiệm. VNPay không bắt buộc `vnp_PayDate`; callback thiếu ngày chỉ được tự cấp quyền khi nhận trước hạn checkout, sau đó cần review. Thanh toán lệch/muộn cần quy trình đối soát/refund thủ công trước production.
 
 - **20/10:** chưa chạy full PostgreSQL16 sau merge. DB từng apply V1 đã sửa role của nhánh 17/10 sẽ có checksum khác V1 protected vừa khôi phục; cần review đường nâng cấp riêng, không repair history hay tự áp migration lên DB hiện có. Fixture SQL PG17.10 chỉ xác minh chuyển role, không thay full PG16/Flyway/concurrency gate.
 
@@ -650,6 +660,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
+
+- **Subscription 21/10:** người dùng chọn gói theo từng dòng họ do chủ dòng họ mua, đơn hàng + quyền sử dụng với VNPay sandbox và giá trị cấu hình thử nghiệm. Chỉ IPN VNPay đã ký cấp kỳ sử dụng; ReturnUrl không cấp quyền. Không coi fixture local là giá thương mại hoặc tự mở tiền thật.
 
 - **20/10 — lỗi ràng buộc khi xóa gia phả:** nhận diện SQLSTATE dùng chung nằm tại common/exception/DatabaseConstraints; service chỉ gọi isForeignKeyViolation rồi chọn mã lỗi nghiệp vụ. Không quy mọi DataIntegrityViolationException thành lỗi đang được tham chiếu.
 

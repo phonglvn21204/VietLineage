@@ -35,6 +35,13 @@ public class Subscription extends BaseEntity {
 
     private Integer durationDays;
 
+    @Version
+    private Long version;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean saleEnabled = false;
+
     @Builder.Default
     @OneToMany(mappedBy = "subscription", fetch = FetchType.LAZY)
     private List<SubscriptionOrder> orders = new ArrayList<>();
