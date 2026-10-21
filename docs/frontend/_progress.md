@@ -1,5 +1,9 @@
 # Tiến độ tài liệu FE
 
+## Cập nhật Subscription — 2026-10-21
+
+- Backend đã bổ sung 9 route Subscription/VNPay sandbox. Hợp đồng hiện tại ở [Subscription backend](../subscription-backend-2026-10-21.md); inventory 190 route bên dưới là snapshot 19/10, chưa cộng 9 route mới.
+
 > Cập nhật liên tục trong quá trình viết.
 
 ## Cập nhật familytree — 2026-10-20
@@ -17,7 +21,7 @@
 | user | 8 | `02-user.md` | 2 |
 | clan | 11 | `03-clan.md` | 4 |
 | invitation | 6 | `04-invitation.md` | 4 |
-| subscription | 0 | _Không có controller_ | 0 |
+| subscription | 9 mới, ngoài inventory 19/10 | [Subscription backend](../subscription-backend-2026-10-21.md) | Giá và hạn mức thương mại chưa chốt |
 | familytree | 51 | `05-familytree-*.md` (1 hướng dẫn + 5 tài liệu endpoint) | Xem trạng thái cập nhật ở 99 |
 | storage | 1 | `06-storage.md` | 0 |
 | location | 5 | `07-location.md` | 2 |

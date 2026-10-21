@@ -19,6 +19,20 @@ BEGIN
   END IF;
 END $$;
 
+-- Experimental catalog only for the local VNPay sandbox. This is not a commercial price list.
+INSERT INTO subscriptions (created_at, updated_at, code, name, description,
+                           price, currency, duration_days, version, sale_enabled)
+VALUES (now(), now(), 'SANDBOX_30D', 'Sandbox 30 ngày',
+        'Gói thử nghiệm backend; không dùng làm giá bán thực tế.', 12000.00, 'VND', 30, 0, true)
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO subscription_properties (created_at, updated_at, subscription_id, property_key, property_value)
+SELECT now(), now(), s.id, v.property_key, v.property_value
+FROM subscriptions s
+CROSS JOIN (VALUES ('MAX_TREES', '200'), ('MAX_MEMBERS', '200000')) AS v(property_key, property_value)
+WHERE s.code = 'SANDBOX_30D'
+ON CONFLICT (subscription_id, property_key) DO NOTHING;
+
 INSERT INTO users (id, created_at, updated_at, email, full_name, password_hash,
                    email_verified, phone_verified, status)
 VALUES

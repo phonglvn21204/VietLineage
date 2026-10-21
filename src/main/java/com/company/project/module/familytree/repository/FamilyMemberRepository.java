@@ -18,6 +18,10 @@ public interface FamilyMemberRepository
                 JpaSpecificationExecutor<FamilyMember>,
                 FamilyMemberSearchRepository {
     Page<FamilyMember> findByFamilyTreeId(Long familyTreeId, Pageable pageable);
+    long countByFamilyTreeClanId(Long clanId);
+
+    @Query("select t.clan.id from FamilyTree t where t.id = :id")
+    Optional<Long> findTreeClanId(@Param("id") Long treeId);
 
     // Scalar first touch avoids a stale member in the persistence context before acquiring the tree
     // lock.

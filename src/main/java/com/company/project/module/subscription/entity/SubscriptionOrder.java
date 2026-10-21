@@ -2,12 +2,15 @@ package com.company.project.module.subscription.entity;
 
 import com.company.project.common.entity.BaseEntity;
 import com.company.project.module.subscription.enums.SubscriptionStatus;
+import com.company.project.module.subscription.enums.SubscriptionOrderState;
+import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "subscription_orders")
@@ -42,5 +45,26 @@ public class SubscriptionOrder extends BaseEntity {
     private LocalDateTime startedAt;
 
     private LocalDateTime expiredAt;
+
+    /** Null for old orders whose clan cannot be inferred from buyer alone. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "clan_id")
+    private Clan clan;
+
+    @Version
+    private Long version;
+
+    @Enumerated(EnumType.STRING)
+    private SubscriptionOrderState orderState;
+
+    private String idempotencyKey;
+    private String requestDigest;
+    private Long planVersion;
+    private String planCodeSnapshot;
+    private Integer durationDaysSnapshot;
+    private Integer maxTreesSnapshot;
+    private Integer maxMembersSnapshot;
+    private Instant paymentExpiresAt;
+    private String providerTransactionNo;
 }
 

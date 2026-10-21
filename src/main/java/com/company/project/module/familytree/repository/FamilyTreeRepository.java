@@ -15,6 +15,7 @@ import java.util.Optional;
 @Repository
 public interface FamilyTreeRepository extends JpaRepository<FamilyTree, Long> {
     Page<FamilyTree> findByClanId(Long clanId, Pageable pageable);
+    long countByClanId(Long clanId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<FamilyTree> findOneById(Long id);

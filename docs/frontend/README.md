@@ -1,7 +1,7 @@
 # Tài liệu API cho Frontend — VietLineage
 
 > Ngày tạo: 2026-10-19. Nguồn sự thật duy nhất: source code trong `src/main/java/com/company/project/**`.
-> Tài liệu này mô tả **toàn bộ 190 endpoint** hiện có của backend để FE tích hợp mà không cần đọc code.
+> Bộ tài liệu này mô tả 190 endpoint được kiểm kê ngày 19/10. Subscription bổ sung 9 endpoint ngày 21/10; xem [hướng dẫn Subscription backend](../subscription-backend-2026-10-21.md) trong khi inventory tổng đang chờ cập nhật.
 
 ## Bắt đầu đọc từ đâu
 
@@ -20,6 +20,7 @@
 | [`02-user.md`](02-user.md) | Hồ sơ cá nhân, đổi mật khẩu, xác minh SĐT | 8 |
 | [`03-clan.md`](03-clan.md) | Clan, thành viên, vai trò | 11 |
 | [`04-invitation.md`](04-invitation.md) | Lời mời tham gia clan | 6 |
+| [Subscription backend](../subscription-backend-2026-10-21.md) | Gói, đơn VNPay sandbox, IPN, quyền sử dụng và quota | 9 |
 | [`05-familytree-integration-guide.md`](05-familytree-integration-guide.md) | Hướng dẫn tích hợp toàn module theo luồng màn hình | Tổng hợp 51, không cộng thêm |
 | [`05-familytree-trees-members.md`](05-familytree-trees-members.md) | Cây gia phả, thành viên, tìm kiếm, quan hệ họ hàng, đồ thị | 16 |
 | [`05-familytree-relationships.md`](05-familytree-relationships.md) | Quan hệ, account link, sibling order | 12 |
@@ -38,7 +39,7 @@
 | [`_progress.md`](_progress.md) | Tiến độ viết tài liệu + kiểm tra chéo | — |
 | [`99-open-questions.md`](99-open-questions.md) | Tổng hợp câu hỏi cần xác nhận | — |
 
-Các module `subscription`, `media`, `restoration`, `audit` hiện **không có controller/endpoint**.
+Các module `media`, `restoration`, `audit` hiện **không có controller/endpoint riêng**.
 
 ## Quy ước chung (tóm tắt)
 

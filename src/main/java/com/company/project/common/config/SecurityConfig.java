@@ -63,6 +63,7 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/public/clan-websites/*",
                             "/api/v1/public/clan-websites/*/posts", "/api/v1/public/clan-websites/*/posts/*").permitAll();
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/public/clan-websites/*/access").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/subscriptions/payments/ipn").permitAll();
                     auth.requestMatchers("/swagger-ui/**", "/swagger-ui.html",
                             "/v3/api-docs/**").permitAll();
                     auth.requestMatchers("/actuator/health", "/actuator/info").permitAll();
