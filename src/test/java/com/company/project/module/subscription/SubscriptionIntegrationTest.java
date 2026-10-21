@@ -343,7 +343,7 @@ class SubscriptionIntegrationTest extends EventIntegrationFixture {
     private JsonNode assertAudit(long id, String action, Long actorId, String toState) throws Exception {
         var matches = orderAudits(id).stream().filter(a -> action.equals(a.getAction())).toList();
         assertThat(matches).hasSize(1);
-        AuditLog audit = matches.getFirst();
+        AuditLog audit = matches.get(0);
         assertThat(audit.getActor() == null ? null : audit.getActor().getId()).isEqualTo(actorId);
         JsonNode metadata = json.readTree(audit.getDetails());
         assertThat(metadata.path("version").asLong()).isEqualTo(subscriptionOrders.findById(id).orElseThrow().getVersion());
