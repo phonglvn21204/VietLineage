@@ -96,6 +96,7 @@ public class LocalSharingReads {
 
     private <T> TypedQuery<T> siteQuery(String jpql, Class<T> type, LocalSharingScope scope, String digest, Instant now) {
         return em.createQuery(jpql, type).setParameter("websiteSlug", scope.slug()).setParameter("digest", digest).setParameter("now", now)
+                .setParameter("publicDisabled", true)
                 .setParameter("localWebsiteId", scope.websiteId()).setParameter("localClanId", scope.clanId()).setParameter("localOwnerId", scope.ownerId())
                 .setParameter("localWebsiteVersion", scope.publishedVersion()).setParameter("localSlug", scope.slug())
                 .setParameter("localTitle", scope.title()).setParameter("localDescription", scope.description());

@@ -21,7 +21,7 @@ public interface ClanWebsiteRepository extends JpaRepository<ClanWebsite, Long> 
             + "and (o.id=:userId or exists(select m.id from ClanMembership m where m.clan.id=c.id "
             + "and m.user.id=:userId and m.status=com.company.project.module.clan.enums.MembershipStatus.ACTIVE))";
     String GUEST = "w.slug=:websiteSlug and " + PUBLICATION
-            + "and (w.visibility=com.company.project.module.website.enums.WebsiteVisibility.PUBLIC or "
+            + "and ((w.visibility=com.company.project.module.website.enums.WebsiteVisibility.PUBLIC and :publicDisabled=false) or "
             + "(w.visibility=com.company.project.module.website.enums.WebsiteVisibility.PROTECTED and exists("
             + "select g.id from WebsiteAccessGrant g, AccessCode ac where g.websiteId=w.id and g.accessCodeId=ac.id "
             + "and ac.website.id=w.id and g.tokenDigest=:digest and g.issuedAt<=:now and g.expiresAt>:now "
@@ -40,7 +40,7 @@ public interface ClanWebsiteRepository extends JpaRepository<ClanWebsite, Long> 
     @Query("select new com.company.project.module.website.dto.response.WebsiteContentResponse(w.slug,w.title,w.description,w.theme) "
             + "from ClanWebsite w join w.clan c join c.owner o where " + GUEST)
     Optional<WebsiteContentResponse> guest(@Param("websiteSlug") String slug,
-            @Param("digest") String digest, @Param("now") Instant now);
+            @Param("digest") String digest, @Param("now") Instant now, @Param("publicDisabled") boolean publicDisabled);
 
     @Query("select w.clan.owner.id from ClanWebsite w where w.slug=:slug")
     Optional<Long> candidateOwner(@Param("slug") String slug);

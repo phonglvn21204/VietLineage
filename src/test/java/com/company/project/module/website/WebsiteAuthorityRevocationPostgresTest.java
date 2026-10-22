@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -43,7 +44,7 @@ class WebsiteAuthorityRevocationPostgresTest extends WebsiteSharingFixture {
         String token = exchange(code).path("accessToken").asText();
         Boundary boundary = new Boundary(readFirst);
         doAnswer(call -> boundary.read(() -> mockingDetails(call.getMock()).getMockCreationSettings()
-                .getDefaultAnswer().answer(call))).when(websites).guest(eq(slug), anyString(), any(Instant.class));
+                .getDefaultAnswer().answer(call))).when(websites).guest(eq(slug), anyString(), any(Instant.class), anyBoolean());
         AtomicInteger writerPid = new AtomicInteger();
         doAnswer(call -> {
             writerPid.set(jdbc.queryForObject("select pg_backend_pid()", Integer.class));

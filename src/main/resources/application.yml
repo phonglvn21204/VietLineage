@@ -63,8 +63,14 @@ logging:
 
 server:
   port: 8080
+  forward-headers-strategy: NONE
 
 app:
+  website:
+    sharing:
+      enabled: ${WEBSITE_SHARING_ENABLED:false}
+      public-enabled: ${WEBSITE_SHARING_PUBLIC_ENABLED:false}
+      limiter-key: ${WEBSITE_SHARING_LIMITER_KEY:}
   jwt:
     # Production MUST set JWT_SECRET env (min 32 chars). Default is dev-only.
     secret: ${JWT_SECRET:dev-only-local-secret-set-JWT_SECRET-in-production-0123456789}

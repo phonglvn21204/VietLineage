@@ -49,10 +49,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             + JOIN + "where " + ClanWebsiteRepository.GUEST + PUBLISHED + " order by p.publishedAt desc,p.id desc",
             countQuery = "select count(p.id)" + JOIN + "where " + ClanWebsiteRepository.GUEST + PUBLISHED)
     Page<PostSummaryResponse> guest(@Param("websiteSlug") String websiteSlug, @Param("digest") String digest,
-            @Param("now") Instant now, Pageable page);
+            @Param("now") Instant now, @Param("publicDisabled") boolean publicDisabled, Pageable page);
 
     @Query("select new com.company.project.module.website.dto.response.PostContentResponse(p.slug,p.title,p.content,p.excerpt,p.publishedAt)"
             + JOIN + "where " + ClanWebsiteRepository.GUEST + PUBLISHED + " and p.slug=:postSlug")
     Optional<PostContentResponse> guestDetail(@Param("websiteSlug") String websiteSlug,
-            @Param("digest") String digest, @Param("now") Instant now, @Param("postSlug") String postSlug);
+            @Param("digest") String digest, @Param("now") Instant now, @Param("postSlug") String postSlug, @Param("publicDisabled") boolean publicDisabled);
 }

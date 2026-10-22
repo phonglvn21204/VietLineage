@@ -13,6 +13,10 @@ public interface WebsiteSharingPolicy {
     void requireApproved();
     byte[] limiterSecret();
 
+    default boolean publicDisabled() {
+        return false;
+    }
+
     default void requireAudience(ClanWebsite website, WebsiteVisibility audience, String title, String description) {
         requireApproved();
     }
