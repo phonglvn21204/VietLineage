@@ -51,6 +51,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.mockito.AdditionalAnswers.delegatesTo;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -646,12 +647,12 @@ public final class WebsiteMultiProcessVerification {
                 if (armed && !probe.after) {
                     probe.boundary();
                 }
-                Object result = actual.guest(call.getArgument(0), call.getArgument(1), call.getArgument(2));
+                Object result = actual.guest(call.getArgument(0), call.getArgument(1), call.getArgument(2), call.getArgument(3));
                 if (armed && probe.after) {
                     probe.boundary();
                 }
                 return result;
-            }).when(wrapper).guest(anyString(), anyString(), any(Instant.class));
+            }).when(wrapper).guest(anyString(), anyString(), any(Instant.class), anyBoolean());
             return wrapper;
         }
     }

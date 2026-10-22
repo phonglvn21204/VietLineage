@@ -124,7 +124,7 @@
 
 ## 12 — Website (10)
 
-- [ ] **Chính sách chia sẻ website chưa được triển khai** (`UnapprovedWebsiteSharingPolicy`): 4 endpoint khách, tạo access code, đổi visibility non-private và publish website/bài trên website non-private đều 503. Cần bean production hoặc xác nhận tạm đóng luồng công khai. — `12-website.md:435`
+- [ ] **Trạng thái bật sharing ở môi trường đích:** code policy cấu hình đã có ngày 23/10, mặc định vẫn đóng. Cần xác nhận PROTECTED/PUBLIC và cấp khóa theo docs/clan-website-sharing-configuration.md. — `12-website.md:435`
 - [ ] Rate limit khách là **30 request/phút theo IP shard + 500 request/phút toàn hệ thống**, vượt → 429; limiter cần `limiterSecret` từ policy nên cũng phụ thuộc bean production. — `12-website.md:436`
 - [ ] `POST /access` chỉ hoạt động khi website `PROTECTED` đang published hợp lệ; website `PUBLIC` không có mã truy cập. Cần xác nhận luồng sản phẩm. — `12-website.md:437`
 - [ ] Mã truy cập (secret) chỉ trả **một lần** khi tạo; sau đó không thể xem lại, chỉ revoke. Cần xác nhận UX/flow lưu mã. — `12-website.md:438`

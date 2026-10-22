@@ -1,6 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-10-21 (Pull main 9825cca, tạo nhánh codex/subscription-backend-20261021, commit subscription + merge main. JDK21 H2 clean install 2023/2023 PASS.)
+> Cập nhật lần cuối: 2026-10-23 (Pull main a87a395 vào nhánh subscription; hoàn thiện Clan Website, H2 clean install 2031/2031 PASS.)
+>
+> - **Git đồng bộ 23/10:** theo yêu cầu pull/push của người dùng, fetch origin và pull --ff-only origin main trên codex/subscription-backend-20261021: HEAD 17070df -> a87a395 (merge PR #13), không conflict, Git tree trước/sau pull giống nhau. Giữ toàn bộ thay đổi Clan Website; kết quả H2 clean install 2031/2031 PASS ở phiên triển khai vẫn áp dụng cho cùng source/config, không chạy lại test chỉ do merge commit không đổi tree. Không deploy/bật sharing hoặc thay DB.
 >
 > - **Git pull/branch/commit/merge 21/10:** fetch origin main `9548d34→9825cca`, fast-forward local main. Tạo nhánh `codex/subscription-backend-20261021` từ nhánh refactor hiện tại giữ toàn bộ working changes (subscription backend + audit module + docs). Commit `a95001c` "feat: subscription backend with VNPay sandbox and audit write module" (54 files, +2314/−11), quét pattern secret trước khi commit: chỉ có dummy HMAC key trong test, config thật đọc `${app.subscription.vnpay.hash-secret:}` rỗng mặc định. Merge `main` vào nhánh bằng ort strategy, 0 conflict, merge commit `d838f91`. Build đầu BUILD FAILURE do test dùng `List.getFirst()` (Java 21 API) trong khi compile `release 17`; sửa `matches.getFirst()`→`matches.get(0)` ở SubscriptionIntegrationTest dòng 346, commit `99ff1f5`. `mvn clean install -Duser.timezone=UTC -Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true -DexcludedGroups=postgres-concurrency` JDK21 (ms-21.0.8) + Maven IntelliJ bundle: BUILD SUCCESS, **2023/2023 PASS**, 0 fail/error/skip, 03:09. Chưa push, chưa merge vào main (merge chỉ theo hướng main→nhánh).
 >
@@ -267,6 +269,9 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- **Clan Website cấu hình sharing 23/10:** theo yêu cầu triển khai, thêm ConfiguredWebsiteSharingPolicy chọn bằng app.website.sharing.enabled (mặc định false), PUBLIC opt-in riêng; Base64 HMAC key độc lập >=32 byte, fail startup khi thiếu/sai/tái sử dụng JWT/OTP. Lọc PUBLIC ngay trong SQL site/post/list/count, cập nhật local reader và native test hooks. Tách bounded body reader dùng chung với local loopback; đăng ký filter và Tomcat header8KiB/idle5s khi sharing bật; forward-headers-strategy NONE tường minh. Giữ 22 API/schema/ACL/version/epoch và TTL/maxUses cũ. Thêm8test (5policy/1transport/2HTTP policy thật); focused21/21 PASS, full H2 clean install cuối JDK21 UTC/halt-DDL/excludedGroups=postgres-concurrency **2031/2031 PASS**, 0 fail/error/skip, BUILD SUCCESS. Lượt đầu2029 có5FAIL local reader thiếu binding publicDisabled; đã sửa tại reader chung, không bỏ assertion. Docs: docs/clan-website-sharing-configuration.md và frontend12/99. Chưa PG16/native concurrency, live HTTP proxy/TLS/slow-drip/rotation/load, không DB migration/deploy/bật sharing/commit/push. Máy chỉ tìm thấy PG17. Log TEMP: vietlineage-website-sharing-build.log (đỏ), vietlineage-website-sharing-focused.log, vietlineage-website-sharing-final.log và vietlineage-website-sharing-release.log (xanh).
+
+
 - **Subscription backend sandbox (21/10):** 9 endpoint catalog/order/entitlement/VNPay IPN; quota cây và hồ sơ đã tích hợp vào writer. JDK21 full H2 2014/2014 PASS, legacy V12/fresh V9 cùng SHA-256; native PostgreSQL và IPN sandbox thật chưa được kiểm chứng. Xem tài liệu backend ngày 21/10.
 
 - **DUP-01B contract (16/10):** audit source hiện tại và lập `docs/duplicate-member-01b-business-api-contract.md`; reuse scaffold/audit, quyết định stale-safe/owner-only/canonical pair, không tự merge. CHƯA API/service/schema mới;36case PLANNED. Hồi quy source không đổi H2fast `mvn clean install` UTC/halt-DDL **1933/1933,141suites,BUILD SUCCESS**,23nativefiles excluded; không PostgreSQL/curl mới hoặc coi đây là nghiệm thu01B. V10legacy/freshV7/guardtarget7 chỉ là đề xuất chờ duyệt, không đụng DB đang dùng.
@@ -494,6 +499,9 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
+- **Website 23/10:** chạy PG16 native trên DB test mới và nghiệm thu ingress/TLS/log/key/backup tại môi trường đích trước bật sharing. Backend đã có policy cấu hình, default vẫn đóng; các bullet lịch sử thiếu policy đã được thay thế về trạng thái code. Chưa hot rotation/recovery/purge tự động; idle timeout không phải absolute timeout, proxy chung peer có thể chung limiter shard.
+
+
 - **Subscription trước rollout:** cấu hình VNPay sandbox qua biến môi trường và IPN HTTPS public, chốt bảng giá/hạn mức thương mại; chạy migration/test đầy đủ trên PostgreSQL16 legacy và fresh, race nhiều connection và giao dịch thật trong sandbox. Kiểm tra property trùng trước migration và kế hoạch backup/restore DB đang dùng. Không mở checkout production/refund tự động từ test H2.
 
 - **DUP-01B bước kế tiếp:** cần người dùng duyệt contract/schema cụ thể: mở rộng duplicate_suggestions và metadata audit hiện có, V10legacy/freshV7/guardtarget7, chỉ implement/test trên PostgreSQL16TEMP mới, giữ migration cũ/DBhiệntại/ERD. Chưa có approval thì không tạoSQL/Java/API review hoặc tự coi câu đồng ý lập contract là duyệt migration. Sau approval mới triển khai và chạy B01-B36 với writer-coverage/context/lock-order/race/schema/native/curl gates; không lập lại contract. Không nối Report recovery/sharing hoặc fuzzy/cross-tree từ task này.
@@ -660,6 +668,9 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
+
+- **Website 23/10:** người dùng yêu cầu triển khai ba phần thiếu (policy, key/config, transport). Cho phép implementation cấu hình và kiểm thử; không tự bật môi trường đang dùng, cấp quyền role quản lý, thay schema hoặc coi enable flag là đồng ý của chủ thể/nội dung. Giữ PRIVATE mặc định, PROTECTED bật có khóa, PUBLIC opt-in riêng. Local policy scope/runtime guards vẫn giữ.
+
 
 - **Subscription 21/10:** người dùng chọn gói theo từng dòng họ do chủ dòng họ mua, đơn hàng + quyền sử dụng với VNPay sandbox và giá trị cấu hình thử nghiệm. Chỉ IPN VNPay đã ký cấp kỳ sử dụng; ReturnUrl không cấp quyền. Không coi fixture local là giá thương mại hoặc tự mở tiền thật.
 

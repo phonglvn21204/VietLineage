@@ -164,7 +164,7 @@ class WebsiteSharingServiceImpl implements WebsiteSharingService {
         if (scope != null) {
             return localReads.site(scope, tokenDigest(token), clock.now(), policy);
         }
-        return websites.guest(slug, tokenDigest(token), clock.now()).orElseThrow(WebsiteAuthorization::notFound);
+        return websites.guest(slug, tokenDigest(token), clock.now(), policy.publicDisabled()).orElseThrow(WebsiteAuthorization::notFound);
     }
 
     @Override
@@ -178,8 +178,8 @@ class WebsiteSharingServiceImpl implements WebsiteSharingService {
         if (scope != null) {
             return localReads.posts(scope, digest, now, page, size, policy);
         }
-        websites.guest(slug, digest, now).orElseThrow(WebsiteAuthorization::notFound);
-        return PageResponse.from(posts.guest(slug, digest, now, PageRequest.of(page, size)));
+        websites.guest(slug, digest, now, policy.publicDisabled()).orElseThrow(WebsiteAuthorization::notFound);
+        return PageResponse.from(posts.guest(slug, digest, now, policy.publicDisabled(), PageRequest.of(page, size)));
     }
 
     @Override
@@ -189,7 +189,7 @@ class WebsiteSharingServiceImpl implements WebsiteSharingService {
         if (scope != null) {
             return localReads.post(scope, tokenDigest(token), clock.now(), postSlug, policy);
         }
-        return posts.guestDetail(slug, tokenDigest(token), clock.now(), postSlug).orElseThrow(WebsiteAuthorization::notFound);
+        return posts.guestDetail(slug, tokenDigest(token), clock.now(), postSlug, policy.publicDisabled()).orElseThrow(WebsiteAuthorization::notFound);
     }
 
     private String tokenDigest(String token) {

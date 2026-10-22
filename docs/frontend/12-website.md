@@ -19,9 +19,9 @@
 - Khi tăng "epoch" (audience/access) do đổi visibility/publish, toàn bộ bài `PUBLISHED` bị ẩn và mã/token cũ mất hiệu lực.
 
 > **Cảnh báo hiện trạng mã nguồn**
-> - Bean `WebsiteSharingPolicy` duy nhất đang có là `UnapprovedWebsiteSharingPolicy`: mọi thao tác gọi `requireApproved()` đều trả **503 `WEBSITE_SHARING_UNAVAILABLE`**.
-> - Hệ quả hiện tại: **cả 4 endpoint khách công khai**, tạo mã truy cập, đổi visibility sang `PUBLIC`/`PROTECTED`, publish website/bài khi website không `PRIVATE` đều 503. Chỉ website `PRIVATE` cho thành viên đăng nhập hoạt động.
-> - Ngoài ra, `WebsiteAccessLimiter.consume()` gọi `requireApproved()` trước tiên, nên mọi request khách đều 503 trước khi chạm dữ liệu.
+> - Mặc định dùng `UnapprovedWebsiteSharingPolicy`, trả **503 `WEBSITE_SHARING_UNAVAILABLE`**. Từ 23/10 có `ConfiguredWebsiteSharingPolicy`: bật sharing bằng cấu hình và khóa hợp lệ cho PROTECTED; PUBLIC cần bật riêng. Xem [cấu hình sharing](../clan-website-sharing-configuration.md).
+> - Khi giữ cấu hình mặc định: **cả 4 endpoint khách công khai**, tạo mã truy cập, đổi visibility sang `PUBLIC`/`PROTECTED`, publish website/bài khi website không `PRIVATE` đều 503. Chỉ website `PRIVATE` cho thành viên đăng nhập hoạt động.
+> - Ngoài ra, `WebsiteAccessLimiter.consume()` gọi `requireApproved()` trước tiên, nên request khách hợp lệ bị từ chối 503 khi sharing tắt. Khi bật, limiter dùng khóa cấu hình; kiểm input/auth vẫn có thể trả 400/401 trước gate.
 
 ## Quy ước chung
 
@@ -432,7 +432,7 @@ Quy ước:
 
 ## Điểm cần xác nhận
 
-- `[CẦN XÁC NHẬN]` **Chính sách chia sẻ website chưa được triển khai** (`UnapprovedWebsiteSharingPolicy`): 4 endpoint khách, tạo access code, đổi visibility non-private và publish website/bài trên website non-private đều 503. Cần bean production hoặc xác nhận tạm đóng luồng công khai.
+- `[CẦN XÁC NHẬN]` **Sharing mặc định đóng**: implementation cấu hình đã có; cần xác nhận môi trường bật PROTECTED/PUBLIC và cấp khóa theo [hướng dẫn](../clan-website-sharing-configuration.md). Không suy trạng thái triển khai từ code.
 - `[CẦN XÁC NHẬN]` Rate limit khách là **30 request/phút theo IP shard + 500 request/phút toàn hệ thống**, vượt → 429; limiter cần `limiterSecret` từ policy nên cũng phụ thuộc bean production.
 - `[CẦN XÁC NHẬN]` `POST /access` chỉ hoạt động khi website `PROTECTED` đang published hợp lệ; website `PUBLIC` không có mã truy cập. Cần xác nhận luồng sản phẩm.
 - `[CẦN XÁC NHẬN]` Mã truy cập (secret) chỉ trả **một lần** khi tạo; sau đó không thể xem lại, chỉ revoke. Cần xác nhận UX/flow lưu mã.
