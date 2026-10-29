@@ -104,7 +104,7 @@ class PasswordResetIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private com.company.project.module.auth.service.SmtpOutageGuard smtpOutageGuard;
+    private com.company.project.module.auth.service.MailQueueOutageGuard mailQueueOutageGuard;
 
     @MockBean
     private MailService mailService;
@@ -682,12 +682,12 @@ class PasswordResetIntegrationTest {
     }
 
     @Test
-    void tc26_smtpFailure_uniform503AndNoOtpRow() throws Exception {
+    void tc26_queueFailure_uniform503AndNoOtpRow() throws Exception {
         String email = uniqueEmail();
         register(email, PASSWORD);
         Long userId = userRepository.findByEmail(email).orElseThrow().getId();
         try {
-            doThrow(new MailSendException("simulated SMTP outage"))
+            doThrow(new MailSendException("simulated queue rejection"))
                     .when(mailService).sendPasswordResetOtp(anyString(), anyString());
 
             // Registered address: outage, not success.
@@ -713,7 +713,7 @@ class PasswordResetIntegrationTest {
                             "Email service temporarily unavailable"));
         } finally {
             Mockito.reset(mailService);
-            smtpOutageGuard.markUp();
+            mailQueueOutageGuard.markUp();
         }
     }
 

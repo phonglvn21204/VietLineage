@@ -4,7 +4,7 @@ import org.springframework.http.HttpStatus;
 
 /**
  * Thrown when a dependency outage makes the request unserviceable right now
- * (SMTP down during forgot-password). Maps to 503 with a generic message
+ * (mail queue unavailable during forgot-password). Maps to 503 with a generic message
  * that never confirms whether an address exists.
  */
 public class ServiceUnavailableException extends BusinessException {

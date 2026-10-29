@@ -197,6 +197,19 @@
 | 188 | website | AccessCodeController | POST | `/api/v1/clans/{clanId}/website/access-codes` | Có | JWT | raw JSON → `CreateAccessCodeRequest` | `ApiResponse<AccessCodeCreatedResponse>` |
 | 189 | website | AccessCodeController | GET | `/api/v1/clans/{clanId}/website/access-codes` | Có | JWT | query: page, size | `ApiResponse<PageResponse<AccessCodeResponse>>` |
 | 190 | website | AccessCodeController | POST | `/api/v1/clans/{clanId}/website/access-codes/{codeId}/revoke` | Có | JWT | raw JSON → `WebsiteCommandRequest` | `ApiResponse<AccessCodeResponse>` |
+| 191 | media | ClanMediaAlbumController | POST | `/api/v1/clans/{clanId}/media-albums` | Có | JWT (Owner, CLAN_ADMINISTRATOR, CLAN_MANAGER) | `CreateMediaAlbumRequest` | `ApiResponse<MediaAlbumResponse>` |
+| 192 | media | ClanMediaAlbumController | GET | `/api/v1/clans/{clanId}/media-albums` | Có | JWT (Owner, Member ACTIVE) | query: keyword, page, size | `ApiResponse<PageResponse<MediaAlbumResponse>>` |
+| 193 | media | ClanMediaAlbumController | GET | `/api/v1/clans/{clanId}/media-albums/{albumId}` | Có | JWT (Owner, Member ACTIVE) | query: page, size | `ApiResponse<MediaAlbumDetailResponse>` |
+| 194 | media | ClanMediaAlbumController | PUT | `/api/v1/clans/{clanId}/media-albums/{albumId}` | Có | JWT (Owner, CLAN_ADMINISTRATOR, CLAN_MANAGER) | `UpdateMediaAlbumRequest` | `ApiResponse<MediaAlbumResponse>` |
+| 195 | media | ClanMediaAlbumController | DELETE | `/api/v1/clans/{clanId}/media-albums/{albumId}` | Có | JWT (Owner, CLAN_ADMINISTRATOR, CLAN_MANAGER) | query: cascade | 204 No Content |
+| 196 | media | ClanMediaAssetController | POST | `/api/v1/clans/{clanId}/media-assets` | Có | JWT (Owner, Member ACTIVE) | `CreateMediaAssetRequest` | `ApiResponse<MediaAssetResponse>` |
+| 197 | media | ClanMediaAssetController | GET | `/api/v1/clans/{clanId}/media-assets` | Có | JWT (Owner, Member ACTIVE) | query: albumId, mediaType, page, size | `ApiResponse<PageResponse<MediaAssetResponse>>` |
+| 198 | media | ClanMediaAssetController | GET | `/api/v1/clans/{clanId}/media-assets/{assetId}` | Có | JWT (Owner, Member ACTIVE) | — | `ApiResponse<MediaAssetResponse>` |
+| 199 | media | ClanMediaAssetController | PATCH | `/api/v1/clans/{clanId}/media-assets/{assetId}` | Có | JWT (Uploader hoặc Admin/Owner) | `UpdateMediaAssetRequest` | `ApiResponse<MediaAssetResponse>` |
+| 200 | media | ClanMediaAssetController | DELETE | `/api/v1/clans/{clanId}/media-assets/{assetId}` | Có | JWT (Uploader hoặc Admin/Owner) | — | 204 No Content |
+| 201 | media | ClanMediaAssetController | POST | `/api/v1/clans/{clanId}/media-assets/{assetId}/members/{memberId}` | Có | JWT (Owner, CLAN_ADMINISTRATOR, CLAN_MANAGER) | — | 204 No Content |
+| 202 | media | ClanMediaAssetController | DELETE | `/api/v1/clans/{clanId}/media-assets/{assetId}/members/{memberId}` | Có | JWT (Owner, CLAN_ADMINISTRATOR, CLAN_MANAGER) | — | 204 No Content |
+| 203 | media | ClanMediaAssetController | GET | `/api/v1/clans/{clanId}/members/{memberId}/media` | Có | JWT (Owner, Member ACTIVE) | query: page, size | `ApiResponse<PageResponse<MediaAssetResponse>>` |
 
 ## Tổng kết theo module
 
@@ -216,4 +229,5 @@
 | moderation | 8 |
 | donation | 39 |
 | website | 22 |
-| **Tổng** | **190** |
+| media | 13 |
+| **Tổng** | **203** |

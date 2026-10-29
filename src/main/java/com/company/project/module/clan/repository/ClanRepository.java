@@ -1,7 +1,11 @@
 package com.company.project.module.clan.repository;
 
 import com.company.project.module.clan.entity.Clan;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -11,5 +15,11 @@ public interface ClanRepository extends JpaRepository<Clan, Long> {
     Optional<Clan> findByCode(String code);
 
     boolean existsByCode(String code);
+
+    /**
+     * Platform-admin oversight listing with an optional name substring filter.
+     */
+    @Query("select c from Clan c where (:name is null or lower(c.name) like lower(concat('%', :name, '%')))")
+    Page<Clan> searchForAdministration(@Param("name") String name, Pageable pageable);
 }
 

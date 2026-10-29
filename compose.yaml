@@ -50,8 +50,16 @@ services:
 
   backend:
     build: .
+    env_file:
+      # Shared secrets for the whole team (mail, Twilio, Google, Goong). The explicit
+      # environment block below keeps the in-stack postgres and wins over this file.
+      - .env
     environment:
       SPRING_PROFILES_ACTIVE: postgres
+      # .env carries localhost dev datasource values; force the in-stack postgres here.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/vietlineage_local
+      SPRING_DATASOURCE_USERNAME: vietlineage
+      SPRING_DATASOURCE_PASSWORD: ${LOCAL_DB_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}
       DB_URL: jdbc:postgresql://postgres:5432/vietlineage_local
       DB_USER: vietlineage
       DB_PASS: ${LOCAL_DB_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}

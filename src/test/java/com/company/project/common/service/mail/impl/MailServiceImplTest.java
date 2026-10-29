@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -19,9 +20,11 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -34,7 +37,7 @@ class MailServiceImplTest {
     private JavaMailSender mailSender;
 
     private MailServiceImpl service() {
-        MailServiceImpl impl = new MailServiceImpl(mailSender);
+        MailServiceImpl impl = new MailServiceImpl(mailSender, Runnable::run);
         ReflectionTestUtils.setField(impl, "from", "no-reply@vietlineage.test");
         return impl;
     }
@@ -109,13 +112,26 @@ class MailServiceImplTest {
     }
 
     @Test
-    void senderFailure_wrappedAsMailException() {        MimeMessage mime = new MimeMessage(Session.getInstance(new Properties()));
+    void senderFailure_doesNotEscapeBackgroundTask() {
+        MimeMessage mime = new MimeMessage(Session.getInstance(new Properties()));
         when(mailSender.createMimeMessage()).thenReturn(mime);
         doThrow(new MailSendException("smtp down"))
                 .when(mailSender).send(any(MimeMessage.class));
 
-        assertThatThrownBy(() -> service().sendPasswordResetOtp("user@example.com", "123456"))
-                .isInstanceOf(MailSendException.class);
+        assertThatCode(() -> service().sendPasswordResetOtp("user@example.com", "123456"))
+                .doesNotThrowAnyException();
+        verify(mailSender).send(mime);
+    }
+
+    @Test
+    void queueRejection_isReportedToCaller() {
+        MailServiceImpl service = new MailServiceImpl(mailSender, task -> {
+            throw new RejectedExecutionException("queue full");
+        });
+        assertThatThrownBy(() -> service.sendEmailVerificationOtp("user@example.com", "123456"))
+                .isInstanceOf(MailSendException.class)
+                .hasMessage("Email queue temporarily unavailable");
+        verifyNoInteractions(mailSender);
     }
 
     private static void collectLeafTexts(MimeMultipart multipart, List<String> leaves) throws Exception {

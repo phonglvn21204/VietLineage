@@ -56,8 +56,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MailException.class)
     public ResponseEntity<ApiResponse<Void>> handleMail(MailException ex, HttpServletRequest request) {
         // Generic on purpose: never confirm whether the address exists, and
-        // never claim the mail was sent when it was not (the OTP row rolls
-        // back with the failed transaction).
+        // queue admission failures roll back the OTP transaction.
         log.error("Mail delivery failed at {}: {}", request.getRequestURI(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(ApiResponse.error(HttpStatus.SERVICE_UNAVAILABLE.value(),

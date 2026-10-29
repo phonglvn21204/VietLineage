@@ -21,8 +21,7 @@ spring:
     enabled: false
   # Gmail SMTP for password-reset OTP. Credentials come ONLY from env
   # (MAIL_USERNAME / MAIL_PASSWORD); nothing secret lives in this file.
-  # Dev boots without them (empty password) — sending then fails fast
-  # with 503 instead of delivering mail.
+  # Dev boots without them; background delivery then fails and logs an error.
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
     port: ${MAIL_PORT:587}
@@ -66,6 +65,15 @@ server:
   forward-headers-strategy: NONE
 
 app:
+  restoration:
+    provider: ${RESTORATION_PROVIDER:GEMINI}
+    config-revision: ${RESTORATION_CONFIG_REVISION:V1}
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_RESTORATION_MODEL:}
+    worker:
+      enabled: ${RESTORATION_WORKER_ENABLED:false}
+      delay-ms: 5000
   website:
     sharing:
       enabled: ${WEBSITE_SHARING_ENABLED:false}

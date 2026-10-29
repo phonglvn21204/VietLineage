@@ -16,7 +16,7 @@ import com.company.project.module.auth.repository.PasswordResetTokenRepository;
 import com.company.project.module.auth.repository.RefreshTokenRepository;
 import com.company.project.module.auth.service.AuthService;
 import com.company.project.module.auth.service.ForgotPasswordRateLimiter;
-import com.company.project.module.auth.service.SmtpOutageGuard;
+import com.company.project.module.auth.service.MailQueueOutageGuard;
 import com.company.project.module.user.dto.request.CreateUserRequest;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
@@ -97,14 +97,14 @@ class ForgotPasswordConcurrencyIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private SmtpOutageGuard smtpOutageGuard;
+    private MailQueueOutageGuard mailQueueOutageGuard;
 
     @MockBean
     private MailService mailService;
 
     @BeforeEach
     void resetGuards() {
-        smtpOutageGuard.markUp();
+        mailQueueOutageGuard.markUp();
         Mockito.reset(mailService);
     }
 
@@ -563,9 +563,9 @@ class ForgotPasswordConcurrencyIntegrationTest {
         assertThat(liveOtps(userId)).isEmpty();
     }
 
-    // TC09: SMTP failure rolls back without corrupting the previous code.
+    // TC09: Queue admission failure rolls back without corrupting the previous code.
     @Test
-    void tc09_smtpFailure_keepsPreviousOtpConsistent() throws Exception {
+    void tc09_queueFailure_keepsPreviousOtpConsistent() throws Exception {
         String email = uniqueEmail();
         register(email, PASSWORD);
         forgotAndCaptureOtp(email);
@@ -575,7 +575,7 @@ class ForgotPasswordConcurrencyIntegrationTest {
         int rowsBefore = allOtps(userId).size();
 
         try {
-            doThrow(new MailSendException("simulated SMTP outage"))
+            doThrow(new MailSendException("simulated queue rejection"))
                     .when(mailService).sendPasswordResetOtp(anyString(), anyString());
 
             ForgotPasswordRequest req = new ForgotPasswordRequest();
@@ -589,7 +589,7 @@ class ForgotPasswordConcurrencyIntegrationTest {
             assertThat(liveOtps(userId).get(0).getId()).isEqualTo(seedId);
         } finally {
             Mockito.reset(mailService);
-            smtpOutageGuard.markUp();
+            mailQueueOutageGuard.markUp();
         }
 
         // Retry after the outage delivers exactly one successor.

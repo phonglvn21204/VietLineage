@@ -3,17 +3,15 @@ package com.company.project.common.service.mail;
 
 public interface MailService {
     /**
-     * Sends the password-reset OTP to the given address.
-     * Synchronous on purpose: callers keep it inside their transaction so a
-     * delivery failure rolls the OTP row back instead of leaving a code the
-     * user never received.
+     * Queues a password-reset OTP. SMTP runs in the background after commit;
+     * rollback cancels delivery. Queue rejection throws MailException before
+     * commit, but an SMTP failure cannot roll back an accepted request.
      */
     void sendPasswordResetOtp(String toEmail, String otp);
 
     /**
-     * Sends the account-activation OTP to the address the user registered
-     * with. Same synchronous contract as the reset flow: delivery failure
-     * rolls the OTP row back.
+     * Queues an account-activation OTP with the same after-commit behavior.
+     * Accepted mail is held in memory and can be lost on an abrupt shutdown.
      */
     void sendEmailVerificationOtp(String toEmail, String otp);
 }

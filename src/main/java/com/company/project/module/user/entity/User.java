@@ -16,6 +16,7 @@ import com.company.project.module.notification.entity.Notification;
 import com.company.project.module.notification.entity.NotificationPreference;
 import com.company.project.module.subscription.entity.SubscriptionOrder;
 import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.enums.PlatformRole;
 import com.company.project.module.website.entity.AccessLog;
 import com.company.project.module.website.entity.Post;
 import jakarta.persistence.*;
@@ -94,6 +95,13 @@ public class User extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private UserStatus status;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    // Default 'USER' mirrors V13: legacy rows inserted without the column
+    // (tc23b-style) must backfill from the DDL default, not fail NOT NULL.
+    @Column(nullable = false, length = 32, columnDefinition = "varchar(32) default 'USER'")
+    private PlatformRole platformRole = PlatformRole.USER;
 
     @Builder.Default
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)

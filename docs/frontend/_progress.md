@@ -31,7 +31,7 @@
 | donation | 39 | `11-donation.md` | 10 |
 | website | 22 | `12-website.md` | 10 |
 | moderation | 8 | `13-moderation.md` | 9 |
-| media | 0 | _Không có controller riêng_ | 0 |
+| media | 13 | `14-media.md` | 0 |
 | restoration | 0 | _Không có controller_ | 0 |
 | audit | 0 | _Không có controller_ | 0 |
 

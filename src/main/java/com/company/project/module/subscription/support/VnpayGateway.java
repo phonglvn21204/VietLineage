@@ -65,7 +65,8 @@ public class VnpayGateway {
         fields.put("vnp_Locale", "vn");
         fields.put("vnp_ReturnUrl", returnUrl);
         fields.put("vnp_IpAddr", clientIp == null || clientIp.length() > 45 ? "127.0.0.1" : clientIp);
-        fields.put("vnp_CreateDate", DATE.format(order.getPaymentExpiresAt().minusSeconds(900)));
+        fields.put("vnp_CreateDate", DATE.format(order.getCheckoutCreatedAt() != null
+                ? order.getCheckoutCreatedAt() : order.getPaymentExpiresAt().minusSeconds(900)));
         fields.put("vnp_ExpireDate", DATE.format(order.getPaymentExpiresAt()));
         String canonical = canonical(fields);
         return URL + "?" + canonical + "&vnp_SecureHash=" + sign(canonical);

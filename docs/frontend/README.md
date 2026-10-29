@@ -35,11 +35,12 @@
 | [`11-donation.md`](11-donation.md) | Quỹ, chiến dịch, sổ cái, hoàn tiền, chứng từ | 39 |
 | [`12-website.md`](12-website.md) | Website dòng họ, bài viết, mã truy cập, khách | 22 |
 | [`13-moderation.md`](13-moderation.md) | Báo cáo & kiểm duyệt | 8 |
+| [`14-media.md`](14-media.md) | Album ảnh, tệp tin đa phương tiện và liên kết thành viên gia phả | 13 |
 | [`_inventory.md`](_inventory.md) | Kiểm kê toàn bộ 190 endpoint | — |
 | [`_progress.md`](_progress.md) | Tiến độ viết tài liệu + kiểm tra chéo | — |
 | [`99-open-questions.md`](99-open-questions.md) | Tổng hợp câu hỏi cần xác nhận | — |
 
-Các module `media`, `restoration`, `audit` hiện **không có controller/endpoint riêng**.
+Các module `restoration`, `audit` hiện **không có controller/endpoint riêng** (`media` đã triển khai tại [`14-media.md`](14-media.md)).
 
 ## Quy ước chung (tóm tắt)
 

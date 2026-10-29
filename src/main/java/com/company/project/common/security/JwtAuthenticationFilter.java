@@ -9,6 +9,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import com.company.project.module.user.enums.PlatformRole;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
@@ -43,7 +45,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             .filter(user -> user.getStatus() == UserStatus.ACTIVE)
                             .ifPresent(user -> {
                                 var authentication = new UsernamePasswordAuthenticationToken(
-                                        user.getId(), null, List.of());
+                                        user.getId(), null, user.getPlatformRole() == PlatformRole.PLATFORM_ADMIN
+                                                && user.isEmailVerified()
+                                                ? List.of(new SimpleGrantedAuthority("ROLE_PLATFORM_ADMIN")) : List.of());
                                 authentication.setDetails(
                                         new WebAuthenticationDetailsSource().buildDetails(request));
                                 SecurityContextHolder.getContext().setAuthentication(authentication);
