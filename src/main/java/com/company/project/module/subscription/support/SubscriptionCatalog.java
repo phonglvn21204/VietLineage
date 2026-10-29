@@ -18,7 +18,14 @@ public class SubscriptionCatalog {
     private final SubscriptionPropertyRepository properties;
 
     public PlanBenefits benefits(Subscription plan) {
-        if (!Boolean.TRUE.equals(plan.getSaleEnabled()) || plan.getPrice() == null
+        if (!Boolean.TRUE.equals(plan.getSaleEnabled())) {
+            throw SubscriptionException.unavailable();
+        }
+        return validatedBenefits(plan);
+    }
+
+    public PlanBenefits validatedBenefits(Subscription plan) {
+        if (plan.getPrice() == null
                 || plan.getPrice().compareTo(BigDecimal.ZERO) <= 0
                 || plan.getPrice().compareTo(MAX_VNPAY_VND) > 0
                 || plan.getPrice().stripTrailingZeros().scale() > 0
@@ -29,7 +36,8 @@ public class SubscriptionCatalog {
         Map<String, String> values = new HashMap<>();
         for (SubscriptionProperty property : properties.findBySubscriptionId(plan.getId())) {
             if (!"MAX_TREES".equals(property.getPropertyKey())
-                    && !"MAX_MEMBERS".equals(property.getPropertyKey())) {
+                    && !"MAX_MEMBERS".equals(property.getPropertyKey())
+                    && !"MAX_RETRO_RESTORATIONS".equals(property.getPropertyKey())) {
                 throw SubscriptionException.unavailable();
             }
             if (values.containsKey(property.getPropertyKey())) {
@@ -37,7 +45,8 @@ public class SubscriptionCatalog {
             }
             values.put(property.getPropertyKey(), property.getPropertyValue());
         }
-        return new PlanBenefits(limit(values.get("MAX_TREES")), limit(values.get("MAX_MEMBERS")));
+        return new PlanBenefits(limit(values.get("MAX_TREES")), limit(values.get("MAX_MEMBERS")),
+                limit(values.getOrDefault("MAX_RETRO_RESTORATIONS", "0")));
     }
 
     private int limit(String raw) {

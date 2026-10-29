@@ -51,7 +51,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
         "app.subscription.vnpay.sandbox-enabled=true",
         "app.subscription.vnpay.tmn-code=TESTTMN1",
         "app.subscription.vnpay.hash-secret=0123456789abcdef0123456789abcdef",
-        "app.subscription.vnpay.return-url=https://example.test/return"})
+        "app.subscription.vnpay.return-url=https://example.test/return",
+        "app.subscription.initialize-settings=true"})
 class SubscriptionIntegrationTest extends EventIntegrationFixture {
     private static final String SECRET = "0123456789abcdef0123456789abcdef";
     @Autowired private SubscriptionRepository plans;

@@ -3,11 +3,30 @@ package com.company.project.module.restoration.entity;
 import com.company.project.common.entity.BaseEntity;
 import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.restoration.enums.RestorationStatus;
+import com.company.project.module.restoration.enums.RestorationQuotaState;
+import com.company.project.module.restoration.enums.RestorationMode;
 import com.company.project.module.user.entity.User;
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "restoration_requests")
@@ -43,5 +62,32 @@ public class RestorationRequest extends BaseEntity {
     private String resultNote;
 
     private LocalDateTime requestedAt;
+
+    @Version
+    private Long version;
+    private Long clanId;
+    private Long subscriptionPeriodId;
+    private Long sourceUploadId;
+    @Enumerated(EnumType.STRING)
+    private RestorationQuotaState quotaState;
+    @Enumerated(EnumType.STRING)
+    private RestorationMode mode;
+    private String idempotencyKey;
+    private String requestDigest;
+    private String providerCode;
+    private String model;
+    private String promptVersion;
+    private String adapterConfigRevision;
+    private String dispatchToken;
+    private String providerRequestId;
+    private int attemptCount;
+    private Instant nextAttemptAt;
+    private Instant leaseUntil;
+    private Instant queuedAt;
+    private Instant dispatchedAt;
+    private Instant completedAt;
+    private String failureCode;
+    private String resultKey;
+    private String resultChecksum;
 }
 

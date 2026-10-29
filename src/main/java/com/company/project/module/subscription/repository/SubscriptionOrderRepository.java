@@ -2,6 +2,7 @@ package com.company.project.module.subscription.repository;
 
 import com.company.project.module.subscription.entity.SubscriptionOrder;
 import com.company.project.module.subscription.enums.SubscriptionOrderState;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,4 +20,16 @@ public interface SubscriptionOrderRepository extends JpaRepository<SubscriptionO
 
     @Query("select o.clan.id from SubscriptionOrder o where o.orderCode = :code and o.orderState is not null")
     Optional<Long> findModernClanIdByOrderCode(@Param("code") String orderCode);
+
+    /**
+     * Platform-admin order search. Reads only; never expires or re-writes any
+     * counters. Legacy rows (orderState null) remain searchable.
+     */
+    @Query("select o from SubscriptionOrder o where (:code is null or o.orderCode = :code) "
+            + "and (:clan is null or o.clan.id = :clan) and (:buyer is null or o.buyer.id = :buyer) "
+            + "and (:state is null or o.orderState = :state) "
+            + "and (:fromT is null or o.createdAt >= :fromT) and (:toT is null or o.createdAt <= :toT)")
+    Page<SubscriptionOrder> searchForAdministration(@Param("code") String code, @Param("clan") Long clanId,
+            @Param("buyer") Long buyerId, @Param("state") SubscriptionOrderState state,
+            @Param("fromT") LocalDateTime from, @Param("toT") LocalDateTime to, Pageable pageable);
 }

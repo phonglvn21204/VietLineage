@@ -90,7 +90,7 @@ class AuthServiceImplTest {
     private com.company.project.module.auth.service.ForgotPasswordRateLimiter forgotPasswordRateLimiter;
 
     @Mock
-    private com.company.project.module.auth.service.SmtpOutageGuard smtpOutageGuard;
+    private com.company.project.module.auth.service.MailQueueOutageGuard mailQueueOutageGuard;
 
     @Mock
     private com.company.project.module.auth.service.OtpHashService otpHashService;

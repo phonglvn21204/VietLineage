@@ -5,6 +5,10 @@ public enum RestorationStatus {
     PENDING,
     PROCESSING,
     DONE,
-    REJECTED
+    REJECTED,
+    SAVING,
+    FAILED,
+    CANCELLED,
+    UNKNOWN
 }
 

@@ -3,26 +3,36 @@ package com.company.project.common.service.mail.impl;
 import com.company.project.common.service.mail.MailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Gmail-SMTP mail sender. Never logs recipients, codes, or credentials.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 class MailServiceImpl implements MailService {
 
     private final JavaMailSender mailSender;
+    private final Executor taskExecutor;
+
+    MailServiceImpl(JavaMailSender mailSender, @Qualifier("taskExecutor") Executor taskExecutor) {
+        this.mailSender = mailSender;
+        this.taskExecutor = taskExecutor;
+    }
 
     @Value("${spring.mail.username:VietLineage}")
     private String from;
@@ -121,6 +131,10 @@ class MailServiceImpl implements MailService {
 
     @Override
     public void sendPasswordResetOtp(String toEmail, String otp) {
+        enqueueAfterCommit(() -> deliverPasswordResetOtp(toEmail, otp));
+    }
+
+    private void deliverPasswordResetOtp(String toEmail, String otp) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true,
@@ -139,6 +153,10 @@ class MailServiceImpl implements MailService {
 
     @Override
     public void sendEmailVerificationOtp(String toEmail, String otp) {
+        enqueueAfterCommit(() -> deliverEmailVerificationOtp(toEmail, otp));
+    }
+
+    private void deliverEmailVerificationOtp(String toEmail, String otp) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true,
@@ -153,6 +171,38 @@ class MailServiceImpl implements MailService {
             log.error("Failed to send email verification OTP");
             throw new MailSendException("Failed to deliver verification email", e);
         }
+    }
+
+    private void enqueueAfterCommit(Runnable delivery) {
+        CompletableFuture<Boolean> committed = new CompletableFuture<>();
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    committed.complete(status == STATUS_COMMITTED);
+                }
+            });
+        } else {
+            committed.complete(true);
+        }
+        try {
+            // Reserve queue capacity before commit so rejection can still roll back the OTP.
+            // The worker waits only for the DB transaction, never the other way around.
+            taskExecutor.execute(() -> {
+                if (!committed.join()) {
+                    return;
+                }
+                try {
+                    delivery.run();
+                } catch (MailException e) {
+                    // SMTP details can contain the recipient; do not log the exception.
+                    log.warn("OTP email delivery failed; request a new code to retry");
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            throw new MailSendException("Email queue temporarily unavailable");
+        }
+        // shortcut: this queue is in memory; use a durable outbox if restart recovery is required.
     }
 }
 

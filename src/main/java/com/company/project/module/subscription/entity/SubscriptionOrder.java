@@ -64,6 +64,11 @@ public class SubscriptionOrder extends BaseEntity {
     private Integer durationDaysSnapshot;
     private Integer maxTreesSnapshot;
     private Integer maxMembersSnapshot;
+    @Builder.Default
+    private Integer maxRetroRestorationsSnapshot = 0;
+    private String planNameSnapshot;
+    private Long settingsVersion;
+    private Instant checkoutCreatedAt;
     private Instant paymentExpiresAt;
     private String providerTransactionNo;
 }

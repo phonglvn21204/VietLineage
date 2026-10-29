@@ -28,6 +28,8 @@ import com.company.project.module.subscription.service.SubscriptionEntitlementSe
 import com.company.project.module.subscription.service.SubscriptionService;
 import com.company.project.module.subscription.support.SubscriptionAccess;
 import com.company.project.module.subscription.support.SubscriptionCatalog;
+import com.company.project.module.subscription.support.SubscriptionPolicy;
+import com.company.project.module.restoration.support.RestorationQuotaReader;
 import com.company.project.module.subscription.support.VnpayGateway;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.EntityManager;
@@ -70,12 +72,8 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
     private final FamilyMemberRepository members;
     private final AuditLogService audits;
     private final EntityManager em;
-
-    @Value("${app.subscription.free.max-trees:100}")
-    private int freeMaxTrees;
-
-    @Value("${app.subscription.free.max-members:100000}")
-    private int freeMaxMembers;
+    private final SubscriptionPolicy policy;
+    private final RestorationQuotaReader restorationQuota;
 
     @Override
     public List<SubscriptionPlanResponse> plans() {
@@ -109,6 +107,10 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
             }
             return orderResponse(order, clientIp);
         }
+        var settings = policy.current();
+        if (!settings.isNewOrdersEnabled()) {
+            throw SubscriptionException.state();
+        }
         var pending = orders.findByClanIdAndOrderState(clanId, SubscriptionOrderState.PENDING);
         if (pending.isPresent()) {
             if (pending.get().getPaymentExpiresAt().isAfter(Instant.now())) {
@@ -122,22 +124,29 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
         }
         Subscription plan = plans.findByCodeAndSaleEnabledTrue(request.planCode())
                 .orElseThrow(SubscriptionException::unavailable);
+        em.refresh(plan, LockModeType.PESSIMISTIC_READ);
         if (!request.planVersion().equals(plan.getVersion())) {
             throw SubscriptionException.version();
         }
         PlanBenefits benefits = catalog.benefits(plan);
         var last = periods.findFirstByClanIdOrderByEndsAtDesc(clanId);
+        if (!settings.isRenewalsEnabled() && last.isPresent() && last.get().getEndsAt().isAfter(Instant.now())) {
+            throw SubscriptionException.state();
+        }
         if (last.isPresent() && last.get().getEndsAt().isAfter(Instant.now())
                 && !plan.getCode().equals(last.get().getOrder().getPlanCodeSnapshot())) {
             throw SubscriptionException.state();
         }
-        Instant expires = Instant.now().plusSeconds(900);
+        Instant checkoutCreatedAt = Instant.now();
+        Instant expires = checkoutCreatedAt.plusSeconds(settings.getCheckoutTtlMinutes() * 60L);
         SubscriptionOrder order = orders.saveAndFlush(SubscriptionOrder.builder()
                 .buyer(buyer).clan(clan).subscription(plan).orderCode("S" + UUID.randomUUID().toString().replace("-", ""))
                 .amount(plan.getPrice()).currency("VND").orderState(SubscriptionOrderState.PENDING)
                 .idempotencyKey(key).requestDigest(digest).planVersion(plan.getVersion())
                 .planCodeSnapshot(plan.getCode()).durationDaysSnapshot(plan.getDurationDays())
                 .maxTreesSnapshot(benefits.maxTrees()).maxMembersSnapshot(benefits.maxMembers())
+                .maxRetroRestorationsSnapshot(benefits.maxRetroRestorations()).planNameSnapshot(plan.getName())
+                .settingsVersion(settings.getVersion()).checkoutCreatedAt(checkoutCreatedAt)
                 .paymentExpiresAt(expires).build());
         audit(buyer, "SUBSCRIPTION_ORDER_CREATE", order);
         return orderResponse(order, clientIp);
@@ -187,13 +196,14 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
     }
 
     @Override
+    @Transactional
     public SubscriptionUsageResponse usage(Long clanId) {
-        access.owner(clanId, false);
+        access.owner(clanId, true);
         var active = effective(clanId);
         long treeCount = trees.countByClanId(clanId);
         long memberCount = members.countByFamilyTreeClanId(clanId);
         return new SubscriptionUsageResponse(active, treeCount, memberCount,
-                treeCount > active.maxTrees(), memberCount > active.maxMembers());
+                treeCount > active.maxTrees(), memberCount > active.maxMembers(), restorationQuota.read(clanId, null));
     }
 
     @Override
@@ -330,13 +340,18 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
             }
             return new ClanSubscriptionResponse(clanId, order.getPlanCodeSnapshot(), period.getStartsAt(),
                     period.getEndsAt(), order.getMaxTreesSnapshot(), order.getMaxMembersSnapshot());
-        }).orElseGet(() -> new ClanSubscriptionResponse(clanId, "FREE", null, null, freeMaxTrees, freeMaxMembers));
+        }).orElseGet(() -> {
+            var settings = policy.current();
+            return new ClanSubscriptionResponse(clanId, "FREE", null, null,
+                    settings.getFreeMaxTrees(), settings.getFreeMaxMembers());
+        });
     }
 
     private SubscriptionPlanResponse planResponse(Subscription plan) {
         var b = catalog.benefits(plan);
         return new SubscriptionPlanResponse(plan.getId(), plan.getCode(), plan.getName(), plan.getDescription(),
-                plan.getPrice(), plan.getCurrency(), plan.getDurationDays(), b.maxTrees(), b.maxMembers(), plan.getVersion());
+                plan.getPrice(), plan.getCurrency(), plan.getDurationDays(), b.maxTrees(), b.maxMembers(),
+                b.maxRetroRestorations(), plan.getVersion());
     }
 
     private SubscriptionOrderResponse orderResponse(SubscriptionOrder order, String clientIp) {

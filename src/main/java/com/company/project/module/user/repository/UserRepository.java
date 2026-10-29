@@ -1,6 +1,7 @@
 package com.company.project.module.user.repository;
 
 import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.PlatformRole;
 import com.company.project.module.user.enums.UserStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -68,5 +69,30 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * The definitive guard is the DB-level UNIQUE constraint.
      */
     boolean existsByVerifiedPhoneAndIdNot(String verifiedPhone, Long excludeUserId);
+
+    /**
+     * Platform-admin listing: combine optional status/role filters with an
+     * email substring search. All parameters are bounded by the caller.
+     */
+    @Query("select u from User u where (:status is null or u.status = :status) "
+            + "and (:role is null or u.platformRole = :role) "
+            + "and (:email is null or lower(u.email) like lower(concat('%', :email, '%')))")
+    Page<User> searchForAdministration(@Param("status") UserStatus status, @Param("role") PlatformRole role,
+            @Param("email") String email, Pageable pageable);
+
+    /**
+     * Counts OTHER active platform administrators. A ban/unban writer must
+     * call this under its own user lock for the last-admin protection to
+     * serialize with concurrent role or status writers.
+     */
+    long countByPlatformRoleAndStatusAndIdNot(PlatformRole role, UserStatus status, Long id);
+
+    /**
+     * Row-level write lock used by platform-admin status changes. Callers must
+     * ensure this is the transaction's first touch of the entity.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> findLockedById(@Param("id") Long id);
 }
 

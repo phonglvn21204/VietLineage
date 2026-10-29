@@ -56,7 +56,7 @@ class AuthServiceImpl implements AuthService {
     private final EmailVerificationOtpRepository verificationOtpRepository;
     private final ForgotPasswordRateLimiter forgotPasswordRateLimiter;
     private final EmailVerificationRateLimiter verificationRateLimiter;
-    private final SmtpOutageGuard smtpOutageGuard;
+    private final MailQueueOutageGuard mailQueueOutageGuard;
     private final OtpHashService otpHashService;
     private final MailService mailService;
     private final UserMapper userMapper;
@@ -97,18 +97,16 @@ class AuthServiceImpl implements AuthService {
             // ponytail: generic message so responses don't confirm which emails exist
             throw new DuplicateResourceException("Email already registered");
         }
-        // Account starts unverified: mint the activation code in the same
-        // transaction so an SMTP failure rolls the user row back as well —
-        // the client can simply retry register, and no code exists that was
-        // never delivered.
+        // Queue admission happens inside the transaction; SMTP waits for commit.
+        // A full queue rolls back registration, but a later SMTP failure does not.
         String otp = issueVerificationOtp(created.getId());
         try {
             mailService.sendEmailVerificationOtp(created.getEmail(), otp);
         } catch (MailException e) {
-            smtpOutageGuard.markDown();
+            mailQueueOutageGuard.markDown();
             throw e;
         }
-        smtpOutageGuard.markUp();
+        mailQueueOutageGuard.markUp();
         return created;
     }
 
@@ -310,11 +308,11 @@ class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void forgotPassword(ForgotPasswordRequest request) {
-        // Email-independent first: a tripped global limiter or a known SMTP
+        // Email-independent first: a tripped global limiter or a known queue
         // outage answers identically for every address, so neither can leak
         // registration state.
         forgotPasswordRateLimiter.check();
-        if (smtpOutageGuard.isDown()) {
+        if (mailQueueOutageGuard.isDown()) {
             throw new ServiceUnavailableException("Email service temporarily unavailable");
         }
         String email = request.getEmail() == null ? null
@@ -397,16 +395,14 @@ class AuthServiceImpl implements AuthService {
                 .expiresAt(moment.plusSeconds(
                         PasswordResetPolicy.OTP_EXPIRY_MINUTES * 60L))
                 .build());
-        // Inside the transaction on purpose: a delivery failure rolls the OTP
-        // row back, so no code exists that the user never received. The
-        // MailException handler answers 503 without confirming the address.
+        // Queue rejection rolls back the OTP; SMTP failure after commit does not.
         try {
             mailService.sendPasswordResetOtp(email, otp);
         } catch (MailException e) {
-            smtpOutageGuard.markDown();
+            mailQueueOutageGuard.markDown();
             throw e;
         }
-        smtpOutageGuard.markUp();
+        mailQueueOutageGuard.markUp();
     }
 
     /**
@@ -586,7 +582,7 @@ class AuthServiceImpl implements AuthService {
     public void resendVerificationOtp(ResendVerificationOtpRequest request) {
         // Email-independent first, same as forgot-password.
         verificationRateLimiter.check();
-        if (smtpOutageGuard.isDown()) {
+        if (mailQueueOutageGuard.isDown()) {
             throw new ServiceUnavailableException("Email service temporarily unavailable");
         }
         String email = request.getEmail() == null ? null
@@ -654,10 +650,10 @@ class AuthServiceImpl implements AuthService {
         try {
             mailService.sendEmailVerificationOtp(email, otp);
         } catch (MailException e) {
-            smtpOutageGuard.markDown();
+            mailQueueOutageGuard.markDown();
             throw e;
         }
-        smtpOutageGuard.markUp();
+        mailQueueOutageGuard.markUp();
     }
 
     private User findActiveUserForUpdate(Long userId) {

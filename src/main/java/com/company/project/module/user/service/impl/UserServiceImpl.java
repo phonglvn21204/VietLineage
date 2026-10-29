@@ -163,7 +163,7 @@ class UserServiceImpl implements UserService {
     @Transactional
     public void deactivateUser(Long id) {
         log.info("Deactivating user id={}", id);
-        User user = userRepository.findById(id)
+        User user = userRepository.findByIdAndStatus(id, UserStatus.ACTIVE)
                 .orElseThrow(() -> new ResourceNotFoundException("User", id));
         user.setStatus(UserStatus.INACTIVE);
         userRepository.save(user);

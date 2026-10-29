@@ -6,15 +6,13 @@ import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Remembers a recent SMTP outage so forgot-password answers uniformly while
- * mail is down: without it, a known address would get 503 (send attempted
- * and failed) while an unknown one gets 200 — leaking registration exactly
- * when the system is most observable. While the flag holds, every address
- * gets the same 503 before any user lookup. Cleared by any successful send
- * or after the quiet window lapses.
+ * Remembers queue admission failures so recovery endpoints answer uniformly
+ * before looking up an address. Cleared by successful queue admission or
+ * after the quiet window. SMTP failures happen asynchronously and do not
+ * affect this flag or roll back an accepted request.
  */
 @Component
-public class SmtpOutageGuard {
+public class MailQueueOutageGuard {
 
     private static final long QUIET_MINUTES = 5;
 

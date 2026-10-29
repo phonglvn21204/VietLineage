@@ -89,7 +89,7 @@ class EmailVerificationIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Autowired
-    private com.company.project.module.auth.service.SmtpOutageGuard smtpOutageGuard;
+    private com.company.project.module.auth.service.MailQueueOutageGuard mailQueueOutageGuard;
 
     @MockBean
     private MailService mailService;
@@ -465,10 +465,10 @@ class EmailVerificationIntegrationTest {
     }
 
     @Test
-    void tc21_registerSmtpFailure_503AndRetryWorks() throws Exception {
+    void tc21_registerQueueFailure_503AndRetryWorks() throws Exception {
         String email = uniqueEmail();
         try {
-            org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("simulated SMTP outage"))
+            org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("simulated queue rejection"))
                     .when(mailService).sendEmailVerificationOtp(anyString(), anyString());
 
             mockMvc.perform(post("/api/v1/auth/register")
@@ -533,11 +533,11 @@ class EmailVerificationIntegrationTest {
     }
 
     @Test
-    void outageResponseIndistinguishableForUnknown() throws Exception {
+    void queueOutageResponseIndistinguishableForUnknown() throws Exception {
         String email = uniqueEmail();
         register(email);
         try {
-            org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("simulated SMTP outage"))
+            org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("simulated queue rejection"))
                     .when(mailService).sendEmailVerificationOtp(anyString(), anyString());
 
             // Force the guard down through a registered address...
@@ -562,7 +562,7 @@ class EmailVerificationIntegrationTest {
                             "Email service temporarily unavailable"));
         } finally {
             Mockito.reset(mailService);
-            smtpOutageGuard.markUp();
+            mailQueueOutageGuard.markUp();
         }
     }
 
