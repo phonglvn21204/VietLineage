@@ -4,6 +4,7 @@ import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.module.familytree.dto.response.FamilyGraphResponse;
 import com.company.project.module.familytree.entity.FamilyMember;
+import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.familytree.entity.FamilyRelationship;
 import com.company.project.module.familytree.entity.SiblingOrderAssertion;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
@@ -55,7 +56,22 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
     @Override
     public FamilyGraphSnapshot snapshot(
             Long treeId, boolean includeArchived, Set<Long> requiredIds) {
-        var tree = authorization.readTree(treeId);
+        return snapshot(authorization.readTree(treeId), null, includeArchived, requiredIds);
+    }
+
+    @Override
+    public FamilyGraphSnapshot clanSnapshot(
+            Long clanId, Long settingsTreeId, boolean includeArchived, Set<Long> requiredIds) {
+        var tree = authorization.readTree(settingsTreeId);
+        if (!tree.getClan().getId().equals(clanId)) {
+            throw new ResourceNotFoundException("Clan", clanId);
+        }
+        return snapshot(tree, clanId, includeArchived, requiredIds);
+    }
+
+    private FamilyGraphSnapshot snapshot(
+            FamilyTree tree, Long clanId, boolean includeArchived, Set<Long> requiredIds) {
+        Long treeId = tree.getId();
         boolean owner = authorization.isOwner(tree.getClan());
         if (includeArchived && !owner) {
             throw new AccessDeniedException("Archived profiles require the owner");
@@ -63,7 +79,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
         Specification<FamilyMember> visible =
                 (r, q, cb) ->
                         cb.and(
-                                cb.equal(r.get("familyTree").get("id"), treeId),
+                                inScope(cb, r.get("familyTree"), treeId, clanId),
                                 owner
                                         ? cb.conjunction()
                                         : cb.equal(
@@ -101,12 +117,13 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
         Specification<FamilyRelationship> edgeScope =
                 (r, q, cb) ->
                         cb.and(
-                                cb.equal(r.get("familyTree").get("id"), treeId),
+                                inScope(cb, r.get("familyTree"), treeId, clanId),
                                 cb.equal(r.get("status"), RelationshipStatus.ACCEPTED),
                                 loadedNode(
                                         cb,
                                         r.get("fromMember"),
                                         treeId,
+                                        clanId,
                                         owner,
                                         includeArchived,
                                         upperId,
@@ -115,6 +132,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         cb,
                                         r.get("toMember"),
                                         treeId,
+                                        clanId,
                                         owner,
                                         includeArchived,
                                         upperId,
@@ -135,6 +153,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         cb,
                                         r.get("parent"),
                                         treeId,
+                                        clanId,
                                         owner,
                                         includeArchived,
                                         upperId,
@@ -143,6 +162,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         cb,
                                         r.get("olderMember"),
                                         treeId,
+                                        clanId,
                                         owner,
                                         includeArchived,
                                         upperId,
@@ -151,6 +171,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         cb,
                                         r.get("youngerMember"),
                                         treeId,
+                                        clanId,
                                         owner,
                                         includeArchived,
                                         upperId,
@@ -183,10 +204,16 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                 limited);
     }
 
+    private Predicate inScope(CriteriaBuilder cb, Path<?> tree, Long treeId, Long clanId) {
+        return clanId == null ? cb.equal(tree.get("id"), treeId)
+                : cb.equal(tree.get("clan").get("id"), clanId);
+    }
+
     private Predicate loadedNode(
             CriteriaBuilder cb,
             Path<FamilyMember> member,
             Long treeId,
+            Long clanId,
             boolean owner,
             boolean archived,
             long upperId,
@@ -200,7 +227,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
             range = cb.or(range, member.get("id").in(requiredIds));
         }
         return cb.and(
-                cb.equal(member.get("familyTree").get("id"), treeId),
+                inScope(cb, member.get("familyTree"), treeId, clanId),
                 range,
                 owner
                         ? cb.conjunction()

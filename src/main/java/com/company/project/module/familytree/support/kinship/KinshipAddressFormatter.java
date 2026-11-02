@@ -33,6 +33,10 @@ final class KinshipAddressFormatter {
     }
 
     static String peerWord(Gender gender, RelativeOrder order) {
+        if (order == RelativeOrder.UNKNOWN) {
+            return gender == Gender.MALE ? "anh/em trai"
+                    : gender == Gender.FEMALE ? "chị/em gái" : "anh/chị/em";
+        }
         if (order == RelativeOrder.YOUNGER) {
             return "em";
         }
@@ -47,10 +51,7 @@ final class KinshipAddressFormatter {
                 "PATERNAL".equals(context.side())
                         ? "cha"
                         : "MATERNAL".equals(context.side()) ? "mẹ" : "cha/mẹ";
-        String sibling =
-                context.order() == RelativeOrder.UNKNOWN
-                        ? "anh/chị/em"
-                        : peerWord(context.parentSiblingGender(), context.order());
+        String sibling = peerWord(context.parentSiblingGender(), context.order());
         return sibling + " của " + parent;
     }
 

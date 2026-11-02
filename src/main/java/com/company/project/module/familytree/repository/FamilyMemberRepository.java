@@ -11,12 +11,25 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.List;
+import java.util.Collection;
 
 @Repository
 public interface FamilyMemberRepository
         extends JpaRepository<FamilyMember, Long>,
                 JpaSpecificationExecutor<FamilyMember>,
                 FamilyMemberSearchRepository {
+    interface MemberTreeOrigin {
+        Long getMemberId();
+        Long getTreeId();
+        String getTreeName();
+        long getTreeVersion();
+    }
+
+    @Query("select m.id as memberId, t.id as treeId, t.name as treeName, t.version as treeVersion "
+            + "from FamilyMember m join m.familyTree t where m.id in :ids")
+    List<MemberTreeOrigin> findOriginsByIds(@Param("ids") Collection<Long> ids);
+
     Page<FamilyMember> findByFamilyTreeId(Long familyTreeId, Pageable pageable);
     long countByFamilyTreeClanId(Long clanId);
 

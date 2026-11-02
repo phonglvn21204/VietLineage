@@ -574,7 +574,7 @@ Chỉ chấp nhận `q`, `limit`; param khác → 400 `Unsupported search parame
     "asOf": "2026-10-19",
     "status": "UNDETERMINED",
     "message": "Chưa xác định được từ dữ liệu được phép xem.",
-    "ruleSetVersion": "vn-descriptive-northern-chau-v2",
+    "ruleSetVersion": "vn-descriptive-northern-chau-v5",
     "kinshipVocabulary": "NORTHERN",
     "kinshipJuniorAddress": "CHAU",
     "relations": [],
@@ -589,7 +589,9 @@ Chỉ chấp nhận `q`, `limit`; param khác → 400 `Unsupported search parame
 ```
 
 - Ví dụ trên là hai hồ sơ chưa xác định được quan hệ trong phạm vi được phép xem.
-- `status`: `RESOLVED`, `AMBIGUOUS`, `UNDETERMINED`, `SEARCH_LIMIT_REACHED`. `ruleSetVersion` có dạng `vn-{policy}-{vocabulary}-{juniorAddress}-v2`, phần enum viết thường; dùng giá trị server trả.
+- `status`: `RESOLVED`, `AMBIGUOUS`, `UNDETERMINED`, `SEARCH_LIMIT_REACHED`. `ruleSetVersion` có dạng `vn-{policy}-{vocabulary}-{juniorAddress}-v5`, phần enum viết thường; dùng giá trị server trả.
+- Từ v3, trực hệ 3 thế hệ có danh xưng cụ ông/cụ bà (SOUTHERN: ông cố/bà cố), nội/ngoại theo tuyến được chứng minh; chiều ngược là chắt. `*Description` vẫn giữ số thế hệ. Dùng `fromCallsTo`/`toCallsFrom` cho tiêu đề danh xưng và “gọi là”, xem [hướng dẫn kinship](05-familytree-integration-guide.md#73-kinship).
+- Từ v4, trực hệ 4 thế hệ dùng kỵ/sơ ↔ chút, 5 thế hệ dùng tổ tiên ↔ chít; nhánh bên và cousin lệch đời được chọn danh xưng khi đủ vai/thứ bậc, không đổi type/basis/degree/removed hoặc đường dẫn. [Chi tiết và nguồn từ ngữ](../kinship-four-five-generations-2026-11-01.md).
 - Khi có kết quả, mỗi relation có `type`, `basis`, `fromCallsTo`, `toCallsFrom`, `fromToDescription`, `toFromDescription`, `fromUp`, `toUp`, `cousinDegree`, `removed`, `commonAncestorIds`, `paths`, `fromSide`, `toSide`, `missingFacts`, `explanationsTruncated`, `temporalState`. Các số khoảng cách có thể null. Path có `commonAncestorId`, `fromMembers`, `toMembers`, `edgeIds`, `temporalState`; dùng `pathNodes` để hiển thị tên. `basis` không phải query mode: ví dụ `BIOLOGICAL` cho đường cha–con ruột.
 - Lỗi có thể gặp:
 
@@ -702,3 +704,5 @@ Chỉ chấp nhận `q`, `limit`; param khác → 400 `Unsupported search parame
 - Input hồ sơ do `MemberProfileValidator` kiểm tra; invariant quan hệ do `FamilyRelationshipInvariantServiceImpl` kiểm tra. Sửa ngày sinh có thể trả 409 `PARENT_DATE_CONFLICT`.
 - `anniversarySchedulingStatus` mặc định `NOT_SCHEDULED`, không phải kết quả tra lịch event. `lunarConversionStatus=NOT_CONVERTED` ở response profile.
 - `FamilyTreeResponse` chưa có visibility hoặc thông tin Owner; xem mục quyền trong hướng dẫn tích hợp.
+
+Từ v5, thiếu thứ bậc nhưng đã biết giới tính và bên cha/mẹ thì trả các danh xưng có thể dùng, ví dụ `bác hoặc chú (anh/em trai của cha)`. Giữ `PARENT_SIBLING_ORDER_UNAVAILABLE`; FE không chọn một phương án thay server. Mô tả dùng giới tính đã biết; DESCRIPTIVE, nguồn mâu thuẫn và bộ từ chưa đủ vẫn giữ quy tắc mô tả.

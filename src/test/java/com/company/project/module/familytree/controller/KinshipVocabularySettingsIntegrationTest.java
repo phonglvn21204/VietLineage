@@ -144,7 +144,7 @@ class KinshipVocabularySettingsIntegrationTest extends GenealogyTestFixture {
         read(owner)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.version").value(0))
-                .andExpect(jsonPath("$.data.kinshipPolicy").value("DESCRIPTIVE"))
+                .andExpect(jsonPath("$.data.kinshipPolicy").value("PARENT_ORDER"))
                 .andExpect(jsonPath("$.data.kinshipVocabulary").value("NORTHERN"))
                 .andExpect(jsonPath("$.data.kinshipJuniorAddress").value("CHAU"))
                 .andExpect(jsonPath("$.data.kinshipTermOverrides").isEmpty());
@@ -217,7 +217,7 @@ class KinshipVocabularySettingsIntegrationTest extends GenealogyTestFixture {
                 .andExpect(jsonPath("$.data.status").value("RESOLVED"))
                 .andExpect(jsonPath("$.data.graphVersion").value(1))
                 .andExpect(
-                        jsonPath("$.data.ruleSetVersion").value("vn-parent_order-southern-con-v2"))
+                        jsonPath("$.data.ruleSetVersion").value("vn-parent_order-southern-con-v5"))
                 .andExpect(jsonPath("$.data.kinshipVocabulary").value("SOUTHERN"))
                 .andExpect(jsonPath("$.data.kinshipJuniorAddress").value("CON"))
                 .andExpect(jsonPath("$.data.relations[0].basis").value("BIOLOGICAL"))

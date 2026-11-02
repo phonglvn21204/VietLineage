@@ -71,9 +71,9 @@ public class FamilyTree extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    @ColumnDefault("'DESCRIPTIVE'")
+    @ColumnDefault("'PARENT_ORDER'")
     @Builder.Default
-    private KinshipPolicy kinshipPolicy = KinshipPolicy.DESCRIPTIVE;
+    private KinshipPolicy kinshipPolicy = KinshipPolicy.PARENT_ORDER;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)

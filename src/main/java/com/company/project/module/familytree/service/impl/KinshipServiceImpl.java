@@ -1,6 +1,8 @@
 package com.company.project.module.familytree.service.impl;
 
 import com.company.project.module.familytree.dto.response.KinshipResponse;
+import com.company.project.module.familytree.dto.response.ClanKinshipResponse;
+import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.enums.KinshipJuniorAddress;
 import com.company.project.module.familytree.enums.KinshipMode;
 import com.company.project.module.familytree.enums.KinshipVocabulary;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -30,6 +33,7 @@ import java.util.Set;
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 class KinshipServiceImpl implements KinshipService {
     private final FamilyGraphService graphs;
+    private final FamilyMemberRepository members;
     private final BloodKinshipCalculator blood;
     private final FamilyKinshipCalculator family;
     private final VietnameseKinshipResolver labels;
@@ -48,6 +52,35 @@ class KinshipServiceImpl implements KinshipService {
             KinshipVocabulary vocabulary,
             KinshipJuniorAddress juniorAddress) {
         var stored = graphs.snapshot(treeId, includeArchived, Set.copyOf(List.of(from, to)));
+        return calculate(stored, from, to, maxDepth, maxPaths, mode, asOf, vocabulary, juniorAddress);
+    }
+
+    @Override
+    public ClanKinshipResponse kinshipInClan(
+            Long clanId, Long settingsTreeId, Long from, Long to, int maxDepth, int maxPaths,
+            boolean includeArchived, KinshipMode mode, LocalDate asOf,
+            KinshipVocabulary vocabulary, KinshipJuniorAddress juniorAddress) {
+        var graph = graphs.clanSnapshot(clanId, settingsTreeId, includeArchived,
+                Set.copyOf(List.of(from, to)));
+        var result = calculate(graph, from, to, maxDepth, maxPaths, mode, asOf, vocabulary, juniorAddress);
+        var memberTrees = new LinkedHashMap<Long, Long>();
+        var pathTrees = new LinkedHashMap<Long, ClanKinshipResponse.TreeSource>();
+        var ids = result.pathNodes().stream().map(node -> node.id()).toList();
+        for (var origin : members.findOriginsByIds(ids)) {
+            memberTrees.put(origin.getMemberId(), origin.getTreeId());
+            pathTrees.put(origin.getTreeId(), new ClanKinshipResponse.TreeSource(
+                    origin.getTreeName(), origin.getTreeVersion()));
+        }
+        return new ClanKinshipResponse(clanId, settingsTreeId, from, to, result.mode(), result.asOf(),
+                result.status(), result.message(), result.ruleSetVersion(), result.kinshipVocabulary(),
+                result.kinshipJuniorAddress(), result.relations(), result.pathNodes(), memberTrees,
+                pathTrees, result.limitReached());
+    }
+
+    private KinshipResponse calculate(
+            FamilyGraphSnapshot stored, Long from, Long to, int maxDepth, int maxPaths,
+            KinshipMode mode, LocalDate asOf, KinshipVocabulary vocabulary,
+            KinshipJuniorAddress juniorAddress) {
         var graph =
                 vocabulary == null && juniorAddress == null
                         ? stored
@@ -106,7 +139,7 @@ class KinshipServiceImpl implements KinshipService {
             }
         }
         return new KinshipResponse(
-                treeId,
+                graph.treeId(),
                 graph.version(),
                 from,
                 to,

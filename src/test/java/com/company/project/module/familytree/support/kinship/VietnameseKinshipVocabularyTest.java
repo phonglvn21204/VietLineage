@@ -21,6 +21,7 @@ import com.company.project.module.familytree.model.FamilyGraphSnapshot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -45,6 +46,100 @@ class VietnameseKinshipVocabularyTest {
     private KinshipVocabulary vocabulary = KinshipVocabulary.NORTHERN;
     private KinshipJuniorAddress juniorAddress = KinshipJuniorAddress.CHAU;
     private Map<KinshipTerm, String> overrides = Map.of();
+
+    @ParameterizedTest
+    @CsvSource({
+        "NORTHERN, FATHER, FATHER, cụ ông nội",
+        "NORTHERN, MOTHER, MOTHER, cụ bà ngoại",
+        "CENTRAL, FATHER, MOTHER, cụ bà nội",
+        "SOUTHERN, FATHER, FATHER, ông cố nội",
+        "SOUTHERN, MOTHER, FATHER, ông cố ngoại",
+        "SOUTHERN, FATHER, MOTHER, bà cố nội",
+        "NORTHERN, UNSPECIFIED, FATHER, cụ ông",
+        "NORTHERN, FATHER, UNSPECIFIED, cụ nội",
+        "SOUTHERN, UNSPECIFIED, UNSPECIFIED, cố"
+    })
+    void greatGrandparentUsesProvenRolesInBothDirections(
+            KinshipVocabulary selected, ParentRole side, ParentRole ancestorRole, String title) {
+        vocabulary = selected;
+        policy = KinshipPolicy.DESCRIPTIVE;
+        juniorAddress = KinshipJuniorAddress.CON;
+        greatGrandparentFamily(side, ancestorRole, ParentageKind.BIOLOGICAL);
+        FamilyGraphSnapshot graph = snapshot();
+
+        for (long from : List.of(1L, 4L)) {
+            long to = from == 1 ? 4 : 1;
+            Relation raw = blood.calculate(graph, from, to, 20, 20).relations().get(0);
+            Relation result = resolver.resolve(graph, from, to, raw);
+
+            assertThat(from == 1 ? result.fromCallsTo() : result.toCallsFrom()).isEqualTo(title);
+            assertThat(from == 1 ? result.toCallsFrom() : result.fromCallsTo()).isEqualTo("chắt");
+            assertThat(from == 1 ? result.fromToDescription() : result.toFromDescription())
+                    .isEqualTo("tổ tiên cách 3 thế hệ");
+            assertThat(from == 1 ? result.toFromDescription() : result.fromToDescription())
+                    .isEqualTo("hậu duệ cách 3 thế hệ");
+            assertThat(result.paths()).isEqualTo(raw.paths());
+            assertThat(result.type()).isEqualTo(raw.type());
+            assertThat(result.basis()).isEqualTo("BIOLOGICAL");
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ParentageKind.class, names = {"ADOPTIVE", "LEGAL"})
+    void greatGrandparentRetainsRecordedFamilyBasis(ParentageKind kind) {
+        greatGrandparentFamily(ParentRole.FATHER, ParentRole.FATHER, kind);
+        FamilyGraphSnapshot graph = snapshot();
+        Relation raw = family.calculate(graph, 1L, 4L, null, 20, 20).relations().get(0);
+
+        Relation result = resolver.resolve(graph, 1L, 4L, raw);
+
+        assertThat(result.fromCallsTo()).startsWith("cụ ông nội (tuyến gia đình được ghi nhận:");
+        assertThat(result.toCallsFrom()).startsWith("chắt (tuyến gia đình được ghi nhận:");
+        assertThat(result.fromToDescription()).isEqualTo(raw.fromCallsTo());
+        assertThat(result.toFromDescription()).isEqualTo(raw.toCallsFrom());
+        assertThat(result.basis()).isEqualTo(kind.name());
+        assertThat(result.paths()).isEqualTo(raw.paths());
+    }
+
+    @Test
+    void greatGrandparentCannotUseIncompleteOrTruncatedProof() {
+        greatGrandparentFamily(ParentRole.FATHER, ParentRole.FATHER, ParentageKind.BIOLOGICAL);
+        FamilyGraphSnapshot graph = snapshot();
+        Relation raw = blood.calculate(graph, 1L, 4L, 20, 20).relations().get(0);
+        Relation truncated = resolver.resolve(graph, 1L, 4L,
+                raw.toBuilder().explanationsTruncated(true).build());
+        assertThat(truncated.fromCallsTo()).isEqualTo(raw.fromCallsTo());
+        assertThat(truncated.missingFacts()).contains("ORDER_PROOFS_TRUNCATED");
+
+        edges.remove(1);
+        Relation incomplete = resolver.resolve(snapshot(), 1L, 4L, raw);
+        assertThat(incomplete.fromCallsTo()).isEqualTo(raw.fromCallsTo());
+        assertThat(incomplete.toCallsFrom()).isEqualTo(raw.toCallsFrom());
+    }
+
+    @Test
+    void greatGrandparentWithBothPaternalAndMaternalPathsDoesNotChooseOneSide() {
+        greatGrandparentFamily(ParentRole.FATHER, ParentRole.FATHER, ParentageKind.BIOLOGICAL);
+        node(5, Gender.UNKNOWN);
+        edges.add(parentEdge(4, 5, 1, ParentRole.MOTHER, ParentageKind.BIOLOGICAL));
+        edges.add(parentEdge(5, 3, 5, ParentRole.MOTHER, ParentageKind.BIOLOGICAL));
+
+        Relation result = resolveBlood(1, 4);
+
+        assertThat(result.paths()).hasSize(2);
+        assertThat(result.fromCallsTo()).isEqualTo("cụ ông");
+        assertThat(result.toCallsFrom()).isEqualTo("chắt");
+    }
+
+    private void greatGrandparentFamily(
+            ParentRole side, ParentRole ancestorRole, ParentageKind kind) {
+        for (long id = 1; id <= 4; id++) {
+            node(id, Gender.UNKNOWN);
+        }
+        edges.add(parentEdge(1, 2, 1, side, kind));
+        edges.add(parentEdge(2, 3, 2, ParentRole.MOTHER, kind));
+        edges.add(parentEdge(3, 4, 3, ancestorRole, kind));
+    }
 
     @ParameterizedTest(name = "{0}, {1}, {2}, older={3}, reverse={4} -> {5}")
     @MethodSource("uncleMatrix")
@@ -100,37 +195,39 @@ class VietnameseKinshipVocabularyTest {
 
     @ParameterizedTest(name = "unknown order: {0}, {1}, {2}")
     @MethodSource("unknownOrderMatrix")
-    void unknownOrderOnlyBlocksTitlesThatNeedOrder(
+    void unknownOrderListsPossibleTitlesWithoutInventingSeniority(
             KinshipVocabulary selected, ParentRole side, Gender gender, String title) {
         vocabulary = selected;
         uncleFamily(side, gender, ParentageKind.BIOLOGICAL);
 
         Relation result = resolveBlood(5, 4);
 
-        if (title == null) {
-            assertThat(result.fromCallsTo()).isEqualTo(neutralDescription(side));
-        } else {
-            assertThat(result.fromCallsTo()).startsWith(title + " (");
-        }
-        assertThat(result.fromToDescription()).contains(neutralDescription(side));
+        String description = (gender == Gender.MALE ? "anh/em trai của " : "chị/em gái của ")
+                + (side == ParentRole.FATHER ? "cha" : "mẹ");
+        assertThat(result.fromCallsTo()).isEqualTo(title + " (" + description + ")");
+        assertThat(result.fromToDescription()).isEqualTo(description);
         assertThat(result.toCallsFrom()).isEqualTo("cháu");
         assertThat(result.missingFacts()).contains("PARENT_SIBLING_ORDER_UNAVAILABLE");
+        Relation reverse = resolveBlood(4, 5);
+        assertThat(reverse.toCallsFrom()).isEqualTo(result.fromCallsTo());
+        assertThat(reverse.fromCallsTo()).isEqualTo(result.toCallsFrom());
+        assertThat(reverse.toFromDescription()).isEqualTo(result.fromToDescription());
     }
 
     static Stream<Arguments> unknownOrderMatrix() {
         List<Arguments> cases = new ArrayList<>();
         for (KinshipVocabulary selected : KinshipVocabulary.values()) {
-            cases.add(Arguments.of(selected, ParentRole.FATHER, Gender.MALE, null));
+            cases.add(Arguments.of(selected, ParentRole.FATHER, Gender.MALE, "bác hoặc chú"));
             boolean northern = selected == KinshipVocabulary.NORTHERN;
             cases.add(
                     Arguments.of(
-                            selected, ParentRole.FATHER, Gender.FEMALE, northern ? null : "cô"));
+                            selected, ParentRole.FATHER, Gender.FEMALE, northern ? "bác hoặc cô" : "cô"));
             cases.add(
                     Arguments.of(
-                            selected, ParentRole.MOTHER, Gender.MALE, northern ? null : "cậu"));
+                            selected, ParentRole.MOTHER, Gender.MALE, northern ? "bác hoặc cậu" : "cậu"));
             cases.add(
                     Arguments.of(
-                            selected, ParentRole.MOTHER, Gender.FEMALE, northern ? null : "dì"));
+                            selected, ParentRole.MOTHER, Gender.FEMALE, northern ? "bác hoặc dì" : "dì"));
         }
         return cases.stream();
     }
@@ -174,12 +271,12 @@ class VietnameseKinshipVocabularyTest {
         Relation result = resolveBlood(5, 4);
 
         assertThat(result.fromCallsTo()).startsWith("o (");
-        assertThat(result.fromToDescription()).contains(neutralDescription(ParentRole.FATHER));
+        assertThat(result.fromToDescription()).isEqualTo("chị/em gái của cha");
         assertThat(result.missingFacts()).contains("PARENT_SIBLING_ORDER_UNAVAILABLE");
     }
 
     @Test
-    void differentOlderAndYoungerOverridesRequireOrderEvenWithCentralPreset() {
+    void differentOlderAndYoungerOverridesRemainExplicitAlternatives() {
         vocabulary = KinshipVocabulary.CENTRAL;
         overrides =
                 Map.of(
@@ -188,7 +285,7 @@ class VietnameseKinshipVocabularyTest {
         uncleFamily(ParentRole.FATHER, Gender.FEMALE, ParentageKind.BIOLOGICAL);
 
         assertThat(resolveBlood(5, 4).fromCallsTo())
-                .isEqualTo(neutralDescription(ParentRole.FATHER));
+                .isEqualTo("bác gái hoặc o (chị/em gái của cha)");
     }
 
     @ParameterizedTest
@@ -445,6 +542,34 @@ class VietnameseKinshipVocabularyTest {
     }
 
     @Test
+    void unknownOrderSpouseListsAlternativesAndKeepsAffinity() {
+        uncleFamily(ParentRole.FATHER, Gender.MALE, ParentageKind.BIOLOGICAL);
+        node(6, Gender.FEMALE);
+        partnership(4, 6, RelationshipType.SPOUSE);
+        FamilyGraphSnapshot graph = snapshot();
+        Relation raw = family.calculate(graph, 5L, 6L, null, 20, 20).relations().get(0);
+        Relation result = resolver.resolve(graph, 5L, 6L, raw);
+        assertThat(result.fromCallsTo()).isEqualTo("bác hoặc thím (phối ngẫu của anh/em trai của cha)");
+        assertThat(result.missingFacts()).contains("PARENT_SIBLING_ORDER_UNAVAILABLE");
+        assertThat(result.basis()).isEqualTo("FAMILY_PATH");
+        assertThat(result.type()).isEqualTo("AFFINITY");
+    }
+
+    @Test
+    void missingOneSpouseTermCannotMakeTheOtherTermCertain() {
+        vocabulary = KinshipVocabulary.CENTRAL;
+        overrides = Map.of(KinshipTerm.MATERNAL_OLDER_SISTER_SPOUSE, "dượng");
+        uncleFamily(ParentRole.MOTHER, Gender.FEMALE, ParentageKind.BIOLOGICAL);
+        node(6, Gender.MALE);
+        partnership(4, 6, RelationshipType.SPOUSE);
+        FamilyGraphSnapshot graph = snapshot();
+        Relation raw = family.calculate(graph, 5L, 6L, null, 20, 20).relations().get(0);
+        Relation result = resolver.resolve(graph, 5L, 6L, raw);
+        assertThat(result.fromCallsTo()).isEqualTo(raw.fromCallsTo());
+        assertThat(result.missingFacts()).contains("PARENT_SIBLING_ORDER_UNAVAILABLE");
+    }
+
+    @Test
     void centralPresetKeepsDescriptionForUnspecifiedLocalSpouseConvention() {
         vocabulary = KinshipVocabulary.CENTRAL;
         uncleFamily(ParentRole.MOTHER, Gender.FEMALE, ParentageKind.BIOLOGICAL);
@@ -611,6 +736,49 @@ class VietnameseKinshipVocabularyTest {
         assertThat(graph.termOverrides()).isEmpty();
         assertThat(result.fromCallsTo()).isEqualTo("bác (anh của mẹ)");
         assertThat(result.toCallsFrom()).isEqualTo("cháu");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "NORTHERN, MALE, MALE, bố chồng, con dâu",
+        "NORTHERN, FEMALE, MALE, mẹ chồng, con dâu",
+        "NORTHERN, MALE, FEMALE, bố vợ, con rể",
+        "NORTHERN, FEMALE, FEMALE, mẹ vợ, con rể",
+        "CENTRAL, MALE, MALE, ba chồng, con dâu",
+        "CENTRAL, FEMALE, MALE, mẹ chồng, con dâu",
+        "CENTRAL, MALE, FEMALE, ba vợ, con rể",
+        "CENTRAL, FEMALE, FEMALE, mẹ vợ, con rể",
+        "SOUTHERN, MALE, MALE, ba chồng, con dâu",
+        "SOUTHERN, FEMALE, MALE, má chồng, con dâu",
+        "SOUTHERN, MALE, FEMALE, ba vợ, con rể",
+        "SOUTHERN, FEMALE, FEMALE, má vợ, con rể"
+    })
+    void parentInLawResolvesAccordingToRegionalVocabulary(
+            KinshipVocabulary selectedVocabulary,
+            Gender parentGender,
+            Gender spouseGender,
+            String expectedParentTitle,
+            String expectedChildTitle) {
+        vocabulary = selectedVocabulary;
+        node(1, parentGender);
+        node(2, spouseGender);
+        Gender childInLawGender = spouseGender == Gender.MALE ? Gender.FEMALE : Gender.MALE;
+        node(3, childInLawGender);
+        edges.add(parentEdge(1, 1, 2,
+                parentGender == Gender.MALE ? ParentRole.FATHER : ParentRole.MOTHER,
+                ParentageKind.BIOLOGICAL));
+        partnership(2, 3, RelationshipType.SPOUSE);
+
+        FamilyGraphSnapshot graph = snapshot();
+        Relation forward = family.calculate(graph, 3L, 1L, null, 20, 20).relations().get(0);
+        Relation resolvedForward = resolver.resolve(graph, 3L, 1L, forward);
+        assertThat(resolvedForward.fromCallsTo()).isEqualTo(expectedParentTitle);
+        assertThat(resolvedForward.toCallsFrom()).isEqualTo(expectedChildTitle);
+
+        Relation reverse = family.calculate(graph, 1L, 3L, null, 20, 20).relations().get(0);
+        Relation resolvedReverse = resolver.resolve(graph, 1L, 3L, reverse);
+        assertThat(resolvedReverse.fromCallsTo()).isEqualTo(expectedChildTitle);
+        assertThat(resolvedReverse.toCallsFrom()).isEqualTo(expectedParentTitle);
     }
 
     private Relation resolveBlood(long from, long to) {

@@ -399,7 +399,15 @@ GET /api/v1/family-trees/100/kinship?fromMemberId=500&toMemberId=501&mode=FAMILY
 
 `mode=BLOOD` xét huyết thống; `FAMILY` bổ sung các quan hệ gia đình. `relations[].basis` có thể là `BIOLOGICAL`, không đồng nhất với query `mode=BLOOD`.
 Override vocabulary/juniorAddress qua query chỉ ảnh hưởng lần truy vấn này; muốn lưu phải PATCH settings.
-`ruleSetVersion` có dạng `vn-descriptive-northern-chau-v2`, thay đổi theo policy/vocabulary/juniorAddress. FE đọc giá trị trả về, không hardcode.
+`ruleSetVersion` có dạng `vn-descriptive-northern-chau-v5`, thay đổi theo policy/vocabulary/juniorAddress. FE đọc giá trị trả về, không hardcode.
+
+Từ v3, đường trực hệ đủ 3 cạnh cha–con dùng danh xưng cụ/chắt, kể cả policy `DESCRIPTIVE` vì không cần suy thứ bậc anh chị em. Ví dụ FROM → cha → mẹ của cha → cha của bà nội: `fromCallsTo="cụ ông nội"` (NORTHERN/CENTRAL), hoặc `"ông cố nội"` (SOUTHERN); `toCallsFrom="chắt"`. Mô tả vẫn là `"tổ tiên cách 3 thế hệ"` / `"hậu duệ cách 3 thế hệ"`. Tiêu đề danh xưng và nhãn “gọi là” dùng trường `*Calls*`; phần giải thích dùng `*Description`. Đảo FROM/TO thì đảo hai chiều tương ứng. Query `CON` không đổi chắt thành con.
+
+Từ v4, trực hệ cách 4 thế hệ dùng kỵ ông/kỵ bà (SOUTHERN: ông sơ/bà sơ), chiều ngược chút; cách 5 thế hệ dùng tổ tiên bên nội/ngoại, chiều ngược chít. “Tổ tiên” là tên gọi chung, số 5 vẫn được giải thích riêng. Mở rộng nhánh bên: ông bác/ông chú/bà cô…, hàng cụ/kỵ có chữ “họ”, anh em họ lệch đời dùng vai so với tổ tiên cùng thế hệ của người trẻ; cùng đời vẫn là anh/chị/em họ dù nguồn chung xa 4–5 thế hệ. Xem [quy tắc và nguồn đối chiếu](../kinship-four-five-generations-2026-11-01.md).
+
+Danh xưng lấy vai cha/mẹ từ đường chứng minh, không suy từ tên, tuổi hoặc số đời nhập tay. Thiếu vai thì dùng trung tính; có cả tuyến nội và ngoại thì bỏ hậu tố nội/ngoại. Proof thiếu cạnh hoặc bị cắt giữ mô tả; đường nuôi/pháp lý giữ chú thích cơ sở gia đình. Thứ bậc mâu thuẫn không chọn bác/chú/cậu. `AGE_ORDER` cho cousin lệch đời so tuổi hai người ở cùng thế hệ, không dùng tuổi người trẻ để đổi vai. Khoảng cách trực hệ trên 5 vẫn giữ mô tả khoảng cách.
+
+Đối chiếu cách gọi: [An Chi — cụ miền Bắc và ông/bà cố miền Nam](https://petrotimes.vn/tu-nguyen-cua-nhung-tu-chi-quan-he-than-toc-103257.html), [VDict — chắt là con của cháu](https://vdict.com/ch%E1%BA%AFt,3,0,0.html). CENTRAL dùng “cụ” làm cách gọi mặc định chung, không khẳng định bao phủ mọi địa phương.
 
 ## 8. Version và làm mới dữ liệu sau thao tác
 
@@ -713,3 +721,5 @@ Các contract trong bộ tài liệu được đối chiếu với:
 - [GenealogyExceptionHandler](../../src/main/java/com/company/project/module/familytree/exception/GenealogyExceptionHandler.java), GlobalExceptionHandler — HTTP/error envelope.
 
 Lượt viết tài liệu không chứng minh kết nối browser, CORS proxy, S3 thật hay end-to-end với dữ liệu triển khai. Các điểm cần BE/product bổ sung để FE hoàn thiện: nguồn capability/Owner; API đọc review feedback nếu cần màn hình phản hồi; nghiệp vụ sửa/resubmit proposal; danh mục sourceType hiển thị nếu muốn chuẩn hóa.
+
+Từ v5, thiếu thứ bậc nhưng đã biết giới tính và bên cha/mẹ thì trả các danh xưng có thể dùng, ví dụ `bác hoặc chú (anh/em trai của cha)`. Giữ `PARENT_SIBLING_ORDER_UNAVAILABLE`; FE không chọn một phương án thay server. Mô tả dùng giới tính đã biết; DESCRIPTIVE, nguồn mâu thuẫn và bộ từ chưa đủ vẫn giữ quy tắc mô tả.

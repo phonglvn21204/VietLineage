@@ -42,6 +42,7 @@ public record FamilyGraphSnapshot(
     public FamilyGraphSnapshot {
         vocabulary = vocabulary == null ? KinshipVocabulary.NORTHERN : vocabulary;
         juniorAddress = juniorAddress == null ? KinshipJuniorAddress.CHAU : juniorAddress;
+        policy = policy == null ? KinshipPolicy.PARENT_ORDER : policy;
         termOverrides = termOverrides == null ? Map.of() : Map.copyOf(termOverrides);
         nodes = Collections.unmodifiableMap(new LinkedHashMap<>(nodes));
         edges = List.copyOf(edges);
@@ -59,7 +60,7 @@ public record FamilyGraphSnapshot(
         this(
                 treeId,
                 version,
-                policy,
+                policy == null ? KinshipPolicy.PARENT_ORDER : policy,
                 KinshipVocabulary.NORTHERN,
                 KinshipJuniorAddress.CHAU,
                 Map.of(),
