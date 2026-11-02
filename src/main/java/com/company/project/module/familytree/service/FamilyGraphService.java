@@ -9,6 +9,10 @@ import java.util.Set;
 public interface FamilyGraphService {
     FamilyGraphSnapshot snapshot(Long treeId, boolean includeArchived, Set<Long> requiredIds);
 
+    /** Uses one tree's address settings and the authorized facts of its entire clan. */
+    FamilyGraphSnapshot clanSnapshot(
+            Long clanId, Long settingsTreeId, boolean includeArchived, Set<Long> requiredIds);
+
     FamilyGraphResponse graph(
             Long treeId,
             Long focusId,

@@ -8,13 +8,19 @@ import static com.company.project.module.familytree.support.kinship.KinshipAddre
 import static com.company.project.module.familytree.support.kinship.KinshipAddressFormatter.peerWord;
 import static com.company.project.module.familytree.support.kinship.KinshipAddressFormatter.withDescriptions;
 import static com.company.project.module.familytree.support.kinship.KinshipProofReader.isSameGenerationCousin;
+import static com.company.project.module.familytree.support.kinship.KinshipVocabularyTerms.ancestorTitle;
+import static com.company.project.module.familytree.support.kinship.KinshipVocabularyTerms.childInLawTitle;
+import static com.company.project.module.familytree.support.kinship.KinshipVocabularyTerms.collateralTitle;
+import static com.company.project.module.familytree.support.kinship.KinshipVocabularyTerms.descendantTitle;
 import static com.company.project.module.familytree.support.kinship.KinshipVocabularyTerms.juniorAddress;
+import static com.company.project.module.familytree.support.kinship.KinshipVocabularyTerms.parentInLawTitle;
 import static com.company.project.module.familytree.support.kinship.KinshipVocabularyTerms.selectParentSiblingSpouseTitle;
 import static com.company.project.module.familytree.support.kinship.KinshipVocabularyTerms.selectParentSiblingTitle;
 
 import com.company.project.module.familytree.dto.response.KinshipResponse.Relation;
 import com.company.project.module.familytree.enums.Gender;
 import com.company.project.module.familytree.enums.KinshipPolicy;
+import com.company.project.module.familytree.enums.KinshipVocabulary;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot;
 
 import org.springframework.stereotype.Component;
@@ -38,7 +44,7 @@ public class VietnameseKinshipResolver {
     public String version(FamilyGraphSnapshot graph) {
         return String.join("-", "vn", graph.policy().name().toLowerCase(Locale.ROOT),
                 graph.vocabulary().name().toLowerCase(Locale.ROOT),
-                graph.juniorAddress().name().toLowerCase(Locale.ROOT), "v2");
+                graph.juniorAddress().name().toLowerCase(Locale.ROOT), "v5");
     }
 
     public Relation resolve(FamilyGraphSnapshot graph, Long from, Long to, Relation relation) {
@@ -46,8 +52,8 @@ public class VietnameseKinshipResolver {
         if (relation.paths().isEmpty()) {
             return relation;
         }
-        if (isParentSiblingSpouseRelation(relation)) {
-            return resolveParentSiblingSpouse(graph, from, to, relation);
+        if (isAffinalRelation(relation)) {
+            return resolveAffinalRelation(graph, from, to, relation);
         }
         if (relation.basis() == null || relation.basis().contains("ASSERTION")) {
             return relation;
@@ -57,13 +63,91 @@ public class VietnameseKinshipResolver {
             missing.add("ORDER_PROOFS_TRUNCATED");
             return relation.toBuilder().missingFacts(missing).build();
         }
+        if (isExtendedDirectLine(relation)) {
+            return resolveDirectLine(graph, from, to, relation);
+        }
         if (isPeerRelation(relation)) {
             return resolvePeers(graph, from, to, relation);
         }
         if (isParentSiblingRelation(relation)) {
             return resolveParentSibling(graph, from, to, relation);
         }
+        if (isDistantCollateral(relation)) {
+            return resolveDistantCollateral(graph, from, to, relation);
+        }
         return relation;
+    }
+
+    private boolean isExtendedDirectLine(Relation relation) {
+        if (relation.fromUp() == null || relation.toUp() == null
+                || !("ANCESTOR".equals(relation.type()) || "DESCENDANT".equals(relation.type()))) {
+            return false;
+        }
+        int generations = Math.max(relation.fromUp(), relation.toUp());
+        return Math.min(relation.fromUp(), relation.toUp()) == 0 && generations >= 3 && generations <= 5;
+    }
+
+    private Relation resolveDirectLine(
+            FamilyGraphSnapshot graph, Long from, Long to, Relation relation) {
+        var roles = proofs.directLine(graph, from, to, relation);
+        if (roles.isEmpty()) {
+            return relation;
+        }
+        String suffix = familySuffix(relation.basis(), relation.temporalState());
+        int generations = Math.max(relation.fromUp(), relation.toUp());
+        String elder = ancestorTitle(graph.vocabulary(), generations, roles.get()) + suffix;
+        String younger = descendantTitle(generations) + suffix;
+        boolean fromIsAncestor = relation.fromUp() == 0;
+        return relation.toBuilder()
+                .fromCallsTo(fromIsAncestor ? younger : elder)
+                .toCallsFrom(fromIsAncestor ? elder : younger)
+                .build();
+    }
+
+    private boolean isDistantCollateral(Relation relation) {
+        if (relation.fromUp() == null || relation.toUp() == null
+                || !("COUSINS".equals(relation.type()) || "UNCLE_AUNT".equals(relation.type())
+                        || "NEPHEW_NIECE".equals(relation.type()))) {
+            return false;
+        }
+        int generations = Math.abs(relation.fromUp() - relation.toUp());
+        return Math.min(relation.fromUp(), relation.toUp()) >= 1 && generations >= 1 && generations <= 5;
+    }
+
+    private Relation resolveDistantCollateral(
+            FamilyGraphSnapshot graph, Long from, Long to, Relation relation) {
+        var proof = proofs.collateral(graph, from, to, relation);
+        if (proof.isEmpty()) {
+            return relation;
+        }
+        var context = proof.get();
+        RelativeOrder order = context.sibling().order();
+        if (order == RelativeOrder.CONFLICT) {
+            return addMissing(relation, "ORDER_CONFLICT");
+        }
+        int generations = Math.abs(relation.fromUp() - relation.toUp());
+        boolean cousins = "COUSINS".equals(relation.type());
+        String sibling = peerWord(context.sibling().parentSiblingGender(), order);
+        // Structural descriptions stay stable when the query changes regional vocabulary.
+        String description = sibling + (cousins ? " họ" : "") + " của "
+                + ancestorTitle(KinshipVocabulary.NORTHERN, generations, context.referenceRoles());
+        String title = collateralTitle(graph, context.sibling(), generations, cousins);
+        String junior = (generations <= 2 ? "cháu" : descendantTitle(generations))
+                + (cousins ? " họ" : "");
+        String suffix = familySuffix(relation.basis(), relation.temporalState());
+        var missing = new LinkedHashSet<>(relation.missingFacts());
+        if (order != RelativeOrder.UNKNOWN) {
+            missing.remove("PARENT_SIBLING_ORDER_UNAVAILABLE");
+            missing.remove("COUSIN_ORDER_POLICY_REQUIRED");
+        }
+        Relation result = relation.toBuilder()
+                .fromCallsTo((title == null ? description : title + " (" + description + ")") + suffix)
+                .toCallsFrom(junior + suffix)
+                .fromToDescription(description + suffix)
+                .toFromDescription(junior + " thuộc nhánh anh/chị/em" + (cousins ? " họ" : "") + suffix)
+                .missingFacts(new ArrayList<>(missing))
+                .build();
+        return inQueryDirection(result, from, context.subjectId());
     }
 
     private boolean isPeerRelation(Relation relation) {
@@ -77,8 +161,38 @@ public class VietnameseKinshipResolver {
                         || (relation.fromUp() == 2 && relation.toUp() == 1));
     }
 
-    private boolean isParentSiblingSpouseRelation(Relation relation) {
+    private boolean isAffinalRelation(Relation relation) {
         return "AFFINITY".equals(relation.type()) && "FAMILY_PATH".equals(relation.basis());
+    }
+
+    private Relation resolveAffinalRelation(
+            FamilyGraphSnapshot graph, Long from, Long to, Relation relation) {
+        Relation inLaw = resolveParentInLaw(graph, from, to, relation);
+        if (inLaw != relation) {
+            return inLaw;
+        }
+        return resolveParentSiblingSpouse(graph, from, to, relation);
+    }
+
+    private Relation resolveParentInLaw(
+            FamilyGraphSnapshot graph, Long from, Long to, Relation relation) {
+        if (graph.policy() == KinshipPolicy.DESCRIPTIVE) {
+            return relation;
+        }
+        var proof = proofs.parentInLaw(graph, from, to, relation);
+        if (proof.isEmpty()) {
+            return relation;
+        }
+        var context = proof.get();
+        String suffix = familySuffix(relation.basis(), relation.temporalState());
+        String parentTitle =
+                parentInLawTitle(graph.vocabulary(), context.parentGender(), context.spouseGender()) + suffix;
+        String childTitle = childInLawTitle(context.childInLawGender()) + suffix;
+        boolean fromIsChildInLaw = context.childInLawId().equals(from);
+        return relation.toBuilder()
+                .fromCallsTo(fromIsChildInLaw ? parentTitle : childTitle)
+                .toCallsFrom(fromIsChildInLaw ? childTitle : parentTitle)
+                .build();
     }
 
     private Relation resolvePeers(

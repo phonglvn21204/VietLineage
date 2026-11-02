@@ -1,0 +1,922 @@
+@startuml 00-overview
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Family Tree Flow Overview
+actor "User" as U
+participant ":FamilyTreeUI" as UI
+participant ":Controllers\nfamilytree" as C
+participant ":Services\nfamilytree" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":Repositories /\nEntityManager" as R
+participant ":Database" as DB
+
+note over UI,DB
+Preconditions: valid JWT; the clan already exists.
+Overview only. Detailed diagrams show the concrete classes and error branches.
+end note
+U -> UI: Open Family Trees
+activate UI
+UI -> C: GET /api/v1/family-trees?clanId=...
+activate C
+C -> S: getTreesByClan(clanId, pageable)
+activate S
+S -> R: ClanRepository.findById(clanId)
+activate R
+R -> DB: Read clan
+activate DB
+DB --> R: Clan
+deactivate DB
+R --> S: Clan
+deactivate R
+S -> A: requireRead(clan)
+activate A
+A -> R: Check clan owner / ACTIVE membership
+activate R
+R -> DB: Read clan access data
+activate DB
+DB --> R: Access data
+deactivate DB
+R --> A: Result
+deactivate R
+A --> S: Read access granted or error
+deactivate A
+alt Read access denied
+    S --> C: ResourceNotFoundException
+    C --> UI: 404 Not Found
+    UI --> U: Display family tree access error
+else Read access granted
+    S -> R: findByClanId(clanId, pageable)
+    activate R
+    R -> DB: Read family tree list
+    activate DB
+    DB --> R: Family trees
+    deactivate DB
+    R --> S: Page<FamilyTree>
+    deactivate R
+    S --> C: PageResponse<FamilyTreeResponse>
+    C --> UI: 200 OK
+    UI --> U: Display family tree list
+end
+deactivate S
+deactivate C
+deactivate UI
+
+opt User selects an accessible tree
+    U -> UI: Select family tree
+    activate UI
+    UI -> C: GET /api/v1/family-trees/{treeId}/graph
+    activate C
+    C -> S: graph(treeId, focus, direction, depth, limits)
+    activate S
+    S -> A: readTree(treeId); check read access
+    activate A
+    A --> S: Accessible family tree
+    deactivate A
+    S -> R: Load profiles and relationships within access scope
+    activate R
+    R -> DB: Read nodes and ACCEPTED relationships
+    activate DB
+    DB --> R: Visible graph data
+    deactivate DB
+    R --> S: Family graph snapshot
+    deactivate R
+    S -> S: Select graph scope; limit nodes and edges
+    S --> C: FamilyGraphResponse
+    C --> UI: 200 OK: nodes, edges, version, completeness
+    UI --> U: Render family tree
+    deactivate S
+    deactivate C
+    deactivate UI
+end
+
+note over U,DB
+Next steps: the clan owner creates or updates profiles and relationships directly.
+Clan members submit proposals; the clan owner reviews them before changes are applied.
+end note
+@enduml
+
+@startuml 01-create-family-tree
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Create Family Tree
+actor "Clan Owner" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyTreeController" as C
+participant ":FamilyTreeServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":SubscriptionEntitlementService" as E
+participant ":Repositories /\nEntityManager" as R
+participant ":Database" as DB
+
+U -> UI: Enter details and click "Create Family Tree"
+activate UI
+UI -> C: POST /api/v1/family-trees\n{clanId, name, description, avatarUrl}
+activate C
+C -> C: Validate CreateFamilyTreeRequest
+C -> S: createFamilyTree(request)
+activate S
+S -> R: ClanRepository.findById(clanId)
+activate R
+R -> DB: SELECT clan by ID
+activate DB
+DB --> R: Clan or not found
+deactivate DB
+R --> S: Clan / 404 error
+deactivate R
+S -> A: requireWrite(clan)
+activate A
+A -> A: ClanAuthorization.requireOwner(clan)
+A --> S: Owner authorization result
+deactivate A
+alt Caller is not the clan owner
+    S --> C: AccessDeniedException
+    C --> UI: 403 Forbidden
+    UI --> U: Display permission error
+else Caller is the clan owner
+    S -> E: requireTreeSlot(clanId)
+    activate E
+    E -> R: Lock user/clan; verify owner; read tree count and quota
+    activate R
+    R -> DB: Read data; hold locks until transaction completes
+    activate DB
+    DB --> R: Current access, tree count and quota
+    deactivate DB
+    R --> E: Validation data
+    deactivate R
+    E --> S: Quota check result
+    deactivate E
+    alt Tree quota reached
+        S --> C: SUBSCRIPTION_QUOTA_EXCEEDED
+        C --> UI: 409 Conflict
+        UI --> U: Display tree quota error
+    else Quota available
+        S -> S: FamilyTreeMapper.toEntity(request); setClan(clan)
+        S -> R: FamilyTreeRepository.save(tree)
+        activate R
+        R -> DB: INSERT family_trees
+        activate DB
+        DB --> R: Saved family tree
+        deactivate DB
+        R --> S: FamilyTree
+        deactivate R
+        S -> S: FamilyTreeMapper.toResponse(tree)
+        note over S,DB: Commit transaction before returning HTTP success
+        S --> C: FamilyTreeResponse
+        C --> UI: 201 Created
+        UI --> U: Display newly created tree
+    end
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB: Other errors: invalid payload -> 400; clan not found -> 404; invalid JWT -> 401.
+@enduml
+
+@startuml 02-view-family-graph
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title View Family Tree Graph
+actor "Clan Owner /\nActive Clan Member" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyGraphController" as C
+participant ":FamilyGraphServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":Repositories" as R
+participant ":Database" as DB
+
+U -> UI: Select tree or change focus member
+activate UI
+UI -> C: GET /api/v1/family-trees/{treeId}/graph\n?focusMemberId=...&direction=FAMILY&depth=3
+activate C
+C -> C: Validate allowed query keys and parameter bounds
+C -> S: graph(treeId, focusId, direction, depth,\nmaxNodes, maxEdges, includeArchived)
+activate S
+note over S,DB: Read-only transaction with REPEATABLE_READ isolation
+S -> S: snapshot(treeId, includeArchived, requiredIds)
+S -> A: readTree(treeId)
+activate A
+A -> R: FamilyTreeRepository.findById(treeId)\ncheck membership for non-owners
+activate R
+R -> DB: Read tree, clan and ACTIVE membership
+activate DB
+DB --> R: Authorization data
+deactivate DB
+R --> A: FamilyTree / authorization result
+deactivate R
+A --> S: Accessible tree or error
+deactivate A
+alt Tree not found or read access denied
+    S --> C: ResourceNotFoundException
+    C --> UI: 404 Not Found
+    UI --> U: Display family tree access error
+else Tree read access granted
+    alt includeArchived=true and caller is not the owner
+        S --> C: AccessDeniedException
+        C --> UI: 403 Forbidden
+        UI --> U: Display archived-profile access error
+    else Requested scope is allowed
+        S -> R: FamilyMemberRepository.findAll(visible, ...)
+        activate R
+        R -> DB: Read profiles filtered by access and archived state
+        activate DB
+        DB --> R: Visible profiles
+        deactivate DB
+        R --> S: Nodes
+        deactivate R
+        opt Snapshot contains nodes
+            S -> R: FamilyRelationshipRepository.findAll(edgeScope, ...)\nSiblingOrderAssertionRepository.findAll(orderScope, ...)
+            activate R
+            R -> DB: Read ACCEPTED relationships and sibling order\nonly between visible profiles
+            activate DB
+            DB --> R: Relationships and sibling order
+            deactivate DB
+            R --> S: Edges and orders
+            deactivate R
+        end
+        S -> S: With focus: BFS by direction and depth\nWithout focus: select first nodes by ID
+        S -> S: Apply maxNodes/maxEdges; map DTO\ncompute limitReached, hasMore and completeness
+        S --> C: FamilyGraphResponse
+        C --> UI: 200 OK: nodes, edges, version, completeness
+        UI -> UI: Arrange nodes and draw relationship edges
+        UI --> U: Display tree and indicate incomplete results
+    end
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB
+Unknown or inaccessible focusMemberId -> 404.
+Non-owners see MEMBERS_ONLY data; graph edges must be ACCEPTED.
+end note
+@enduml
+
+@startuml 03-add-family-member
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Add Family Member
+actor "Clan Owner" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyMemberController" as C
+participant ":FamilyMemberServiceImpl" as S
+participant ":SubscriptionEntitlementService" as E
+participant ":FamilyTreeAuthorization" as A
+participant ":Repositories /\nEntityManager" as R
+participant ":Database" as DB
+
+U -> UI: Enter profile and click "Add Member"
+activate UI
+UI -> C: POST /api/v1/family-members\n{familyTreeId, fullName, ...}
+activate C
+C -> C: Validate CreateFamilyMemberRequest
+C -> S: createMember(request)
+activate S
+S -> R: FamilyMemberRepository.findTreeClanId(treeId)
+activate R
+R -> DB: Find clanId for the tree
+activate DB
+DB --> R: clanId
+deactivate DB
+R --> S: clanId / 404 error
+deactivate R
+S -> E: requireMemberSlot(clanId)
+activate E
+E -> R: Lock user/clan; verify owner\nread clan-wide member count and quota
+activate R
+R -> DB: Read access, usage and entitlement
+activate DB
+DB --> R: Result
+deactivate DB
+R --> E: Validation data
+deactivate R
+E --> S: Valid or exception
+deactivate E
+alt Not the clan owner / member quota reached
+    S --> C: ACCESS_DENIED / SUBSCRIPTION_QUOTA_EXCEEDED
+    C --> UI: 403 Forbidden / 409 Conflict
+    UI --> U: Display reason why the profile cannot be added
+else Authorized and quota available
+    S -> A: lockTreeForWrite(treeId)
+    activate A
+    A -> R: FamilyTreeRepository.findOneById(treeId)
+    activate R
+    R -> DB: Read tree with PESSIMISTIC_WRITE lock
+    activate DB
+    DB --> R: Locked family tree
+    deactivate DB
+    R --> A: FamilyTree
+    deactivate R
+    A -> A: requireWrite(tree.clan)
+    A --> S: FamilyTree
+    deactivate A
+    S -> S: requireNoAccountLink(userId)\nprofileValidator.validate(request)
+    alt Invalid profile
+        S --> C: Validation error
+        C --> UI: 400 Bad Request
+        UI --> U: Display validation errors
+    else Valid profile
+        S -> S: Map entity; set tree; normalize search name
+        S -> R: FamilyMemberRepository.save(member)\nsave aliases when present
+        activate R
+        R -> DB: INSERT family_members and member_names
+        activate DB
+        DB --> R: Saved profile
+        deactivate DB
+        R --> S: FamilyMember
+        deactivate R
+        S -> S: Update tree.updatedAt
+        S -> R: GenealogyAudit.record(CREATE, MEMBER, ...)
+        activate R
+        R -> DB: INSERT modification_histories; update tree
+        activate DB
+        DB --> R: Written in the same transaction
+        deactivate DB
+        R --> S: Done
+        deactivate R
+        note over S,DB: Commit profile, tree version and audit atomically
+        S --> C: FamilyMemberResponse
+        C --> UI: 201 Created
+        UI --> U: Display success; reload graph
+    end
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB: Creating a profile does not create relationships. Add parent/child/spouse links using the relationships API.
+@enduml
+
+@startuml 04-create-relationship
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Create Family Relationship
+actor "Clan Owner" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyRelationshipController" as C
+participant ":FamilyRelationshipServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":FamilyRelationshipInvariantService" as V
+participant ":Repositories" as R
+participant ":Database" as DB
+
+U -> UI: Select two profiles and relationship type
+activate UI
+UI -> C: POST /api/v1/family-trees/{treeId}/relationships\n{fromMemberId, toMemberId, relationshipType, ...}
+activate C
+C -> C: Validate CreateFamilyRelationshipRequest
+C -> S: create(treeId, data)
+activate S
+S -> A: lockTreeForWrite(treeId)
+activate A
+A -> R: FamilyTreeRepository.findOneById(treeId)
+activate R
+R -> DB: Read tree with PESSIMISTIC_WRITE lock
+activate DB
+DB --> R: FamilyTree
+deactivate DB
+R --> A: Locked family tree
+deactivate R
+A -> A: requireWrite(tree.clan)
+A --> S: Tree / 403 authorization error
+deactivate A
+S -> S: apply(edge, data)\nvalidate input; normalize endpoints and episode
+S -> R: FamilyMemberRepository.findByIdAndFamilyTreeId(...)\nfor fromMemberId and toMemberId
+activate R
+R -> DB: Read both profiles in the same tree
+activate DB
+DB --> R: Both profiles
+deactivate DB
+R --> S: fromMember, toMember / 404 error
+deactivate R
+S -> V: validate(edge)
+activate V
+V -> V: Check distinct endpoints, same tree, profile state\nand date validity
+opt Relationship status is ACCEPTED (default on creation)
+    V -> R: FamilyRelationshipRepository\n.findByFamilyTreeIdAndStatus(treeId, ACCEPTED)
+    activate R
+    R -> DB: Read ACCEPTED relationships
+    activate DB
+    DB --> R: Existing relationships
+    deactivate DB
+    R --> V: Existing relationships
+    deactivate R
+    V -> V: validateAll(existing + candidate)\ncheck duplicates, biological parent roles and ancestry cycles
+end
+V --> S: Valid or invariant violation
+deactivate V
+alt Business rule conflict
+    S --> C: PARENT_CONFLICT / PARENT_DATE_CONFLICT /\nDUPLICATE_RELATIONSHIP / ANCESTRY_CYCLE
+    C --> UI: 409 Conflict
+    UI --> U: Display conflict; do not create relationship
+else Valid relationship
+    S -> R: FamilyRelationshipRepository.saveAndFlush(edge)
+    activate R
+    R -> DB: INSERT family_relationships
+    activate DB
+    DB --> R: Saved relationship
+    deactivate DB
+    R --> S: FamilyRelationship
+    deactivate R
+    S -> S: Update tree.updatedAt
+    S -> R: GenealogyAudit.record(CREATE, RELATIONSHIP, ...)
+    activate R
+    R -> DB: INSERT modification_histories; update tree
+    activate DB
+    DB --> R: Written
+    deactivate DB
+    R --> S: Done
+    deactivate R
+    note over S,DB: Validate the entire tree and persist changes under the same lock and transaction
+    S --> C: FamilyRelationshipResponse
+    C --> UI: 201 Created
+    UI --> U: Display relationship created; reload graph
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB: Other errors: invalid input / self-reference -> 400; archived / merged endpoint -> 409 MEMBER_ARCHIVED.
+@enduml
+
+@startuml 05-update-family-member
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Update Family Member
+actor "Clan Owner" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyMemberController" as C
+participant ":FamilyMemberServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":FamilyRelationshipInvariantService" as V
+participant ":Repositories /\nEntityManager" as R
+participant ":Database" as DB
+
+note over U,UI: Profile already loaded; use its current version as expectedVersion.
+U -> UI: Edit profile and click "Save"
+activate UI
+UI -> C: PATCH /api/v1/family-members/{id}\n{expectedVersion, changed fields}
+activate C
+C -> C: UpdateFamilyMemberRequest.fromJson(body)
+C -> S: updateMember(id, request)
+activate S
+S -> R: FamilyMemberRepository.findTreeId(id)
+activate R
+R -> DB: Find treeId for the profile
+activate DB
+DB --> R: treeId
+deactivate DB
+R --> S: treeId / 404 error
+deactivate R
+S -> A: lockTreeForWrite(treeId)
+activate A
+A -> R: FamilyTreeRepository.findOneById(treeId)
+activate R
+R -> DB: Read tree with PESSIMISTIC_WRITE lock
+activate DB
+DB --> R: Locked family tree
+deactivate DB
+R --> A: FamilyTree
+deactivate R
+A -> A: requireWrite(tree.clan)
+A --> S: Tree / 403 authorization error
+deactivate A
+S -> R: FamilyMemberRepository.findById(id)
+activate R
+R -> DB: Read profile after acquiring the tree lock
+activate DB
+DB --> R: FamilyMember
+deactivate DB
+R --> S: Current profile
+deactivate R
+alt Profile is archived or merged
+    S --> C: MEMBER_ARCHIVED
+    C --> UI: 409 Conflict
+    UI --> U: Display profile cannot be edited
+else expectedVersion differs from current version
+    S --> C: VERSION_CONFLICT
+    C --> UI: 409 Conflict
+    UI --> U: Keep draft; request reload and comparison
+else Profile is editable and version matches
+    S -> S: Merge PATCH into current data\nparse and profileValidator.validate(changed)
+    S -> S: Replace aliases if supplied; update fields\nupdate member/tree timestamps
+    S -> V: validateMemberDates(member)
+    activate V
+    V -> R: Load relevant ACCEPTED parent-child relationships
+    activate R
+    R -> DB: Read existing tree relationships
+    activate DB
+    DB --> R: Relationships
+    deactivate DB
+    R --> V: Relevant relationships
+    deactivate R
+    V -> V: Validate biological parent and child birth dates
+    V --> S: Valid or PARENT_DATE_CONFLICT
+    deactivate V
+    alt Dates conflict with existing relationships
+        note over S,DB: Roll back all changes in the transaction
+        S --> C: PARENT_DATE_CONFLICT
+        C --> UI: 409 Conflict
+        UI --> U: Display birth date conflict
+    else Valid data
+        S -> R: flush(); increment profile version if needed\nGenealogyAudit.record(UPDATE, MEMBER, ...)
+        activate R
+        R -> DB: UPDATE profile/tree; INSERT modification_histories
+        activate DB
+        DB --> R: Written
+        deactivate DB
+        R --> S: New version
+        deactivate R
+        note over S,DB: Commit before returning success
+        S --> C: FamilyMemberResponse
+        C --> UI: 200 OK
+        UI --> U: Display update success; reload graph
+    end
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB: expectedVersion belongs to FamilyMember, not FamilyTree.
+@enduml
+
+@startuml 06-submit-review-proposal
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Submit and Review Change Proposal
+actor "Active Clan Member" as M
+actor "Clan Owner" as O
+participant ":FamilyTreeUI" as UI
+participant ":ChangeProposalController" as C
+participant ":ChangeProposalServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":FamilyMemberService /\nFamilyRelationshipService" as W
+participant ":Repositories" as R
+participant ":Database" as DB
+
+== Submit Proposal ==
+M -> UI: Enter changes and click "Submit Proposal"
+activate UI
+UI -> C: POST /api/v1/family-trees/{treeId}/proposals\n{action, targetId, title, payload}
+activate C
+C -> S: propose(treeId, request)
+activate S
+S -> R: FamilyTreeRepository.findOneById(treeId)
+activate R
+R -> DB: Read tree with PESSIMISTIC_WRITE lock
+activate DB
+DB --> R: FamilyTree
+deactivate DB
+R --> S: Locked family tree
+deactivate R
+S -> A: requireRead(clan)
+activate A
+A --> S: Read access granted
+deactivate A
+S -> S: Validate shape, action and payload
+S -> R: Load proposal targets
+activate R
+R -> DB: Read member / relationship in the tree
+activate DB
+DB --> R: Target
+deactivate DB
+R --> S: Related targets
+deactivate R
+S -> A: Check read access to related targets
+activate A
+A --> S: Read access granted
+deactivate A
+S -> R: proposals.saveAndFlush(PENDING)\nGenealogyAudit.record(PROPOSE, ...)
+activate R
+R -> DB: INSERT change_proposals / modification_histories\nupdate tree
+activate DB
+DB --> R: Written
+deactivate DB
+R --> S: Proposal
+deactivate R
+note over S,DB: Commit proposal; do not apply payload to profiles or relationships yet
+S --> C: ProposalResponse(status=PENDING)
+C --> UI: 201 Created
+UI --> M: Display proposal pending review
+deactivate S
+deactivate C
+deactivate UI
+
+== Clan Owner Review ==
+O -> UI: Open proposal details and select a decision
+activate UI
+note over UI,C: An earlier GET /proposals/{id} provides the proposal payload and version.
+UI -> C: POST /api/v1/family-trees/{treeId}/proposals/{id}/review\n{expectedVersion, decision, comment}
+activate C
+C -> S: review(treeId, id, request)
+activate S
+S -> A: lockTreeForWrite(treeId)
+activate A
+A -> R: FamilyTreeRepository.findOneById(treeId)
+activate R
+R -> DB: Read tree with PESSIMISTIC_WRITE lock
+activate DB
+DB --> R: Locked family tree
+deactivate DB
+R --> A: FamilyTree
+deactivate R
+A -> A: requireWrite(clan)
+A --> S: Tree / 403 authorization error
+deactivate A
+S -> R: proposals.findByIdAndFamilyTreeId(id, treeId)
+activate R
+R -> DB: Read current proposal
+activate DB
+DB --> R: ChangeProposal
+deactivate DB
+R --> S: Proposal
+deactivate R
+alt Proposal version mismatch or status is not PENDING
+    S --> C: VERSION_CONFLICT / PROPOSAL_NOT_PENDING
+    C --> UI: 409 Conflict
+    UI --> O: Reload proposal before reviewing
+else Proposal is ready for review
+    alt decision = APPROVED
+        S -> W: PATCH_MEMBER -> updateMember(...)\nCREATE_RELATIONSHIP -> create(...)\nPATCH_RELATIONSHIP -> update(...)
+        activate W
+        ref over W,DB
+            Validate and apply changes through the direct-write services.
+            See Create Family Relationship / Update Family Member.
+            All operations join the review transaction.
+        end ref
+        W --> S: Success or exception
+        deactivate W
+        break Applying the payload fails
+            note over S,DB: Roll back all changes; do not persist APPROVED
+            S --> C: Validation / version / invariant error
+            C --> UI: 400 / 404 / 409 depending on the error
+            UI --> O: Display reason why approval failed
+        end
+        S -> S: proposal.status = APPROVED
+    else decision = REJECTED
+        S -> S: proposal.status = REJECTED
+    else decision = REQUEST_CHANGES
+        S -> S: proposal.status = DRAFT
+    end
+    S -> R: reviews.save(review); proposals.flush()\nGenealogyAudit.record(REVIEW_decision, ...)
+    activate R
+    R -> DB: INSERT change_reviews / modification_histories\nUPDATE proposal and tree
+    activate DB
+    DB --> R: Written
+    deactivate DB
+    R --> S: Proposal with new version
+    deactivate R
+    note over S,DB: Commit business changes and review decision in one transaction
+    S --> C: ProposalResponse
+    C --> UI: 200 OK
+    UI --> O: Display review result; refresh data if APPROVED
+end
+deactivate S
+deactivate C
+deactivate UI
+note over M,DB
+Review expectedVersion belongs to the proposal; PATCH payload has its own target expectedVersion.
+No edit/resubmit API exists for DRAFT proposals; submit corrected content as a new proposal.
+This service flow does not automatically send email or notifications.
+end note
+@enduml

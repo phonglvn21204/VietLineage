@@ -5,13 +5,115 @@ import com.company.project.module.familytree.enums.KinshipJuniorAddress;
 import com.company.project.module.familytree.enums.KinshipPolicy;
 import com.company.project.module.familytree.enums.KinshipTerm;
 import com.company.project.module.familytree.enums.KinshipVocabulary;
+import com.company.project.module.familytree.enums.ParentRole;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot;
+import com.company.project.module.familytree.support.kinship.KinshipProofReader.DirectLineRoles;
 
 import java.util.Objects;
 
 /** Starting vocabularies, chosen by the family; local terms can override each recorded role. */
 final class KinshipVocabularyTerms {
     private KinshipVocabularyTerms() {}
+
+    static String ancestorTitle(KinshipVocabulary vocabulary, int generations, DirectLineRoles roles) {
+        boolean father = roles.ancestorRole() == ParentRole.FATHER;
+        boolean mother = roles.ancestorRole() == ParentRole.MOTHER;
+        if (generations == 1) {
+            return father ? "cha" : mother ? "mẹ" : "cha/mẹ";
+        }
+        String title = switch (generations) {
+            case 2 -> father ? "ông" : mother ? "bà" : "ông/bà";
+            case 3 -> vocabulary == KinshipVocabulary.SOUTHERN
+                    ? father ? "ông cố" : mother ? "bà cố" : "cố"
+                    : father ? "cụ ông" : mother ? "cụ bà" : "cụ";
+            case 4 -> vocabulary == KinshipVocabulary.SOUTHERN
+                    ? father ? "ông sơ" : mother ? "bà sơ" : "sơ"
+                    : father ? "kỵ ông" : mother ? "kỵ bà" : "kỵ";
+            default -> "tổ tiên";
+        };
+        String side = roles.branchRole() == ParentRole.FATHER ? "nội"
+                : roles.branchRole() == ParentRole.MOTHER ? "ngoại" : "";
+        return title + (side.isEmpty() ? "" : (generations >= 5 ? " bên " : " ") + side);
+    }
+
+    static String descendantTitle(int generations) {
+        return switch (generations) {
+            case 1 -> "con";
+            case 2 -> "cháu";
+            case 3 -> "chắt";
+            case 4 -> "chút";
+            case 5 -> "chít";
+            default -> "hậu duệ cách " + generations + " thế hệ";
+        };
+    }
+
+    static String parentInLawTitle(
+            KinshipVocabulary vocabulary, Gender parentGender, Gender spouseGender) {
+        boolean father = parentGender == Gender.MALE;
+        boolean mother = parentGender == Gender.FEMALE;
+        boolean husband = spouseGender == Gender.MALE;
+        boolean wife = spouseGender == Gender.FEMALE;
+        if (!father && !mother) {
+            return husband ? "cha/mẹ của chồng" : wife ? "cha/mẹ của vợ" : "cha/mẹ của phối ngẫu";
+        }
+        if (vocabulary == KinshipVocabulary.SOUTHERN) {
+            if (husband) {
+                return father ? "ba chồng" : "má chồng";
+            }
+            if (wife) {
+                return father ? "ba vợ" : "má vợ";
+            }
+            return father ? "ba của phối ngẫu" : "má của phối ngẫu";
+        }
+        if (vocabulary == KinshipVocabulary.CENTRAL) {
+            if (husband) {
+                return father ? "ba chồng" : "mẹ chồng";
+            }
+            if (wife) {
+                return father ? "ba vợ" : "mẹ vợ";
+            }
+            return father ? "ba của phối ngẫu" : "mẹ của phối ngẫu";
+        }
+        // NORTHERN (default):
+        if (husband) {
+            return father ? "bố chồng" : "mẹ chồng";
+        }
+        if (wife) {
+            return father ? "bố vợ" : "mẹ vợ";
+        }
+        return father ? "bố của phối ngẫu" : "mẹ của phối ngẫu";
+    }
+
+    static String childInLawTitle(Gender childInLawGender) {
+        if (childInLawGender == Gender.FEMALE) {
+            return "con dâu";
+        }
+        if (childInLawGender == Gender.MALE) {
+            return "con rể";
+        }
+        return "con dâu/con rể";
+    }
+
+    static String collateralTitle(
+            FamilyGraphSnapshot graph, ParentSiblingContext context, int generations, boolean cousins) {
+        String siblingTitle = selectParentSiblingTitle(graph, context);
+        if (siblingTitle == null || generations >= 5) {
+            return null;
+        }
+        if (generations == 1) {
+            return qualifyAlternatives(siblingTitle, "", " họ");
+        }
+        if (generations == 2) {
+            return qualifyAlternatives(siblingTitle,
+                    context.parentSiblingGender() == Gender.MALE ? "ông " : "bà ",
+                    cousins ? " họ" : "");
+        }
+        ParentRole role = context.parentSiblingGender() == Gender.MALE
+                ? ParentRole.FATHER : ParentRole.MOTHER;
+        // The exact collateral branch stays in the description; this is not a direct ancestor.
+        return ancestorTitle(graph.vocabulary(), generations,
+                new DirectLineRoles(ParentRole.UNSPECIFIED, role)) + " họ";
+    }
 
     static String selectParentSiblingTitle(
             FamilyGraphSnapshot graph, ParentSiblingContext context) {
@@ -63,9 +165,16 @@ final class KinshipVocabularyTerms {
         return switch (order) {
             case OLDER -> olderTitle;
             case YOUNGER -> youngerTitle;
-            case UNKNOWN -> Objects.equals(olderTitle, youngerTitle) ? olderTitle : null;
+            case UNKNOWN -> Objects.equals(olderTitle, youngerTitle) ? olderTitle
+                    : olderTitle != null && youngerTitle != null
+                            ? olderTitle + " hoặc " + youngerTitle : null;
             case CONFLICT -> null;
         };
+    }
+
+    private static String qualifyAlternatives(String title, String prefix, String suffix) {
+        // Every alternative keeps its generation and collateral qualifier.
+        return prefix + title.replace(" hoặc ", suffix + " hoặc " + prefix) + suffix;
     }
 
     private static String termLabel(FamilyGraphSnapshot graph, KinshipTerm term) {

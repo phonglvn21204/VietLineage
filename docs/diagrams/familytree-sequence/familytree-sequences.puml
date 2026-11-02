@@ -1,0 +1,923 @@
+@startuml 00-tong-quan
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Tổng quan luồng cây gia phả
+actor "Người dùng" as U
+participant ":FamilyTreeUI" as UI
+participant ":Controllers\nfamilytree" as C
+participant ":Services\nfamilytree" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":Repositories /\nEntityManager" as R
+participant ":Database" as DB
+
+note over UI,DB
+Tiền điều kiện: đăng nhập bằng JWT hợp lệ; đã có dòng họ.
+Đây là sơ đồ tổng quan; tên lớp và nhánh lỗi được tách ở các sơ đồ chi tiết.
+end note
+U -> UI: Mở mục Cây gia phả
+activate UI
+UI -> C: GET /api/v1/family-trees?clanId=...
+activate C
+C -> S: getTreesByClan(clanId, pageable)
+activate S
+S -> R: ClanRepository.findById(clanId)
+activate R
+R -> DB: Đọc dòng họ
+activate DB
+DB --> R: Clan
+deactivate DB
+R --> S: Clan
+deactivate R
+S -> A: requireRead(clan)
+activate A
+A -> R: Kiểm tra owner / membership ACTIVE
+activate R
+R -> DB: Đọc quyền trong dòng họ
+activate DB
+DB --> R: Dữ liệu phân quyền
+deactivate DB
+R --> A: Kết quả
+deactivate R
+A --> S: Quyền đọc hợp lệ hoặc lỗi
+deactivate A
+alt Không có quyền đọc
+    S --> C: ResourceNotFoundException
+    C --> UI: 404 Not Found
+    UI --> U: Không thể truy cập cây gia phả
+else Có quyền đọc
+    S -> R: findByClanId(clanId, pageable)
+    activate R
+    R -> DB: Đọc danh sách cây
+    activate DB
+    DB --> R: Các cây gia phả
+    deactivate DB
+    R --> S: Page<FamilyTree>
+    deactivate R
+    S --> C: PageResponse<FamilyTreeResponse>
+    C --> UI: 200 OK
+    UI --> U: Hiển thị danh sách cây
+end
+deactivate S
+deactivate C
+deactivate UI
+
+opt Người dùng chọn một cây được phép xem
+    U -> UI: Chọn cây gia phả
+    activate UI
+    UI -> C: GET /api/v1/family-trees/{treeId}/graph
+    activate C
+    C -> S: graph(treeId, focus, direction, depth, limits)
+    activate S
+    S -> A: readTree(treeId); kiểm tra quyền đọc
+    activate A
+    A --> S: Cây được phép xem
+    deactivate A
+    S -> R: Lấy hồ sơ và quan hệ theo phạm vi quyền
+    activate R
+    R -> DB: Đọc nodes và quan hệ ACCEPTED
+    activate DB
+    DB --> R: Dữ liệu được phép xem
+    deactivate DB
+    R --> S: Snapshot của cây
+    deactivate R
+    S -> S: Chọn phạm vi; giới hạn nodes/edges
+    S --> C: FamilyGraphResponse
+    C --> UI: 200 OK: nodes, edges, version, completeness
+    UI --> U: Vẽ cây gia phả
+    deactivate S
+    deactivate C
+    deactivate UI
+end
+
+note over U,DB
+Các thao tác tiếp theo: chủ dòng họ thêm/sửa hồ sơ và quan hệ trực tiếp.
+Thành viên gửi proposal; chủ dòng họ duyệt trước khi áp dụng.
+end note
+@enduml
+
+@startuml 01-tao-cay-gia-pha
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Tạo cây gia phả
+actor "Chủ dòng họ" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyTreeController" as C
+participant ":FamilyTreeServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":SubscriptionEntitlementService" as E
+participant ":Repositories /\nEntityManager" as R
+participant ":Database" as DB
+
+U -> UI: Nhập thông tin và chọn "Tạo cây gia phả"
+activate UI
+UI -> C: POST /api/v1/family-trees\n{clanId, name, description, avatarUrl}
+activate C
+C -> C: Validate CreateFamilyTreeRequest
+C -> S: createFamilyTree(request)
+activate S
+S -> R: ClanRepository.findById(clanId)
+activate R
+R -> DB: SELECT clan theo id
+activate DB
+DB --> R: Clan hoặc không tồn tại
+deactivate DB
+R --> S: Clan / lỗi 404
+deactivate R
+S -> A: requireWrite(clan)
+activate A
+A -> A: ClanAuthorization.requireOwner(clan)
+A --> S: Kết quả kiểm tra owner
+deactivate A
+alt Không phải chủ dòng họ
+    S --> C: AccessDeniedException
+    C --> UI: 403 Forbidden
+    UI --> U: Hiển thị thông báo không có quyền tạo cây
+else Là chủ dòng họ
+    S -> E: requireTreeSlot(clanId)
+    activate E
+    E -> R: Khóa user/clan; kiểm tra owner; đếm cây và hạn mức
+    activate R
+    R -> DB: Đọc dữ liệu và giữ khóa đến hết transaction
+    activate DB
+    DB --> R: Quyền hiện tại, số cây, hạn mức
+    deactivate DB
+    R --> E: Dữ liệu kiểm tra
+    deactivate R
+    E --> S: Kết quả kiểm tra hạn mức
+    deactivate E
+    alt Đã đạt hạn mức cây
+        S --> C: SUBSCRIPTION_QUOTA_EXCEEDED
+        C --> UI: 409 Conflict
+        UI --> U: Thông báo không thể tạo thêm cây
+    else Còn hạn mức
+        S -> S: FamilyTreeMapper.toEntity(request); setClan(clan)
+        S -> R: FamilyTreeRepository.save(tree)
+        activate R
+        R -> DB: INSERT family_trees
+        activate DB
+        DB --> R: Cây đã lưu
+        deactivate DB
+        R --> S: FamilyTree
+        deactivate R
+        S -> S: FamilyTreeMapper.toResponse(tree)
+        note over S,DB: Transaction commit trước khi trả kết quả HTTP thành công
+        S --> C: FamilyTreeResponse
+        C --> UI: 201 Created
+        UI --> U: Hiển thị cây vừa tạo
+    end
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB: Nhánh phụ: payload sai -> 400; clan không tồn tại -> 404; JWT không hợp lệ -> 401.
+@enduml
+
+@startuml 02-xem-cay-gia-pha
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Xem đồ thị cây gia phả
+actor "Chủ dòng họ /\nThành viên ACTIVE" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyGraphController" as C
+participant ":FamilyGraphServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":Repositories" as R
+participant ":Database" as DB
+
+U -> UI: Chọn cây hoặc đổi người làm trung tâm
+activate UI
+UI -> C: GET /api/v1/family-trees/{treeId}/graph\n?focusMemberId=...&direction=FAMILY&depth=3
+activate C
+C -> C: Kiểm tra query allowlist và giới hạn tham số
+C -> S: graph(treeId, focusId, direction, depth,\nmaxNodes, maxEdges, includeArchived)
+activate S
+note over S,DB: Read-only transaction với isolation REPEATABLE_READ
+S -> S: snapshot(treeId, includeArchived, requiredIds)
+S -> A: readTree(treeId)
+activate A
+A -> R: FamilyTreeRepository.findById(treeId)\nvà kiểm tra membership khi không phải owner
+activate R
+R -> DB: Đọc tree, clan và membership ACTIVE
+activate DB
+DB --> R: Dữ liệu kiểm tra quyền
+deactivate DB
+R --> A: FamilyTree / kết quả phân quyền
+deactivate R
+A --> S: Cây được phép đọc hoặc lỗi
+deactivate A
+alt Cây không tồn tại hoặc không có quyền đọc
+    S --> C: ResourceNotFoundException
+    C --> UI: 404 Not Found
+    UI --> U: Không thể truy cập cây gia phả
+else Có quyền đọc cây
+    alt includeArchived=true nhưng không phải owner
+        S --> C: AccessDeniedException
+        C --> UI: 403 Forbidden
+        UI --> U: Không có quyền xem hồ sơ đã lưu trữ
+    else Phạm vi yêu cầu hợp lệ
+        S -> R: FamilyMemberRepository.findAll(visible, ...)
+        activate R
+        R -> DB: Đọc hồ sơ sau khi lọc quyền và archived
+        activate DB
+        DB --> R: Các hồ sơ được phép xem
+        deactivate DB
+        R --> S: Nodes
+        deactivate R
+        opt Có nodes trong snapshot
+            S -> R: FamilyRelationshipRepository.findAll(edgeScope, ...)\nSiblingOrderAssertionRepository.findAll(orderScope, ...)
+            activate R
+            R -> DB: Đọc quan hệ ACCEPTED và thứ tự anh chị em\nchỉ giữa các hồ sơ được phép xem
+            activate DB
+            DB --> R: Quan hệ và thứ tự
+            deactivate DB
+            R --> S: Edges và orders
+            deactivate R
+        end
+        S -> S: Có focus: BFS theo direction/depth\nKhông focus: lấy nodes đầu theo id
+        S -> S: Áp dụng maxNodes/maxEdges; map DTO\ntính limitReached, hasMore, completeness
+        S --> C: FamilyGraphResponse
+        C --> UI: 200 OK: nodes, edges, version, completeness
+        UI -> UI: Bố trí nodes và vẽ các liên kết
+        UI --> U: Hiển thị cây; báo còn dữ liệu nếu có giới hạn
+    end
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB
+focusMemberId không tồn tại/không được xem -> 404.
+Non-owner chỉ thấy MEMBERS_ONLY; đồ thị chỉ chứa quan hệ ACCEPTED.
+end note
+@enduml
+
+@startuml 03-them-thanh-vien
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Thêm hồ sơ thành viên vào cây
+actor "Chủ dòng họ" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyMemberController" as C
+participant ":FamilyMemberServiceImpl" as S
+participant ":SubscriptionEntitlementService" as E
+participant ":FamilyTreeAuthorization" as A
+participant ":Repositories /\nEntityManager" as R
+participant ":Database" as DB
+
+U -> UI: Nhập hồ sơ và chọn "Thêm thành viên"
+activate UI
+UI -> C: POST /api/v1/family-members\n{familyTreeId, fullName, ...}
+activate C
+C -> C: Validate CreateFamilyMemberRequest
+C -> S: createMember(request)
+activate S
+S -> R: FamilyMemberRepository.findTreeClanId(treeId)
+activate R
+R -> DB: Tra clanId của cây
+activate DB
+DB --> R: clanId
+deactivate DB
+R --> S: clanId / lỗi 404
+deactivate R
+S -> E: requireMemberSlot(clanId)
+activate E
+E -> R: Khóa user/clan, kiểm tra owner\nđếm tổng hồ sơ của clan và hạn mức
+activate R
+R -> DB: Đọc quyền, usage và entitlement
+activate DB
+DB --> R: Kết quả
+deactivate DB
+R --> E: Dữ liệu kiểm tra
+deactivate R
+E --> S: Hợp lệ hoặc exception
+deactivate E
+alt Không phải owner / đã hết hạn mức
+    S --> C: ACCESS_DENIED / SUBSCRIPTION_QUOTA_EXCEEDED
+    C --> UI: 403 Forbidden / 409 Conflict
+    UI --> U: Hiển thị lý do không thể thêm hồ sơ
+else Đủ quyền và còn hạn mức
+    S -> A: lockTreeForWrite(treeId)
+    activate A
+    A -> R: FamilyTreeRepository.findOneById(treeId)
+    activate R
+    R -> DB: Đọc cây với PESSIMISTIC_WRITE
+    activate DB
+    DB --> R: Cây đã khóa
+    deactivate DB
+    R --> A: FamilyTree
+    deactivate R
+    A -> A: requireWrite(tree.clan)
+    A --> S: FamilyTree
+    deactivate A
+    S -> S: requireNoAccountLink(userId)\nprofileValidator.validate(request)
+    alt Hồ sơ không hợp lệ
+        S --> C: Lỗi validation
+        C --> UI: 400 Bad Request
+        UI --> U: Hiển thị lỗi để sửa dữ liệu
+    else Hồ sơ hợp lệ
+        S -> S: Map entity; gắn tree; chuẩn hóa tên tìm kiếm
+        S -> R: FamilyMemberRepository.save(member)\nlưu các tên khác nếu có
+        activate R
+        R -> DB: INSERT family_members và member_names
+        activate DB
+        DB --> R: Hồ sơ đã lưu
+        deactivate DB
+        R --> S: FamilyMember
+        deactivate R
+        S -> S: Cập nhật updatedAt của tree
+        S -> R: GenealogyAudit.record(CREATE, MEMBER, ...)
+        activate R
+        R -> DB: INSERT modification_histories; cập nhật tree
+        activate DB
+        DB --> R: Đã ghi trong cùng transaction
+        deactivate DB
+        R --> S: Hoàn tất
+        deactivate R
+        note over S,DB: Commit hồ sơ, phiên bản cây và audit cùng transaction
+        S --> C: FamilyMemberResponse
+        C --> UI: 201 Created
+        UI --> U: Thêm thành công; tải lại đồ thị
+    end
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB: Hồ sơ mới chưa tự có quan hệ. Liên kết cha/mẹ/con/vợ/chồng dùng API relationships riêng.
+@enduml
+
+@startuml 04-them-quan-he
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Thêm quan hệ gia phả
+actor "Chủ dòng họ" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyRelationshipController" as C
+participant ":FamilyRelationshipServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":FamilyRelationshipInvariantService" as V
+participant ":Repositories" as R
+participant ":Database" as DB
+
+U -> UI: Chọn hai hồ sơ và loại quan hệ
+activate UI
+UI -> C: POST /api/v1/family-trees/{treeId}/relationships\n{fromMemberId, toMemberId, relationshipType, ...}
+activate C
+C -> C: Validate CreateFamilyRelationshipRequest
+C -> S: create(treeId, data)
+activate S
+S -> A: lockTreeForWrite(treeId)
+activate A
+A -> R: FamilyTreeRepository.findOneById(treeId)
+activate R
+R -> DB: Đọc cây với PESSIMISTIC_WRITE
+activate DB
+DB --> R: FamilyTree
+deactivate DB
+R --> A: Cây đã khóa
+deactivate R
+A -> A: requireWrite(tree.clan)
+A --> S: Cây / lỗi quyền 403
+deactivate A
+S -> S: apply(edge, data)\nvalidate input; chuẩn hóa hai đầu và episode
+S -> R: FamilyMemberRepository.findByIdAndFamilyTreeId(...)\ncho fromMemberId và toMemberId
+activate R
+R -> DB: Đọc hai hồ sơ trong cùng cây
+activate DB
+DB --> R: Hai hồ sơ
+deactivate DB
+R --> S: fromMember, toMember / lỗi 404
+deactivate R
+S -> V: validate(edge)
+activate V
+V -> V: Kiểm tra khác người, cùng cây, trạng thái hồ sơ\nvà tính hợp lệ của mốc thời gian
+opt Quan hệ có status ACCEPTED (mặc định khi tạo)
+    V -> R: FamilyRelationshipRepository\n.findByFamilyTreeIdAndStatus(treeId, ACCEPTED)
+    activate R
+    R -> DB: Đọc các quan hệ đã xác nhận
+    activate DB
+    DB --> R: Existing relationships
+    deactivate DB
+    R --> V: Các quan hệ hiện tại
+    deactivate R
+    V -> V: validateAll(existing + candidate)\nkiểm trùng, vai trò cha/mẹ ruột, vòng lặp tổ tiên
+end
+V --> S: Hợp lệ hoặc lỗi invariant
+deactivate V
+alt Có xung đột nghiệp vụ
+    S --> C: PARENT_CONFLICT / PARENT_DATE_CONFLICT /\nDUPLICATE_RELATIONSHIP / ANCESTRY_CYCLE
+    C --> UI: 409 Conflict
+    UI --> U: Hiển thị xung đột; không thêm quan hệ
+else Quan hệ hợp lệ
+    S -> R: FamilyRelationshipRepository.saveAndFlush(edge)
+    activate R
+    R -> DB: INSERT family_relationships
+    activate DB
+    DB --> R: Quan hệ đã lưu
+    deactivate DB
+    R --> S: FamilyRelationship
+    deactivate R
+    S -> S: Cập nhật updatedAt của tree
+    S -> R: GenealogyAudit.record(CREATE, RELATIONSHIP, ...)
+    activate R
+    R -> DB: INSERT modification_histories; cập nhật tree
+    activate DB
+    DB --> R: Đã ghi
+    deactivate DB
+    R --> S: Hoàn tất
+    deactivate R
+    note over S,DB: Kiểm tra toàn cây và ghi dữ liệu nằm trong cùng khóa/transaction
+    S --> C: FamilyRelationshipResponse
+    C --> UI: 201 Created
+    UI --> U: Thêm quan hệ thành công; tải lại đồ thị
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB: Nhánh phụ: input sai hoặc tự liên kết -> 400; hồ sơ archive/merge -> 409 MEMBER_ARCHIVED.
+@enduml
+
+@startuml 05-chinh-sua-ho-so
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Chỉnh sửa hồ sơ thành viên
+actor "Chủ dòng họ" as U
+participant ":FamilyTreeUI" as UI
+participant ":FamilyMemberController" as C
+participant ":FamilyMemberServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":FamilyRelationshipInvariantService" as V
+participant ":Repositories /\nEntityManager" as R
+participant ":Database" as DB
+
+note over U,UI: Đã tải hồ sơ; giữ version hiện tại làm expectedVersion.
+U -> UI: Sửa thông tin và chọn "Lưu"
+activate UI
+UI -> C: PATCH /api/v1/family-members/{id}\n{expectedVersion, các trường thay đổi}
+activate C
+C -> C: UpdateFamilyMemberRequest.fromJson(body)
+C -> S: updateMember(id, request)
+activate S
+S -> R: FamilyMemberRepository.findTreeId(id)
+activate R
+R -> DB: Tra treeId của hồ sơ
+activate DB
+DB --> R: treeId
+deactivate DB
+R --> S: treeId / lỗi 404
+deactivate R
+S -> A: lockTreeForWrite(treeId)
+activate A
+A -> R: FamilyTreeRepository.findOneById(treeId)
+activate R
+R -> DB: Đọc cây với PESSIMISTIC_WRITE
+activate DB
+DB --> R: Cây đã khóa
+deactivate DB
+R --> A: FamilyTree
+deactivate R
+A -> A: requireWrite(tree.clan)
+A --> S: Cây / lỗi quyền 403
+deactivate A
+S -> R: FamilyMemberRepository.findById(id)
+activate R
+R -> DB: Đọc hồ sơ sau khi khóa cây
+activate DB
+DB --> R: FamilyMember
+deactivate DB
+R --> S: Hồ sơ hiện tại
+deactivate R
+alt Hồ sơ đã archive hoặc merge
+    S --> C: MEMBER_ARCHIVED
+    C --> UI: 409 Conflict
+    UI --> U: Không thể chỉnh sửa hồ sơ này
+else expectedVersion khác version hiện tại
+    S --> C: VERSION_CONFLICT
+    C --> UI: 409 Conflict
+    UI --> U: Giữ bản nháp; yêu cầu tải lại và đối chiếu
+else Hồ sơ được phép sửa và version khớp
+    S -> S: Ghép PATCH vào dữ liệu hiện tại\nparse và profileValidator.validate(changed)
+    S -> S: Thay aliases nếu có; cập nhật các field\ncập nhật timestamps member/tree
+    S -> V: validateMemberDates(member)
+    activate V
+    V -> R: Lấy các quan hệ cha/mẹ-con ACCEPTED liên quan
+    activate R
+    R -> DB: Đọc quan hệ hiện có của cây
+    activate DB
+    DB --> R: Quan hệ
+    deactivate DB
+    R --> V: Quan hệ liên quan
+    deactivate R
+    V -> V: Kiểm tra ngày sinh cha/mẹ ruột và con
+    V --> S: Hợp lệ hoặc PARENT_DATE_CONFLICT
+    deactivate V
+    alt Mốc ngày xung đột với quan hệ hiện tại
+        note over S,DB: Rollback toàn bộ thay đổi trong transaction
+        S --> C: PARENT_DATE_CONFLICT
+        C --> UI: 409 Conflict
+        UI --> U: Hiển thị xung đột ngày sinh
+    else Dữ liệu hợp lệ
+        S -> R: flush(); tăng version hồ sơ nếu cần\nGenealogyAudit.record(UPDATE, MEMBER, ...)
+        activate R
+        R -> DB: UPDATE hồ sơ/cây; INSERT modification_histories
+        activate DB
+        DB --> R: Đã ghi
+        deactivate DB
+        R --> S: Version mới
+        deactivate R
+        note over S,DB: Commit trước khi trả thành công
+        S --> C: FamilyMemberResponse
+        C --> UI: 200 OK
+        UI --> U: Cập nhật thành công; tải lại đồ thị
+    end
+end
+deactivate S
+deactivate C
+deactivate UI
+note over UI,DB: expectedVersion ở đây thuộc FamilyMember, không phải version của FamilyTree.
+@enduml
+
+@startuml 06-de-xuat-va-phe-duyet
+hide footbox
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundcorner 0
+skinparam dpi 150
+skinparam maxMessageSize 270
+skinparam monochrome true
+skinparam NoteBackgroundColor white
+skinparam NoteBorderColor #777777
+skinparam sequence {
+  ArrowColor #222222
+  ArrowThickness 1
+  ActorBorderColor #222222
+  ActorBackgroundColor white
+  ActorFontColor #111111
+  ParticipantBorderColor #222222
+  ParticipantBackgroundColor white
+  ParticipantFontColor #111111
+  LifeLineBorderColor #777777
+  LifeLineBackgroundColor white
+  LifeLineBorderThickness 1
+  ActivationBorderColor #333333
+  ActivationBackgroundColor white
+  GroupBorderColor #444444
+  GroupBackgroundColor white
+  GroupBodyBackgroundColor white
+  NoteBorderColor #777777
+  NoteBackgroundColor white
+  DividerBorderColor #444444
+  DividerBackgroundColor white
+  BoxPadding 10
+  ParticipantPadding 14
+  MessageAlign center
+}
+autonumber 1 1 "<b>0:</b>"
+title Gửi đề xuất và phê duyệt thay đổi gia phả
+actor "Thành viên ACTIVE" as M
+actor "Chủ dòng họ" as O
+participant ":FamilyTreeUI" as UI
+participant ":ChangeProposalController" as C
+participant ":ChangeProposalServiceImpl" as S
+participant ":FamilyTreeAuthorization" as A
+participant ":FamilyMemberService /\nFamilyRelationshipService" as W
+participant ":Repositories" as R
+participant ":Database" as DB
+
+== Gửi đề xuất ==
+M -> UI: Nhập thay đổi và chọn "Gửi đề xuất"
+activate UI
+UI -> C: POST /api/v1/family-trees/{treeId}/proposals\n{action, targetId, title, payload}
+activate C
+C -> S: propose(treeId, request)
+activate S
+S -> R: FamilyTreeRepository.findOneById(treeId)
+activate R
+R -> DB: Đọc cây với PESSIMISTIC_WRITE
+activate DB
+DB --> R: FamilyTree
+deactivate DB
+R --> S: Cây đã khóa
+deactivate R
+S -> A: requireRead(clan)
+activate A
+A --> S: Quyền đọc hợp lệ
+deactivate A
+S -> S: Kiểm tra shape, action và payload
+S -> R: Đọc các đối tượng được đề xuất thay đổi
+activate R
+R -> DB: Đọc member / relationship trong cây
+activate DB
+DB --> R: Đối tượng
+deactivate DB
+R --> S: Đối tượng liên quan
+deactivate R
+S -> A: Kiểm tra quyền đọc các đối tượng liên quan
+activate A
+A --> S: Được phép đọc
+deactivate A
+S -> R: proposals.saveAndFlush(PENDING)\nGenealogyAudit.record(PROPOSE, ...)
+activate R
+R -> DB: INSERT change_proposals / modification_histories\ncập nhật tree
+activate DB
+DB --> R: Đã ghi
+deactivate DB
+R --> S: Proposal
+deactivate R
+note over S,DB: Commit đề xuất; chưa áp dụng payload vào hồ sơ/quan hệ
+S --> C: ProposalResponse(status=PENDING)
+C --> UI: 201 Created
+UI --> M: Đề xuất đang chờ duyệt
+deactivate S
+deactivate C
+deactivate UI
+
+== Chủ dòng họ duyệt ==
+O -> UI: Mở chi tiết đề xuất và chọn quyết định
+activate UI
+note over UI,C: GET /proposals/{id} trước đó cung cấp payload và version đề xuất.
+UI -> C: POST /api/v1/family-trees/{treeId}/proposals/{id}/review\n{expectedVersion, decision, comment}
+activate C
+C -> S: review(treeId, id, request)
+activate S
+S -> A: lockTreeForWrite(treeId)
+activate A
+A -> R: FamilyTreeRepository.findOneById(treeId)
+activate R
+R -> DB: Đọc cây với PESSIMISTIC_WRITE
+activate DB
+DB --> R: Cây đã khóa
+deactivate DB
+R --> A: FamilyTree
+deactivate R
+A -> A: requireWrite(clan)
+A --> S: Cây / lỗi quyền 403
+deactivate A
+S -> R: proposals.findByIdAndFamilyTreeId(id, treeId)
+activate R
+R -> DB: Đọc đề xuất hiện tại
+activate DB
+DB --> R: ChangeProposal
+deactivate DB
+R --> S: Proposal
+deactivate R
+alt Sai version đề xuất hoặc status khác PENDING
+    S --> C: VERSION_CONFLICT / PROPOSAL_NOT_PENDING
+    C --> UI: 409 Conflict
+    UI --> O: Tải lại đề xuất trước khi duyệt
+else Đề xuất hợp lệ để duyệt
+    alt decision = APPROVED
+        S -> W: PATCH_MEMBER -> updateMember(...)\nCREATE_RELATIONSHIP -> create(...)\nPATCH_RELATIONSHIP -> update(...)
+        activate W
+        ref over W,DB
+            Kiểm tra và áp dụng thay đổi như luồng ghi trực tiếp.
+            Xem sơ đồ thêm quan hệ / chỉnh sửa hồ sơ.
+            Toàn bộ thao tác dùng chung transaction đang duyệt.
+        end ref
+        W --> S: Thành công hoặc exception
+        deactivate W
+        break Áp dụng payload thất bại
+            note over S,DB: Rollback toàn bộ; không lưu quyết định APPROVED
+            S --> C: Lỗi validation / version / invariant
+            C --> UI: 400 / 404 / 409 theo lỗi
+            UI --> O: Hiển thị lý do không thể duyệt
+        end
+        S -> S: proposal.status = APPROVED
+    else decision = REJECTED
+        S -> S: proposal.status = REJECTED
+    else decision = REQUEST_CHANGES
+        S -> S: proposal.status = DRAFT
+    end
+    S -> R: reviews.save(review); proposals.flush()\nGenealogyAudit.record(REVIEW_decision, ...)
+    activate R
+    R -> DB: INSERT change_reviews / modification_histories\nUPDATE proposal và tree
+    activate DB
+    DB --> R: Đã ghi
+    deactivate DB
+    R --> S: Proposal với version mới
+    deactivate R
+    note over S,DB: Commit thay đổi nghiệp vụ và quyết định duyệt trong cùng transaction
+    S --> C: ProposalResponse
+    C --> UI: 200 OK
+    UI --> O: Hiển thị kết quả; tải lại dữ liệu nếu APPROVED
+end
+deactivate S
+deactivate C
+deactivate UI
+note over M,DB
+Review expectedVersion thuộc proposal; payload PATCH có expectedVersion riêng của đối tượng.
+DRAFT hiện chưa có API sửa/resubmit; nội dung chỉnh lại cần tạo proposal mới.
+Không có bước tự gửi email/thông báo trong luồng service này.
+end note
+@enduml
+
