@@ -1,6 +1,9 @@
 package com.company.project.module.familytree.service.impl;
 
 import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.response.PageResponse;
+import com.company.project.module.familytree.dto.response.ClanMemberSearchResponse;
 import com.company.project.module.familytree.dto.request.MemberSearchRequest;
 import com.company.project.module.familytree.dto.response.MemberSearchPage;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
@@ -30,6 +33,31 @@ class FamilyMemberSearchServiceImpl implements FamilyMemberSearchService {
     private final FamilyMemberRepository members;
     private final FamilyGraphService graphs;
     private final MemberGraphFilter filter;
+
+    @Override
+    public PageResponse<ClanMemberSearchResponse> searchInClan(Long clanId, Long treeId, String q, int page, int size) {
+        var clan = authorization.readClan(clanId);
+        if (treeId != null && !members.findTreeClanId(treeId).filter(clanId::equals).isPresent()) {
+            throw new ResourceNotFoundException("FamilyTree", treeId);
+        }
+        var request = new MemberSearchRequest();
+        request.setTreeId(treeId);
+        request.setQ(q.isBlank() ? "" : VietnameseNameNormalizer.display(q));
+        request.setPage(page);
+        request.setSize(size);
+        MemberSearchQueryValidator.validatePaging(request);
+        MemberSearchQueryValidator.validateQuery(request);
+        var found = members.searchMembersInClan(clanId, request, authorization.isOwner(clan));
+        var origins = new LinkedHashMap<Long, FamilyMemberRepository.MemberTreeOrigin>();
+        if (!found.isEmpty()) {
+            members.findOriginsByIds(found.stream().map(m -> m.id()).toList())
+                    .forEach(origin -> origins.put(origin.getMemberId(), origin));
+        }
+        return PageResponse.from(found.map(member -> {
+            var origin = origins.get(member.id());
+            return new ClanMemberSearchResponse(member, origin.getTreeId(), origin.getTreeName());
+        }));
+    }
 
     @Override
     public MemberSearchPage search(Long treeId, MemberSearchRequest request) {

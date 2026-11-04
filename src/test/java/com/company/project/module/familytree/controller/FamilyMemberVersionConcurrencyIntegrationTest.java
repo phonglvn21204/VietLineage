@@ -41,7 +41,7 @@ class FamilyMemberVersionConcurrencyIntegrationTest extends FamilyMemberVersionT
             // Spring Data proxies delegate repository calls instead of implementing concrete methods.
             return mockingDetails(invocation.getMock()).getMockCreationSettings()
                     .getDefaultAnswer().answer(invocation);
-        }).when(treeLocks).findOneById(anyLong());
+        }).when(treeLocks).lockClanByTreeId(anyLong());
     }
 
     @ParameterizedTest

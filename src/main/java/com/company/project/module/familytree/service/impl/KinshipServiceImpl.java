@@ -1,25 +1,18 @@
 package com.company.project.module.familytree.service.impl;
 
-import com.company.project.module.familytree.dto.response.KinshipResponse;
 import com.company.project.module.familytree.dto.response.ClanKinshipResponse;
-import com.company.project.module.familytree.repository.FamilyMemberRepository;
+import com.company.project.module.familytree.dto.response.KinshipResponse;
 import com.company.project.module.familytree.enums.KinshipJuniorAddress;
 import com.company.project.module.familytree.enums.KinshipMode;
 import com.company.project.module.familytree.enums.KinshipVocabulary;
 import com.company.project.module.familytree.mapper.FamilyGraphMapper;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot;
+import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.service.FamilyGraphService;
 import com.company.project.module.familytree.service.KinshipService;
 import com.company.project.module.familytree.support.kinship.BloodKinshipCalculator;
 import com.company.project.module.familytree.support.kinship.FamilyKinshipCalculator;
 import com.company.project.module.familytree.support.kinship.VietnameseKinshipResolver;
-
-import lombok.RequiredArgsConstructor;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -27,6 +20,10 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -60,9 +57,34 @@ class KinshipServiceImpl implements KinshipService {
             Long clanId, Long settingsTreeId, Long from, Long to, int maxDepth, int maxPaths,
             boolean includeArchived, KinshipMode mode, LocalDate asOf,
             KinshipVocabulary vocabulary, KinshipJuniorAddress juniorAddress) {
-        var graph = graphs.clanSnapshot(clanId, settingsTreeId, includeArchived,
-                Set.copyOf(List.of(from, to)));
+        return kinshipInClan(
+                clanId,
+                settingsTreeId,
+                from,
+                to,
+                null,
+                maxDepth,
+                maxPaths,
+                includeArchived,
+                mode,
+                asOf,
+                vocabulary,
+                juniorAddress);
+    }
+
+    @Override
+    public ClanKinshipResponse kinshipInClan(
+            Long clanId, Long settingsTreeId, Long from, Long to, Long linkedClanId, int maxDepth, int maxPaths,
+            boolean includeArchived, KinshipMode mode, LocalDate asOf,
+            KinshipVocabulary vocabulary, KinshipJuniorAddress juniorAddress) {
+        var graph = linkedClanId != null
+                ? graphs.crossClanSnapshot(clanId, linkedClanId, settingsTreeId, includeArchived, Set.copyOf(List.of(from, to)))
+                : graphs.clanSnapshot(clanId, settingsTreeId, includeArchived, Set.copyOf(List.of(from, to)));
         var result = calculate(graph, from, to, maxDepth, maxPaths, mode, asOf, vocabulary, juniorAddress);
+        var pathEdgeIds = new LinkedHashSet<Long>();
+        result.relations().forEach(relation -> relation.paths().forEach(path -> pathEdgeIds.addAll(path.edgeIds())));
+        var pathEdges = graph.edges().stream().filter(edge -> pathEdgeIds.contains(edge.id()))
+                .map(mapper::toEdge).toList();
         var memberTrees = new LinkedHashMap<Long, Long>();
         var pathTrees = new LinkedHashMap<Long, ClanKinshipResponse.TreeSource>();
         var ids = result.pathNodes().stream().map(node -> node.id()).toList();
@@ -73,8 +95,8 @@ class KinshipServiceImpl implements KinshipService {
         }
         return new ClanKinshipResponse(clanId, settingsTreeId, from, to, result.mode(), result.asOf(),
                 result.status(), result.message(), result.ruleSetVersion(), result.kinshipVocabulary(),
-                result.kinshipJuniorAddress(), result.relations(), result.pathNodes(), memberTrees,
-                pathTrees, result.limitReached());
+                result.kinshipJuniorAddress(), result.relations(), result.pathNodes(), pathEdges, memberTrees,
+                pathTrees, result.limitReached(), linkedClanId);
     }
 
     private KinshipResponse calculate(

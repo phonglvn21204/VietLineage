@@ -39,6 +39,15 @@ public class FamilyMemberSearchRepositoryImpl implements FamilyMemberSearchRepos
     @Override
     public Page<MemberSearchResponse> searchMembers(
             MemberSearchRequest data, boolean owner, Set<Long> graphIds) {
+        return search(data, owner, graphIds, null);
+    }
+
+    @Override
+    public Page<MemberSearchResponse> searchMembersInClan(Long clanId, MemberSearchRequest data, boolean owner) {
+        return search(data, owner, null, clanId);
+    }
+
+    private Page<MemberSearchResponse> search(MemberSearchRequest data, boolean owner, Set<Long> graphIds, Long clanId) {
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<Tuple> query = cb.createTupleQuery();
         Root<FamilyMember> member = query.from(FamilyMember.class);
@@ -53,7 +62,7 @@ public class FamilyMemberSearchRepositoryImpl implements FamilyMemberSearchRepos
                                 .when(alias(cb, query, member, normalized, owner, true), 2)
                                 .otherwise(3);
         query.multiselect(member, rank)
-                .where(predicates(cb, query, member, data, owner, graphIds))
+                .where(predicates(cb, query, member, data, owner, graphIds, clanId))
                 .orderBy(cb.asc(rank), cb.asc(member.get("id")));
         List<Tuple> rows =
                 em.createQuery(query)
@@ -62,7 +71,7 @@ public class FamilyMemberSearchRepositoryImpl implements FamilyMemberSearchRepos
                         .getResultList();
         CriteriaQuery<Long> count = cb.createQuery(Long.class);
         Root<FamilyMember> root = count.from(FamilyMember.class);
-        count.select(cb.count(root)).where(predicates(cb, count, root, data, owner, graphIds));
+        count.select(cb.count(root)).where(predicates(cb, count, root, data, owner, graphIds, clanId));
         long total = em.createQuery(count).getSingleResult();
         List<MemberSearchResponse> content =
                 rows.stream()
@@ -105,9 +114,14 @@ public class FamilyMemberSearchRepositoryImpl implements FamilyMemberSearchRepos
             Root<FamilyMember> m,
             MemberSearchRequest d,
             boolean owner,
-            Set<Long> graphIds) {
+            Set<Long> graphIds, Long clanId) {
         List<Predicate> predicates = new ArrayList<>();
-        predicates.add(cb.equal(m.get("familyTree").get("id"), d.getTreeId()));
+        if (clanId != null) {
+            predicates.add(cb.equal(m.get("familyTree").get("clan").get("id"), clanId));
+        }
+        if (d.getTreeId() != null) {
+            predicates.add(cb.equal(m.get("familyTree").get("id"), d.getTreeId()));
+        }
         if (!owner) {
             predicates.add(cb.equal(m.get("visibility"), GenealogyVisibility.MEMBERS_ONLY));
         }

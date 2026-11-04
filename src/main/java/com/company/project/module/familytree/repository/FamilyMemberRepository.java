@@ -42,4 +42,6 @@ public interface FamilyMemberRepository
     Optional<Long> findTreeId(@Param("id") Long id);
 
     Optional<FamilyMember> findByIdAndFamilyTreeId(Long id, Long treeId);
+
+    Optional<FamilyMember> findByIdAndFamilyTreeClanId(Long id, Long clanId);
 }

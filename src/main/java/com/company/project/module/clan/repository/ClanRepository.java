@@ -16,6 +16,9 @@ public interface ClanRepository extends JpaRepository<Clan, Long> {
 
     boolean existsByCode(String code);
 
+    @Query(value = "select id from clans where id = :id for update", nativeQuery = true)
+    Optional<Long> lockId(@Param("id") Long id);
+
     /**
      * Platform-admin oversight listing with an optional name substring filter.
      */
