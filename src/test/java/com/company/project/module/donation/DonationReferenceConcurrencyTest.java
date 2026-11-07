@@ -85,7 +85,7 @@ class DonationReferenceConcurrencyTest extends DonationFinancialFixture {
             doAnswer(call -> {
                 writerPid.set(pid());
                 return delegate(call);
-            }).when(treeRows).findOneById(anyLong());
+            }).when(treeRows).lockClanByTreeId(anyLong());
         }
         var executor = Executors.newFixedThreadPool(2);
         try {

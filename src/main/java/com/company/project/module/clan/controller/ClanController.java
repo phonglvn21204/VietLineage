@@ -97,5 +97,10 @@ public class ClanController {
         request.setClanId(id);
         return ApiResponse.success(clanService.createRole(request));
     }
-}
 
+    @PostMapping("/{id}/transfer-ownership")
+    public ApiResponse<ClanResponse> transferOwnership(
+            @PathVariable Long id, @Valid @RequestBody TransferClanOwnershipRequest request) {
+        return ApiResponse.success(clanService.transferOwnership(id, request));
+    }
+}

@@ -265,6 +265,58 @@ class ClanServiceImpl implements ClanService {
         return clanMapper.toRoleResponse(roleRepository.save(role));
     }
 
+    @Override
+    @Transactional
+    public ClanResponse transferOwnership(Long id, TransferClanOwnershipRequest request) {
+        if (request == null || request.getNewOwnerUserId() == null) {
+            throw new ValidationException("New owner user ID is required");
+        }
+        Clan clan = clanRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Clan", id));
+        clanAuthorization.requireOwner(clan);
+        User currentOwner = clan.getOwner();
+        Long newOwnerId = request.getNewOwnerUserId();
+
+        if (currentOwner.getId().equals(newOwnerId)) {
+            throw new BusinessException("CLAN_OWNER_SAME_USER",
+                    "Cannot transfer clan ownership to the current owner", HttpStatus.BAD_REQUEST);
+        }
+
+        User newOwner = userRepository.findById(newOwnerId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", newOwnerId));
+        if (newOwner.getStatus() != com.company.project.module.user.enums.UserStatus.ACTIVE) {
+            throw new BusinessException("NEW_OWNER_NOT_ACTIVE",
+                    "New owner must be an active user", HttpStatus.BAD_REQUEST);
+        }
+
+        ClanMembership newOwnerMembership = membershipRepository.findByUserIdAndClanId(newOwnerId, id)
+                .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
+                .orElseThrow(() -> new BusinessException("NEW_OWNER_NOT_CLAN_MEMBER",
+                        "New owner must be an active member of this clan", HttpStatus.BAD_REQUEST));
+
+        ClanRole adminRole = roleRepository.findByClanIdAndCode(id, ClanRoleType.CLAN_ADMINISTRATOR)
+                .orElseGet(() -> roleRepository.save(ClanRole.builder()
+                        .clan(clan).code(ClanRoleType.CLAN_ADMINISTRATOR).name("Clan Administrator").build()));
+
+        newOwnerMembership.setRole(adminRole);
+        membershipRepository.save(newOwnerMembership);
+
+        membershipRepository.findByUserIdAndClanId(currentOwner.getId(), id)
+                .ifPresentOrElse(m -> {
+                    m.setRole(adminRole);
+                    membershipRepository.save(m);
+                }, () -> {
+                    membershipRepository.save(ClanMembership.builder()
+                            .clan(clan).user(currentOwner).role(adminRole)
+                            .status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
+                });
+
+        clan.setOwner(newOwner);
+        Clan savedClan = clanRepository.save(clan);
+        log.info("Clan {} ownership transferred from user {} to user {}", id, currentOwner.getId(), newOwnerId);
+        return clanMapper.toResponse(savedClan);
+    }
+
     private record CandidateEmail(@NotBlank @Email @Size(max = 255) String value) {
     }
 }

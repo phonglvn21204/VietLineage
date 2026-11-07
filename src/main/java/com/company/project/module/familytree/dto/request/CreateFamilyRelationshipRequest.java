@@ -28,6 +28,7 @@ public class CreateFamilyRelationshipRequest {
     @NotNull private RelationshipType relationshipType;
     private ParentageKind parentageKind;
     private ParentRole parentRole;
+    private Long otherParentId;
     @NotNull private GenealogyVisibility visibility = GenealogyVisibility.MEMBERS_ONLY;
     private RelationshipStatus status;
     private PartnershipState partnershipState;

@@ -68,7 +68,8 @@ owner POST /family-trees/{treeId}/account-links {memberId, targetUserId}
 | `parentRole` | `ParentRole` | Với PARENT_CHILD | Bắt buộc cùng parentageKind; các loại khác không được có parentRole |
 | `visibility` | `GenealogyVisibility` | Không | mặc định `MEMBERS_ONLY`; `@NotNull` |
 | `status` | `RelationshipStatus` | Không | mặc định `ACCEPTED` |
-| `partnershipState` | `PartnershipState` | Không | Chỉ `SPOUSE`/`PARTNER`; tự đặt `UNKNOWN` nếu bỏ trống |
+| `partnershipState` | `PartnershipState` | Với SPOUSE/PARTNER | **BẮT BUỘC** khi `relationshipType` là `SPOUSE` hoặc `PARTNER` (`ACTIVE`, `DIVORCED`, `SEPARATED`, `WIDOWED`, `ANNULLED`, `ENDED`, `UNKNOWN`). Không được để trống (thiếu sẽ bị 400 `Partnership state is required for SPOUSE/PARTNER`). |
+| `otherParentId` | number (Long) | Với con ruột (BIOLOGICAL) | **BẮT BUỘC** khi `relationshipType == PARENT_CHILD` và `parentageKind == BIOLOGICAL`. ID của người cha/mẹ còn lại (phải là vợ/chồng đã có quan hệ `SPOUSE`/`PARTNER` ACCEPTED với `fromMemberId` trong Clan). Hệ thống sẽ tự động tạo luôn cạnh cha/mẹ thứ hai đối ứng cho người con. Với con nuôi (`ADOPTIVE`, `LEGAL`), trường này **không bắt buộc** (hỗ trợ cha/mẹ đơn thân). |
 | `validFrom` | `GenealogyDate` | Không | |
 | `validUntil` | `GenealogyDate` | Không | |
 | `episode` | string | Không | ≤100; chỉ hợp lệ với partnership hoặc `PARENT_CHILD` có `parentageKind != BIOLOGICAL`; bỏ trống → server sinh UUID |
@@ -85,11 +86,28 @@ Field lạ → 400 `Unsupported relationship field`.
   "relationshipType": "PARENT_CHILD",
   "parentageKind": "BIOLOGICAL",
   "parentRole": "FATHER",
+  "otherParentId": 491,
   "visibility": "MEMBERS_ONLY",
   "sourceNote": "Gia phả bản 1990",
   "description": "Cha ruột"
 }
 ```
+*(Trong đó `491` là ID người mẹ, đã kết hôn với `490`. Server sẽ tạo cạnh `490 -> 500` (FATHER) và tự động tạo thêm cạnh `491 -> 500` (MOTHER)).*
+
+Quan hệ con nuôi (cha/mẹ đơn thân):
+
+```json
+{
+  "fromMemberId": 490,
+  "toMemberId": 502,
+  "relationshipType": "PARENT_CHILD",
+  "parentageKind": "ADOPTIVE",
+  "parentRole": "FATHER",
+  "visibility": "MEMBERS_ONLY",
+  "sourceNote": "Quyết định nhận con nuôi năm 2010"
+}
+```
+*(Không yêu cầu `otherParentId`).*
 
 Quan hệ vợ/chồng:
 
@@ -448,6 +466,87 @@ Quan hệ vợ/chồng:
 | 403 | `ACCESS_DENIED` | Không phải owner |
 | 404 | `RESOURCE_NOT_FOUND` | Cây/order không tồn tại |
 | 409 | `VERSION_CONFLICT` | Version không khớp |
+
+---
+
+---
+
+## 13. POST /api/v1/clans/{clanId}/relationships: Tạo quan hệ cấp Clan (hỗ trợ xuyên cây)
+
+- Tạo quan hệ giữa hai thành viên trong cùng một Clan. Đặc biệt hỗ trợ **quan hệ xuyên cây** (ví dụ cha ở Cây Chi 1, con hoặc vợ ở Cây Chi 2).
+- **Xác thực / Quyền:** Bắt buộc JWT; chỉ **Owner Clan**.
+- **Path params:** `clanId` (Long, bắt buộc).
+- **Request body (`CreateFamilyRelationshipRequest`):** Tương tự endpoint 1 ở trên, áp dụng đầy đủ các business rules:
+  - Thêm con ruột (`BIOLOGICAL`): bắt buộc có `otherParentId` (vợ/chồng đã kết hôn trong Clan), tự động tạo cạnh cha/mẹ thứ hai.
+  - Con nuôi (`ADOPTIVE`, `LEGAL`): không bắt buộc vợ/chồng.
+  - Thêm vợ/chồng (`SPOUSE`, `PARTNER`): bắt buộc có `partnershipState`.
+- **Response:** HTTP 201 Created, `ApiResponse<FamilyRelationshipResponse>`.
+
+---
+
+## 14. GET /api/v1/clans/{clanId}/relationships: Danh sách quan hệ toàn Clan
+
+- Liệt kê toàn bộ các quan hệ (nội bộ cây và xuyên cây) trong phạm vi dòng họ.
+- **Xác thực / Quyền:** Bắt buộc JWT; Clan member `ACTIVE` hoặc Owner.
+  - Thành viên thường: chỉ thấy quan hệ `MEMBERS_ONLY` và hai đầu mối chưa bị archive/ẩn.
+  - Owner: thấy toàn bộ quan hệ (kể cả `RESTRICTED`).
+- **Query params:** `page` (default 0), `size` (default 20, max 100).
+- **Response:** HTTP 200 OK, `ApiResponse<PageResponse<FamilyRelationshipResponse>>`.
+
+---
+
+## 15. PATCH /api/v1/clans/{clanId}/relationships/{id}: Cập nhật quan hệ cấp Clan
+
+- Sửa quan hệ cấp Clan (yêu cầu optimistic locking `expectedVersion`).
+- **Xác thực / Quyền:** Bắt buộc JWT; chỉ **Owner Clan**.
+- **Request body (JSON):** Chứa `expectedVersion` và các trường cần sửa (`sourceNote`, `description`, `status`, `partnershipState`,...).
+- **Response:** HTTP 200 OK, `ApiResponse<FamilyRelationshipResponse>`.
+
+---
+
+## 16. GET /api/v1/clans/{clanId}/family-members: Tìm kiếm thành viên toàn Clan (Clan Member Picker)
+
+- API chuyên dụng cho Frontend hiển thị Modal/Picker tìm kiếm thành viên trên toàn bộ các cây gia phả của Clan (dùng khi liên kết quan hệ xuyên cây, tìm đối tượng gán kết hôn, con nuôi,...).
+- **Xác thực / Quyền:** Bắt buộc JWT; Clan member `ACTIVE` hoặc Owner.
+- **Path params:** `clanId` (Long, bắt buộc).
+- **Query params:**
+
+| Param | Kiểu | Mặc định | Ý nghĩa |
+|-------|------|----------|---------|
+| `q` | string | `""` | Từ khóa tìm kiếm theo tên thành viên (không dấu/có dấu) |
+| `treeId` | number | null | Lọc theo cây cụ thể (nếu để trống sẽ tìm trên mọi cây của Clan) |
+| `page` | number | 0 | Số trang |
+| `size` | number | 20 | Số lượng (max 100) |
+
+- **Response:** HTTP 200 OK, `ApiResponse<PageResponse<ClanMemberSearchResponse>>`:
+
+```json
+{
+  "status": 200,
+  "message": "Success",
+  "data": {
+    "content": [
+      {
+        "member": {
+          "id": 101,
+          "familyTreeId": 10,
+          "fullName": "Nguyễn Văn An",
+          "gender": "MALE",
+          "dateOfBirth": "1980-01-01"
+        },
+        "treeId": 10,
+        "treeName": "Chi Trưởng - Hà Nội"
+      }
+    ],
+    "pageNumber": 0,
+    "pageSize": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "last": true
+  },
+  "timestamp": "2026-11-07T15:00:00"
+}
+```
 
 ---
 

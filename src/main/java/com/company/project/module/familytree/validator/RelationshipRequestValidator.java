@@ -68,4 +68,10 @@ public class RelationshipRequestValidator {
             throw new BadRequestException("Parentage kind does not apply to this relationship");
         }
     }
+
+    public void validatePartnershipRules(CreateFamilyRelationshipRequest data) {
+        if (RelationshipType.isPartnership(data.getRelationshipType()) && data.getPartnershipState() == null) {
+            throw new BadRequestException("Partnership state is required for SPOUSE/PARTNER");
+        }
+    }
 }

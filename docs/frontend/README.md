@@ -18,12 +18,13 @@
 | [`00-overview.md`](00-overview.md) | Quy ước chung + health check | 1 |
 | [`01-auth.md`](01-auth.md) | Đăng ký/đăng nhập/refresh/logout/quên mật khẩu/OTP | 12 |
 | [`02-user.md`](02-user.md) | Hồ sơ cá nhân, đổi mật khẩu, xác minh SĐT | 8 |
-| [`03-clan.md`](03-clan.md) | Clan, thành viên, vai trò | 11 |
+| [`03-clan.md`](03-clan.md) | Clan, thành viên, vai trò, chuyển quyền sở hữu Clan | 12 |
 | [`04-invitation.md`](04-invitation.md) | Lời mời tham gia clan | 6 |
-| [Subscription backend](../subscription-backend-2026-10-21.md) | Gói, đơn VNPay sandbox, IPN, quyền sử dụng và quota | 9 |
-| [`05-familytree-integration-guide.md`](05-familytree-integration-guide.md) | Hướng dẫn tích hợp toàn module theo luồng màn hình | Tổng hợp 51, không cộng thêm |
+| [Subscription backend](../subscription-backend-2026-10-21.md) | Gói, đơn VNPay sandbox, IPN, quyền sử dụng, quota và đơn hàng clan | 9 |
+| [`05-familytree-integration-guide.md`](05-familytree-integration-guide.md) | Hướng dẫn tích hợp toàn module theo luồng màn hình | Tổng hợp hướng dẫn |
 | [`05-familytree-trees-members.md`](05-familytree-trees-members.md) | Cây gia phả, thành viên, tìm kiếm, quan hệ họ hàng, đồ thị | 16 |
-| [`05-familytree-relationships.md`](05-familytree-relationships.md) | Quan hệ, account link, sibling order | 12 |
+| [`05-familytree-relationships.md`](05-familytree-relationships.md) | Quan hệ, quan hệ cấp clan, account link, sibling order | 16 |
+| [`05-familytree-cross-clan-link.md`](05-familytree-cross-clan-link.md) | Liên kết gia phả giữa 2 clan (mã mời & trực tiếp) và tra cứu họ hàng liên clan | 14 |
 | [`05-familytree-privacy-proposals.md`](05-familytree-privacy-proposals.md) | Yêu cầu riêng tư, đề xuất thay đổi, lịch sử | 9 |
 | [`05-familytree-duplicates-merge.md`](05-familytree-duplicates-merge.md) | Gộp trùng, duyệt trùng, phục hồi | 7 |
 | [`05-familytree-evidence.md`](05-familytree-evidence.md) | Nguồn/ chứng cứ, upload tài liệu | 7 |
@@ -74,6 +75,6 @@ Khi backend thay đổi code:
 
 ## Kiểm chứng
 
-- Tổng số mapping trong source (`@GetMapping/@PostMapping/@PutMapping/@PatchMapping/@DeleteMapping`) = **190**, khớp `_inventory.md` và bảng tổng kết module.
+- Tổng số mapping trong source (`@GetMapping/@PostMapping/@PutMapping/@PatchMapping/@DeleteMapping`) = **224**, khớp `_inventory.md` và bảng tổng kết module.
 - Đã đối chiếu path/method của các controller chính (clan, familytree, event, notification, donation, website, moderation, storage, location, geocoding) với inventory.
 - Tất cả file tài liệu là UTF-8 hợp lệ, không có ký tự lỗi encoding.

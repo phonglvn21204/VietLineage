@@ -16,13 +16,13 @@ Khi tạo clan, hệ thống tự tạo 2 role `LEADER` và `MEMBER`, và gán c
 
 `ClanRoleType` (`module/clan/enums/ClanRoleType.java`):
 
-| Giá trị |
-|---------|
-| `LEADER` |
-| `CO_LEADER` |
-| `ELDER` |
-| `MEMBER` |
-| `GUEST` |
+| Giá trị | Ý nghĩa |
+|---------|---------|
+| `CLAN_ADMINISTRATOR` | Quản trị viên dòng họ (quyền quản lý cao nhất sau Owner) |
+| `CLAN_MANAGER` | Điều phối viên dòng họ (quản lý cây/nội dung/album) |
+| `CLAN_MEMBER` | Thành viên dòng họ thông thường (mặc định khi gia nhập) |
+
+*(Hệ thống đã chuẩn hóa từ bộ 5 role cũ sang 3 role chuẩn. Khi tạo clan, hệ thống tự động sinh `CLAN_ADMINISTRATOR` và `CLAN_MEMBER`).*
 
 `MembershipStatus` (`module/clan/enums/MembershipStatus.java`):
 
@@ -477,6 +477,112 @@ Nếu chưa là thành viên: `alreadyMember=false`, `membershipStatus=null`, `r
 | 409 | `DUPLICATE_RESOURCE` | `code` đã tồn tại trong clan |
 
 - Lưu ý: vì `code` unique theo clan, mỗi clan chỉ có tối đa 1 role cho mỗi `ClanRoleType`.
+
+---
+
+## 12. POST /api/v1/clans/{id}/transfer-ownership: Chuyển quyền sở hữu Clan
+
+- Chuyển giao toàn quyền sở hữu Clan (`clan.ownerId`) cho một thành viên khác trong dòng họ.
+- **Xác thực / Quyền:** Bắt buộc JWT; chỉ **Owner hiện tại** của Clan mới có quyền gọi (`ClanAuthorization.requireOwner`).
+- **Path params:** `id` (Long, bắt buộc) - ID của Clan.
+- **Request body (`TransferClanOwnershipRequest`):**
+
+| Field | Kiểu | Bắt buộc | Ràng buộc / Quy tắc |
+|-------|------|----------|---------------------|
+| `newOwnerUserId` | number (Long) | Có | `@NotNull`, `@Positive`. Phải là user `ACTIVE`, là thành viên `ACTIVE` của Clan này, và khác ID của chủ sở hữu hiện tại |
+
+```json
+{
+  "newOwnerUserId": 15
+}
+```
+
+- **Quy tắc xử lý:**
+  1. Kiểm tra caller là chủ sở hữu hiện tại (`ownerId`). Nếu không phải trả về `403 ACCESS_DENIED`.
+  2. Chặn chuyển quyền cho chính mình: Nếu `newOwnerUserId == currentOwnerId` trả về `400 CLAN_OWNER_SAME_USER`.
+  3. Kiểm tra user mới tồn tại và có trạng thái `ACTIVE`.
+  4. Kiểm tra user mới đã gia nhập Clan và có trạng thái `MembershipStatus.ACTIVE`. Nếu chưa hoặc đang PENDING/BANNED trả về `400 NEW_OWNER_NOT_CLAN_MEMBER`.
+  5. Cập nhật `clan.ownerId = newOwnerUserId`.
+  6. Tự động gán quyền `CLAN_ADMINISTRATOR` cho cả chủ sở hữu mới và chủ sở hữu cũ (đảm bảo chủ cũ vẫn có quyền quản trị dòng họ sau khi nhượng quyền).
+  7. Toàn bộ lịch sử giao dịch và quyền lợi gói cước của Clan được giữ nguyên vẹn (xem endpoint 13).
+
+- **Response thành công:** **HTTP 200** OK, `ApiResponse<ClanResponse>`:
+
+```json
+{
+  "status": 200,
+  "message": "Success",
+  "data": {
+    "id": 10,
+    "name": "Dòng họ Nguyễn Văn",
+    "code": "NGUYENVAN",
+    "description": "Dòng họ tại Hà Nội",
+    "avatarUrl": "https://cdn.example.com/clan/avatar.png",
+    "coverUrl": "https://cdn.example.com/clan/cover.png",
+    "ownerId": 15
+  },
+  "timestamp": "2026-11-07T15:00:00"
+}
+```
+
+- **Lỗi có thể gặp:**
+
+| HTTP | errorCode | Khi nào |
+|------|-----------|---------|
+| 400 | `CLAN_OWNER_SAME_USER` | `newOwnerUserId` trùng với ID của owner hiện tại |
+| 400 | `NEW_OWNER_NOT_CLAN_MEMBER` | User nhận chuyển nhượng chưa phải là thành viên `ACTIVE` của Clan |
+| 401 | `UNAUTHORIZED` | Thiếu hoặc hết hạn JWT |
+| 403 | `ACCESS_DENIED` | Caller không phải là chủ sở hữu hiện tại của Clan |
+| 404 | `RESOURCE_NOT_FOUND` | Clan hoặc User nhận chuyển nhượng không tồn tại |
+
+---
+
+## 13. GET /api/v1/clans/{clanId}/subscription-orders: Lịch sử gói cước của Clan
+
+- Lấy danh sách toàn bộ các đơn hàng và giao dịch thanh toán gói cước (`SubscriptionOrder`) gắn liền với Clan.
+- **Lưu ý FE quan trọng:** Toàn bộ đơn hàng gói cước được lưu trữ theo `clanId`, do đó khi dòng họ chuyển giao chủ sở hữu (`transfer-ownership`), lịch sử mua gói, quyền hạn và hạn mức của dòng họ **không bao giờ bị mất**.
+- **Xác thực / Quyền:** Bắt buộc JWT; Caller phải là **Owner** hoặc mang role quản trị (`CLAN_ADMINISTRATOR`, `CLAN_MANAGER`) trong Clan.
+- **Path params:** `clanId` (Long, bắt buộc) - ID của Clan.
+- **Query params:**
+
+| Param | Kiểu | Mặc định | Giới hạn |
+|-------|------|----------|----------|
+| `page` | number | 0 | ≥ 0 |
+| `size` | number | 20 | 1 – 100 |
+
+- **Response thành công:** **HTTP 200** OK, `ApiResponse<PageResponse<SubscriptionOrderResponse>>`:
+
+```json
+{
+  "status": 200,
+  "message": "Success",
+  "data": {
+    "content": [
+      {
+        "id": 101,
+        "orderCode": "ORD-20261107-001",
+        "clanId": 10,
+        "planCode": "PRO_YEARLY",
+        "planName": "Gói Chuyên Nghiệp 1 Năm",
+        "amount": 1200000,
+        "currency": "VND",
+        "orderState": "COMPLETED",
+        "paymentGateway": "VNPAY",
+        "createdAt": "2026-11-01T08:30:00",
+        "paidAt": "2026-11-01T08:35:00"
+      }
+    ],
+    "pageNumber": 0,
+    "pageSize": 20,
+    "totalElements": 1,
+    "totalPages": 1,
+    "last": true
+  },
+  "timestamp": "2026-11-07T15:00:00"
+}
+```
+
+- **Lỗi có thể gặp:** 401 (chưa đăng nhập), 403 (không phải quản trị viên clan), 404 (clan không tồn tại).
 
 ---
 

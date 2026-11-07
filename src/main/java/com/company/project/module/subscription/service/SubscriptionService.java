@@ -15,6 +15,7 @@ public interface SubscriptionService {
     SubscriptionPlanResponse plan(String code);
     SubscriptionOrderResponse create(Long clanId, CreateSubscriptionOrderRequest request, String key, String clientIp);
     PageResponse<SubscriptionOrderResponse> orders(int page, int size, String clientIp);
+    PageResponse<SubscriptionOrderResponse> clanOrders(Long clanId, int page, int size, String clientIp);
     SubscriptionOrderResponse order(Long orderId, String clientIp);
     SubscriptionOrderResponse cancel(Long orderId, long version);
     ClanSubscriptionResponse subscription(Long clanId);

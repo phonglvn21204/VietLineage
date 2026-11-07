@@ -4,6 +4,7 @@ import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.clan.enums.MembershipStatus;
 import com.company.project.module.clan.repository.ClanMembershipRepository;
+import com.company.project.module.clan.repository.ClanRepository;
 import com.company.project.module.clan.service.ClanAuthorization;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyTree;
@@ -21,6 +22,20 @@ public class FamilyTreeAuthorization {
     private final ClanAuthorization clanAuthorization;
     private final ClanMembershipRepository memberships;
     private final FamilyTreeRepository trees;
+    private final ClanRepository clans;
+
+    public Clan readClan(Long id) {
+        Clan clan = clans.findById(id).orElseThrow(() -> new ResourceNotFoundException("Clan", id));
+        requireRead(clan);
+        return clan;
+    }
+
+    public Clan lockClanForWrite(Long id) {
+        clans.lockId(id).orElseThrow(() -> new ResourceNotFoundException("Clan", id));
+        Clan clan = clans.findById(id).orElseThrow(() -> new ResourceNotFoundException("Clan", id));
+        requireWrite(clan);
+        return clan;
+    }
 
     public boolean isOwner(Clan clan) {
         return clan.getOwner() != null
@@ -50,6 +65,8 @@ public class FamilyTreeAuthorization {
     }
 
     public FamilyTree lockTreeForWrite(Long id) {
+        trees.lockClanByTreeId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", id));
         FamilyTree tree =
                 trees.findOneById(id)
                         .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", id));

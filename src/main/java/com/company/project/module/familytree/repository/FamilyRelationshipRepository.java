@@ -19,6 +19,11 @@ public interface FamilyRelationshipRepository
     @EntityGraph(attributePaths = {"fromMember", "toMember"})
     List<FamilyRelationship> findByFamilyTreeIdAndStatus(Long treeId, RelationshipStatus status);
 
+    @EntityGraph(attributePaths = {"fromMember", "toMember"})
+    List<FamilyRelationship> findByFamilyTreeClanIdAndStatus(Long clanId, RelationshipStatus status);
+
+    Optional<FamilyRelationship> findByIdAndFamilyTreeClanId(Long id, Long clanId);
+
     Optional<FamilyRelationship> findByIdAndFamilyTreeId(Long id, Long treeId);
 
     @Override

@@ -164,7 +164,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
                 edges.findAll(
                         (r, q, cb) ->
                                 cb.and(
-                                        cb.equal(r.get("familyTree").get("id"), tree.getId()),
+                                        cb.equal(r.get("familyTree").get("clan").get("id"), tree.getClan().getId()),
                                         cb.or(
                                                 cb.equal(
                                                         r.get("status"),
@@ -200,6 +200,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
                 e.setFromMember(e.getToMember());
                 e.setToMember(swap);
             }
+            e.setFamilyTree(e.getFromMember().getFamilyTree());
             if (e.getStatus() == RelationshipStatus.ACCEPTED) {
                 String key = relationshipInvariants.canonicalKey(e);
                 var duplicate = keys.putIfAbsent(key, e);
@@ -211,18 +212,18 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
             }
             projected.add(e);
         }
-        // Cross-tree legacy rows are quarantined rather than moved into this tree silently.
+        // Only same-clan edges may be rewired without a separate agreement.
         if (source.getOutgoingRelationships().stream()
                         .anyMatch(
                                 e ->
                                         e.getFamilyTree() == null
-                                                || !tree.getId().equals(e.getFamilyTree().getId()))
+                                                || !tree.getClan().getId().equals(e.getFamilyTree().getClan().getId()))
                 || source.getIncomingRelationships().stream()
                         .anyMatch(
                                 e ->
                                         e.getFamilyTree() == null
-                                                || !tree.getId()
-                                                        .equals(e.getFamilyTree().getId()))) {
+                                                || !tree.getClan().getId()
+                                                        .equals(e.getFamilyTree().getClan().getId()))) {
             failures.add("MERGE_LEGACY_RELATIONSHIP_REQUIRES_REVIEW");
         }
         try {
@@ -435,6 +436,13 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
         for (int i = 0; i < plan.originals().size(); i++) {
             var original = plan.originals().get(i);
             var projected = plan.projected().get(i);
+            if (original.getFromMember().getId().equals(source.getId())
+                    || original.getToMember().getId().equals(source.getId())
+                    || original.getFromMember().getId().equals(target.getId())
+                    || original.getToMember().getId().equals(target.getId())) {
+                original.getFromMember().getFamilyTree().setUpdatedAt(LocalDateTime.now());
+                original.getToMember().getFamilyTree().setUpdatedAt(LocalDateTime.now());
+            }
             if (projected.getFromMember().getId().equals(target.getId())) {
                 projected.setFromMember(target);
             }

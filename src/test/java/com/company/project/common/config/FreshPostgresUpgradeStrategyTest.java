@@ -104,6 +104,14 @@ class FreshPostgresUpgradeStrategyTest {
 
     @Test
     void twoIncrementalPayloadsAreByteIdentical() throws Exception {
+        try (var legacy = new ClassPathResource("db/migration/V16__cross_clan_links.sql").getInputStream();
+                var fresh = new ClassPathResource("db/fresh-upgrades/V13__cross_clan_links.sql").getInputStream()) {
+            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+        }
+        try (var legacy = new ClassPathResource("db/migration/V15__clan_relationships.sql").getInputStream();
+                var fresh = new ClassPathResource("db/fresh-upgrades/V12__clan_relationships.sql").getInputStream()) {
+            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+        }
         try (var legacy = new ClassPathResource("db/migration/V14__restoration_workflow.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V11__restoration_workflow.sql").getInputStream()) {
             assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
@@ -151,15 +159,15 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11})
-    void onlyExactOrderedFreshPrefixesThroughElevenAreAccepted(int prefix) throws Exception {
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13})
+    void onlyExactOrderedFreshPrefixesThroughThirteenAreAccepted(int prefix) throws Exception {
         history(prefix, false);
         strategy().migrate(flyway);
         verify(flyway).migrate();
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12})
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14})
     void emptyUnknownOrExtraHistoryCannotBroadenTheGuard(int prefix) throws Exception {
         history(prefix, true);
         assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class);
@@ -185,7 +193,8 @@ class FreshPostgresUpgradeStrategyTest {
             FreshPostgresUpgradeStrategy.REPORT_SCRIPT, FreshPostgresUpgradeStrategy.REPORT_QUOTA_SCRIPT,
             FreshPostgresUpgradeStrategy.DUPLICATE_REVIEW_SCRIPT, FreshPostgresUpgradeStrategy.CLAN_ROLE_SCRIPT,
             FreshPostgresUpgradeStrategy.SUBSCRIPTION_SCRIPT, FreshPostgresUpgradeStrategy.ADMIN_SCRIPT,
-            FreshPostgresUpgradeStrategy.RESTORATION_SCRIPT};
+            FreshPostgresUpgradeStrategy.RESTORATION_SCRIPT, FreshPostgresUpgradeStrategy.CLAN_RELATIONSHIP_SCRIPT,
+            FreshPostgresUpgradeStrategy.CROSS_CLAN_LINK_SCRIPT};
         int[] position = {-1};
         when(rows.next()).thenAnswer(call -> ++position[0] < prefix);
         when(rows.getString(1)).thenAnswer(call -> Integer.toString(position[0] + 1));

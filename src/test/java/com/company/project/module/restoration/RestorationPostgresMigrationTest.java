@@ -54,6 +54,7 @@ class RestorationPostgresMigrationTest {
             }
         }
         assertThat(legacyFlyway("14").migrate().migrationsExecuted).isEqualTo(1);
+        legacyFlyway("15").migrate();
         upgrade().migrate(freshFlyway());
     }
 
@@ -82,7 +83,7 @@ class RestorationPostgresMigrationTest {
         upgrade().migrate(freshFlyway());
         assertThat(freshFlyway().migrate().migrationsExecuted).isZero();
         assertThat(DonationBackupVerification.databaseFingerprint(fresh)).isEqualTo(before);
-        assertThat(legacyFlyway("14").migrate().migrationsExecuted).isZero();
+        assertThat(legacyFlyway("15").migrate().migrationsExecuted).isZero();
         var wrong = Flyway.configure().dataSource(legacy)
                 .locations(FreshPostgresMigrationStrategy.LOCATION, FreshPostgresUpgradeStrategy.UPGRADE_LOCATION)
                 .target("11").schemas("public").defaultSchema("public").cleanDisabled(true).load();
@@ -139,7 +140,7 @@ class RestorationPostgresMigrationTest {
     private static Flyway freshFlyway() {
         return Flyway.configure().dataSource(fresh)
                 .locations(FreshPostgresMigrationStrategy.LOCATION, FreshPostgresUpgradeStrategy.UPGRADE_LOCATION)
-                .target("11").schemas("public").defaultSchema("public").cleanDisabled(true).load();
+                .target(FreshPostgresUpgradeStrategy.TARGET).schemas("public").defaultSchema("public").cleanDisabled(true).load();
     }
 
     private static FreshPostgresUpgradeStrategy upgrade() {

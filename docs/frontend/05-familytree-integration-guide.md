@@ -723,3 +723,14 @@ Các contract trong bộ tài liệu được đối chiếu với:
 Lượt viết tài liệu không chứng minh kết nối browser, CORS proxy, S3 thật hay end-to-end với dữ liệu triển khai. Các điểm cần BE/product bổ sung để FE hoàn thiện: nguồn capability/Owner; API đọc review feedback nếu cần màn hình phản hồi; nghiệp vụ sửa/resubmit proposal; danh mục sourceType hiển thị nếu muốn chuẩn hóa.
 
 Từ v5, thiếu thứ bậc nhưng đã biết giới tính và bên cha/mẹ thì trả các danh xưng có thể dùng, ví dụ `bác hoặc chú (anh/em trai của cha)`. Giữ `PARENT_SIBLING_ORDER_UNAVAILABLE`; FE không chọn một phương án thay server. Mô tả dùng giới tính đã biết; DESCRIPTIVE, nguồn mâu thuẫn và bộ từ chưa đủ vẫn giữ quy tắc mô tả.
+
+
+### Tra cứu quan hệ cấp clan
+
+`GET /api/v1/clans/{clanId}/kinship?settingsTreeId=...&fromMemberId=...&toMemberId=...`
+
+`settingsTreeId` bắt buộc, là cây thuộc clan dùng để chọn policy/vocabulary/juniorAddress; không giới hạn hai hồ sơ vào cây đó. Các tùy chọn mode/asOf/maxDepth/maxPaths/includeArchived/kinshipVocabulary/kinshipJuniorAddress như API một cây. Chưa hỗ trợ `linkedClanId`.
+
+Response có `clanId`, `settingsTreeId`, FROM/TO, mode/asOf/status/message/ruleSetVersion, vocabulary/juniorAddress, `relations`, `pathNodes`, `memberTreeIds` (memberId → treeId), `pathTrees` (treeId → name/version) và `limitReached`. Chỉ trả nguồn của các hồ sơ có trong pathNodes; phiên bản từng cây trên đường dẫn không phải version toàn clan. Không có trường `graphVersion` hoặc `treeId` đại diện toàn clan.
+
+Endpoint và cây cấu hình phải thuộc clan được phép đọc; hồ sơ ẩn/ngoài clan trả 404, includeArchived vẫn chỉ dành owner. Hồ sơ ẩn giữa đường không được làm cầu nối. Chưa có liên kết giữa hai cây thì trả UNDETERMINED; không tự ghép người cùng tên. API một cây tiếp tục giữ phạm vi cũ. Phần ghi liên kết và migration vẫn phải được triển khai trước khi có đường xuyên cây thật.

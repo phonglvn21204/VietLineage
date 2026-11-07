@@ -448,7 +448,7 @@ class KinshipQueryVocabularyIntegrationTest extends GenealogyTestFixture {
     }
 
     @ParameterizedTest
-    @CsvSource({"maxDepth, 41", "maxPaths, 21", "settingsTreeId, 0", "kinshipVocabulary, UNKNOWN", "linkedClanId, 1"})
+    @CsvSource({"maxDepth, 41", "maxPaths, 21", "settingsTreeId, 0", "kinshipVocabulary, UNKNOWN", "linkedClanId, 0"})
     void clanQueryRejectsInvalidAndUnsupportedOptions(String name, String value) throws Exception {
         mvc.perform(clanQuery(child, aunt).with(request -> {
             request.setParameter(name, value);

@@ -211,6 +211,36 @@
 | 202 | media | ClanMediaAssetController | DELETE | `/api/v1/clans/{clanId}/media-assets/{assetId}/members/{memberId}` | Có | JWT (Owner, CLAN_ADMINISTRATOR, CLAN_MANAGER) | — | 204 No Content |
 | 203 | media | ClanMediaAssetController | GET | `/api/v1/clans/{clanId}/members/{memberId}/media` | Có | JWT (Owner, Member ACTIVE) | query: page, size | `ApiResponse<PageResponse<MediaAssetResponse>>` |
 
+| 204 | clan | ClanController | POST | `/api/v1/clans/{id}/transfer-ownership` | Có | JWT (Owner) | `TransferClanOwnershipRequest` | `ApiResponse<ClanResponse>` |
+| 205 | subscription | SubscriptionController | GET | `/api/v1/subscriptions` | Không | permitAll | — | `ApiResponse<List<SubscriptionPlanResponse>>` |
+| 206 | subscription | SubscriptionController | GET | `/api/v1/subscriptions/{code}` | Không | permitAll | — | `ApiResponse<SubscriptionPlanResponse>` |
+| 207 | subscription | SubscriptionController | POST | `/api/v1/clans/{clanId}/subscription-orders` | Có | JWT (Owner, CLAN_ADMINISTRATOR) | `String` (JSON) | `ApiResponse<SubscriptionOrderResponse>` |
+| 208 | subscription | SubscriptionController | GET | `/api/v1/clans/{clanId}/subscription-orders` | Có | JWT (Owner, CLAN_ADMINISTRATOR, CLAN_MANAGER) | query: page, size | `ApiResponse<PageResponse<SubscriptionOrderResponse>>` |
+| 209 | subscription | SubscriptionController | GET | `/api/v1/me/subscription-orders` | Có | JWT (Buyer) | query: page, size | `ApiResponse<PageResponse<SubscriptionOrderResponse>>` |
+| 210 | subscription | SubscriptionController | GET | `/api/v1/me/subscription-orders/{orderId}` | Có | JWT (Buyer) | — | `ApiResponse<SubscriptionOrderResponse>` |
+| 211 | subscription | SubscriptionController | POST | `/api/v1/me/subscription-orders/{orderId}/cancel` | Có | JWT (Buyer) | `String` (JSON) | `ApiResponse<SubscriptionOrderResponse>` |
+| 212 | subscription | SubscriptionController | GET | `/api/v1/clans/{clanId}/subscription` | Có | JWT (Owner, Member ACTIVE) | — | `ApiResponse<ClanSubscriptionResponse>` |
+| 213 | subscription | SubscriptionController | GET | `/api/v1/clans/{clanId}/subscription/usage` | Có | JWT (Owner, Member ACTIVE) | — | `ApiResponse<SubscriptionUsageResponse>` |
+| 214 | familytree | ClanRelationshipController | POST | `/api/v1/clans/{clanId}/relationships` | Có | JWT (Owner) | `CreateFamilyRelationshipRequest` | `ApiResponse<FamilyRelationshipResponse>` |
+| 215 | familytree | ClanRelationshipController | GET | `/api/v1/clans/{clanId}/relationships` | Có | JWT (Owner, Member ACTIVE) | query: page, size | `ApiResponse<PageResponse<FamilyRelationshipResponse>>` |
+| 216 | familytree | ClanRelationshipController | GET | `/api/v1/clans/{clanId}/relationships/{id}` | Có | JWT (Owner, Member ACTIVE) | — | `ApiResponse<FamilyRelationshipResponse>` |
+| 217 | familytree | ClanRelationshipController | PATCH | `/api/v1/clans/{clanId}/relationships/{id}` | Có | JWT (Owner) | `JsonNode` | `ApiResponse<FamilyRelationshipResponse>` |
+| 218 | familytree | ClanMemberSearchController | GET | `/api/v1/clans/{clanId}/family-members` | Có | JWT (Owner, Member ACTIVE) | query: treeId, q, page, size | `ApiResponse<PageResponse<ClanMemberSearchResponse>>` |
+| 219 | familytree | ClanKinshipController | GET | `/api/v1/clans/{clanId}/kinship` | Có | JWT (Owner, Member ACTIVE) | query: settingsTreeId, fromMemberId, toMemberId, linkedClanId, mode, maxDepth, maxPaths | `ApiResponse<ClanKinshipResponse>` |
+| 220 | familytree | GenealogyLinkController | POST | `/api/v1/clans/{clanId}/genealogy-link-requests` | Có | JWT (Owner Clan nguồn) | `CreateGenealogyLinkRequest` | `ApiResponse<GenealogyLinkResponse>` |
+| 221 | familytree | GenealogyLinkController | GET | `/api/v1/clans/{clanId}/genealogy-link-requests` | Có | JWT (Owner, Admin Clan) | query: type, status, page, size | `ApiResponse<PageResponse<GenealogyLinkResponse>>` |
+| 222 | familytree | GenealogyLinkController | GET | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}` | Có | JWT (Owner/Member hai bên) | — | `ApiResponse<GenealogyLinkResponse>` |
+| 223 | familytree | GenealogyLinkController | POST | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}/decision` | Có | JWT (Owner Clan đích) | `GenealogyLinkDecisionRequest` | `ApiResponse<GenealogyLinkResponse>` |
+| 224 | familytree | GenealogyLinkController | POST | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}/cancel` | Có | JWT (Owner Clan nguồn) | — | `ApiResponse<GenealogyLinkResponse>` |
+| 225 | familytree | GenealogyLinkController | DELETE | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}/sharing-grant` | Có | JWT (Owner một trong hai bên) | — | 204 No Content |
+| 226 | familytree | GenealogyLinkInvitationController | POST | /api/v1/clans/{clanId}/genealogy-link-invitations | Có | JWT (Owner Clan) | CreateGenealogyLinkInvitationRequest | ApiResponse<GenealogyLinkInvitationResponse> (201 Created) |
+| 227 | familytree | GenealogyLinkInvitationController | GET | /api/v1/genealogy-link-invitations/code/{code} | Có | JWT | — | ApiResponse<GenealogyLinkInvitationPreviewResponse> |
+| 228 | familytree | GenealogyLinkInvitationController | GET | /api/v1/clans/{clanId}/genealogy-link-invitations/preview | Có | JWT | query: code | ApiResponse<GenealogyLinkInvitationPreviewResponse> |
+| 229 | familytree | GenealogyLinkInvitationController | POST | /api/v1/clans/{clanId}/genealogy-link-invitations/accept | Có | JWT (Owner Clan nhận) | AcceptGenealogyLinkInvitationRequest | ApiResponse<GenealogyLinkInvitationResponse> |
+| 230 | familytree | GenealogyLinkInvitationController | POST | /api/v1/clans/{clanId}/genealogy-link-invitations/{id}/cancel | Có | JWT (Owner Clan phát hành) | — | ApiResponse<GenealogyLinkInvitationResponse> |
+| 231 | familytree | GenealogyLinkInvitationController | GET | /api/v1/clans/{clanId}/genealogy-link-invitations/{id} | Có | JWT (Owner/Member hai bên) | — | ApiResponse<GenealogyLinkInvitationResponse> |
+| 232 | familytree | GenealogyLinkInvitationController | GET | /api/v1/clans/{clanId}/genealogy-link-invitations | Có | JWT (Owner, Member ACTIVE) | query: status, page, size | ApiResponse<PageResponse<GenealogyLinkInvitationResponse>> |
+
 ## Tổng kết theo module
 
 | Module | Số endpoint |
@@ -218,16 +248,17 @@
 | common (health) | 1 |
 | auth | 12 |
 | user | 8 |
-| clan | 11 |
+| clan | 12 |
 | invitation | 6 |
 | storage | 1 |
 | location | 5 |
 | geocoding | 4 |
-| familytree | 51 |
+| familytree | 69 |
 | event | 15 |
 | notification | 7 |
 | moderation | 8 |
 | donation | 39 |
 | website | 22 |
 | media | 13 |
-| **Tổng** | **203** |
+| subscription | 9 |
+| **Tổng** | **231** |

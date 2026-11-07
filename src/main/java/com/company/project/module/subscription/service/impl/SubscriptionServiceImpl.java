@@ -162,6 +162,15 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
     }
 
     @Override
+    public PageResponse<SubscriptionOrderResponse> clanOrders(Long clanId, int page, int size, String clientIp) {
+        checkPage(page, size);
+        access.reader(clanId);
+        var result = orders.findByClanIdAndOrderStateIsNotNull(clanId,
+                org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("id").descending()));
+        return PageResponse.from(result, result.getContent().stream().map(o -> orderResponse(o, clientIp)).toList());
+    }
+
+    @Override
     public SubscriptionOrderResponse order(Long orderId, String clientIp) {
         User buyer = access.caller();
         return orderResponse(orders.findByIdAndBuyerIdAndOrderStateIsNotNull(orderId, buyer.getId())
