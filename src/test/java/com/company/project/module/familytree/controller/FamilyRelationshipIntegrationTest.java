@@ -12,6 +12,13 @@ import com.company.project.module.clan.enums.MembershipStatus;
 import com.company.project.module.familytree.GenealogyTestFixture;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyTree;
+import com.company.project.module.familytree.entity.FamilyRelationship;
+import com.company.project.module.familytree.enums.GenealogyVisibility;
+import com.company.project.module.familytree.enums.PartnershipState;
+import com.company.project.module.familytree.enums.RelationshipStatus;
+import com.company.project.module.familytree.enums.RelationshipType;
+import com.company.project.module.familytree.repository.FamilyRelationshipRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.company.project.module.user.entity.User;
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -35,6 +42,7 @@ import java.util.concurrent.TimeUnit;
 @SpringBootTest
 @AutoConfigureMockMvc
 class FamilyRelationshipIntegrationTest extends GenealogyTestFixture {
+    @Autowired private FamilyRelationshipRepository relationships;
     private User owner, reader;
     private FamilyTree tree;
     private FamilyMember a, b, c;
@@ -52,8 +60,16 @@ class FamilyRelationshipIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
-    void singleParentWithoutMarriageIsAccepted() throws Exception {
-        postEdge(parent(a, b, "BIOLOGICAL", "FATHER"), 201);
+    void singleParentWithoutMarriageIsRejectedForBiologicalButAllowedForAdoptive() throws Exception {
+        var biologicalWithoutMarriage = edge(a, b, "PARENT_CHILD");
+        biologicalWithoutMarriage.put("parentageKind", "BIOLOGICAL");
+        biologicalWithoutMarriage.put("parentRole", "FATHER");
+        postEdge(biologicalWithoutMarriage, 400);
+
+        var adoptiveWithoutMarriage = edge(a, b, "PARENT_CHILD");
+        adoptiveWithoutMarriage.put("parentageKind", "ADOPTIVE");
+        adoptiveWithoutMarriage.put("parentRole", "FATHER");
+        postEdge(adoptiveWithoutMarriage, 201);
     }
 
     @Test
@@ -163,9 +179,9 @@ class FamilyRelationshipIntegrationTest extends GenealogyTestFixture {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         json.writeValueAsBytes(
-                                                parent(a, b, "BIOLOGICAL", "FATHER"))))
+                                                parent(a, b, "ADOPTIVE", "FATHER"))))
                 .andExpect(status().isForbidden());
-        var data = parent(a, b, "BIOLOGICAL", "FATHER");
+        var data = parent(a, b, "ADOPTIVE", "FATHER");
         data.put("visibility", "RESTRICTED");
         var created = postEdge(data, 201);
         mvc.perform(
@@ -179,8 +195,8 @@ class FamilyRelationshipIntegrationTest extends GenealogyTestFixture {
 
     @Test
     void updateRevalidatesCycleVersionAndUnknownFieldsAtomically() throws Exception {
-        var first = postEdge(parent(a, b, "BIOLOGICAL", "FATHER"), 201);
-        postEdge(parent(b, c, "BIOLOGICAL", "FATHER"), 201);
+        var first = postEdge(parent(a, b, "ADOPTIVE", "FATHER"), 201);
+        postEdge(parent(b, c, "ADOPTIVE", "FATHER"), 201);
         String updateRoute = route() + "/" + first.at("/data/id").longValue();
         mvc.perform(
                         patch(updateRoute)
@@ -220,8 +236,8 @@ class FamilyRelationshipIntegrationTest extends GenealogyTestFixture {
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
         String auth = bearer(owner);
-        byte[] ab = json.writeValueAsBytes(parent(a, b, "BIOLOGICAL", "FATHER")),
-                ba = json.writeValueAsBytes(parent(b, a, "BIOLOGICAL", "FATHER"));
+        byte[] ab = json.writeValueAsBytes(parent(a, b, "ADOPTIVE", "FATHER")),
+                ba = json.writeValueAsBytes(parent(b, a, "ADOPTIVE", "FATHER"));
         try {
             List<Future<Integer>> calls = new ArrayList<>();
             for (byte[] body : List.of(ab, ba)) {
@@ -256,12 +272,36 @@ class FamilyRelationshipIntegrationTest extends GenealogyTestFixture {
         return "/api/v1/family-trees/" + tree.getId() + "/relationships";
     }
 
+    private final Map<Long, FamilyMember> spouseMap = new HashMap<>();
+
+    private FamilyMember getOrCreateSpouse(FamilyMember member) {
+        return spouseMap.computeIfAbsent(member.getId(), id -> {
+            var spouse = newMember(tree, "Spouse of " + member.getFullName());
+            relationships.saveAndFlush(FamilyRelationship.builder()
+                    .familyTree(tree)
+                    .fromMember(member)
+                    .toMember(spouse)
+                    .relationshipType(RelationshipType.SPOUSE)
+                    .partnershipState(PartnershipState.ACTIVE)
+                    .status(RelationshipStatus.ACCEPTED)
+                    .visibility(GenealogyVisibility.MEMBERS_ONLY)
+                    .canonicalKey("spouse-" + member.getId() + "-" + spouse.getId())
+                    .version(0L)
+                    .sourceNote("test setup")
+                    .build());
+            return spouse;
+        });
+    }
+
     private Map<String, Object> edge(FamilyMember from, FamilyMember to, String type) {
         Map<String, Object> data = new HashMap<>();
         data.put("fromMemberId", from.getId());
         data.put("toMemberId", to.getId());
         data.put("relationshipType", type);
         data.put("sourceNote", "ghi nhận từ gia đình");
+        if ("SPOUSE".equals(type) || "PARTNER".equals(type)) {
+            data.put("partnershipState", "ACTIVE");
+        }
         return data;
     }
 
@@ -270,6 +310,10 @@ class FamilyRelationshipIntegrationTest extends GenealogyTestFixture {
         var data = edge(from, to, "PARENT_CHILD");
         data.put("parentageKind", kind);
         data.put("parentRole", role);
+        if ("BIOLOGICAL".equals(kind)) {
+            var spouse = getOrCreateSpouse(from);
+            data.put("otherParentId", spouse.getId());
+        }
         return data;
     }
 

@@ -6,6 +6,11 @@ import com.company.project.module.familytree.GenealogyTestFixture;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
+import com.company.project.module.familytree.enums.PartnershipState;
+import com.company.project.module.familytree.enums.RelationshipStatus;
+import com.company.project.module.familytree.enums.RelationshipType;
+import com.company.project.module.familytree.entity.FamilyRelationship;
+import java.util.concurrent.ConcurrentHashMap;
 import com.company.project.module.familytree.repository.FamilyRelationshipRepository;
 import com.company.project.module.user.entity.User;
 import java.util.LinkedHashMap;
@@ -161,7 +166,15 @@ class ClanRelationshipIntegrationTest extends GenealogyTestFixture {
 
     @Test
     void oldTreeDetailAndPatchCannotAddressCrossTreeEdges() throws Exception {
-        long id = created(parent(a,b));
+        var data = new LinkedHashMap<String, Object>();
+        data.put("fromMemberId", a.getId());
+        data.put("toMemberId", b.getId());
+        data.put("relationshipType", "PARENT_CHILD");
+        data.put("parentageKind", "ADOPTIVE");
+        data.put("parentRole", "FATHER");
+        data.put("sourceNote", "Synthetic family source");
+        data.put("visibility", "MEMBERS_ONLY");
+        long id = created(data);
         mvc.perform(get(treeRoute(first) + "/" + id).header("Authorization", bearer(owner)))
                 .andExpect(status().isNotFound());
         mvc.perform(patch(treeRoute(first) + "/" + id).header("Authorization", bearer(owner))
@@ -234,9 +247,34 @@ class ClanRelationshipIntegrationTest extends GenealogyTestFixture {
 
     String route() { return "/api/v1/clans/"+clan.getId()+"/relationships"; }
     String treeRoute(FamilyTree tree) { return "/api/v1/family-trees/"+tree.getId()+"/relationships"; }
+    private final Map<Long, FamilyMember> spouseMap = new ConcurrentHashMap<>();
+
+    FamilyMember getOrCreateSpouse(FamilyMember member) {
+        return spouseMap.computeIfAbsent(member.getId(), id -> {
+            var spouse = newMember(member.getFamilyTree(), "Spouse of " + member.getFullName());
+            spouse.setVisibility(GenealogyVisibility.RESTRICTED);
+            spouse = members.saveAndFlush(spouse);
+            edges.saveAndFlush(FamilyRelationship.builder()
+                    .familyTree(member.getFamilyTree())
+                    .fromMember(member)
+                    .toMember(spouse)
+                    .relationshipType(RelationshipType.SPOUSE)
+                    .partnershipState(PartnershipState.ACTIVE)
+                    .status(RelationshipStatus.ACCEPTED)
+                    .visibility(GenealogyVisibility.RESTRICTED)
+                    .canonicalKey("spouse-" + member.getId() + "-" + spouse.getId())
+                    .version(0L)
+                    .sourceNote("test fixture spouse")
+                    .build());
+            return spouse;
+        });
+    }
+
     Map<String,Object> parent(FamilyMember from, FamilyMember to) {
+        var spouse = getOrCreateSpouse(from);
         var data = new LinkedHashMap<String,Object>();
         data.put("fromMemberId",from.getId()); data.put("toMemberId",to.getId());
+        data.put("otherParentId", spouse.getId());
         data.put("relationshipType","PARENT_CHILD"); data.put("parentageKind","BIOLOGICAL");
         data.put("parentRole","FATHER"); data.put("sourceNote","Synthetic family source");
         data.put("visibility","MEMBERS_ONLY");

@@ -53,6 +53,14 @@ public class SubscriptionController {
         return ApiResponse.created(service.create(clanId, SubscriptionInput.order(body), key, request.getRemoteAddr()));
     }
 
+    @GetMapping("/clans/{clanId}/subscription-orders")
+    public ApiResponse<PageResponse<SubscriptionOrderResponse>> clanOrders(
+            @PathVariable Long clanId,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        return ApiResponse.success(service.clanOrders(clanId, page, size, request.getRemoteAddr()));
+    }
+
     @GetMapping("/me/subscription-orders")
     public ApiResponse<PageResponse<SubscriptionOrderResponse>> orders(
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,

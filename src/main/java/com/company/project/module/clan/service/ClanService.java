@@ -33,5 +33,6 @@ public interface ClanService {
     List<ClanRoleResponse> getRoles(Long clanId);
 
     ClanRoleResponse createRole(CreateClanRoleRequest request);
-}
 
+    ClanResponse transferOwnership(Long id, TransferClanOwnershipRequest request);
+}

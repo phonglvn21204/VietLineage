@@ -1,6 +1,18 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-11-02 (Loại bỏ hoàn toàn tùy chọn cấu hình kinshipPolicy / 'Cách xếp vai anh chị em họ' khỏi UI, cố định chuẩn tôn ti phả hệ PARENT_ORDER trên toàn hệ thống; Frontend build PASS 656ms, Backend Kinship suite 459/459 PASS.)
+> Cập nhật lần cuối: 2026-11-07 (Hoàn thành triển khai cơ chế mã mời liên kết gia phả GLK-xxxxxxxx thay thế việc cần biết clanId/targetMemberId nội bộ; migration V17__genealogy_link_invitations; 8/8 tests GenealogyLinkInvitationIntegrationTest PASS, tổng 101/101 tests liên quan PASS, cập nhật tài liệu FE và _inventory 231 endpoints.)
+>
+> - **Cơ chế Mã mời Liên kết Gia phả liên Clan (07/11):**
+>   - Bổ sung cơ chế liên kết dòng họ qua mã mời thay vì phải biết clanId và 	argetMemberId nội bộ của nhau.
+>   - Migration V17__genealogy_link_invitations.sql tạo bảng genealogy_link_invitations (code unique GLK-XXXXXXXX, clan_id, member_id, status PENDING/ACCEPTED/EXPIRED/CANCELLED, expires_at).
+>   - Endpoints: POST /api/v1/clans/{clanId}/genealogy-link-invitations (tạo mã), GET /api/v1/genealogy-link-invitations/code/{code} (preview an toàn), POST /api/v1/clans/{clanId}/genealogy-link-invitations/accept (chấp nhận ghép đôi thành viên & kích hoạt quyền chia sẻ hai chiều ClanSharingGrant), POST /.../{id}/cancel (hủy mã), GET /.../genealogy-link-invitations (danh sách mã mời của clan).
+>   - Verify: 8/8 tests GenealogyLinkInvitationIntegrationTest PASS, 101/101 tests bộ liên kết họ hàng & chuyển nhượng clan PASS, BUILD SUCCESS.
+>
+> - **Chuyển quyền Clan, Cross-clan Kinship & Business Rules quan hệ (07/11):**
+>   - Endpoint `POST /api/v1/clans/{id}/transfer-ownership` (`TransferClanOwnershipRequest`): Chuyển nhượng clan cho user ACTIVE là thành viên ACTIVE của clan, cấp role `CLAN_ADMINISTRATOR` cho cả owner mới và owner cũ. Lịch sử giao dịch gắn liền với `clanId` được giữ nguyên vẹn và tra cứu qua `GET /api/v1/clans/{clanId}/subscription-orders`.
+>   - Đã merge sạch nhánh `codex/kinship-enhancements-20261102` (`f798334`): Cung cấp đầy đủ API xin liên kết cây gia phả giữa 2 clan (`GenealogyLinkController`), grant chia sẻ `ClanSharingGrant`, và tra cứu quan hệ liên clan qua query param `linkedClanId` trên `/api/v1/clans/{clanId}/kinship`.
+>   - Triển khai business rules quan hệ: Thêm con ruột (`BIOLOGICAL`) bắt buộc có `otherParentId` (vợ/chồng đã kết hôn `SPOUSE`/`PARTNER` ACCEPTED trong clan) và tự động tạo cạnh đối ứng cho cha/mẹ thứ hai; con nuôi (`ADOPTIVE`) không bắt buộc vợ/chồng; thêm vợ/chồng bắt buộc có `partnershipState`.
+>   - Verify: 83/83 tests PASS (5 `ClanOwnershipTransferIntegrationTest`, 6 `RelationshipBusinessRulesIntegrationTest`, 13 `FamilyRelationshipIntegrationTest`, 14 `ClanRelationshipIntegrationTest`, 37 `KinshipQueryVocabularyIntegrationTest`, 8 `GenealogyLinkIntegrationTest`), 0 Failures, BUILD SUCCESS.
 >
 > - **Loại bỏ tùy chọn Kinship Policy khỏi giao diện 02/11:** Bỏ hoàn toàn phần chọn 'Cách xếp vai anh chị em họ' (kinshipPolicy - PARENT_ORDER vs AGE_ORDER) trên Frontend (`ApiSettingsPage.tsx`, `AdvancedPanels.tsx`), loại bỏ hiển thị ở thẻ tóm tắt quy ước và state draft/changes. Hệ thống cố định chuẩn tôn ti phả hệ Việt Nam (`PARENT_ORDER`: con nhà bác là anh/chị, con nhà chú là em) ở cả BE và FE; database toàn bộ các cây gia phả đều mang giá trị `PARENT_ORDER`. Verify: Frontend build (`npm run build`) thành công trong 656ms với 0 lỗi, Backend Kinship test suite 459/459 PASS (BUILD SUCCESS).
 >
@@ -282,6 +294,21 @@
 Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs/codebase-report-2026-09-16.md`.
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
+
+- ✅ **Cơ chế Mã mời Liên kết Gia phả liên Clan (Genealogy Link Invitations - 07/11):**
+  - Đã triển khai migration V17__genealogy_link_invitations.sql, entity GenealogyLinkInvitation, service và controller GenealogyLinkInvitationController.
+  - Hỗ trợ đầy đủ luồng: Tạo mã mời (GLK-XXXXXXXX, có TTL), xem trước thông tin (Preview), ghép đôi thành viên và chấp nhận kết nối (ccept), hủy mã mời (cancel), và xem danh sách mã mời.
+  - Tự động kích hoạt bản ghi liên kết GenealogyLinkRequest và quyền chia sẻ gia phả hai chiều ClanSharingGrant sau khi accept, tương thích 100% với tra cứu họ hàng liên clan linkedClanId.
+  - Verify: 8/8 tests GenealogyLinkInvitationIntegrationTest PASS (100%), tổng cộng 101/101 tests liên quan PASS, BUILD SUCCESS.
+
+- ✅ **Chuyển quyền Clan, Liên kết gia phả liên clan & Business Rules quan hệ (07/11):**
+  - **Chuyển quyền sở hữu Clan:** Triển khai endpoint `POST /api/v1/clans/{id}/transfer-ownership` nhận `newOwnerUserId`. Chặn chuyển cho chính mình, chặn người ngoài clan hoặc user không ACTIVE. Đổi `ownerId`, tự động gán role `CLAN_ADMINISTRATOR` cho cả new owner và old owner. Bảo toàn toàn bộ lịch sử đơn hàng gói cước (`SubscriptionOrder`) của dòng họ, truy vấn qua `GET /api/v1/clans/{clanId}/subscription-orders`.
+  - **Cơ chế liên kết chia sẻ cây gia phả liên Clan:** Tích hợp nhánh `codex/kinship-enhancements-20261102` vào `main`: có đầy đủ thực thể `GenealogyLinkRequest`, `ClanSharingGrant`, các endpoints `GenealogyLinkController` (`/api/v1/clans/{clanId}/genealogy-link-requests`) và tra cứu họ hàng liên clan với `linkedClanId` tại `ClanKinshipController`.
+  - **Business Rules quan hệ gia phả:**
+    - Thêm con ruột (`PARENT_CHILD` + `BIOLOGICAL`): Bắt buộc khai báo `otherParentId` (phải là vợ/chồng hợp lệ có quan hệ `SPOUSE`/`PARTNER` ACCEPTED trong Clan). Tự động tạo cạnh liên kết cho người cha/mẹ thứ hai nếu chưa có.
+    - Con nuôi (`ADOPTIVE`, `LEGAL`): Không bắt buộc vợ chồng, cho phép tạo bởi cha/mẹ đơn thân.
+    - Thêm vợ/chồng (`SPOUSE`, `PARTNER`): Bắt buộc phải có trạng thái hôn nhân `partnershipState` (`ACTIVE`, `DIVORCED`, `WIDOWED`,...).
+  - **Verify thực tế:** 83/83 tests PASS trên JDK 22 / Spring Boot 3.2.5 (5 `ClanOwnershipTransferIntegrationTest`, 6 `RelationshipBusinessRulesIntegrationTest`, 13 `FamilyRelationshipIntegrationTest`, 14 `ClanRelationshipIntegrationTest`, 37 `KinshipQueryVocabularyIntegrationTest`, 8 `GenealogyLinkIntegrationTest`), BUILD SUCCESS.
 
 - ✅ **Nền tra cứu cấp clan 02/11:** sửa fixture `fathersBrotherWithoutDatesShowsAlternativesUntilSeniorityIsKnown` nhận lại entity/version từ saveAndFlush trước lần cập nhật kế tiếp; v5 clean install 2369/2369 PASS (02:13). Thêm `FamilyGraphService.clanSnapshot(clanId, settingsTreeId, includeArchived, requiredIds)`, tái dùng loader SQL, lọc scope/visibility/archived và giới hạn node/edge/order tổng; settings tree phải thuộc clan được quyền đọc, endpoint ngoài clan/ẩn trả 404. API một cây giữ scope cũ. 7 JPA case mới với authorization được mock: hai cây, không tự nối, khác clan, settings khác clan, quyền entry, node/cạnh ẩn, archive owner; focused `ClanGraphSnapshotIntegrationTest,*Kinship*Test` 443/443 PASS. Full `mvn clean install -Duser.timezone=UTC -Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true -DexcludedGroups=postgres-concurrency` JDK21/Maven IntelliJ: 2376/2376 PASS, 0 fail/error/skip, BUILD SUCCESS 02:14. Docs FE cập nhật v5 và danh xưng lựa chọn khi thiếu thứ bậc; plan cập nhật tiến độ. Chưa có HTTP cấp clan, migration, ghi quan hệ xuyên cây, FE hoặc xác nhận/chia sẻ liên clan; chưa PG/native hoặc UI. `treeId/version` trong snapshot nội bộ vẫn thuộc settings tree, không phải version toàn clan. User đã yêu cầu triển khai toàn kế hoạch; việc tiếp theo là migration/lock/invariant xuyên cây và các đường proposal/lifecycle, sau đó HTTP/FE và liên clan. Không commit/push/restart backend hoặc sửa DB đang dùng. Log TEMP `vietlineage-v5-baseline.log`, `vietlineage-clan-snapshot-focused.log`, `vietlineage-clan-snapshot-build.log`.
 
@@ -698,6 +725,12 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
+
+- **Chuyển quyền sở hữu Clan và Business Rules quan hệ gia phả 07/11:**
+  - Chuyển quyền Clan bảo toàn toàn bộ gói cước và lịch sử đơn hàng của Clan (`SubscriptionOrder` gắn liền với `clanId`, không phụ thuộc vào `buyerId`). Cả chủ cũ và chủ mới đều giữ vai trò quản trị `CLAN_ADMINISTRATOR`.
+  - Cơ chế con ruột: Bắt buộc chọn người cha/mẹ thứ hai (`otherParentId`) và hai người phải có quan hệ hôn phối hợp lệ (`SPOUSE` hoặc `PARTNER`) ở trạng thái `ACCEPTED`. Tự động tạo cạnh cha/mẹ thứ hai đối ứng cho con ruột.
+  - Con nuôi: Không bắt buộc có vợ/chồng, hỗ trợ cha/mẹ đơn thân nhận con nuôi.
+  - Hôn phối: Bắt buộc khai báo tình trạng hôn nhân (`partnershipState`), không được để null.
 
 - **Module Media 29/10:** Tái sử dụng nguyên vẹn bảng có sẵn từ `V1__baseline.sql` (`media_albums`, `media_assets`, `family_member_media`), không thêm/sửa migration database. `media_assets` không có cột `clan_id` trực tiếp nên bắt buộc liên kết thông qua `MediaAlbum` thuộc clan để đảm bảo clan scoping chặt chẽ. Bảo vệ toàn vẹn dữ liệu khi xóa asset có liên kết (bảng `family_member_media` hoặc `event_media`) bằng cách bắt `DataIntegrityViolationException` qua `DatabaseConstraints.isForeignKeyViolation` và chuyển thành 409 `MEDIA_ASSET_IN_USE`. Xóa album mặc định `cascade=false` chặn xóa nếu còn asset (`MEDIA_ALBUM_NOT_EMPTY`), chỉ xóa khi truyền `cascade=true`. Phân quyền theo Clan Role: Owner hoặc `CLAN_ADMINISTRATOR`/`CLAN_MANAGER` quản lý album/gán member, uploader hoặc admin sửa/xóa asset, member ACTIVE đọc.
 

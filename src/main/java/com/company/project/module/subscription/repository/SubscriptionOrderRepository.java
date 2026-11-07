@@ -15,6 +15,7 @@ public interface SubscriptionOrderRepository extends JpaRepository<SubscriptionO
     Optional<SubscriptionOrder> findByClanIdAndOrderState(Long clanId, SubscriptionOrderState state);
     Optional<SubscriptionOrder> findByIdAndBuyerIdAndOrderStateIsNotNull(Long id, Long buyerId);
     Page<SubscriptionOrder> findByBuyerIdAndOrderStateIsNotNull(Long buyerId, Pageable pageable);
+    Page<SubscriptionOrder> findByClanIdAndOrderStateIsNotNull(Long clanId, Pageable pageable);
     Optional<SubscriptionOrder> findByOrderCode(String orderCode);
     boolean existsByProviderTransactionNo(String transactionNo);
 
