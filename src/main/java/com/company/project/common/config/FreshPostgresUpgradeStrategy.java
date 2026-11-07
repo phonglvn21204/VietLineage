@@ -30,7 +30,9 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String SUBSCRIPTION_SCRIPT = "V9__subscription_foundation.sql";
     public static final String ADMIN_SCRIPT = "V10__platform_subscription_admin.sql";
     public static final String RESTORATION_SCRIPT = "V11__restoration_workflow.sql";
-    public static final String TARGET = "11";
+    public static final String CLAN_RELATIONSHIP_SCRIPT = "V12__clan_relationships.sql";
+    public static final String CROSS_CLAN_LINK_SCRIPT = "V13__cross_clan_links.sql";
+    public static final String TARGET = "13";
     private final Environment environment;
 
     @Override
@@ -66,7 +68,8 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                     "select version,type,script,success from public.flyway_schema_history order by installed_rank")) {
                 List<String> scripts = List.of(FreshPostgresMigrationStrategy.SCRIPT, SCRIPT, POST_SCRIPT, SHARING_SCRIPT,
                         REPORT_SCRIPT, REPORT_QUOTA_SCRIPT, DUPLICATE_REVIEW_SCRIPT, CLAN_ROLE_SCRIPT,
-                        SUBSCRIPTION_SCRIPT, ADMIN_SCRIPT, RESTORATION_SCRIPT);
+                        SUBSCRIPTION_SCRIPT, ADMIN_SCRIPT, RESTORATION_SCRIPT, CLAN_RELATIONSHIP_SCRIPT,
+                        CROSS_CLAN_LINK_SCRIPT);
                 int index = 0;
                 while (rows.next()) {
                     if (index >= scripts.size() || !row(rows, Integer.toString(index + 1), scripts.get(index))) {

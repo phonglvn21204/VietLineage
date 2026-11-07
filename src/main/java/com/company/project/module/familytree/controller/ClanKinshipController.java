@@ -7,13 +7,13 @@ import com.company.project.module.familytree.enums.KinshipMode;
 import com.company.project.module.familytree.enums.KinshipVocabulary;
 import com.company.project.module.familytree.service.KinshipService;
 import com.company.project.module.familytree.validator.RequestParameterAllowlist;
-
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
-
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
-
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,10 +21,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.time.LocalDate;
-import java.util.Map;
-import java.util.Set;
 
 @RestController
 @RequiredArgsConstructor
@@ -39,6 +35,7 @@ public class ClanKinshipController {
             @RequestParam @Positive Long settingsTreeId,
             @RequestParam @Positive Long fromMemberId,
             @RequestParam @Positive Long toMemberId,
+            @RequestParam(required = false) @Positive Long linkedClanId,
             @RequestParam(defaultValue = "20") @Min(1) @Max(40) int maxDepth,
             @RequestParam(defaultValue = "5") @Min(1) @Max(20) int maxPaths,
             @RequestParam(defaultValue = "false") boolean includeArchived,
@@ -54,6 +51,7 @@ public class ClanKinshipController {
                         "settingsTreeId",
                         "fromMemberId",
                         "toMemberId",
+                        "linkedClanId",
                         "maxDepth",
                         "maxPaths",
                         "includeArchived",
@@ -72,12 +70,16 @@ public class ClanKinshipController {
                 "kinshipJuniorAddress",
                 kinshipJuniorAddress,
                 "Kinship vocabulary and junior address must not be blank");
+        if (linkedClanId != null && linkedClanId.equals(clanId)) {
+            throw new com.company.project.common.exception.BadRequestException("Linked clan must be different from primary clan");
+        }
         return ApiResponse.success(
                 service.kinshipInClan(
                         clanId,
                         settingsTreeId,
                         fromMemberId,
                         toMemberId,
+                        linkedClanId,
                         maxDepth,
                         maxPaths,
                         includeArchived,

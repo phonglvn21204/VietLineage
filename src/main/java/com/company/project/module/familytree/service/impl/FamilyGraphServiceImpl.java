@@ -4,33 +4,28 @@ import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.module.familytree.dto.response.FamilyGraphResponse;
 import com.company.project.module.familytree.entity.FamilyMember;
-import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.familytree.entity.FamilyRelationship;
+import com.company.project.module.familytree.entity.FamilyTree;
+import com.company.project.module.familytree.entity.GenealogyLinkRequest;
 import com.company.project.module.familytree.entity.SiblingOrderAssertion;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
 import com.company.project.module.familytree.enums.GraphDirection;
+import com.company.project.module.familytree.enums.ParentageKind;
+import com.company.project.module.familytree.enums.PartnershipState;
 import com.company.project.module.familytree.enums.RelationshipStatus;
+import com.company.project.module.familytree.enums.RelationshipType;
 import com.company.project.module.familytree.mapper.FamilyGraphMapper;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot;
+import com.company.project.module.familytree.repository.ClanSharingGrantRepository;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.repository.FamilyRelationshipRepository;
+import com.company.project.module.familytree.repository.GenealogyLinkRequestRepository;
 import com.company.project.module.familytree.repository.SiblingOrderAssertionRepository;
 import com.company.project.module.familytree.service.FamilyGraphService;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
-
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
-
-import lombok.RequiredArgsConstructor;
-
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,6 +34,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -52,6 +54,8 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
     private final FamilyRelationshipRepository relationships;
     private final SiblingOrderAssertionRepository orders;
     private final FamilyGraphMapper mapper;
+    private final GenealogyLinkRequestRepository linkRepository;
+    private final ClanSharingGrantRepository sharingGrantRepository;
 
     @Override
     public FamilyGraphSnapshot snapshot(
@@ -67,6 +71,111 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
             throw new ResourceNotFoundException("Clan", clanId);
         }
         return snapshot(tree, clanId, includeArchived, requiredIds);
+    }
+
+    @Override
+    public FamilyGraphSnapshot crossClanSnapshot(
+            Long clanId, Long linkedClanId, Long settingsTreeId, boolean includeArchived, Set<Long> requiredIds) {
+        if (linkedClanId == null || linkedClanId.equals(clanId)) {
+            throw new com.company.project.common.exception.BadRequestException("Linked clan must be different from primary clan");
+        }
+        var tree = authorization.readTree(settingsTreeId);
+        if (!tree.getClan().getId().equals(clanId)) {
+            throw new ResourceNotFoundException("Clan", clanId);
+        }
+        List<GenealogyLinkRequest> acceptedLinks = linkRepository.findAcceptedLinksBetweenClans(clanId, linkedClanId);
+        if (acceptedLinks.isEmpty()) {
+            throw new AccessDeniedException("No accepted cross-clan link exists between these clans");
+        }
+        boolean activeGrantFromLinked = sharingGrantRepository.hasActiveGrant(linkedClanId, clanId);
+        boolean activeGrantFromPrimary = sharingGrantRepository.hasActiveGrant(clanId, linkedClanId);
+        if (!activeGrantFromLinked || !activeGrantFromPrimary) {
+            throw new AccessDeniedException("Active data sharing grant required between clans");
+        }
+
+        FamilyGraphSnapshot primary = snapshot(tree, clanId, includeArchived, Set.of());
+        Map<Long, FamilyGraphSnapshot.Node> combinedNodes = new LinkedHashMap<>(primary.nodes());
+
+        Specification<FamilyMember> linkedVisible =
+                (r, q, cb) ->
+                        cb.and(
+                                cb.equal(r.get("familyTree").get("clan").get("id"), linkedClanId),
+                                cb.equal(r.get("visibility"), GenealogyVisibility.MEMBERS_ONLY),
+                                cb.isFalse(r.get("archived")));
+        var linkedMemberPage = members.findAll(linkedVisible, PageRequest.of(0, SOURCE_NODE_LIMIT, Sort.by("id")));
+        linkedMemberPage.forEach(m -> combinedNodes.put(m.getId(), FamilyGraphSnapshot.Node.from(m)));
+
+        Specification<FamilyRelationship> linkedEdgeScope =
+                (r, q, cb) ->
+                        cb.and(
+                                cb.equal(r.get("familyTree").get("clan").get("id"), linkedClanId),
+                                cb.equal(r.get("status"), RelationshipStatus.ACCEPTED),
+                                cb.equal(r.get("visibility"), GenealogyVisibility.MEMBERS_ONLY));
+        var linkedEdgePage = relationships.findAll(linkedEdgeScope, PageRequest.of(0, SOURCE_EDGE_LIMIT, Sort.by("id")));
+        List<FamilyGraphSnapshot.Edge> combinedEdges = new ArrayList<>(primary.edges());
+        linkedEdgePage.getContent().stream().map(FamilyGraphSnapshot.Edge::from).forEach(combinedEdges::add);
+
+        Specification<SiblingOrderAssertion> linkedOrderScope =
+                (r, q, cb) -> cb.equal(r.get("parent").get("familyTree").get("clan").get("id"), linkedClanId);
+        List<FamilyGraphSnapshot.Order> combinedOrders = new ArrayList<>(primary.siblingOrders());
+        orders.findAll(linkedOrderScope).stream()
+                .map(o -> new FamilyGraphSnapshot.Order(o.getParent().getId(), o.getOlderMember().getId(), o.getYoungerMember().getId()))
+                .forEach(combinedOrders::add);
+
+        for (GenealogyLinkRequest link : acceptedLinks) {
+            if (!combinedNodes.containsKey(link.getSourceMember().getId())) {
+                members.findById(link.getSourceMember().getId())
+                        .ifPresent(m -> combinedNodes.put(m.getId(), FamilyGraphSnapshot.Node.from(m)));
+            }
+            if (!combinedNodes.containsKey(link.getTargetMember().getId())) {
+                members.findById(link.getTargetMember().getId())
+                        .ifPresent(m -> combinedNodes.put(m.getId(), FamilyGraphSnapshot.Node.from(m)));
+            }
+            combinedEdges.add(new FamilyGraphSnapshot.Edge(
+                    -link.getId(),
+                    link.getRevision(),
+                    link.getSourceMember().getId(),
+                    link.getTargetMember().getId(),
+                    link.getRelationshipType(),
+                    link.getParentageKind() != null ? link.getParentageKind() : ParentageKind.BIOLOGICAL,
+                    link.getParentRole(),
+                    link.getRelationshipType() == RelationshipType.SPOUSE ? PartnershipState.ACTIVE : null,
+                    null,
+                    1,
+                    null,
+                    null
+            ));
+        }
+
+        if (!requiredIds.isEmpty()) {
+            for (Long reqId : requiredIds) {
+                if (!combinedNodes.containsKey(reqId)) {
+                    var m = members.findById(reqId);
+                    if (m.isPresent()) {
+                        Long cId = m.get().getFamilyTree().getClan().getId();
+                        if (cId.equals(clanId) || cId.equals(linkedClanId)) {
+                            combinedNodes.put(m.get().getId(), FamilyGraphSnapshot.Node.from(m.get()));
+                        }
+                    }
+                }
+            }
+            if (!combinedNodes.keySet().containsAll(requiredIds)) {
+                throw new ResourceNotFoundException("FamilyMember", 0L);
+            }
+        }
+
+        boolean limited = primary.limitReached() || linkedMemberPage.getTotalElements() > SOURCE_NODE_LIMIT;
+        return new FamilyGraphSnapshot(
+                tree.getId(),
+                tree.getVersion(),
+                tree.getKinshipPolicy(),
+                tree.getKinshipVocabulary(),
+                tree.getKinshipJuniorAddress(),
+                tree.getKinshipTermOverrides(),
+                combinedNodes,
+                combinedEdges,
+                combinedOrders,
+                limited);
     }
 
     private FamilyGraphSnapshot snapshot(
@@ -218,10 +327,6 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
             boolean archived,
             long upperId,
             Set<Long> requiredIds) {
-        // The source page is ordered by ID. Its visible prefix plus separately authorized endpoints
-        // is the exact loaded set.
-        // Avoid 50,000 bind parameters in edge/order queries while keeping ACL in SQL before
-        // traversal/count.
         Predicate range = cb.le(member.get("id"), upperId);
         if (!requiredIds.isEmpty()) {
             range = cb.or(range, member.get("id").in(requiredIds));
@@ -264,8 +369,8 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                     adjacency
                             .computeIfAbsent(
                                     direction == GraphDirection.ANCESTORS
-                                            ? edge.toMemberId()
-                                            : edge.fromMemberId(),
+                                             ? edge.toMemberId()
+                                             : edge.fromMemberId(),
                                     k -> new ArrayList<>())
                             .add(edge);
                 }

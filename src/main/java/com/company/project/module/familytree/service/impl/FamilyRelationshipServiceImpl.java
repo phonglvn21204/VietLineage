@@ -54,22 +54,48 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
 
     @Override
     @Transactional
+    public FamilyRelationshipResponse createInClan(Long clanId, CreateFamilyRelationshipRequest data) {
+        authorization.lockClanForWrite(clanId);
+        FamilyRelationship edge = new FamilyRelationship();
+        apply(edge, data, clanId);
+        return saveNew(edge);
+    }
+
+    @Override
+    @Transactional
     public FamilyRelationshipResponse create(Long treeId, CreateFamilyRelationshipRequest data) {
         FamilyTree tree = authorization.lockTreeForWrite(treeId);
         FamilyRelationship edge = FamilyRelationship.builder().familyTree(tree).build();
-        apply(edge, data);
+        apply(edge, data, null);
+        return saveNew(edge);
+    }
+
+    private FamilyRelationshipResponse saveNew(FamilyRelationship edge) {
         relationshipInvariants.validate(edge);
         FamilyRelationship saved = relationships.saveAndFlush(edge);
-        tree.setUpdatedAt(LocalDateTime.now());
-        audit.record(tree, "CREATE", "RELATIONSHIP", saved.getId(), null, saved.getVersion());
+        touchTrees(edge);
+        audit.record(edge.getFamilyTree(), "CREATE", "RELATIONSHIP", saved.getId(), null, saved.getVersion());
         return response(saved);
     }
 
     @Override
     @Transactional
     public FamilyRelationshipResponse update(Long treeId, Long id, JsonNode body) {
-        FamilyTree tree = authorization.lockTreeForWrite(treeId);
+        authorization.lockTreeForWrite(treeId);
         FamilyRelationship edge = find(treeId, id);
+        return updateEdge(edge, body, null);
+    }
+
+    @Override
+    @Transactional
+    public FamilyRelationshipResponse updateInClan(Long clanId, Long id, JsonNode body) {
+        authorization.lockClanForWrite(clanId);
+        return updateEdge(findInClan(clanId, id), body, clanId);
+    }
+
+    private FamilyRelationshipResponse updateEdge(FamilyRelationship edge, JsonNode body, Long clanId) {
+        FamilyTree tree = edge.getFamilyTree();
+        Long id = edge.getId();
         requestValidator.requirePatchShape(body);
         if (edge.getVersion() != body.get("expectedVersion").longValue()) {
             throw new GenealogyException(
@@ -88,9 +114,11 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         CreateFamilyRelationshipRequest data =
                 requestValidator.parsePatch(json, changed, CreateFamilyRelationshipRequest.class);
         FamilyRelationship candidate = FamilyRelationship.builder().id(id).familyTree(tree).build();
-        apply(candidate, data);
+        apply(candidate, data, clanId);
         relationshipInvariants.validate(candidate);
+        touchTrees(edge);
         mapper.copy(candidate, edge);
+        touchTrees(edge);
         edge.setUpdatedAt(LocalDateTime.now());
         tree.setUpdatedAt(LocalDateTime.now());
         relationships.flush();
@@ -104,7 +132,7 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         return response(edge);
     }
 
-    private void apply(FamilyRelationship edge, CreateFamilyRelationshipRequest data) {
+    private void apply(FamilyRelationship edge, CreateFamilyRelationshipRequest data, Long clanId) {
         requestValidator.validateRequest(data);
         Long fromId = data.getFromMemberId(), toId = data.getToMemberId();
         boolean partnership = RelationshipType.isPartnership(data.getRelationshipType());
@@ -115,17 +143,22 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
             toId = swap;
         }
         edge.setFromMember(
-                members.findByIdAndFamilyTreeId(fromId, edge.getFamilyTree().getId())
+                (clanId == null
+                        ? members.findByIdAndFamilyTreeId(fromId, edge.getFamilyTree().getId())
+                        : members.findByIdAndFamilyTreeClanId(fromId, clanId))
                         .orElseThrow(
                                 () ->
                                         new ResourceNotFoundException(
                                                 "FamilyMember", data.getFromMemberId())));
         edge.setToMember(
-                members.findByIdAndFamilyTreeId(toId, edge.getFamilyTree().getId())
+                (clanId == null
+                        ? members.findByIdAndFamilyTreeId(toId, edge.getFamilyTree().getId())
+                        : members.findByIdAndFamilyTreeClanId(toId, clanId))
                         .orElseThrow(
                                 () ->
                                         new ResourceNotFoundException(
                                                 "FamilyMember", data.getToMemberId())));
+        edge.setFamilyTree(edge.getFromMember().getFamilyTree());
         edge.setRelationshipType(data.getRelationshipType());
         edge.setParentageKind(data.getParentageKind());
         edge.setParentRole(data.getParentRole());
@@ -159,14 +192,24 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
 
     @Override
     public FamilyRelationshipResponse get(Long treeId, Long id) {
-        FamilyTree tree = authorization.readTree(treeId);
+        authorization.readTree(treeId);
         FamilyRelationship edge = find(treeId, id);
+        return readable(edge);
+    }
+
+    @Override
+    public FamilyRelationshipResponse getInClan(Long clanId, Long id) {
+        authorization.readClan(clanId);
+        return readable(findInClan(clanId, id));
+    }
+
+    private FamilyRelationshipResponse readable(FamilyRelationship edge) {
         authorization.requireMemberRead(edge.getFromMember());
         authorization.requireMemberRead(edge.getToMember());
-        if (!authorization.isOwner(tree.getClan())
+        if (!authorization.isOwner(edge.getFamilyTree().getClan())
                 && (edge.getVisibility() != GenealogyVisibility.MEMBERS_ONLY
                         || edge.getStatus() != RelationshipStatus.ACCEPTED)) {
-            throw new ResourceNotFoundException("FamilyRelationship", id);
+            throw new ResourceNotFoundException("FamilyRelationship", edge.getId());
         }
         return response(edge);
     }
@@ -175,12 +218,26 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     public PageResponse<FamilyRelationshipResponse> list(Long treeId, Pageable page) {
         FamilyTree tree = authorization.readTree(treeId);
         boolean owner = authorization.isOwner(tree.getClan());
+        return listScope(treeId, null, owner, page);
+    }
+
+    @Override
+    public PageResponse<FamilyRelationshipResponse> listInClan(Long clanId, Pageable page) {
+        boolean owner = authorization.isOwner(authorization.readClan(clanId));
+        return listScope(null, clanId, owner, page);
+    }
+
+    private PageResponse<FamilyRelationshipResponse> listScope(Long treeId, Long clanId, boolean owner, Pageable page) {
         Specification<FamilyRelationship> spec =
                 (r, q, cb) ->
                         cb.and(
-                                cb.equal(r.get("familyTree").get("id"), treeId),
-                                cb.equal(r.get("fromMember").get("familyTree").get("id"), treeId),
-                                cb.equal(r.get("toMember").get("familyTree").get("id"), treeId),
+                                clanId == null
+                                        ? cb.and(cb.equal(r.get("familyTree").get("id"), treeId),
+                                                cb.equal(r.get("fromMember").get("familyTree").get("id"), treeId),
+                                                cb.equal(r.get("toMember").get("familyTree").get("id"), treeId))
+                                        : cb.and(cb.equal(r.get("familyTree").get("clan").get("id"), clanId),
+                                                cb.equal(r.get("fromMember").get("familyTree").get("clan").get("id"), clanId),
+                                                cb.equal(r.get("toMember").get("familyTree").get("clan").get("id"), clanId)),
                                 cb.isFalse(r.get("fromMember").get("archived")),
                                 cb.isFalse(r.get("toMember").get("archived")),
                                 owner
@@ -228,8 +285,8 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
                 && RelationshipType.isPartnership(edge.getRelationshipType())) {
             boolean overlap =
                     relationships
-                            .findByFamilyTreeIdAndStatus(
-                                    edge.getFamilyTree().getId(), RelationshipStatus.ACCEPTED)
+                            .findByFamilyTreeClanIdAndStatus(
+                                    edge.getFamilyTree().getClan().getId(), RelationshipStatus.ACCEPTED)
                             .stream()
                             .filter(
                                     e ->
@@ -269,6 +326,21 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     private FamilyRelationship find(Long treeId, Long id) {
         return relationships
                 .findByIdAndFamilyTreeId(id, treeId)
+                .filter(edge -> treeId.equals(edge.getFromMember().getFamilyTree().getId())
+                        && treeId.equals(edge.getToMember().getFamilyTree().getId()))
                 .orElseThrow(() -> new ResourceNotFoundException("FamilyRelationship", id));
+    }
+
+    private FamilyRelationship findInClan(Long clanId, Long id) {
+        return relationships.findByIdAndFamilyTreeClanId(id, clanId)
+                .filter(edge -> clanId.equals(edge.getFromMember().getFamilyTree().getClan().getId())
+                        && clanId.equals(edge.getToMember().getFamilyTree().getClan().getId()))
+                .orElseThrow(() -> new ResourceNotFoundException("FamilyRelationship", id));
+    }
+
+    private void touchTrees(FamilyRelationship edge) {
+        LocalDateTime now = LocalDateTime.now();
+        edge.getFromMember().getFamilyTree().setUpdatedAt(now);
+        edge.getToMember().getFamilyTree().setUpdatedAt(now);
     }
 }

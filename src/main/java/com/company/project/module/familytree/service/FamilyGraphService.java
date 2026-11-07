@@ -13,6 +13,10 @@ public interface FamilyGraphService {
     FamilyGraphSnapshot clanSnapshot(
             Long clanId, Long settingsTreeId, boolean includeArchived, Set<Long> requiredIds);
 
+    /** Uses one tree's address settings and the authorized combined facts of two linked clans. */
+    FamilyGraphSnapshot crossClanSnapshot(
+            Long clanId, Long linkedClanId, Long settingsTreeId, boolean includeArchived, Set<Long> requiredIds);
+
     FamilyGraphResponse graph(
             Long treeId,
             Long focusId,

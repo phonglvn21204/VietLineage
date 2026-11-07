@@ -29,7 +29,7 @@ import java.util.Set;
 /**
  * Kiểm tra quan hệ không làm sai cấu trúc gia phả trước khi bên gọi lưu dữ liệu.
  *
- * <p>Bên gọi phải giữ transaction và khóa cây trong suốt quá trình kiểm tra và ghi,
+ * <p>Bên gọi phải giữ transaction và khóa clan trước khóa cây trong suốt quá trình kiểm tra và ghi,
  * kể cả khi duyệt đề xuất hoặc merge thành viên, để tránh hai thao tác cùng vượt qua kiểm tra.
  */
 @Service
@@ -39,7 +39,7 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
 
     /**
      * Kiểm tra một quan hệ chuẩn bị tạo hoặc sửa.
-     * Nếu đã ACCEPTED, ghép quan hệ này với các quan hệ đã xác nhận của cây để kiểm tra
+     * Nếu đã ACCEPTED, ghép quan hệ này với các quan hệ đã xác nhận của clan để kiểm tra
      * trùng quan hệ, xung đột cha/mẹ ruột và vòng lặp trước khi lưu.
      */
     @Override
@@ -52,8 +52,8 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
         }
         List<FamilyRelationship> existing =
                 relationships
-                        .findByFamilyTreeIdAndStatus(
-                                edge.getFamilyTree().getId(), RelationshipStatus.ACCEPTED)
+                        .findByFamilyTreeClanIdAndStatus(
+                                edge.getFamilyTree().getClan().getId(), RelationshipStatus.ACCEPTED)
                         .stream()
                         .filter(e -> !Objects.equals(e.getId(), edge.getId()))
                         .toList();
@@ -64,7 +64,7 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
     }
 
     /**
-     * Kiểm tra riêng một quan hệ: hai đầu khác nhau và cùng cây, loại quan hệ,
+     * Kiểm tra riêng một quan hệ: hai đầu khác nhau và đúng phạm vi cây/clan, loại quan hệ,
      * vai trò cha/mẹ và các mốc thời gian phải hợp lệ.
      *
      * @param allowHistoricalMembers true khi kiểm tra cả danh sách có quan hệ lịch sử;
@@ -76,9 +76,16 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
             throw new BadRequestException("Self relationships are invalid");
         }
         Long treeId = edge.getFamilyTree().getId();
+        if (!treeId.equals(edge.getFromMember().getFamilyTree().getId())) {
+            throw new BadRequestException("Relationship origin must be the FROM member's tree");
+        }
         for (FamilyMember member : List.of(edge.getFromMember(), edge.getToMember())) {
             if (!treeId.equals(member.getFamilyTree().getId())) {
-                throw new BadRequestException("Relationship endpoints must belong to the tree");
+                if (!edge.getFamilyTree().getClan().getId().equals(member.getFamilyTree().getClan().getId())
+                        || (edge.getRelationshipType() != RelationshipType.PARENT_CHILD
+                                && edge.getRelationshipType() != RelationshipType.SPOUSE)) {
+                    throw new BadRequestException("Cross-tree relationships require the same clan and PARENT_CHILD or SPOUSE");
+                }
             }
             // Giữ được quan hệ lịch sử, nhưng không cho tạo/sửa với hồ sơ đã archive hoặc merge.
             if (!allowHistoricalMembers && (member.isArchived() || member.getMergedInto() != null)) {
@@ -243,8 +250,8 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
     public void validateMemberDates(FamilyMember member) {
         // Sửa ngày sinh hoặc khôi phục hồ sơ cũng phải kiểm tra lại quan hệ cha/mẹ–con đã có.
         for (FamilyRelationship edge :
-                relationships.findByFamilyTreeIdAndStatus(
-                        member.getFamilyTree().getId(), RelationshipStatus.ACCEPTED)) {
+                relationships.findByFamilyTreeClanIdAndStatus(
+                        member.getFamilyTree().getClan().getId(), RelationshipStatus.ACCEPTED)) {
             if (edge.getRelationshipType() != RelationshipType.PARENT_CHILD) {
                 continue;
             }
