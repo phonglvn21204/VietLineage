@@ -7,7 +7,11 @@ import com.company.project.module.user.entity.User;
 import com.company.project.module.website.dto.request.CreateWebsiteRequest;
 import com.company.project.module.website.dto.request.UpdateWebsiteRequest;
 import com.company.project.module.website.dto.request.WebsiteCommandRequest;
+import com.company.project.module.website.dto.response.SlugSuggestionResponse;
 import com.company.project.module.website.dto.response.WebsiteContentResponse;
+import com.company.project.module.website.support.WebsiteSlugGenerator;
+import java.util.ArrayList;
+import java.util.List;
 import com.company.project.module.website.dto.response.WebsiteManagementResponse;
 import com.company.project.module.website.entity.ClanWebsite;
 import com.company.project.module.website.enums.WebsiteVisibility;
@@ -142,6 +146,57 @@ class WebsiteServiceImpl implements WebsiteService {
             throw WebsiteAuthorization.notFound();
         }
         return mapper.content(websites.readable(clanId, userId).orElseThrow(WebsiteAuthorization::notFound));
+    }
+
+    @Override
+    public SlugSuggestionResponse suggestSlug(Long userId, Long clanId, String desiredSlug) {
+        Clan clan = authority.owner(userId, clanId, false);
+        String base;
+        if (desiredSlug != null && !desiredSlug.trim().isEmpty()) {
+            base = WebsiteSlugGenerator.slugify(desiredSlug);
+        } else {
+            base = WebsiteSlugGenerator.slugify(clan.getName());
+        }
+
+        boolean available = isValidAndAvailable(base);
+        List<String> suggestions = new ArrayList<>();
+        if (available) {
+            suggestions.add(base);
+        }
+
+        if (clan.getCode() != null && !clan.getCode().trim().isEmpty()) {
+            String codeSuffix = WebsiteSlugGenerator.slugify(clan.getCode());
+            String candidateWithCode = candidateWithSuffix(base, codeSuffix);
+            if (isValidAndAvailable(candidateWithCode) && !suggestions.contains(candidateWithCode)) {
+                suggestions.add(candidateWithCode);
+            }
+        }
+
+        int counter = 1;
+        while (suggestions.size() < 4 && counter <= 50) {
+            String candidate = candidateWithSuffix(base, String.valueOf(counter));
+            if (isValidAndAvailable(candidate) && !suggestions.contains(candidate)) {
+                suggestions.add(candidate);
+            }
+            counter++;
+        }
+
+        return new SlugSuggestionResponse(base, available, suggestions);
+    }
+
+    private boolean isValidAndAvailable(String candidate) {
+        try {
+            WebsiteInput.slug(candidate, 63);
+            return !websites.existsBySlug(candidate);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private String candidateWithSuffix(String base, String suffix) {
+        int maxBaseLen = 63 - 1 - suffix.length();
+        String truncatedBase = base.length() > maxBaseLen ? base.substring(0, maxBaseLen).replaceAll("-+$", "") : base;
+        return truncatedBase + "-" + suffix;
     }
 
     private ClanWebsite locked(Long userId, Long clanId, long version) {

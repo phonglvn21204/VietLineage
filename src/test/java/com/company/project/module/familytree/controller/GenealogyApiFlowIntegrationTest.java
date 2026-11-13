@@ -61,6 +61,25 @@ class GenealogyApiFlowIntegrationTest extends GenealogyTestFixture {
                                 .getContentAsString());
         assertThat(search.at("/data/content/0/id").asLong()).isEqualTo(child.getId());
         kinship(parent, child).andExpect(jsonPath("$.data.status").value("UNDETERMINED"));
+        var mother = newMember(tree, "Nguyễn Thị Mẹ");
+        mvc.perform(
+                        post(base() + "/relationships")
+                                .header("Authorization", bearer(owner))
+                                .contentType("application/json")
+                                .content(
+                                        json.writeValueAsString(
+                                                Map.of(
+                                                        "fromMemberId",
+                                                        parent.getId(),
+                                                        "toMemberId",
+                                                        mother.getId(),
+                                                        "relationshipType",
+                                                        "SPOUSE",
+                                                        "partnershipState",
+                                                        "ACTIVE",
+                                                        "sourceNote",
+                                                        "Hôn phối"))))
+                .andExpect(status().isCreated());
         var proposal =
                 json.readTree(
                         mvc.perform(
@@ -86,6 +105,8 @@ class GenealogyApiFlowIntegrationTest extends GenealogyTestFixture {
                                                                                 "BIOLOGICAL",
                                                                                 "parentRole",
                                                                                 "FATHER",
+                                                                                "otherParentId",
+                                                                                mother.getId(),
                                                                                 "sourceNote",
                                                                                 "Đã đối chiếu")))))
                                 .andExpect(status().isCreated())

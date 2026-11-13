@@ -1,6 +1,28 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-11-07 (Hoàn thành triển khai cơ chế mã mời liên kết gia phả GLK-xxxxxxxx thay thế việc cần biết clanId/targetMemberId nội bộ; migration V17__genealogy_link_invitations; 8/8 tests GenealogyLinkInvitationIntegrationTest PASS, tổng 101/101 tests liên quan PASS, cập nhật tài liệu FE và _inventory 231 endpoints.)
+> Cập nhật lần cuối: 2026-11-13 (Danh sách clan chỉ trả owner hoặc membership ACTIVE, lọc trước phân trang; GET clan theo ID kiểm cùng quyền và trả 404 cho người ngoài. FE bỏ mục dòng họ khác, giữ lời mời.)
+> Verify: focused clean install ClanDirectory/OwnershipTransfer/MemberCandidate/MemberLifecycle **27/27 PASS**. FE typecheck/lint/unit/build/build:mock/check:api-build PASS, unit **1157/1157**. Format toàn FE lỗi 788 file; browser backend-workspace **5 pass/6 fail**, chưa nghiệm thu đầy đủ UI. Backend cần restart.
+
+> Cập nhật lần cuối: 2026-11-13 (Sửa PostgreSQL lower(bytea) ở admin audit khi action null và lỗi không xác định kiểu tham số ngày null ở audit/orders/payment-events; ép kiểu chuỗi cho concat ở audit/clan/user và timestamp cho nhánh kiểm tra ngày null.)
+>
+> - Verify PostgreSQL 17 thật trong database tạm riêng: trước sửa PlatformAdminEndpointsIntegrationTest 8 tests, 3 fail (tái hiện lower(bytea) và parameter $9); sau sửa `mvn -B clean install -Dtest=PlatformAdminEndpointsIntegrationTest,SubscriptionAdminWriteFlowIntegrationTest` **16/16 PASS**, 0 fail/error/skip, BUILD SUCCESS. Database tạm đã xóa sau mỗi lượt; không chạy test vào database ứng dụng. `git diff --check` các repository sửa PASS. Chưa kiểm tra UI; cần restart backend để dùng bản sửa.
+
+> Cập nhật lần cuối: 2026-11-13 (Sửa lỗi PostgreSQL SELECT FOR SHARE trong read-only transaction khi vào /platform: AdminStatsServiceImpl, AdminClanServiceImpl, AdminAuditServiceImpl dùng transaction cho phép khóa; giữ nguyên khóa user và kiểm tra quyền PlatformAdminAccess.)
+>
+> - Verify: JDK21 `mvn -B clean install -Dtest=PlatformAdminEndpointsIntegrationTest,SubscriptionAdminWriteFlowIntegrationTest` BUILD SUCCESS, **16/16 PASS**, 0 fail/error/skip; thêm regression qua HTTP kiểm tra transaction active và không read-only tại admin gate cho stats/clans/audit. `git diff --check` các file sửa PASS. Chưa kiểm tra trực tiếp giao diện /platform trên PostgreSQL; backend đang chạy cần restart để nạp code mới.
+
+> Cập nhật lần cuối: 2026-11-11 (Sửa 14 fixture Unit Test cũ theo business rules quan hệ: SPOUSE/PARTNER thêm `partnershipState=ACTIVE`, con ruột BIOLOGICAL thêm `otherParentId` + hôn phối ACCEPTED; full clean install JDK21 **2461/2461 PASS**, 0 fail/error/skip, BUILD SUCCESS; xuất báo cáo theo template Report5 tại `docs/unit-test-report/UnitTestReport_VietLineage_2026-11-11.xlsx` (19 function sheet, 2.602 case gồm 141 native PG untested, coverage 94,58%).)
+>
+> Cập nhật lần cuối: 2026-11-11 (Cải tiến cơ chế ghi nhận lịch sử nhiệm kỳ dòng họ: ClanCommitteeTerm thêm status PAST/CURRENT + unique current index; ClanCommitteeMembership đổi member_id sang user_id NULLABLE, thêm family_member_id NOT NULL, CommitteePosition enum + customPositionTitle; migration V19; ClanCommitteeTermIntegrationTest 4/4 PASS, tổng Clan tests 113/113 PASS.)
+>
+> - **Cơ chế Ghi nhận Lịch sử Nhiệm kỳ Dòng họ (11/11):**
+>   - Mục tiêu: Lưu giữ biên niên sử các nhiệm kỳ qua các thế hệ gia phả, phân biệt độc lập với phân quyền runtime (RBAC/ClanRole).
+>   - Thực thể ClanCommitteeTerm: Bổ sung ClanTermStatus status (PAST, CURRENT), phương thức isCurrent(), migration V19__clan_committee_terms_and_memberships.sql thêm cột status và UNIQUE INDEX uk_clan_committee_terms_current (clan_id) WHERE status = 'CURRENT' đảm bảo tại một thời điểm mỗi dòng họ chỉ có tối đa 1 nhiệm kỳ đương nhiệm.
+>   - Thực thể ClanCommitteeMembership: Bổ sung family_member_id trỏ FamilyMember (NOT NULL, cascade delete) để gắn vị trí chức vụ với nhân sự trên cây gia phả (phục vụ cả các bậc tiền nhân đã khuất); đổi member_id thành user_id trỏ User (NULLABLE) để chỉ gán tài khoản khi thành viên còn sống và có dùng app; bổ sung CommitteePosition position enum (CLAN_HEAD, DEPUTY_HEAD, SECRETARY, TREASURER, MEMBER, OTHER) và customPositionTitle cho chức danh địa phương; unique constraint uk_clan_committee_memberships_term_family_member (term_id, family_member_id).
+>   - Repository: Cập nhật ClanCommitteeMembershipRepository (findByTermId kèm @EntityGraph, findByFamilyMemberId, findByUserId, existsByTermIdAndFamilyMemberId); tạo mới ClanCommitteeTermRepository (findByClanIdOrderByTermStartDateDesc, findByClanIdAndStatus, existsByClanIdAndStatus).
+>   - Verify: 4/4 tests ClanCommitteeTermIntegrationTest PASS, 113/113 tests liên quan Clan PASS, 0 Failures, 0 Errors, BUILD SUCCESS.
+>
+> Cập nhật lần cuối: 2026-11-11 (Triển khai liên kết điều hướng cây bằng mã TNL và màn đọc cây đích; migration legacy V18/fresh V14; focused clean install 47/47 PASS, FE H2 live 1/1 PASS. Full install còn test cũ lỗi fixture quan hệ con ruột; chi tiết bên dưới.)
 >
 > - **Cơ chế Mã mời Liên kết Gia phả liên Clan (07/11):**
 >   - Bổ sung cơ chế liên kết dòng họ qua mã mời thay vì phải biết clanId và 	argetMemberId nội bộ của nhau.
@@ -295,6 +317,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- ✅ **Liên kết điều hướng cây khác (11/11):** Backend tạo/duyệt/thu hồi mã TNL, chỉ cho owner hoặc thành viên ACTIVE clan nguồn đọc đúng cây đích được duyệt qua link; lọc hồ sơ RESTRICTED/archived/merged/erasure, audit và no-store. Legacy V18 và fresh V14 byte-identical; fresh-upgrade target 14. FE checkout kế bên đã nối nhãn hồ sơ, mã mời, cây đích chỉ đọc và thu hồi. `mvn -Dtest=TreeNavigationLinkIntegrationTest,FreshPostgresUpgradeStrategyTest clean install`: 47/47 PASS; ca tích hợp kiểm cả chuyển chủ clan nguồn vẫn mở được link. FE unit 1.137/1.137, browser replay 10/10, H2 live riêng create→accept→open→revoke 1/1 PASS. Chưa chạy PostgreSQL16 native.
+
 - ✅ **Cơ chế Mã mời Liên kết Gia phả liên Clan (Genealogy Link Invitations - 07/11):**
   - Đã triển khai migration V17__genealogy_link_invitations.sql, entity GenealogyLinkInvitation, service và controller GenealogyLinkInvitationController.
   - Hỗ trợ đầy đủ luồng: Tạo mã mời (GLK-XXXXXXXX, có TTL), xem trước thông tin (Preview), ghép đôi thành viên và chấp nhận kết nối (ccept), hủy mã mời (cancel), và xem danh sách mã mời.
@@ -552,6 +576,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
+- **Liên kết cây 11/11:** nghiệm thu hai lineage migration trên PostgreSQL16 test mới và race accept/revoke/read; sửa fixture test cũ theo luật `otherParentId` rồi chạy full suite xanh. Sau khi mọi client chuyển sang link điều hướng, quyết định thời điểm ngừng `linkedClanId`/lời mời GLK cũ; không tự xóa dữ liệu đã có.
+
 - **Media module:** Đã hoàn thành toàn bộ backend (13 endpoints, 31 tests, docs frontend 14-media.md). Bước tiếp theo khi có yêu cầu: tích hợp Direct-to-Cloud upload S3/R2 với StorageService và liên kết ảnh đại diện thành viên/cây/sự kiện từ media library.
 
 - **Website 23/10:** chạy PG16 native trên DB test mới và nghiệm thu ingress/TLS/log/key/backup tại môi trường đích trước bật sharing. Backend đã có policy cấu hình, default vẫn đóng; các bullet lịch sử thiếu policy đã được thay thế về trạng thái code. Chưa hot rotation/recovery/purge tự động; idle timeout không phải absolute timeout, proxy chung peer có thể chung limiter shard.
@@ -618,6 +644,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 10. **Production hardening**: outbox lưu bền/tự retry nếu cần phục hồi mail sau restart; rate-limit dùng store chia sẻ (Redis). Gửi mail nền bằng queue RAM đã triển khai ngày 26/10 theo lựa chọn của người dùng.
 
 ## LỖI ĐÃ BIẾT / RỦI RO
+
+- ✅ **Build full 11/11:** đã sửa 14 fixture cũ (familytree 9, moderation 5) theo rule hiện hành: thêm `partnershipState=ACTIVE` cho SPOUSE/PARTNER, thêm `otherParentId` + quan hệ hôn phối ACCEPTED cho con ruột BIOLOGICAL; không sửa business rule. Full `mvn clean install -Duser.timezone=UTC -Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true -DexcludedGroups=postgres-concurrency` JDK21: **2461/2461 PASS**, 0 fail/error/skip, BUILD SUCCESS. Migration V18/V14 vẫn chưa được thử trên PostgreSQL16 thật; API cũ `linkedClanId` vẫn tồn tại để tương thích.
 
 - ⚠️ **Async mail 26/10:** tác vụ/email/OTP gốc chỉ giữ tạm trong RAM, restart đột ngột có thể mất mail đang chờ; không tự retry, có thể phải yêu cầu OTP mới sau cooldown. Hash/expiry/attempts/usedAt trong DB không bị mất theo queue. Ghi chú enumeration Task8/9 bên dưới là lịch sử: SMTP không còn ảnh hưởng response trực tiếp; queue rejection lần đầu và chênh lệch xử lý DB/HMAC vẫn có thể phân biệt nhánh, chưa claim hết enumeration.
 
@@ -725,6 +753,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
+
+- **Điều hướng giữa cây 11/11:** một hồ sơ nguồn trỏ đến một cây đích và focus member do owner đích duyệt; chỉ mở graph read-only của đúng cây đó cho người có quyền đọc clan nguồn. Link không tự tạo quan hệ huyết thống/hôn phối và không mở `ClanSharingGrant`; chủ hai phía thu hồi được. UI tra quan hệ giữ phạm vi trong một cây; API cross-clan cũ chờ quyết định ngừng sau chuyển tiếp.
 
 - **Chuyển quyền sở hữu Clan và Business Rules quan hệ gia phả 07/11:**
   - Chuyển quyền Clan bảo toàn toàn bộ gói cước và lịch sử đơn hàng của Clan (`SubscriptionOrder` gắn liền với `clanId`, không phụ thuộc vào `buyerId`). Cả chủ cũ và chủ mới đều giữ vai trò quản trị `CLAN_ADMINISTRATOR`.

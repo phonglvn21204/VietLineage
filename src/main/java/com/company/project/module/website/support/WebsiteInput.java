@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 public final class WebsiteInput {
     private static final Pattern SLUG = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
-    private static final Set<String> RESERVED = Set.of("admin", "api", "access", "content", "me", "posts");
+    static final Set<String> RESERVED = Set.of("admin", "api", "access", "content", "me", "posts");
     private static final ObjectMapper JSON = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
 
     private WebsiteInput() {

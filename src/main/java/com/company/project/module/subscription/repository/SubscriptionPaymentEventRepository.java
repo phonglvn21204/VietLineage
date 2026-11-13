@@ -18,7 +18,8 @@ public interface SubscriptionPaymentEventRepository extends JpaRepository<Subscr
      */
     @Query("select e from SubscriptionPaymentEvent e where (:result is null or e.result = :result) "
             + "and (:order is null or e.order.id = :order) "
-            + "and (:fromT is null or e.createdAt >= :fromT) and (:toT is null or e.createdAt <= :toT)")
+            + "and (cast(:fromT as timestamp) is null or e.createdAt >= :fromT) "
+            + "and (cast(:toT as timestamp) is null or e.createdAt <= :toT)")
     Page<SubscriptionPaymentEvent> searchForAdministration(@Param("result") PaymentEventResult result,
             @Param("order") Long orderId, @Param("fromT") LocalDateTime from, @Param("toT") LocalDateTime to,
             Pageable pageable);

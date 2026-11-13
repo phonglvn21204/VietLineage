@@ -122,8 +122,8 @@ public abstract class ReportIntegrationFixture extends EventIntegrationFixture {
     protected FamilyRelationship relationship() throws Exception {
         FamilyMember other = newMember(tree, "Synthetic other member");
         long id = send(owner, "POST", treeBase() + "/relationships", Map.of("fromMemberId", member.getId(),
-                "toMemberId", other.getId(), "relationshipType", "SPOUSE", "episode", "1",
-                "sourceNote", "Synthetic relationship evidence", "status", "ACCEPTED"), 201).at("/data/id").longValue();
+                "toMemberId", other.getId(), "relationshipType", "SPOUSE", "partnershipState", "ACTIVE",
+                "episode", "1", "sourceNote", "Synthetic relationship evidence", "status", "ACCEPTED"), 201).at("/data/id").longValue();
         return relationships.findById(id).orElseThrow();
     }
 

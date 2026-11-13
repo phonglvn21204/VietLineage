@@ -632,6 +632,11 @@ public final class EventMediaStorageHttpVerification {
             return delegate.privateMediaDownload(key);
         }
 
+        @Override
+        public PrivateMediaFileResponse mediaAssetDownload(String storedUrl, Long uploaderId) {
+            return delegate.mediaAssetDownload(storedUrl, uploaderId);
+        }
+
         private void observe(String key, String status) {
             require(!TransactionSynchronizationManager.isActualTransactionActive(), "Upload/seal storage inside transaction");
             try (var connection = database.getConnection(); var statement = connection.prepareStatement(

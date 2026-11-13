@@ -76,7 +76,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query("select u from User u where (:status is null or u.status = :status) "
             + "and (:role is null or u.platformRole = :role) "
-            + "and (:email is null or lower(u.email) like lower(concat('%', :email, '%')))")
+            + "and (:email is null or lower(u.email) like lower(concat('%', cast(:email as string), '%')))")
     Page<User> searchForAdministration(@Param("status") UserStatus status, @Param("role") PlatformRole role,
             @Param("email") String email, Pageable pageable);
 

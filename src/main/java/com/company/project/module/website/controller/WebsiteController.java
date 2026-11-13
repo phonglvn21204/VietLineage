@@ -4,10 +4,12 @@ import com.company.project.common.response.ApiResponse;
 import com.company.project.module.website.dto.request.CreateWebsiteRequest;
 import com.company.project.module.website.dto.request.UpdateWebsiteRequest;
 import com.company.project.module.website.dto.request.WebsiteCommandRequest;
+import com.company.project.module.website.dto.response.SlugSuggestionResponse;
 import com.company.project.module.website.dto.response.WebsiteContentResponse;
 import com.company.project.module.website.dto.response.WebsiteManagementResponse;
 import com.company.project.module.website.exception.WebsiteException;
 import com.company.project.module.website.service.WebsiteService;
+import com.company.project.module.website.support.PostInput;
 import com.company.project.module.website.support.WebsiteInput;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import java.util.Set;
 
 @RestController
 @RequiredArgsConstructor
@@ -79,6 +82,17 @@ public class WebsiteController {
             @RequestParam MultiValueMap<String, String> query, @RequestBody(required = false) String body) {
         noInput(query, body);
         return ApiResponse.success(service.content(userId, clanId));
+    }
+
+    @GetMapping("/suggest-slug")
+    public ApiResponse<SlugSuggestionResponse> suggestSlug(@AuthenticationPrincipal Long userId, @PathVariable Long clanId,
+            @RequestParam MultiValueMap<String, String> query, @RequestBody(required = false) String body) {
+        if (body != null) {
+            throw WebsiteException.invalid();
+        }
+        PostInput.query(query, Set.of("desiredSlug"));
+        String desiredSlug = query.getFirst("desiredSlug");
+        return ApiResponse.success(service.suggestSlug(userId, clanId, desiredSlug));
     }
 
     private void noInput(MultiValueMap<String, String> query, String body) {

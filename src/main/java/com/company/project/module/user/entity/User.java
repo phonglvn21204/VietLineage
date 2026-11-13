@@ -164,7 +164,7 @@ public class User extends BaseEntity {
     private List<AuditLog> auditLogs = new ArrayList<>();
 
     @Builder.Default
-    @OneToMany(mappedBy = "member", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
     private List<ClanCommitteeMembership> committeeMemberships = new ArrayList<>();
 
     @Builder.Default

@@ -3,10 +3,12 @@ package com.company.project.module.familytree.service.impl;
 import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.module.familytree.dto.response.FamilyGraphResponse;
+import com.company.project.module.familytree.dto.response.TreeNavigationGraphResponse;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyRelationship;
 import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.familytree.entity.GenealogyLinkRequest;
+import com.company.project.module.familytree.entity.TreeNavigationLink;
 import com.company.project.module.familytree.entity.SiblingOrderAssertion;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
 import com.company.project.module.familytree.enums.GraphDirection;
@@ -14,6 +16,7 @@ import com.company.project.module.familytree.enums.ParentageKind;
 import com.company.project.module.familytree.enums.PartnershipState;
 import com.company.project.module.familytree.enums.RelationshipStatus;
 import com.company.project.module.familytree.enums.RelationshipType;
+import com.company.project.module.familytree.enums.TreeNavigationStatus;
 import com.company.project.module.familytree.mapper.FamilyGraphMapper;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot;
 import com.company.project.module.familytree.repository.ClanSharingGrantRepository;
@@ -21,6 +24,7 @@ import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.repository.FamilyRelationshipRepository;
 import com.company.project.module.familytree.repository.GenealogyLinkRequestRepository;
 import com.company.project.module.familytree.repository.SiblingOrderAssertionRepository;
+import com.company.project.module.familytree.repository.TreeNavigationLinkRepository;
 import com.company.project.module.familytree.service.FamilyGraphService;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -56,6 +60,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
     private final FamilyGraphMapper mapper;
     private final GenealogyLinkRequestRepository linkRepository;
     private final ClanSharingGrantRepository sharingGrantRepository;
+    private final TreeNavigationLinkRepository navigationLinks;
 
     @Override
     public FamilyGraphSnapshot snapshot(
@@ -180,8 +185,13 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
 
     private FamilyGraphSnapshot snapshot(
             FamilyTree tree, Long clanId, boolean includeArchived, Set<Long> requiredIds) {
+        return snapshot(tree, clanId, includeArchived, requiredIds, false);
+    }
+
+    private FamilyGraphSnapshot snapshot(
+            FamilyTree tree, Long clanId, boolean includeArchived, Set<Long> requiredIds, boolean shared) {
         Long treeId = tree.getId();
-        boolean owner = authorization.isOwner(tree.getClan());
+        boolean owner = !shared && authorization.isOwner(tree.getClan());
         if (includeArchived && !owner) {
             throw new AccessDeniedException("Archived profiles require the owner");
         }
@@ -351,6 +361,51 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
             boolean archived) {
         FamilyGraphSnapshot source =
                 snapshot(treeId, archived, focusId == null ? Set.of() : Set.of(focusId));
+        return render(source, treeId, focusId, direction, depth, maxNodes, maxEdges);
+    }
+
+    @Override
+    public TreeNavigationGraphResponse linkedGraph(Long linkId, GraphDirection direction, int depth,
+            int maxNodes, int maxEdges) {
+        TreeNavigationLink link = navigationLinks.findById(linkId)
+                .orElseThrow(() -> new ResourceNotFoundException("TreeNavigationLink", linkId));
+        authorization.readClan(link.getSourceClan().getId());
+        if (link.getStatus() != TreeNavigationStatus.ACTIVE || link.getTargetTree() == null
+                || !shareable(link.getSourceMember()) || !shareable(link.getTargetFocusMember())
+                || link.getTargetClan() == null || link.getTargetClan().getOwner() == null
+                || !link.getTargetTree().getClan().getId().equals(link.getTargetClan().getId())
+                || !link.getTargetFocusMember().getFamilyTree().getId().equals(link.getTargetTree().getId())) {
+            throw new ResourceNotFoundException("TreeNavigationLink", linkId);
+        }
+        var tree = link.getTargetTree();
+        Long focusId = link.getTargetFocusMember().getId();
+        FamilyGraphSnapshot loaded = snapshot(tree, null, false, Set.of(focusId), true);
+        Map<Long, FamilyGraphSnapshot.Node> visible = new LinkedHashMap<>();
+        members.findAllById(loaded.nodes().keySet()).stream().filter(FamilyGraphServiceImpl::shareable)
+                .forEach(member -> visible.put(member.getId(), loaded.nodes().get(member.getId())));
+        if (!visible.containsKey(focusId)) {
+            throw new ResourceNotFoundException("TreeNavigationLink", linkId);
+        }
+        FamilyGraphSnapshot filtered = new FamilyGraphSnapshot(loaded.treeId(), loaded.version(), loaded.policy(),
+                loaded.vocabulary(), loaded.juniorAddress(), loaded.termOverrides(), visible,
+                loaded.edges().stream().filter(e -> visible.containsKey(e.fromMemberId())
+                        && visible.containsKey(e.toMemberId())).toList(),
+                loaded.siblingOrders().stream().filter(o -> visible.containsKey(o.parentId())
+                        && visible.containsKey(o.olderMemberId()) && visible.containsKey(o.youngerMemberId())).toList(),
+                loaded.limitReached());
+        return new TreeNavigationGraphResponse(linkId, link.getLabel(), link.getSourceMember().getFamilyTree().getId(),
+                tree.getId(), tree.getName(), tree.getClan().getName(),
+                render(filtered, tree.getId(), focusId, direction, depth, maxNodes, maxEdges));
+    }
+
+    private static boolean shareable(FamilyMember member) {
+        return member.getVisibility() == GenealogyVisibility.MEMBERS_ONLY && !member.isArchived()
+                && member.getMergedInto() == null && !member.isErasurePending()
+                && !member.isDirectIdentifiersRemoved();
+    }
+
+    private FamilyGraphResponse render(FamilyGraphSnapshot source, Long treeId, Long focusId,
+            GraphDirection direction, int depth, int maxNodes, int maxEdges) {
         Set<Long> selected = new LinkedHashSet<>();
         boolean truncated = source.limitReached(), hasMore = false;
         if (focusId == null) {

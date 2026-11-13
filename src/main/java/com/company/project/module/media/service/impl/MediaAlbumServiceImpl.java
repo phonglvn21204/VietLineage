@@ -18,6 +18,8 @@ import com.company.project.module.media.repository.MediaAssetRepository;
 import com.company.project.module.media.service.MediaAlbumService;
 import com.company.project.module.media.service.MediaAssetService;
 import com.company.project.module.media.support.MediaAuthorization;
+import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
+import com.company.project.module.storage.service.StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -40,6 +42,7 @@ class MediaAlbumServiceImpl implements MediaAlbumService {
     private final MediaAlbumMapper mediaAlbumMapper;
     private final MediaAssetMapper mediaAssetMapper;
     private final MediaAuthorization mediaAuthorization;
+    private final StorageService storageService;
     @Lazy
     private final MediaAssetService mediaAssetService;
 
@@ -59,7 +62,7 @@ class MediaAlbumServiceImpl implements MediaAlbumService {
         album.setName(trimmedName);
 
         MediaAlbum saved = mediaAlbumRepository.save(album);
-        return mediaAlbumMapper.toResponse(saved, 0L);
+        return toResponse(saved, 0L);
     }
 
     @Override
@@ -71,7 +74,7 @@ class MediaAlbumServiceImpl implements MediaAlbumService {
 
         long assetCount = mediaAlbumRepository.countAssetsByAlbumId(albumId);
         Page<MediaAsset> assetPage = mediaAssetRepository.findByAlbumId(albumId, assetPageable);
-        PageResponse<MediaAssetResponse> assets = PageResponse.from(assetPage.map(mediaAssetMapper::toResponse));
+        PageResponse<MediaAssetResponse> assets = PageResponse.from(assetPage.map(this::assetResponse));
 
         return MediaAlbumDetailResponse.builder()
                 .id(album.getId())
@@ -79,6 +82,7 @@ class MediaAlbumServiceImpl implements MediaAlbumService {
                 .name(album.getName())
                 .description(album.getDescription())
                 .coverUrl(album.getCoverUrl())
+                .coverViewUrl(coverViewUrl(album))
                 .assetCount(assetCount)
                 .assets(assets)
                 .createdAt(album.getCreatedAt())
@@ -99,7 +103,7 @@ class MediaAlbumServiceImpl implements MediaAlbumService {
 
         Page<MediaAlbumResponse> responsePage = page.map(album -> {
             long assetCount = mediaAlbumRepository.countAssetsByAlbumId(album.getId());
-            return mediaAlbumMapper.toResponse(album, assetCount);
+            return toResponse(album, assetCount);
         });
 
         return PageResponse.from(responsePage);
@@ -125,7 +129,31 @@ class MediaAlbumServiceImpl implements MediaAlbumService {
 
         MediaAlbum updated = mediaAlbumRepository.save(album);
         long assetCount = mediaAlbumRepository.countAssetsByAlbumId(albumId);
-        return mediaAlbumMapper.toResponse(updated, assetCount);
+        return toResponse(updated, assetCount);
+    }
+
+    private MediaAlbumResponse toResponse(MediaAlbum album, long count) {
+        MediaAlbumResponse response = mediaAlbumMapper.toResponse(album, count);
+        response.setCoverViewUrl(coverViewUrl(album));
+        return response;
+    }
+
+    private String coverViewUrl(MediaAlbum album) {
+        if (album.getCoverUrl() == null) return null;
+        return mediaAssetRepository.findFirstByAlbumIdAndFileUrl(album.getId(), album.getCoverUrl())
+                .map(this::signedUrl).orElse(null);
+    }
+
+    private MediaAssetResponse assetResponse(MediaAsset asset) {
+        MediaAssetResponse response = mediaAssetMapper.toResponse(asset);
+        response.setViewUrl(signedUrl(asset));
+        return response;
+    }
+
+    private String signedUrl(MediaAsset asset) {
+        PrivateMediaFileResponse signed = storageService.mediaAssetDownload(asset.getFileUrl(),
+                asset.getUploader() == null ? null : asset.getUploader().getId());
+        return signed == null ? null : signed.url();
     }
 
     @Override

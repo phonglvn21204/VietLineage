@@ -21,6 +21,7 @@ public class MediaAlbumDetailResponse {
     private String name;
     private String description;
     private String coverUrl;
+    private String coverViewUrl;
     private long assetCount;
     private PageResponse<MediaAssetResponse> assets;
     private LocalDateTime createdAt;

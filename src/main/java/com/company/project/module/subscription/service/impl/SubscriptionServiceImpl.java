@@ -43,6 +43,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -180,10 +181,29 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
     @Override
     @Transactional
     public SubscriptionOrderResponse cancel(Long orderId, long version) {
-        User buyer = access.caller();
-        SubscriptionOrder row = orders.findByIdAndBuyerIdAndOrderStateIsNotNull(orderId, buyer.getId())
+        access.caller();
+        SubscriptionOrder row = orders.findByIdAndOrderStateIsNotNull(orderId)
                 .orElseThrow(SubscriptionException::missing);
         access.owner(row.getClan().getId(), true);
+        return cancelPending(row, version);
+    }
+
+    @Override
+    public SubscriptionOrderResponse clanOrder(Long clanId, Long orderId, String clientIp) {
+        access.reader(clanId);
+        return orderResponse(orders.findByIdAndClanIdAndOrderStateIsNotNull(orderId, clanId)
+                .orElseThrow(SubscriptionException::missing), clientIp);
+    }
+
+    @Override
+    @Transactional
+    public SubscriptionOrderResponse cancelClanOrder(Long clanId, Long orderId, long version) {
+        access.owner(clanId, true);
+        return cancelPending(orders.findByIdAndClanIdAndOrderStateIsNotNull(orderId, clanId)
+                .orElseThrow(SubscriptionException::missing), version);
+    }
+
+    private SubscriptionOrderResponse cancelPending(SubscriptionOrder row, long version) {
         em.lock(row, LockModeType.PESSIMISTIC_WRITE);
         em.refresh(row);
         if (row.getVersion() != version) {
@@ -194,8 +214,36 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
         }
         row.setOrderState(SubscriptionOrderState.CANCELLED);
         orders.flush();
-        audit(buyer, "SUBSCRIPTION_ORDER_CANCEL", row);
+        audit(access.caller(), "SUBSCRIPTION_ORDER_CANCEL", row);
         return orderResponse(row, null);
+    }
+
+    @Override
+    @Transactional
+    public ClanSubscriptionResponse cancelSubscription(Long clanId, long periodId) {
+        access.owner(clanId, true);
+        Instant now = Instant.now();
+        ClanSubscriptionPeriod last = periods.findFirstByClanIdOrderByEndsAtDesc(clanId)
+                .filter(period -> period.getEndsAt().isAfter(now)).orElseThrow(SubscriptionException::state);
+        // The last paid period is the revision: do not cancel an unseen paid renewal.
+        if (last.getId() != periodId) {
+            throw SubscriptionException.version();
+        }
+        if (last.getCancellationRequestedAt() == null) {
+            last.setCancellationRequestedAt(now.truncatedTo(ChronoUnit.MICROS));
+            periods.flush();
+            audits.append(new AuditEntry(access.caller().getId(), "SUBSCRIPTION_CANCEL_AT_PERIOD_END",
+                    "CLAN_SUBSCRIPTION_PERIOD", last.getId(), Map.of("clanId", clanId,
+                            "effectiveAtEpochMilli", last.getEndsAt().toEpochMilli())));
+        }
+        // A checkout opened before cancellation must not silently extend the paid term.
+        orders.findByClanIdAndOrderState(clanId, SubscriptionOrderState.PENDING).ifPresent(pending -> {
+            boolean expired = !pending.getPaymentExpiresAt().isAfter(now);
+            pending.setOrderState(expired ? SubscriptionOrderState.EXPIRED : SubscriptionOrderState.CANCELLED);
+            orders.flush();
+            audit(access.caller(), expired ? "SUBSCRIPTION_ORDER_EXPIRED" : "SUBSCRIPTION_ORDER_CANCEL", pending);
+        });
+        return effective(clanId);
     }
 
     @Override
@@ -347,12 +395,14 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
                     || order.getMaxTreesSnapshot() < 0 || order.getMaxMembersSnapshot() < 0) {
                 throw SubscriptionException.payment();
             }
+            var last = periods.findFirstByClanIdOrderByEndsAtDesc(clanId).orElseThrow(SubscriptionException::payment);
             return new ClanSubscriptionResponse(clanId, order.getPlanCodeSnapshot(), period.getStartsAt(),
-                    period.getEndsAt(), order.getMaxTreesSnapshot(), order.getMaxMembersSnapshot());
+                    period.getEndsAt(), order.getMaxTreesSnapshot(), order.getMaxMembersSnapshot(),
+                    last.getId(), last.getEndsAt(), last.getCancellationRequestedAt());
         }).orElseGet(() -> {
             var settings = policy.current();
             return new ClanSubscriptionResponse(clanId, "FREE", null, null,
-                    settings.getFreeMaxTrees(), settings.getFreeMaxMembers());
+                    settings.getFreeMaxTrees(), settings.getFreeMaxMembers(), null, null, null);
         });
     }
 

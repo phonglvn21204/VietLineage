@@ -1,5 +1,6 @@
 package com.company.project.module.platformadmin;
 
+import com.company.project.common.security.PlatformAdminAccess;
 import com.company.project.module.audit.entity.AuditLog;
 import com.company.project.module.audit.repository.AuditLogRepository;
 import com.company.project.module.event.EventIntegrationFixture;
@@ -23,13 +24,19 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 class PlatformAdminEndpointsIntegrationTest extends EventIntegrationFixture {
+    @SpyBean private PlatformAdminAccess adminAccess;
     @Autowired private AuditLogRepository audits;
     @Autowired private SubscriptionRepository plans;
     @Autowired private SubscriptionOrderRepository orders;
@@ -37,6 +44,22 @@ class PlatformAdminEndpointsIntegrationTest extends EventIntegrationFixture {
     @Autowired private ClanSubscriptionPeriodRepository periods;
     private long auditBaseline;
     private int statusAuditBaseline;
+
+    @Test
+    void adminReadsAllowTheAuthorizationRowLock() throws Exception {
+        User admin = platformAdmin();
+        doAnswer(invocation -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
+            assertThat(TransactionSynchronizationManager.isCurrentTransactionReadOnly()).isFalse();
+            return invocation.callRealMethod();
+        }).when(adminAccess).require();
+
+        send(admin, "GET", "/api/v1/admin/stats/overview", null, 200);
+        send(admin, "GET", "/api/v1/admin/clans", null, 200);
+        send(admin, "GET", "/api/v1/admin/audit-logs", null, 200);
+        verify(adminAccess, times(3)).require();
+        assertThat(audits.count()).isEqualTo(auditBaseline);
+    }
 
     @BeforeEach
     void forbearance() {

@@ -13,6 +13,7 @@ public interface MediaAssetMapper {
     @Mapping(target = "albumName", source = "album.name")
     @Mapping(target = "uploaderId", source = "uploader.id")
     @Mapping(target = "uploaderName", source = "uploader.fullName")
+    @Mapping(target = "viewUrl", ignore = true)
     MediaAssetResponse toResponse(MediaAsset asset);
 
     @Mapping(target = "id", ignore = true)

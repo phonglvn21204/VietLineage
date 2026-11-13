@@ -44,4 +44,6 @@ public class ClanSubscriptionPeriod extends BaseEntity {
 
     @Column(nullable = false)
     private Instant endsAt;
+
+    private Instant cancellationRequestedAt;
 }

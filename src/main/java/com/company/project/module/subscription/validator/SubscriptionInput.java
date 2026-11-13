@@ -33,6 +33,15 @@ public final class SubscriptionInput {
         return new CancelSubscriptionOrderRequest(version(value));
     }
 
+    public static long cancelSubscription(String raw) {
+        JsonNode value = parse(raw, Set.of("periodId"));
+        JsonNode field = value.path("periodId");
+        if (value.size() != 1 || !field.isIntegralNumber() || !field.canConvertToLong() || field.longValue() <= 0) {
+            throw SubscriptionException.invalid();
+        }
+        return field.longValue();
+    }
+
     public static void contentType(String value) {
         try {
             if (value == null || !MediaType.APPLICATION_JSON.includes(MediaType.parseMediaType(value))) {

@@ -22,6 +22,8 @@ import com.company.project.module.media.repository.MediaAssetRepository;
 import com.company.project.module.media.service.MediaAssetService;
 import com.company.project.module.media.support.MediaAuthorization;
 import com.company.project.module.media.validator.MediaInputValidator;
+import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
+import com.company.project.module.storage.service.StorageService;
 import com.company.project.module.user.entity.User;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +45,7 @@ class MediaAssetServiceImpl implements MediaAssetService {
     private final MediaAssetMapper mediaAssetMapper;
     private final MediaAuthorization mediaAuthorization;
     private final MediaInputValidator mediaInputValidator;
+    private final StorageService storageService;
 
     @Override
     @Transactional
@@ -64,18 +67,27 @@ class MediaAssetServiceImpl implements MediaAssetService {
         asset.setUploader(uploader);
 
         MediaAsset saved = mediaAssetRepository.save(asset);
-        return mediaAssetMapper.toResponse(saved);
+        return toResponse(saved);
     }
 
     @Override
     public MediaAssetResponse getAsset(Long clanId, Long assetId) {
         mediaAuthorization.requireMember(clanId);
 
-        MediaAsset asset = mediaAssetRepository.findById(assetId)
+        MediaAsset asset = mediaAssetRepository.findByIdAndAlbumClanId(assetId, clanId)
                 .orElseThrow(() -> new MediaAssetNotFoundException(assetId));
+        return toResponse(asset);
+    }
 
-        validateAssetBelongsToClan(asset, clanId);
-        return mediaAssetMapper.toResponse(asset);
+    @Override
+    public PrivateMediaFileResponse getAssetDownload(Long clanId, Long assetId) {
+        mediaAuthorization.requireMember(clanId);
+        MediaAsset asset = mediaAssetRepository.findByIdAndAlbumClanId(assetId, clanId)
+                .orElseThrow(() -> new MediaAssetNotFoundException(assetId));
+        PrivateMediaFileResponse signed = storageService.mediaAssetDownload(asset.getFileUrl(),
+                asset.getUploader() == null ? null : asset.getUploader().getId());
+        if (signed == null) throw MediaException.invalidRequest("Media asset is not in private storage");
+        return signed;
     }
 
     @Override
@@ -100,7 +112,7 @@ class MediaAssetServiceImpl implements MediaAssetService {
             }
         }
 
-        return PageResponse.from(page.map(mediaAssetMapper::toResponse));
+        return PageResponse.from(page.map(this::toResponse));
     }
 
     @Override
@@ -133,7 +145,7 @@ class MediaAssetServiceImpl implements MediaAssetService {
         }
 
         MediaAsset updated = mediaAssetRepository.save(asset);
-        return mediaAssetMapper.toResponse(updated);
+        return toResponse(updated);
     }
 
     @Override
@@ -205,7 +217,15 @@ class MediaAssetServiceImpl implements MediaAssetService {
         validateMemberBelongsToClan(member, clanId);
 
         Page<MediaAsset> page = mediaAssetRepository.findByFamilyMemberId(memberId, pageable);
-        return PageResponse.from(page.map(mediaAssetMapper::toResponse));
+        return PageResponse.from(page.map(this::toResponse));
+    }
+
+    private MediaAssetResponse toResponse(MediaAsset asset) {
+        MediaAssetResponse response = mediaAssetMapper.toResponse(asset);
+        PrivateMediaFileResponse signed = storageService.mediaAssetDownload(asset.getFileUrl(),
+                asset.getUploader() == null ? null : asset.getUploader().getId());
+        if (signed != null) response.setViewUrl(signed.url());
+        return response;
     }
 
     private void validateAssetBelongsToClan(MediaAsset asset, Long clanId) {

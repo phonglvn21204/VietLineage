@@ -23,6 +23,8 @@ import com.company.project.module.clan.service.ClanAuthorization;
 import com.company.project.module.clan.service.ClanService;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.repository.UserRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -55,6 +57,7 @@ class ClanServiceImpl implements ClanService {
     private final ClanMapper clanMapper;
     private final ClanAuthorization clanAuthorization;
     private final Validator validator;
+    private final EntityManager em;
 
     @Override
     @Transactional
@@ -79,13 +82,20 @@ class ClanServiceImpl implements ClanService {
 
     @Override
     public ClanResponse getClanById(Long id) {
-        return clanRepository.findById(id).map(clanMapper::toResponse)
+        Long userId = clanAuthorization.caller().getId();
+        Clan clan = clanRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", id));
+        if ((clan.getOwner() == null || !userId.equals(clan.getOwner().getId()))
+                && !membershipRepository.existsByUserIdAndClanIdAndStatus(userId, id, MembershipStatus.ACTIVE)) {
+            throw new ResourceNotFoundException("Clan", id);
+        }
+        return clanMapper.toResponse(clan);
     }
 
     @Override
     public PageResponse<ClanResponse> getAllClans(Pageable pageable) {
-        return PageResponse.from(clanRepository.findAll(pageable).map(clanMapper::toResponse));
+        return PageResponse.from(clanRepository.findAccessibleByUserId(
+                clanAuthorization.caller().getId(), pageable).map(clanMapper::toResponse));
     }
 
     @Override
@@ -273,6 +283,7 @@ class ClanServiceImpl implements ClanService {
         }
         Clan clan = clanRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", id));
+        em.refresh(clan, LockModeType.PESSIMISTIC_WRITE);
         clanAuthorization.requireOwner(clan);
         User currentOwner = clan.getOwner();
         Long newOwnerId = request.getNewOwnerUserId();

@@ -12,7 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
@@ -20,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.net.URI;
 import java.util.Map;
 import java.util.UUID;
 
@@ -136,6 +139,50 @@ class S3StorageServiceImpl implements StorageService {
     @Override
     public PrivateMediaFileResponse privateMediaDownload(String key) {
         return privateFiles.download(key);
+    }
+
+    @Override
+    public PrivateMediaFileResponse mediaAssetDownload(String storedUrl, Long uploaderId) {
+        String key = mediaObjectKey(storedUrl, uploaderId);
+        if (key == null) return null;
+        if (!configured) {
+            throw new ServiceUnavailableException("Storage service is not configured");
+        }
+        try {
+            var signed = s3Presigner.presignGetObject(GetObjectPresignRequest.builder()
+                    .signatureDuration(Duration.ofMinutes(Math.min(durationMinutes, 5)))
+                    .getObjectRequest(GetObjectRequest.builder().bucket(bucket).key(key).build())
+                    .build());
+            return new PrivateMediaFileResponse(signed.url().toString(), "GET", signed.expiration(), Map.of());
+        } catch (RuntimeException failure) {
+            throw new ServiceUnavailableException("Media storage is unavailable");
+        }
+    }
+
+    /** Only URLs issued for this bucket and this uploader can be converted to object keys. */
+    private String mediaObjectKey(String storedUrl, Long uploaderId) {
+        if (storedUrl == null || uploaderId == null || uploaderId <= 0) return null;
+        String key = null;
+        String[] bases = {publicBaseUrl, endpoint == null || endpoint.isBlank() ? null
+                : endpoint.replaceAll("/+$", "") + "/" + bucket};
+        for (String candidate : bases) {
+            if (candidate == null || candidate.isBlank()) continue;
+            String base = candidate.replaceAll("/+$", "");
+            if (storedUrl.startsWith(base + "/")) {
+                key = storedUrl.substring(base.length() + 1);
+                break;
+            }
+        }
+        if (key == null || !key.matches("media/" + uploaderId
+                + "/[0-9]{4}-[0-9]{2}/[0-9a-f-]{36}\\.(jpg|png|webp|gif)")) return null;
+        try {
+            URI uri = URI.create(storedUrl);
+            if (!("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))
+                    || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null) return null;
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+        return key;
     }
 
     private String buildPublicUrl(String objectKey) {

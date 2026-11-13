@@ -20,6 +20,7 @@ public class MediaAlbumResponse {
     private String name;
     private String description;
     private String coverUrl;
+    private String coverViewUrl;
     private long assetCount;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

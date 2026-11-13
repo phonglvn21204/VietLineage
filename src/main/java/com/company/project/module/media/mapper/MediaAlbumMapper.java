@@ -15,6 +15,7 @@ public interface MediaAlbumMapper {
     @Mapping(target = "name", source = "album.name")
     @Mapping(target = "description", source = "album.description")
     @Mapping(target = "coverUrl", source = "album.coverUrl")
+    @Mapping(target = "coverViewUrl", ignore = true)
     @Mapping(target = "createdAt", source = "album.createdAt")
     @Mapping(target = "updatedAt", source = "album.updatedAt")
     MediaAlbumResponse toResponse(MediaAlbum album, long assetCount);

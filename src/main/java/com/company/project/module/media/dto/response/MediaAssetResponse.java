@@ -22,6 +22,7 @@ public class MediaAssetResponse {
     private Long uploaderId;
     private String uploaderName;
     private String fileUrl;
+    private String viewUrl;
     private String thumbnailUrl;
     private MediaType mediaType;
     private String mimeType;
