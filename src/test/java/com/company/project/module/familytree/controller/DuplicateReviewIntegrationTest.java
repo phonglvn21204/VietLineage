@@ -126,8 +126,8 @@ class DuplicateReviewIntegrationTest extends DuplicateReviewFixture {
         decide("DISMISS", 201);
         var before = preview();
         send(owner, "POST", treeBase() + "/relationships", Map.of("fromMemberId", member.getId(),
-                "toMemberId", candidate.getId(), "relationshipType", "PARTNER", "episode", "synthetic",
-                "sourceNote", "Synthetic source", "status", "ACCEPTED"), 201);
+                "toMemberId", candidate.getId(), "relationshipType", "PARTNER", "partnershipState", "ACTIVE",
+                "episode", "synthetic", "sourceNote", "Synthetic source", "status", "ACCEPTED"), 201);
         var after = preview();
         assertThat(after.path("aVersion")).isEqualTo(before.path("aVersion"));
         assertThat(after.path("bVersion")).isEqualTo(before.path("bVersion"));
@@ -144,8 +144,8 @@ class DuplicateReviewIntegrationTest extends DuplicateReviewFixture {
         long edgeId = 0;
         for (var subject : List.of(member, candidate)) {
             edgeId = send(owner, "POST", treeBase() + "/relationships", Map.of("fromMemberId", subject.getId(),
-                    "toMemberId", third.getId(), "relationshipType", "PARTNER", "episode", "synthetic",
-                    "sourceNote", "Synthetic evidence", "status", "ACCEPTED"), 201).at("/data/id").asLong();
+                    "toMemberId", third.getId(), "relationshipType", "PARTNER", "partnershipState", "ACTIVE",
+                    "episode", "synthetic", "sourceNote", "Synthetic evidence", "status", "ACCEPTED"), 201).at("/data/id").asLong();
         }
         decide("DISMISS", 201);
         var before = preview();
@@ -212,9 +212,14 @@ class DuplicateReviewIntegrationTest extends DuplicateReviewFixture {
                 Map.of("expectedVersion", candidate.getVersion(), "dateOfBirth", "2000-05-12", "dateOfDeath", "2020-05-12"), 200);
         send(owner, "PATCH", "/api/v1/family-members/" + member.getId(), patchBody("dateOfDeath", "2020-05-12"), 200);
         decide("CONFIRM", 201);
+        var otherParent = newMember(tree, "Synthetic other parent");
+        send(owner, "POST", treeBase() + "/relationships", Map.of("fromMemberId", member.getId(),
+                "toMemberId", otherParent.getId(), "relationshipType", "SPOUSE", "partnershipState", "ACTIVE",
+                "sourceNote", "Synthetic marriage", "status", "ACCEPTED"), 201);
         send(owner, "POST", treeBase() + "/relationships", Map.of("fromMemberId", member.getId(),
                 "toMemberId", candidate.getId(), "relationshipType", "PARENT_CHILD", "parentageKind", "BIOLOGICAL",
-                "parentRole", "FATHER", "sourceNote", "Synthetic parent", "status", "ACCEPTED"), 201);
+                "parentRole", "FATHER", "otherParentId", otherParent.getId(),
+                "sourceNote", "Synthetic parent", "status", "ACCEPTED"), 201);
         var p = send(owner, "GET", treeBase() + "/merge-preview?sourceMemberId=" + member.getId()
                 + "&targetMemberId=" + candidate.getId(), null, 200).path("data");
         assertThat(p.path("conflicts").isEmpty()).isFalse();

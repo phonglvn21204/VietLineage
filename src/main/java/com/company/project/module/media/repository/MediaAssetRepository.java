@@ -22,6 +22,8 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
 
     Optional<MediaAsset> findByIdAndAlbumClanId(Long id, Long clanId);
 
+    Optional<MediaAsset> findFirstByAlbumIdAndFileUrl(Long albumId, String fileUrl);
+
     long countByAlbumId(Long albumId);
 
     @Query("SELECT a FROM MediaAsset a JOIN a.familyMembers m WHERE m.id = :memberId")

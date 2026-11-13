@@ -7,6 +7,7 @@ import com.company.project.module.media.dto.request.UpdateMediaAssetRequest;
 import com.company.project.module.media.dto.response.MediaAssetResponse;
 import com.company.project.module.media.enums.MediaType;
 import com.company.project.module.media.service.MediaAssetService;
+import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -57,6 +58,13 @@ public class ClanMediaAssetController {
             @PathVariable Long clanId,
             @PathVariable Long assetId) {
         return ApiResponse.success(mediaAssetService.getAsset(clanId, assetId));
+    }
+
+    @GetMapping("/media-assets/{assetId}/download-url")
+    public ApiResponse<PrivateMediaFileResponse> downloadUrl(
+            @PathVariable Long clanId,
+            @PathVariable Long assetId) {
+        return ApiResponse.success(mediaAssetService.getAssetDownload(clanId, assetId));
     }
 
     @PatchMapping("/media-assets/{assetId}")

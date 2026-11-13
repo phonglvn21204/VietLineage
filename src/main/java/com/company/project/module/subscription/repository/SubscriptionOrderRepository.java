@@ -14,6 +14,8 @@ public interface SubscriptionOrderRepository extends JpaRepository<SubscriptionO
     Optional<SubscriptionOrder> findByBuyerIdAndIdempotencyKey(Long buyerId, String idempotencyKey);
     Optional<SubscriptionOrder> findByClanIdAndOrderState(Long clanId, SubscriptionOrderState state);
     Optional<SubscriptionOrder> findByIdAndBuyerIdAndOrderStateIsNotNull(Long id, Long buyerId);
+    Optional<SubscriptionOrder> findByIdAndClanIdAndOrderStateIsNotNull(Long id, Long clanId);
+    Optional<SubscriptionOrder> findByIdAndOrderStateIsNotNull(Long id);
     Page<SubscriptionOrder> findByBuyerIdAndOrderStateIsNotNull(Long buyerId, Pageable pageable);
     Page<SubscriptionOrder> findByClanIdAndOrderStateIsNotNull(Long clanId, Pageable pageable);
     Optional<SubscriptionOrder> findByOrderCode(String orderCode);
@@ -29,7 +31,8 @@ public interface SubscriptionOrderRepository extends JpaRepository<SubscriptionO
     @Query("select o from SubscriptionOrder o where (:code is null or o.orderCode = :code) "
             + "and (:clan is null or o.clan.id = :clan) and (:buyer is null or o.buyer.id = :buyer) "
             + "and (:state is null or o.orderState = :state) "
-            + "and (:fromT is null or o.createdAt >= :fromT) and (:toT is null or o.createdAt <= :toT)")
+            + "and (cast(:fromT as timestamp) is null or o.createdAt >= :fromT) "
+            + "and (cast(:toT as timestamp) is null or o.createdAt <= :toT)")
     Page<SubscriptionOrder> searchForAdministration(@Param("code") String code, @Param("clan") Long clanId,
             @Param("buyer") Long buyerId, @Param("state") SubscriptionOrderState state,
             @Param("fromT") LocalDateTime from, @Param("toT") LocalDateTime to, Pageable pageable);

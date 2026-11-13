@@ -15,6 +15,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
@@ -25,6 +27,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.mockito.ArgumentCaptor;
 
 @ExtendWith(MockitoExtension.class)
 class StorageServiceTest {
@@ -198,6 +201,28 @@ class StorageServiceTest {
         PresignedUploadResponse response = noCdnService.generatePresignedUploadUrl(5L, request);
 
         assertThat(response.getPublicUrl()).isEqualTo("https://r2.example.com/vietlineage-media/" + response.getObjectKey());
+    }
+
+    @Test
+    void mediaAssetDownload_signsOnlyMatchingBucketAndUploader() throws Exception {
+        String key = "media/42/2026-11/3a10aa3f-7de7-4cdc-9a8f-fd4613778bd7.png";
+        PresignedGetObjectRequest presigned = mock(PresignedGetObjectRequest.class);
+        when(presigned.url()).thenReturn(new URL("https://dummy.r2.cloudflarestorage.com/signed"));
+        when(presigned.expiration()).thenReturn(Instant.now().plus(Duration.ofMinutes(10)));
+        when(s3Presigner.presignGetObject(any(GetObjectPresignRequest.class))).thenReturn(presigned);
+
+        var result = storageService.mediaAssetDownload("https://cdn.vietlineage.vn/" + key, 42L);
+        assertThat(result.httpMethod()).isEqualTo("GET");
+        assertThat(result.url()).endsWith("/signed");
+        ArgumentCaptor<GetObjectPresignRequest> request = ArgumentCaptor.forClass(GetObjectPresignRequest.class);
+        verify(s3Presigner).presignGetObject(request.capture());
+        assertThat(request.getValue().getObjectRequest().bucket()).isEqualTo("vietlineage-media");
+        assertThat(request.getValue().getObjectRequest().key()).isEqualTo(key);
+
+        assertThat(storageService.mediaAssetDownload("https://cdn.vietlineage.vn/" + key, 7L)).isNull();
+        assertThat(storageService.mediaAssetDownload("https://elsewhere.example/" + key, 42L)).isNull();
+        assertThat(storageService.mediaAssetDownload("https://cdn.vietlineage.vn/" + key + "?x=1", 42L)).isNull();
+        verify(s3Presigner).presignGetObject(any(GetObjectPresignRequest.class));
     }
 }
 

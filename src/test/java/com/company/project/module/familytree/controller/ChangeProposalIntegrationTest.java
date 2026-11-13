@@ -98,6 +98,27 @@ class ChangeProposalIntegrationTest extends GenealogyTestFixture {
 
     @Test
     void cycleRecheckedAtApprovalAndRejectionDoesNotApply() throws Exception {
+        var otherParent = newMember(tree, "Other parent");
+        for (var subject : List.of(a, b)) {
+            mvc.perform(
+                            post(base() + "/relationships")
+                                    .header("Authorization", bearer(owner))
+                                    .contentType("application/json")
+                                    .content(
+                                            json.writeValueAsString(
+                                                    Map.of(
+                                                            "fromMemberId",
+                                                            subject.getId(),
+                                                            "toMemberId",
+                                                            otherParent.getId(),
+                                                            "relationshipType",
+                                                            "SPOUSE",
+                                                            "partnershipState",
+                                                            "ACTIVE",
+                                                            "sourceNote",
+                                                            "Hôn phối"))))
+                    .andExpect(status().isCreated());
+        }
         var payload =
                 Map.of(
                         "fromMemberId",
@@ -110,6 +131,8 @@ class ChangeProposalIntegrationTest extends GenealogyTestFixture {
                         "BIOLOGICAL",
                         "parentRole",
                         "FATHER",
+                        "otherParentId",
+                        otherParent.getId(),
                         "sourceNote",
                         "Nguồn");
         long id = propose("CREATE_RELATIONSHIP", null, payload);

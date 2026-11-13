@@ -20,5 +20,8 @@ public interface StorageService {
     String sealPrivateMedia(String sourceKey, String sealedKey, String contentType, long size);
 
     PrivateMediaFileResponse privateMediaDownload(String key);
+
+    /** Signs a read of a media asset stored in the configured media bucket; returns null for external URLs. */
+    PrivateMediaFileResponse mediaAssetDownload(String storedUrl, Long uploaderId);
 }
 

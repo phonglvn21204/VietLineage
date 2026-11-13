@@ -18,9 +18,10 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
      */
     @Query("select a from AuditLog a where (:actor is null or (a.actor is not null and a.actor.id = :actor)) "
             + "and (:type is null or a.entityType = :type) "
-            + "and (:action is null or lower(a.action) like lower(concat(:action, '%'))) "
+            + "and (:action is null or lower(a.action) like lower(concat(cast(:action as string), '%'))) "
             + "and (:entity is null or a.entityId = :entity) "
-            + "and (:fromT is null or a.createdAt >= :fromT) and (:toT is null or a.createdAt <= :toT)")
+            + "and (cast(:fromT as timestamp) is null or a.createdAt >= :fromT) "
+            + "and (cast(:toT as timestamp) is null or a.createdAt <= :toT)")
     Page<AuditLog> searchForAdministration(@Param("actor") Long actorId, @Param("type") String entityType,
             @Param("action") String action, @Param("entity") Long entityId, @Param("fromT") LocalDateTime from,
             @Param("toT") LocalDateTime to, Pageable pageable);

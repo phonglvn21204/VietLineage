@@ -31,6 +31,8 @@ public interface ClanWebsiteRepository extends JpaRepository<ClanWebsite, Long> 
             + "and ac.issuedAt<=:now and ac.validUntil>:now)))";
     Optional<ClanWebsite> findByClanId(Long clanId);
 
+    boolean existsBySlug(String slug);
+
     @Query(value = "select id from clan_websites where clan_id=:clanId for update", nativeQuery = true)
     Optional<Long> lockId(@Param("clanId") Long clanId);
 

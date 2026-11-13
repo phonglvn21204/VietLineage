@@ -20,7 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+// The admin gate holds a user-row lock, which PostgreSQL forbids in read-only transactions.
+@Transactional
 public class AdminClanServiceImpl implements AdminClanService {
     private final PlatformAdminAccess access;
     private final ClanRepository clans;

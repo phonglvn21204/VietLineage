@@ -81,6 +81,29 @@ public class SubscriptionController {
         return ApiResponse.success(service.cancel(orderId, SubscriptionInput.cancel(body).version()));
     }
 
+    @GetMapping("/clans/{clanId}/subscription-orders/{orderId}")
+    public ApiResponse<SubscriptionOrderResponse> clanOrder(@PathVariable Long clanId,
+            @PathVariable Long orderId, HttpServletRequest request) {
+        return ApiResponse.success(service.clanOrder(clanId, orderId, request.getRemoteAddr()));
+    }
+
+    @PostMapping("/clans/{clanId}/subscription-orders/{orderId}/cancel")
+    public ApiResponse<SubscriptionOrderResponse> cancelClanOrder(@PathVariable Long clanId,
+            @PathVariable Long orderId,
+            @RequestHeader(value = "Content-Type", required = false) String contentType,
+            @RequestBody String body) {
+        SubscriptionInput.contentType(contentType);
+        return ApiResponse.success(service.cancelClanOrder(clanId, orderId, SubscriptionInput.cancel(body).version()));
+    }
+
+    @PostMapping("/clans/{clanId}/subscription/cancel")
+    public ApiResponse<ClanSubscriptionResponse> cancelSubscription(@PathVariable Long clanId,
+            @RequestHeader(value = "Content-Type", required = false) String contentType,
+            @RequestBody String body) {
+        SubscriptionInput.contentType(contentType);
+        return ApiResponse.success(service.cancelSubscription(clanId, SubscriptionInput.cancelSubscription(body)));
+    }
+
     @GetMapping("/clans/{clanId}/subscription")
     public ApiResponse<ClanSubscriptionResponse> subscription(@PathVariable Long clanId) {
         return ApiResponse.success(service.subscription(clanId));

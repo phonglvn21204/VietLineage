@@ -145,6 +145,27 @@ class VietnameseSourceFactsIntegrationTest extends GenealogyTestFixture {
         c.setDateOfBirth(LocalDate.of(1808, 1, 1));
         members.saveAndFlush(p);
         members.saveAndFlush(c);
+        var mother = newMember(tree, "Mother");
+        mother.setDateOfBirth(LocalDate.of(1780, 1, 1));
+        members.saveAndFlush(mother);
+        mvc.perform(
+                        post("/api/v1/family-trees/" + tree.getId() + "/relationships")
+                                .header("Authorization", bearer(owner))
+                                .contentType("application/json")
+                                .content(
+                                        json.writeValueAsString(
+                                                Map.of(
+                                                        "fromMemberId",
+                                                        p.getId(),
+                                                        "toMemberId",
+                                                        mother.getId(),
+                                                        "relationshipType",
+                                                        "SPOUSE",
+                                                        "partnershipState",
+                                                        "ACTIVE",
+                                                        "sourceNote",
+                                                        "Hôn phối"))))
+                .andExpect(status().isCreated());
         var body =
                 Map.of(
                         "fromMemberId",
@@ -157,6 +178,8 @@ class VietnameseSourceFactsIntegrationTest extends GenealogyTestFixture {
                         "BIOLOGICAL",
                         "parentRole",
                         "FATHER",
+                        "otherParentId",
+                        mother.getId(),
                         "sourceNote",
                         "Theo gia phả cũ");
         long id =

@@ -344,6 +344,27 @@ class MemberLifecycleIntegrationTest extends GenealogyTestFixture {
         target.setDateOfBirth(LocalDate.of(1900, 1, 1));
         members.saveAndFlush(source);
         members.saveAndFlush(target);
+        var otherParent = newMember(tree, "Other parent");
+        otherParent.setDateOfBirth(LocalDate.of(1890, 1, 1));
+        members.saveAndFlush(otherParent);
+        mvc.perform(
+                        post(base() + "/relationships")
+                                .header("Authorization", bearer(owner))
+                                .contentType("application/json")
+                                .content(
+                                        json.writeValueAsString(
+                                                Map.of(
+                                                        "fromMemberId",
+                                                        source.getId(),
+                                                        "toMemberId",
+                                                        otherParent.getId(),
+                                                        "relationshipType",
+                                                        "SPOUSE",
+                                                        "partnershipState",
+                                                        "ACTIVE",
+                                                        "sourceNote",
+                                                        "Hôn phối"))))
+                .andExpect(status().isCreated());
         mvc.perform(
                         post(base() + "/relationships")
                                 .header("Authorization", bearer(owner))
@@ -361,6 +382,8 @@ class MemberLifecycleIntegrationTest extends GenealogyTestFixture {
                                                         "BIOLOGICAL",
                                                         "parentRole",
                                                         "FATHER",
+                                                        "otherParentId",
+                                                        otherParent.getId(),
                                                         "sourceNote",
                                                         "Nguồn"))))
                 .andExpect(status().isConflict());

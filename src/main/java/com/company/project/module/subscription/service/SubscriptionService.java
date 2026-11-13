@@ -18,6 +18,9 @@ public interface SubscriptionService {
     PageResponse<SubscriptionOrderResponse> clanOrders(Long clanId, int page, int size, String clientIp);
     SubscriptionOrderResponse order(Long orderId, String clientIp);
     SubscriptionOrderResponse cancel(Long orderId, long version);
+    SubscriptionOrderResponse clanOrder(Long clanId, Long orderId, String clientIp);
+    SubscriptionOrderResponse cancelClanOrder(Long clanId, Long orderId, long version);
+    ClanSubscriptionResponse cancelSubscription(Long clanId, long periodId);
     ClanSubscriptionResponse subscription(Long clanId);
     SubscriptionUsageResponse usage(Long clanId);
     VnpayIpnResponse ipn(Map<String, String> fields);

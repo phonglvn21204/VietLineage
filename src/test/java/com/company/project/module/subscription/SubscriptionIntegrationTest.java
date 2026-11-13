@@ -203,6 +203,128 @@ class SubscriptionIntegrationTest extends EventIntegrationFixture {
         assertThat(mvc.perform(reused).andReturn().getResponse().getStatus()).isEqualTo(409);
     }
 
+    @Test
+    void newOwnerCanCancelPreviousOwnersPendingOrder() throws Exception {
+        JsonNode created = create("transfer-cancel-key", 201);
+        send(owner, "POST", "/api/v1/clans/" + clan.getId() + "/transfer-ownership",
+                Map.of("newOwnerUserId", reader.getId()), 200);
+        String path = "/api/v1/me/subscription-orders/" + created.path("id").asLong() + "/cancel";
+        Map<String, Long> body = Map.of("version", created.path("version").asLong());
+        send(owner, "POST", path, body, 403);
+        assertThat(send(reader, "POST", path, body, 200).at("/data/state").asText()).isEqualTo("CANCELLED");
+        assertAudit(created.path("id").asLong(), "SUBSCRIPTION_ORDER_CANCEL", reader.getId(), null);
+    }
+
+    @Test
+    void newOwnerCancelsPaidPlanWithoutLosingRemainingTime() throws Exception {
+        properties.saveAndFlush(SubscriptionProperty.builder().subscription(plan)
+                .propertyKey("MAX_RETRO_RESTORATIONS").propertyValue("3").build());
+        JsonNode created = create("transfer-paid-cancel", 201);
+        assertThat(ipn(notification(created.path("orderCode").asText(), "929292921", "1200000", "00", "00")))
+                .isEqualTo("00");
+        var period = periods.findByOrderId(created.path("id").asLong()).orElseThrow();
+        String path = "/api/v1/clans/" + clan.getId() + "/subscription";
+        JsonNode before = send(owner, "GET", path, null, 200).path("data");
+        JsonNode retroBefore = send(owner, "GET", path + "/usage", null, 200).at("/data/retro");
+        send(owner, "POST", "/api/v1/clans/" + clan.getId() + "/transfer-ownership",
+                Map.of("newOwnerUserId", reader.getId()), 200);
+        send(owner, "POST", path + "/cancel", Map.of("periodId", period.getId()), 403);
+        JsonNode cancelled = send(reader, "POST", path + "/cancel", Map.of("periodId", period.getId()), 200).path("data");
+        assertThat(cancelled.path("startsAt")).isEqualTo(before.path("startsAt"));
+        assertThat(cancelled.path("endsAt")).isEqualTo(before.path("endsAt"));
+        assertThat(cancelled.path("planCode")).isEqualTo(before.path("planCode"));
+        assertThat(cancelled.path("maxTrees")).isEqualTo(before.path("maxTrees"));
+        assertThat(cancelled.path("maxMembers")).isEqualTo(before.path("maxMembers"));
+        assertThat(cancelled.path("cancellationRequestedAt").isTextual()).isTrue();
+        assertThat(cancelled.path("paidThrough")).isEqualTo(before.path("endsAt"));
+        assertThat(send(reader, "GET", path + "/usage", null, 200).at("/data/retro")).isEqualTo(retroBefore);
+        assertThat(send(reader, "POST", path + "/cancel", Map.of("periodId", period.getId()), 200).path("data"))
+                .isEqualTo(cancelled);
+        assertThat(subscriptionOrders.findById(created.path("id").asLong()).orElseThrow().getOrderState().name())
+                .isEqualTo("PAID");
+        send(reader, "POST", "/api/v1/family-trees", Map.of("clanId", clan.getId(), "name", "Quota still enforced"), 409);
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            var expired = periods.findById(period.getId()).orElseThrow();
+            expired.setStartsAt(Instant.now().minusSeconds(86400));
+            expired.setEndsAt(Instant.now().minusSeconds(1));
+        });
+        assertThat(send(reader, "GET", path, null, 200).at("/data/planCode").asText()).isEqualTo("FREE");
+    }
+
+    @Test
+    void cancellationKeepsAllPrepaidPeriodsAndManualPaymentCanExtendAgain() throws Exception {
+        JsonNode first = create("prepaid-cancel-first", 201);
+        assertThat(ipn(notification(first.path("orderCode").asText(), "929292922", "1200000", "00", "00")))
+                .isEqualTo("00");
+        JsonNode second = create("prepaid-cancel-second", 201);
+        assertThat(ipn(notification(second.path("orderCode").asText(), "929292923", "1200000", "00", "00")))
+                .isEqualTo("00");
+        var firstPeriod = periods.findByOrderId(first.path("id").asLong()).orElseThrow();
+        var last = periods.findByOrderId(second.path("id").asLong()).orElseThrow();
+        JsonNode pending = create("prepaid-cancel-pending", 201);
+        String path = "/api/v1/clans/" + clan.getId() + "/subscription";
+        send(owner, "POST", path + "/cancel", Map.of("periodId", firstPeriod.getId()), 409);
+        assertThat(periods.findById(last.getId()).orElseThrow().getCancellationRequestedAt()).isNull();
+        JsonNode cancelled = send(owner, "POST", path + "/cancel", Map.of("periodId", last.getId()), 200).path("data");
+        assertThat(Instant.parse(cancelled.path("paidThrough").asText())).isEqualTo(last.getEndsAt());
+        assertThat(periods.findById(firstPeriod.getId()).orElseThrow().getEndsAt()).isEqualTo(firstPeriod.getEndsAt());
+        assertThat(subscriptionOrders.findById(pending.path("id").asLong()).orElseThrow().getOrderState().name())
+                .isEqualTo("CANCELLED");
+        send(owner, "POST", "/api/v1/clans/" + clan.getId() + "/transfer-ownership",
+                Map.of("newOwnerUserId", reader.getId()), 200);
+        assertThat(send(reader, "GET", path, null, 200).path("data")).isEqualTo(cancelled);
+        assertThat(send(reader, "GET", "/api/v1/clans/" + clan.getId() + "/subscription-orders/"
+                + first.path("id").asLong(), null, 200).at("/data/state").asText()).isEqualTo("PAID");
+        owner = reader;
+        JsonNode renewed = create("manual-after-cancel", 201);
+        assertThat(ipn(notification(renewed.path("orderCode").asText(), "929292924", "1200000", "00", "00")))
+                .isEqualTo("00");
+        JsonNode active = send(owner, "GET", path, null, 200).path("data");
+        assertThat(active.path("cancellationRequestedAt").isNull()).isTrue();
+        assertThat(Instant.parse(active.path("paidThrough").asText())).isAfter(last.getEndsAt());
+    }
+
+    @Test
+    void cancellationRejectsNonOwnersFreePlanAndMalformedPayload() throws Exception {
+        String path = "/api/v1/clans/" + clan.getId() + "/subscription/cancel";
+        send(owner, "POST", path, Map.of("periodId", 1), 409);
+        send(reader, "POST", path, Map.of("periodId", 1), 403);
+        send(newUser(), "POST", path, Map.of("periodId", 1), 403);
+        for (Object body : List.of(Map.of("periodId", 0), Map.of("periodId", "1"),
+                Map.of("periodId", 1.5), Map.of("periodId", 1, "endsAt", "2026-01-01"), Map.of())) {
+            send(owner, "POST", path, body, 400);
+        }
+        JsonNode pending = create("clan-cancel-scoped", 201);
+        String orderPath = "/api/v1/clans/" + clan.getId() + "/subscription-orders/" + pending.path("id").asLong();
+        send(owner, "POST", orderPath + "/cancel", Map.of("version", 100), 409);
+        var otherClan = newClan(owner);
+        send(owner, "POST", "/api/v1/clans/" + otherClan.getId() + "/subscription-orders/"
+                + pending.path("id").asLong() + "/cancel", Map.of("version", pending.path("version").asLong()), 404);
+        send(owner, "POST", orderPath + "/cancel", Map.of("version", pending.path("version").asLong()), 200);
+    }
+
+    @Test
+    void cancellationAuditFailureRollsBackAndRetryRecordsOneIntent() throws Exception {
+        JsonNode paid = create("paid-cancel-rollback", 201);
+        assertThat(ipn(notification(paid.path("orderCode").asText(), "929292925", "1200000", "00", "00")))
+                .isEqualTo("00");
+        var period = periods.findByOrderId(paid.path("id").asLong()).orElseThrow();
+        String path = "/api/v1/clans/" + clan.getId() + "/subscription/cancel";
+        doThrow(new IllegalStateException("Synthetic audit failure")).when(audits).saveAndFlush(any(AuditLog.class));
+        try {
+            send(owner, "POST", path, Map.of("periodId", period.getId()), 500);
+            assertThat(periods.findById(period.getId()).orElseThrow().getCancellationRequestedAt()).isNull();
+        } finally {
+            reset(audits);
+        }
+        send(owner, "POST", path, Map.of("periodId", period.getId()), 200);
+        send(owner, "POST", path, Map.of("periodId", period.getId()), 200);
+        var entries = audits.findAll().stream().filter(a -> "SUBSCRIPTION_CANCEL_AT_PERIOD_END".equals(a.getAction())
+                && period.getId().equals(a.getEntityId())).toList();
+        assertThat(entries).hasSize(1);
+        assertThat(entries.get(0).getActor().getId()).isEqualTo(owner.getId());
+    }
+
     private JsonNode create(String key, int expectedStatus) throws Exception {
         var result = mvc.perform(request(HttpMethod.POST, "/api/v1/clans/" + clan.getId() + "/subscription-orders")
                 .header("Authorization", bearer(owner)).header("Idempotency-Key", key)

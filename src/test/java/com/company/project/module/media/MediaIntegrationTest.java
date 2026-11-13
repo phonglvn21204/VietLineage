@@ -311,6 +311,26 @@ class MediaIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
+    void mediaDownloadUrl_requiresMembershipAndAssetInClan() throws Exception {
+        MediaAlbum album = albums.saveAndFlush(MediaAlbum.builder().clan(clan).name("Private Album").build());
+        MediaAsset asset = assets.saveAndFlush(MediaAsset.builder()
+                .album(album).uploader(owner).fileUrl("https://example.com/external.jpg")
+                .mediaType(MediaType.IMAGE).mimeType("image/jpeg").fileSize(100L).build());
+
+        mvc.perform(get("/api/v1/clans/{clanId}/media-assets/{assetId}/download-url", clan.getId(), asset.getId())
+                        .header("Authorization", bearer(stranger)))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/clans/{clanId}/media-assets/{assetId}/download-url", clan.getId(), asset.getId())
+                        .header("Authorization", bearer(member)))
+                .andExpect(status().isBadRequest());
+        Clan otherClan = newClan(stranger);
+        membership(stranger, otherClan, MembershipStatus.ACTIVE);
+        mvc.perform(get("/api/v1/clans/{clanId}/media-assets/{assetId}/download-url", otherClan.getId(), asset.getId())
+                        .header("Authorization", bearer(stranger)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void createAsset_invalidSizeOrMime_failsValidation() throws Exception {
         MediaAlbum album = albums.saveAndFlush(MediaAlbum.builder().clan(clan).name("Album A").build());
 
