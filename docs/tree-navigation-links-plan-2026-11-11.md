@@ -1,5 +1,7 @@
 # Kế hoạch liên kết để mở gia phả bên clan khác
 
+> Cập nhật 2026-11-14: đã xóa mã Java của luồng mời GLK (`genealogy-link-invitations`), gồm controller/service/repository/entity/DTO/enum. Phần mô tả GLK trong hiện trạng bên dưới là lịch sử trước thay đổi. Giữ migration V17 và dữ liệu cũ; TNL cùng mã mời tham gia clan vẫn được giữ.
+
 Ngày: 11/11/2026. Trạng thái: API backend và giao diện frontend trong checkout kế bên đã triển khai; xem tiến độ và giới hạn ở cuối tài liệu.
 
 ## 1. Hành vi sản phẩm cần đạt

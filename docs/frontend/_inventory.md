@@ -2,6 +2,7 @@
 
 > Tạo tự động từ source code. Ngày: 2026-10-19.
 > Nguồn sự thật duy nhất: `src/main/java/com/company/project/**`.
+> Cập nhật 2026-11-14: gỡ 7 endpoint mã mời GLK (mục 226–232); dùng luồng `tree-navigation-links` cho điều hướng cây.
 
 ## Bảng tổng hợp endpoint
 
@@ -233,13 +234,6 @@
 | 223 | familytree | GenealogyLinkController | POST | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}/decision` | Có | JWT (Owner Clan đích) | `GenealogyLinkDecisionRequest` | `ApiResponse<GenealogyLinkResponse>` |
 | 224 | familytree | GenealogyLinkController | POST | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}/cancel` | Có | JWT (Owner Clan nguồn) | — | `ApiResponse<GenealogyLinkResponse>` |
 | 225 | familytree | GenealogyLinkController | DELETE | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}/sharing-grant` | Có | JWT (Owner một trong hai bên) | — | 204 No Content |
-| 226 | familytree | GenealogyLinkInvitationController | POST | /api/v1/clans/{clanId}/genealogy-link-invitations | Có | JWT (Owner Clan) | CreateGenealogyLinkInvitationRequest | ApiResponse<GenealogyLinkInvitationResponse> (201 Created) |
-| 227 | familytree | GenealogyLinkInvitationController | GET | /api/v1/genealogy-link-invitations/code/{code} | Có | JWT | — | ApiResponse<GenealogyLinkInvitationPreviewResponse> |
-| 228 | familytree | GenealogyLinkInvitationController | GET | /api/v1/clans/{clanId}/genealogy-link-invitations/preview | Có | JWT | query: code | ApiResponse<GenealogyLinkInvitationPreviewResponse> |
-| 229 | familytree | GenealogyLinkInvitationController | POST | /api/v1/clans/{clanId}/genealogy-link-invitations/accept | Có | JWT (Owner Clan nhận) | AcceptGenealogyLinkInvitationRequest | ApiResponse<GenealogyLinkInvitationResponse> |
-| 230 | familytree | GenealogyLinkInvitationController | POST | /api/v1/clans/{clanId}/genealogy-link-invitations/{id}/cancel | Có | JWT (Owner Clan phát hành) | — | ApiResponse<GenealogyLinkInvitationResponse> |
-| 231 | familytree | GenealogyLinkInvitationController | GET | /api/v1/clans/{clanId}/genealogy-link-invitations/{id} | Có | JWT (Owner/Member hai bên) | — | ApiResponse<GenealogyLinkInvitationResponse> |
-| 232 | familytree | GenealogyLinkInvitationController | GET | /api/v1/clans/{clanId}/genealogy-link-invitations | Có | JWT (Owner, Member ACTIVE) | query: status, page, size | ApiResponse<PageResponse<GenealogyLinkInvitationResponse>> |
 
 ## Tổng kết theo module
 
