@@ -7,6 +7,7 @@ import com.company.project.module.familytree.enums.KinshipMode;
 import com.company.project.module.familytree.enums.KinshipVocabulary;
 import java.time.LocalDate;
 
+/** Searches all readable family relations; mode is accepted for legacy callers only. */
 public interface KinshipService {
     ClanKinshipResponse kinshipInClan(
             Long clanId,

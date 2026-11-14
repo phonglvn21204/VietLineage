@@ -24,6 +24,8 @@ import com.company.project.module.user.entity.User;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -52,7 +54,7 @@ class FamilyKinshipIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
-    void familyAdoptionIsDistinctFromBloodAndShowsTemporalUncertainty() throws Exception {
+    void adoptionIsIncludedEvenForLegacyBloodRequestsAndShowsTemporalUncertainty() throws Exception {
         save(
                 RelationshipType.PARENT_CHILD,
                 ParentageKind.ADOPTIVE,
@@ -60,12 +62,56 @@ class FamilyKinshipIntegrationTest extends GenealogyTestFixture {
                 null,
                 null,
                 null);
-        query("BLOOD", null, reader).andExpect(jsonPath("$.data.status").value("UNDETERMINED"));
+        query("BLOOD", null, reader)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mode").value("FAMILY"))
+                .andExpect(jsonPath("$.data.relations[0].basis").value("ADOPTIVE"));
         query("FAMILY", null, reader)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("AMBIGUOUS"))
                 .andExpect(jsonPath("$.data.relations[0].toCallsFrom").value("cha nuôi"))
                 .andExpect(jsonPath("$.data.relations[0].temporalState").value("POSSIBLY_ACTIVE"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ParentageKind.class)
+    void defaultTreeAndClanSearchIncludeEveryParentageKind(ParentageKind kind) throws Exception {
+        save(RelationshipType.PARENT_CHILD, kind, ParentRole.FATHER, null, null, null);
+        query(null, null, reader)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mode").value("FAMILY"))
+                .andExpect(jsonPath("$.data.relations[0].basis").value(kind.name()));
+        for (String mode : new String[] {"FAMILY", "BLOOD"}) {
+            mvc.perform(get("/api/v1/clans/" + tree.getClan().getId() + "/kinship")
+                            .header("Authorization", bearer(reader))
+                            .param("settingsTreeId", tree.getId().toString())
+                            .param("fromMemberId", a.getId().toString())
+                            .param("toMemberId", b.getId().toString())
+                            .param("mode", mode))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.mode").value("FAMILY"))
+                    .andExpect(jsonPath("$.data.relations[0].basis").value(kind.name()));
+        }
+    }
+
+    @Test
+    void biologicalResultDoesNotHideOtherRecordedFamilyRelations() throws Exception {
+        save(RelationshipType.PARENT_CHILD, ParentageKind.BIOLOGICAL, ParentRole.FATHER, null, null, null);
+        save(RelationshipType.GUARDIAN, null, null, null, null, null);
+        query(null, null, reader)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.relations.length()").value(2))
+                .andExpect(jsonPath("$.data.relations[0].basis").value("BIOLOGICAL"))
+                .andExpect(jsonPath("$.data.relations[1].basis").value("GUARDIAN"));
+    }
+
+    @Test
+    void defaultSearchIncludesMarriage() throws Exception {
+        save(RelationshipType.SPOUSE, null, null, PartnershipState.ACTIVE, null, null);
+        query(null, null, reader)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mode").value("FAMILY"))
+                .andExpect(jsonPath("$.data.relations[0].type").value("PARTNERSHIP"));
     }
 
     @Test
@@ -142,8 +188,10 @@ class FamilyKinshipIntegrationTest extends GenealogyTestFixture {
                 get(route())
                         .header("Authorization", bearer(caller))
                         .param("fromMemberId", a.getId().toString())
-                        .param("toMemberId", b.getId().toString())
-                        .param("mode", mode);
+                        .param("toMemberId", b.getId().toString());
+        if (mode != null) {
+            request.param("mode", mode);
+        }
         if (asOf != null) {
             request.param("asOf", asOf);
         }

@@ -1,5 +1,24 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-11-14 (Thêm Cloudflare Workers AI restoration provider cho FLUX.2 Klein 9B; chọn backend bằng RESTORATION_PROVIDER, cấu hình model/account/token/endpoint qua env Docker.)
+> Verify: JDK21 mvn clean install -DskipTests BUILD SUCCESS; không chạy test hoặc gọi provider thật trong lượt này. .env.docker chọn CLOUDFLARE, model và account đã điền, token để trống để tránh giữ token đã lộ trong chat. Điền CLOUDFLARE_API_TOKEN mới rồi chạy scripts/Start-LocalDev.ps1 để build/restart BE.
+
+> Cập nhật lần cuối: 2026-11-14 (Xóa luồng mã mời GLK ở backend: 10 file controller/service/repository/entity/enum/DTO và test nghiệp vụ cũ; gỡ 7 endpoint khỏi inventory.)
+> Trạng thái / quyết định: `genealogy-link-invitations` không còn đăng ký route; mã tham gia clan và TNL được giữ. Migration V17 đã tồn tại được giữ nguyên theo AGENTS.md; không xóa bảng/dữ liệu hoặc thu hồi các sharing grant đã tạo trước đây. API yêu cầu liên kết trực tiếp `genealogy-link-requests` là luồng riêng, vẫn tồn tại.
+> Verify: JDK21 `mvn -B clean install -Dtest=RetiredGenealogyLinkInvitationTest,TreeNavigationLinkIntegrationTest,InvitationServiceImplTest,GenealogyLinkIntegrationTest,CrossClanKinshipIntegrationTest` **19/19 PASS**, BUILD SUCCESS. Test kiểm route GLK vắng mặt, route mời clan/TNL còn; kiểm JAR không có class GenealogyLinkInvitation, tìm src/main/java không còn GLK. `git diff --check` tài liệu sửa PASS. Việc tiếp theo: restart BE; chưa kiểm tra API trên tiến trình đang chạy, không chạy full suite.
+
+> Cập nhật lần cuối: 2026-11-14 (Hợp nhất tìm quan hệ: API cây/clan luôn xét huyết thống, nuôi/pháp lý và quan hệ gia đình; FE bỏ chọn BLOOD/FAMILY và fallback hai lần.)
+> Quyết định đã chốt: mode mặc định FAMILY; BLOOD chỉ nhận tương thích client cũ, kết quả vẫn FAMILY. Giữ ParentageKind/basis và quy tắc thời gian, quyền xem, giới hạn tìm kiếm; không đổi dữ liệu quan hệ hay mở rộng quyền truy cập.
+> FE build/build:mock/check:api-build PASS; format các file code sửa PASS. Format toàn FE còn 783 file chưa đạt; không sửa hàng loạt ngoài phạm vi.
+> Verify: JDK21 `mvn -B clean install -Dtest=*Kinship*Test` **469/469 PASS**, BUILD SUCCESS; có regression cho ba ParentageKind, hôn phối, kết quả huyết thống cùng giám hộ và client BLOOD cũ. FE typecheck/lint PASS, unit **1157/1157 PASS**, browser fixture relationship-recovery **4/4 PASS**. Cần restart BE để nạp hành vi mới; chưa nghiệm thu trên dữ liệu thật.
+
+> Cập nhật lần cuối: 2026-11-14 (Phân loại HTTP disconnect trước các handler nghiệp vụ: AsyncRequestNotUsableException/ClientAbortException chỉ ghi DEBUG metadata, không trả thêm JSON qua response đã hỏng; IOException khác vẫn đi handler lỗi.)
+> Verify: JDK21 focused `mvn clean install -Dtest=DisconnectedClientExceptionHandlerTest,GenealogyExceptionHandlerTest,EventExceptionHandlerTest` **9/9 PASS**, BUILD SUCCESS. Log người dùng xác nhận `/graph` bị ngắt khi flush response; FE có timeout 15 giây và AbortSignal, chưa xác định lần cụ thể là timeout hay hủy khi đổi màn. Mail health 12.104s là cảnh báo riêng, chưa có bằng chứng liên quan. Cần restart BE; chưa tái hiện ngắt socket thật trên trình duyệt.
+
+> Cập nhật lần cuối: 2026-11-14 (Thêm API duplicate-check trước tạo hồ sơ; FE cảnh báo tên trùng trong form và thêm nhanh trên cây. Thêm QR hồ sơ/menu cây, URL scoped clan và tải PNG.)
+> Verify: JDK21 focused clean install MemberDuplicateCheckIntegrationTest 1/1 PASS; FE typecheck PASS, browser fixture 1280×720 1/1 PASS. Unit lần đầu 1156 pass/1 fail do menu thêm QR; cập nhật expectation và chạy lại file 12/12 PASS. Chi tiết `docs/member-name-check-and-qr-2026-11-14.md`; cần restart backend, chưa quét điện thoại trên domain thật.
+> FE lint/build/build:mock/check:api-build PASS. Format toàn repo còn 789 file chưa đạt; không định dạng lại hàng loạt ngoài scope.
+
 > Cập nhật lần cuối: 2026-11-13 (Danh sách clan chỉ trả owner hoặc membership ACTIVE, lọc trước phân trang; GET clan theo ID kiểm cùng quyền và trả 404 cho người ngoài. FE bỏ mục dòng họ khác, giữ lời mời.)
 > Verify: focused clean install ClanDirectory/OwnershipTransfer/MemberCandidate/MemberLifecycle **27/27 PASS**. FE typecheck/lint/unit/build/build:mock/check:api-build PASS, unit **1157/1157**. Format toàn FE lỗi 788 file; browser backend-workspace **5 pass/6 fail**, chưa nghiệm thu đầy đủ UI. Backend cần restart.
 

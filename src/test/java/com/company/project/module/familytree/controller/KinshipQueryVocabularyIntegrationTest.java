@@ -309,8 +309,8 @@ class KinshipQueryVocabularyIntegrationTest extends GenealogyTestFixture {
         assertThat(
                         read(query(child, spouse).param("kinshipVocabulary", "SOUTHERN"))
                                 .path("relations")
-                                .isEmpty())
-                .isTrue();
+                                .get(0).path("fromCallsTo"))
+                .isEqualTo(selected.path("relations").get(0).path("fromCallsTo"));
         assertThat(read(query(child, spouse).param("mode", "FAMILY"))).isEqualTo(baseline);
     }
 
