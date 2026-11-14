@@ -4,6 +4,9 @@ import com.company.project.common.exception.BadRequestException;
 import com.company.project.module.clan.service.ClanAuthorization;
 import com.company.project.module.familytree.dto.response.MemberDuplicateCandidateResponse;
 import com.company.project.module.familytree.dto.response.MemberDuplicateCandidatesResponse;
+import com.company.project.module.familytree.dto.response.MemberDuplicateCheckResponse;
+import com.company.project.module.familytree.dto.request.MemberDuplicateCheckRequest;
+import com.company.project.module.familytree.support.VietnameseNameNormalizer;
 import com.company.project.module.familytree.entity.DuplicateSuggestion;
 import com.company.project.module.familytree.enums.DuplicateReviewCurrentness;
 import com.company.project.module.familytree.enums.DuplicateStatus;
@@ -23,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +36,40 @@ class MemberDuplicateServiceImpl implements MemberDuplicateService {
     private final ClanAuthorization caller;
     private final DuplicateDetectionReader reader;
     private final DuplicateSuggestionRepository reviews;
+
+    @Override
+    public MemberDuplicateCheckResponse check(Long treeId, MemberDuplicateCheckRequest request) {
+        caller.caller();
+        var tree = authorization.readTree(treeId);
+        authorization.requireWrite(tree.getClan());
+        String name = VietnameseNameNormalizer.display(request.fullName());
+        String search = VietnameseNameNormalizer.search(name);
+        Set<Long> parentIds = request.parentIds() == null ? Set.of() : request.parentIds();
+        for (Long id : parentIds) {
+            reader.requireEligible(treeId, id);
+        }
+        var snapshot = reader.read(tree);
+        var candidates = new ArrayList<MemberDuplicateCheckResponse.Candidate>();
+        for (var member : snapshot.members().values()) {
+            if (!search.equals(VietnameseNameNormalizer.search(member.getFullName()))) {
+                continue;
+            }
+            var profile = snapshot.profiles().get(member.getId());
+            var parents = profile.parents().stream().map(p -> p.memberId()).distinct().sorted()
+                    .map(snapshot.members()::get).filter(Objects::nonNull)
+                    .map(p -> new MemberDuplicateCheckResponse.Parent(p.getId(), p.getFullName())).toList();
+            Integer year = member.getBirthDate() != null ? member.getBirthDate().getYear()
+                    : member.getDateOfBirth() == null ? null : member.getDateOfBirth().getYear();
+            candidates.add(new MemberDuplicateCheckResponse.Candidate(member.getId(), member.getFullName(), year,
+                    parents, name.equalsIgnoreCase(VietnameseNameNormalizer.display(member.getFullName())),
+                    parents.stream().anyMatch(p -> parentIds.contains(p.id())),
+                    year != null && year.equals(request.birthYear())));
+        }
+        candidates.sort(Comparator.comparing(MemberDuplicateCheckResponse.Candidate::sharedParent).reversed()
+                .thenComparing(Comparator.comparing(MemberDuplicateCheckResponse.Candidate::sameBirthYear).reversed())
+                .thenComparing(MemberDuplicateCheckResponse.Candidate::memberId));
+        return new MemberDuplicateCheckResponse(treeId, candidates.size(), candidates.stream().limit(20).toList());
+    }
 
     @Override
     public MemberDuplicateCandidatesResponse candidates(Long treeId, Long memberId, int limit) {

@@ -39,7 +39,7 @@ public class ClanKinshipController {
             @RequestParam(defaultValue = "20") @Min(1) @Max(40) int maxDepth,
             @RequestParam(defaultValue = "5") @Min(1) @Max(20) int maxPaths,
             @RequestParam(defaultValue = "false") boolean includeArchived,
-            @RequestParam(defaultValue = "BLOOD") KinshipMode mode,
+            @RequestParam(defaultValue = "FAMILY") KinshipMode mode,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
                     LocalDate asOf,
             @RequestParam(required = false) KinshipVocabulary kinshipVocabulary,

@@ -14,7 +14,7 @@ public class RestorationProviders {
 
     public RestorationProviders(List<ImageRestorationProvider> providers,
             @Value("${app.restoration.provider:GEMINI}") String provider,
-            @Value("${app.restoration.gemini.model:}") String model,
+            @Value("${app.restoration.model:${app.restoration.gemini.model:}}") String model,
             @Value("${app.restoration.config-revision:V1}") String revision) {
         this.providers = List.copyOf(providers);
         this.current = new RestorationProviderConfig(provider, model, "V1", revision);

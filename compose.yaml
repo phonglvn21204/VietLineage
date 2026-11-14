@@ -75,6 +75,11 @@ services:
       STORAGE_ACCESS_KEY_ID: vietlineage-local
       STORAGE_SECRET_ACCESS_KEY: ${LOCAL_MINIO_PASSWORD:?Run scripts/Start-LocalDev.ps1 first}
       STORAGE_PUBLIC_BASE_URL: http://localhost:${LOCAL_MINIO_API_PORT:-19000}/vietlineage-media
+      RESTORATION_PROVIDER: ${RESTORATION_PROVIDER:-GEMINI}
+      RESTORATION_AI_MODEL: ${RESTORATION_AI_MODEL:-}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_AI_ENDPOINT: ${CLOUDFLARE_AI_ENDPOINT:-https://api.cloudflare.com/client/v4/accounts/}
       SPRING_H2_CONSOLE_ENABLED: "false"
       # Local stack has no SMTP account; its health must not depend on Gmail credentials.
       MANAGEMENT_HEALTH_MAIL_ENABLED: "false"

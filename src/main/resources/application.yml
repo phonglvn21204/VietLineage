@@ -71,6 +71,11 @@ app:
     gemini:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_RESTORATION_MODEL:}
+    model: ${RESTORATION_AI_MODEL:${GEMINI_RESTORATION_MODEL:}}
+    cloudflare:
+      account-id: ${CLOUDFLARE_ACCOUNT_ID:}
+      api-token: ${CLOUDFLARE_API_TOKEN:}
+      endpoint: ${CLOUDFLARE_AI_ENDPOINT:https://api.cloudflare.com/client/v4/accounts/}
     worker:
       enabled: ${RESTORATION_WORKER_ENABLED:false}
       delay-ms: 5000

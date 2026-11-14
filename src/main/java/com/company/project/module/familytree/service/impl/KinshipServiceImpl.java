@@ -49,7 +49,7 @@ class KinshipServiceImpl implements KinshipService {
             KinshipVocabulary vocabulary,
             KinshipJuniorAddress juniorAddress) {
         var stored = graphs.snapshot(treeId, includeArchived, Set.copyOf(List.of(from, to)));
-        return calculate(stored, from, to, maxDepth, maxPaths, mode, asOf, vocabulary, juniorAddress);
+        return calculate(stored, from, to, maxDepth, maxPaths, asOf, vocabulary, juniorAddress);
     }
 
     @Override
@@ -80,7 +80,7 @@ class KinshipServiceImpl implements KinshipService {
         var graph = linkedClanId != null
                 ? graphs.crossClanSnapshot(clanId, linkedClanId, settingsTreeId, includeArchived, Set.copyOf(List.of(from, to)))
                 : graphs.clanSnapshot(clanId, settingsTreeId, includeArchived, Set.copyOf(List.of(from, to)));
-        var result = calculate(graph, from, to, maxDepth, maxPaths, mode, asOf, vocabulary, juniorAddress);
+        var result = calculate(graph, from, to, maxDepth, maxPaths, asOf, vocabulary, juniorAddress);
         var pathEdgeIds = new LinkedHashSet<Long>();
         result.relations().forEach(relation -> relation.paths().forEach(path -> pathEdgeIds.addAll(path.edgeIds())));
         var pathEdges = graph.edges().stream().filter(edge -> pathEdgeIds.contains(edge.id()))
@@ -101,7 +101,7 @@ class KinshipServiceImpl implements KinshipService {
 
     private KinshipResponse calculate(
             FamilyGraphSnapshot stored, Long from, Long to, int maxDepth, int maxPaths,
-            KinshipMode mode, LocalDate asOf, KinshipVocabulary vocabulary,
+            LocalDate asOf, KinshipVocabulary vocabulary,
             KinshipJuniorAddress juniorAddress) {
         var graph =
                 vocabulary == null && juniorAddress == null
@@ -119,12 +119,9 @@ class KinshipServiceImpl implements KinshipService {
                                 stored.limitReached());
         var analysis = blood.calculate(graph, from, to, maxDepth, maxPaths);
         var relations = new ArrayList<>(analysis.relations());
-        boolean limited = analysis.limited();
-        if (mode == KinshipMode.FAMILY) {
-            var additional = family.calculate(graph, from, to, asOf, maxDepth, maxPaths);
-            relations.addAll(additional.relations());
-            limited |= additional.limited();
-        }
+        var additional = family.calculate(graph, from, to, asOf, maxDepth, maxPaths);
+        relations.addAll(additional.relations());
+        boolean limited = analysis.limited() || additional.limited();
         if (relations.size() > 20) {
             relations = new ArrayList<>(relations.subList(0, 20));
             limited = true;
@@ -165,7 +162,7 @@ class KinshipServiceImpl implements KinshipService {
                 graph.version(),
                 from,
                 to,
-                mode.name(),
+                KinshipMode.FAMILY.name(),
                 asOf == null ? LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")) : asOf,
                 status,
                 message,
