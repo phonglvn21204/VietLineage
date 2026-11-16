@@ -22,12 +22,15 @@ import org.springframework.test.util.AopTestUtils;
 import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
@@ -37,7 +40,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** Actual JWT chain, domain transactions and commit outcomes; all providers are mocked. */
 @Import(SyntheticReportQuotaConfiguration.class)
 class ReportQuotaHttpIntegrationTest extends ReportIntegrationFixture {
-    @Autowired private JdbcTemplate jdbc;
+    @SpyBean private JdbcTemplate jdbc;
     @Autowired private SyntheticReportQuotaConfiguration.SyntheticQuotaPolicy quotaPolicy;
     @SpyBean private ReportQuotaLedger ledger;
     @SpyBean private ReportMapper mapper;
@@ -77,7 +80,7 @@ class ReportQuotaHttpIntegrationTest extends ReportIntegrationFixture {
             assertThat(jdbc.queryForObject("select count(*) from report_quota_buckets where kind like 'USER_%'", Long.class)).isZero();
             send(reader, "GET", "/api/v1/reports/me", null, 200);
             Map<String, Object> first = createBody(memberTarget());
-            long id = submit(reader, first);
+            long id = submitWithFailureContext(reader, first);
             for (int i = 0; i < 2; i++) {
                 submit(reader, createBody(target(newMember(tree, "Synthetic quota member"))));
             }
@@ -141,10 +144,26 @@ class ReportQuotaHttpIntegrationTest extends ReportIntegrationFixture {
         return Map.of("type", "FAMILY_MEMBER", "treeId", tree.getId(), "memberId", value.getId());
     }
 
+    private long submitWithFailureContext(User caller, Map<String, Object> body) throws Exception {
+        var result = mvc.perform(post(reportBase).header("Authorization", bearer(caller))
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))).andReturn();
+        // The production handler correctly hides exception details. Preserve them only in this synthetic test's assertion.
+        assertThat(result.getResponse().getStatus()).as("HTTP POST report; resolved exception=%s",
+                result.getResolvedException()).isEqualTo(201);
+        var response = json.readTree(result.getResponse().getContentAsString());
+        assertThat(response.path("status").asInt()).isEqualTo(201);
+        return response.at("/data/id").longValue();
+    }
+
     private void createH2DecisionTablesOnly() {
         String vendor = jdbc.execute((ConnectionCallback<String>) connection ->
                 connection.getMetaData().getDatabaseProductName());
         if ("H2".equals(vendor)) {
+            // The synthetic H2 admission and ledger must share the same microsecond JVM clock.
+            // H2 CURRENT_TIMESTAMP is transaction-start time rounded to database precision; it can
+            // otherwise be ahead of the ledger's truncated Instant within one Windows clock tick.
+            doAnswer(call -> Timestamp.from(Instant.now().truncatedTo(ChronoUnit.MICROS))).when(jdbc)
+                    .queryForObject(eq("select current_timestamp"), eq(Timestamp.class));
             jdbc.execute("create table if not exists report_quota_buckets(kind varchar,subject_id bigint,credit_units bigint,"
                     + "refilled_at timestamp with time zone,last_attempt_at timestamp with time zone,primary key(kind,subject_id))");
             jdbc.execute("create table if not exists report_quota_permits(permit_id uuid primary key,instance_id uuid,actor_id bigint,"

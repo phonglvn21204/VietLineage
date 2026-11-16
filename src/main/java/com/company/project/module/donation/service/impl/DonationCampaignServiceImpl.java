@@ -23,6 +23,7 @@ import com.company.project.module.donation.support.DonationConfigurationLocks;
 import com.company.project.module.donation.support.DonationNoticeWriter;
 import com.company.project.module.event.entity.Event;
 import com.company.project.module.user.entity.User;
+import com.company.project.module.eventfinance.support.EventFinanceGate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -43,6 +44,7 @@ class DonationCampaignServiceImpl implements DonationCampaignService {
     private final FundAccountVersionRepository snapshots;
     private final DonationConfigurationMapper mapper;
     private final DonationNoticeWriter noticeWriter;
+    private final EventFinanceGate finance;
 
     @Override
     @Transactional
@@ -113,6 +115,7 @@ class DonationCampaignServiceImpl implements DonationCampaignService {
                 throw DonationException.stateConflict();
             }
             locks.attachEvent(clanId, c.getEvent() == null ? null : c.getEvent().getId(), true);
+            finance.beforeOpen(c);
             c.setOpenedAt(now);
             c.setOpenedBy(caller);
         } else if (target == DonationCampaignStatus.CLOSED) {

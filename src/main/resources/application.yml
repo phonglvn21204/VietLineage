@@ -65,6 +65,23 @@ server:
   forward-headers-strategy: NONE
 
 app:
+  donation:
+    proof:
+      provider: ${DONATION_PROOF_PROVIDER:unavailable}
+    sepay:
+      enabled: ${DONATION_SEPAY_ENABLED:false}
+      base-url: ${DONATION_SEPAY_BASE_URL:https://bankhub-api-sandbox.sepay.vn}
+      client-id: ${DONATION_SEPAY_CLIENT_ID:}
+      client-secret: ${DONATION_SEPAY_CLIENT_SECRET:}
+      ipn-api-key: ${DONATION_SEPAY_IPN_API_KEY:}
+      events-secret-key: ${DONATION_SEPAY_EVENTS_SECRET_KEY:}
+      completion-redirect-uri: ${DONATION_SEPAY_COMPLETION_REDIRECT_URI:}
+      payment-expiry-minutes: ${DONATION_SEPAY_PAYMENT_EXPIRY_MINUTES:30}
+      connect-timeout: 3s
+      read-timeout: 5s
+      worker-enabled: ${DONATION_SEPAY_WORKER_ENABLED:true}
+      worker-delay-ms: ${DONATION_SEPAY_WORKER_DELAY_MS:5000}
+      reconciliation-delay-ms: ${DONATION_SEPAY_RECONCILIATION_DELAY_MS:60000}
   restoration:
     provider: ${RESTORATION_PROVIDER:GEMINI}
     config-revision: ${RESTORATION_CONFIG_REVISION:V1}

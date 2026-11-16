@@ -22,6 +22,7 @@ import com.company.project.module.event.support.EventConstraintViolation;
 import com.company.project.module.event.support.EventReferenceGuard;
 import com.company.project.module.event.support.EventValidation;
 import com.company.project.module.user.entity.User;
+import com.company.project.module.eventfinance.repository.EventFinancePlanRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,7 @@ class EventServiceImpl implements EventService {
     private final EventReferenceGuard references;
     private final EventRepository events;
     private final EventMapper mapper;
+    private final EventFinancePlanRepository financePlans;
 
     @Override
     @Transactional
@@ -132,7 +134,7 @@ class EventServiceImpl implements EventService {
         Event event = mutation(clanId, eventId, expectedVersion, null);
         requireStatus(event, EventStatus.DRAFT);
         if (events.countDonations(eventId) != 0 || events.countNotificationRules(eventId) != 0
-                || events.countMedia(eventId) != 0) {
+                || events.countMedia(eventId) != 0 || financePlans.existsByEventId(eventId)) {
             throw EventException.inUse();
         }
         try {

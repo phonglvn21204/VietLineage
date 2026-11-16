@@ -3,8 +3,10 @@ package com.company.project.module.donation.support;
 import com.company.project.module.donation.exception.DonationException;
 import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import org.springframework.stereotype.Component;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @Component
+@ConditionalOnProperty(name = "app.donation.proof.provider", havingValue = "unavailable", matchIfMissing = true)
 public class UnavailableDonationProofStore implements DonationProofStore {
     @Override
     public boolean available() {

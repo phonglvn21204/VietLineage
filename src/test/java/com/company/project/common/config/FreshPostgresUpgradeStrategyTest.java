@@ -16,6 +16,7 @@ import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -103,7 +104,17 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @Test
-    void twoIncrementalPayloadsAreByteIdentical() throws Exception {
+    void allIncrementalPayloadsAreByteIdentical() throws Exception {
+        for (String[] pair : new String[][]{
+                {"V19__clan_committee_terms_and_memberships.sql", "V16__clan_committee_terms_and_memberships.sql"},
+                {"V21__donation_sepay_bank_hub.sql", "V17__donation_sepay_bank_hub.sql"},
+                {"V22__donation_sandbox_refunds.sql", "V18__donation_sandbox_refunds.sql"},
+                {"V23__event_finance.sql", "V19__event_finance.sql"}}) {
+            try (var legacy = new ClassPathResource("db/migration/" + pair[0]).getInputStream();
+                    var fresh = new ClassPathResource("db/fresh-upgrades/" + pair[1]).getInputStream()) {
+                assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            }
+        }
         try (var legacy = new ClassPathResource("db/migration/V20__subscription_period_cancellation.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V15__subscription_period_cancellation.sql").getInputStream()) {
             assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
@@ -167,18 +178,38 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15})
-    void onlyExactOrderedFreshPrefixesThroughFifteenAreAccepted(int prefix) throws Exception {
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20})
+    void onlyExactOrderedFreshPrefixesThroughTwentyAreAccepted(int prefix) throws Exception {
         history(prefix, false);
         strategy().migrate(flyway);
         verify(flyway).migrate();
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16})
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21})
     void emptyUnknownOrExtraHistoryCannotBroadenTheGuard(int prefix) throws Exception {
         history(prefix, true);
         assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class);
+        verify(flyway, never()).migrate();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21})
+    void localHistoryRequiresExplicitProfileAndExactPrefixes(int prefix) throws Exception {
+        environment.setActiveProfiles("postgres", "postgres-fresh-upgrade", FreshPostgresUpgradeStrategy.LOCAL_PROFILE);
+        when(config.getLocations()).thenReturn(new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
+                new Location(FreshPostgresUpgradeStrategy.LOCAL_UPGRADE_LOCATION)});
+        when(config.getTarget()).thenReturn(MigrationVersion.fromVersion(FreshPostgresUpgradeStrategy.LOCAL_TARGET));
+        history(prefix, false);
+        strategy().migrate(flyway);
+        verify(flyway).migrate();
+    }
+
+    @Test
+    void localHistoryCannotBeSelectedWithCanonicalProfileSettings() throws Exception {
+        environment.setActiveProfiles("postgres", "postgres-fresh-upgrade", FreshPostgresUpgradeStrategy.LOCAL_PROFILE);
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class);
+        verify(source, never()).getConnection();
         verify(flyway, never()).migrate();
     }
 
@@ -203,12 +234,27 @@ class FreshPostgresUpgradeStrategyTest {
             FreshPostgresUpgradeStrategy.SUBSCRIPTION_SCRIPT, FreshPostgresUpgradeStrategy.ADMIN_SCRIPT,
             FreshPostgresUpgradeStrategy.RESTORATION_SCRIPT, FreshPostgresUpgradeStrategy.CLAN_RELATIONSHIP_SCRIPT,
             FreshPostgresUpgradeStrategy.CROSS_CLAN_LINK_SCRIPT, FreshPostgresUpgradeStrategy.TREE_NAVIGATION_SCRIPT,
-            FreshPostgresUpgradeStrategy.SUBSCRIPTION_CANCELLATION_SCRIPT};
+            FreshPostgresUpgradeStrategy.SUBSCRIPTION_CANCELLATION_SCRIPT,
+            FreshPostgresUpgradeStrategy.COMMITTEE_SCRIPT, FreshPostgresUpgradeStrategy.DONATION_BANK_HUB_SCRIPT,
+            FreshPostgresUpgradeStrategy.SANDBOX_REFUND_SCRIPT, FreshPostgresUpgradeStrategy.EVENT_FINANCE_SCRIPT, FreshPostgresUpgradeStrategy.SANDBOX_PAYMENT_SCRIPT};
+        if (Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE)) {
+            scripts = new String[]{FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
+                FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
+                FreshPostgresUpgradeStrategy.REPORT_SCRIPT, FreshPostgresUpgradeStrategy.REPORT_QUOTA_SCRIPT,
+                FreshPostgresUpgradeStrategy.DUPLICATE_REVIEW_SCRIPT, FreshPostgresUpgradeStrategy.CLAN_ROLE_SCRIPT,
+                FreshPostgresUpgradeStrategy.SUBSCRIPTION_SCRIPT, FreshPostgresUpgradeStrategy.ADMIN_SCRIPT,
+                FreshPostgresUpgradeStrategy.RESTORATION_SCRIPT, FreshPostgresUpgradeStrategy.CLAN_RELATIONSHIP_SCRIPT,
+                FreshPostgresUpgradeStrategy.CROSS_CLAN_LINK_SCRIPT, "V14__genealogy_link_invitations.sql",
+                "V15__donation_sepay_bank_hub.sql", "V16__donation_sandbox_refunds.sql", "V17__event_finance.sql",
+                "V18__tree_navigation_links.sql", "V19__clan_committee_terms_and_memberships.sql",
+                "V20__subscription_period_cancellation.sql", "V21__donation_sandbox_payments.sql"};
+        }
+        final String[] expectedScripts = scripts;
         int[] position = {-1};
         when(rows.next()).thenAnswer(call -> ++position[0] < prefix);
         when(rows.getString(1)).thenAnswer(call -> Integer.toString(position[0] + 1));
         when(rows.getString(2)).thenReturn("SQL");
         when(rows.getBoolean(4)).thenReturn(true);
-        when(rows.getString(3)).thenAnswer(call -> corrupt || position[0] >= scripts.length ? "UNKNOWN.sql" : scripts[position[0]]);
+        when(rows.getString(3)).thenAnswer(call -> corrupt || position[0] >= expectedScripts.length ? "UNKNOWN.sql" : expectedScripts[position[0]]);
     }
 }

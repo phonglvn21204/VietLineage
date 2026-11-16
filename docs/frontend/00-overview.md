@@ -48,6 +48,8 @@ Các path sau được cấu hình `permitAll` trong `SecurityConfig.java`:
 | GET | `/api/v1/public/clan-websites/*/posts` | Danh sách bài viết công khai |
 | GET | `/api/v1/public/clan-websites/*/posts/*` | Xem bài viết công khai |
 | POST | `/api/v1/public/clan-websites/*/access` | Đổi access code lấy token xem website bảo vệ |
+| POST | `/api/v1/integrations/sepay/ipn` | Provider callback; bắt buộc `Authorization: Apikey …`, FE không gọi |
+| POST | `/api/v1/integrations/sepay/bank-events` | Provider callback; bắt buộc `X-Secret-Key`, FE không gọi |
 | GET | `/swagger-ui/**`, `/v3/api-docs/**` | Swagger UI & OpenAPI JSON |
 | GET | `/actuator/health`, `/actuator/info` | Spring Boot actuator |
 
@@ -127,7 +129,7 @@ Giới hạn: cooldown 60 giây giữa các lần gửi, tối đa 5 OTP/giờ/u
 
 ### 3.1 ApiResponse — Response chuẩn
 
-Mọi endpoint (trừ 204 No Content) đều trả về `ApiResponse<T>`:
+Các endpoint thông thường dùng `ApiResponse<T>` (trừ 204 No Content); health và callback provider có thể trả JSON chuyên biệt. SePay IPN trả `{ "success": true }` sau durable admission:
 
 ```json
 {
@@ -307,7 +309,7 @@ Một số module (evidence, event media, donation proof) có endpoint riêng tr
 
 Download tương tự: gọi endpoint `download` / `download-url` để lấy presigned download URL.
 
-> **Hiện trạng**: toàn bộ endpoint chứng từ donation (`receipt-uploads`, `proof-uploads`, download) trả **503** do `DonationProofStore` chưa sẵn sàng (xem [11-donation.md](11-donation.md), mục điểm cần xác nhận).
+> **Hiện trạng14/11**: có adapter S3 private opt-in qua `DONATION_PROOF_PROVIDER=s3`; mặc định unavailable và local chưa có bucket/credentials nên endpoint chứng từ donation vẫn trả503. Event Finance dùng cùng hạ tầng kho riêng tư cho phiếu thu/hóa đơn. User chọn cấu hình kho sau; không bỏ bước minh chứng. Xem [Donation](11-donation.md) và [Event Finance](15-event-finance.md).
 
 ### 6.3 Giới hạn
 
@@ -325,7 +327,7 @@ Theo `memory.md` (đối chiếu lại code):
 |-----------|-----------|---------------|
 | **Report intake + review** | Trả **503/403** | `UnapprovedReportPolicy` (không phải quota policy) → `POST /api/v1/clans/{clanId}/reports` trả **503 `REPORT_POLICY_UNAVAILABLE`**. Report cũng không bao giờ đạt `reviewAvailability=AVAILABLE` → `start-review`/`conclusion` trả 403, `.../history` trả 404. Quota/rate limit (429) **chưa kích hoạt** (`UnapprovedReportQuotaPolicy`). |
 | **Website sharing (PUBLIC/PROTECTED)** | Trả **503** | `UnapprovedWebsiteSharingPolicy` → **toàn bộ** 4 endpoint guest, tạo access code, đổi visibility non-private, publish website/post trên website non-private đều **503 `WEBSITE_SHARING_UNAVAILABLE`**. Hiện chưa luồng công khai nào chạy được. |
-| **Donation bank/proof** | Trả **409/503** | `UnapprovedDonationBankPolicy` → **409 `DONATION_BANK_POLICY_UNAPPROVED`** ở các thao tác cần xác nhận nguồn ngân hàng (tạo donation, transfer instructions, review CONFIRM_RECEIPT, ghi nhận hoàn tiền, amount consent, disposition CHANGE_PURPOSE). `UnavailableDonationProofStore` → **cả 6 endpoint chứng từ 503 `DONATION_PROOF_UNAVAILABLE`**. Luồng donation MVP chưa chạy end-to-end. |
+| **Donation SePay/manual/proof** | SePay opt-in; manual/proof giữ gate | `DONATION_SEPAY_ENABLED=false` mặc định. Khi bật, create/instructions dùng linked account được owner hiện tại cấp quyền, có payment code/QR và provider receipt; thiếu link trả `DONATION_BANK_LINK_REQUIRED`. Khi tắt, create/instructions và thao tác manual cần bank policy vẫn `409 DONATION_BANK_POLICY_UNAPPROVED`. Kho proof thật vẫn `503 DONATION_PROOF_UNAVAILABLE`. Implementation chưa thay nghiệm thu sandbox/live; xem [Donation](11-donation.md) và [SePay backend](../sepay-bank-hub-backend.md). |
 | **Report recovery (moderation)** | Chưa implement | Không có endpoint phục hồi report sau sự cố. |
 
 > **FE nên**: Xử lý gracefully khi nhận 503 — hiển thị thông báo "Tính năng này đang được phát triển" thay vì thông báo lỗi.

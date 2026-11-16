@@ -60,4 +60,19 @@ public class DonationRefundRequest extends BaseEntity {
     @Column(nullable = false, length = 32)
     private RefundRequestStatus status;
 
+    @Column(length = 20, updatable = false)
+    private String destinationBankCode;
+
+    @Column(length = 64, updatable = false)
+    private String destinationAccountNumber;
+
+    @Column(length = 120, updatable = false)
+    private String destinationHolderName;
+
+    @Column(length = 2000, updatable = false)
+    private String requestReason;
+
+    @Column(length = 2000)
+    private String decisionReason;
+
 }

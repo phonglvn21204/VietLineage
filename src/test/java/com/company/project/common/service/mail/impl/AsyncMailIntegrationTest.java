@@ -33,6 +33,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -161,16 +162,38 @@ class AsyncMailIntegrationTest {
     void fullQueue_returns503AndRollsBackRegistration() throws Exception {
         String email = uniqueEmail();
         CountDownLatch release = new CountDownLatch(1);
-        try {
-            for (int i = 0; i < 110; i++) {
-                executor.execute(() -> {
-                    try {
-                        release.await(10, TimeUnit.SECONDS);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
-                });
+        drainWorkerBeforeMockReset();
+        ThreadPoolExecutor pool = ((ThreadPoolTaskExecutor) executor).getThreadPoolExecutor();
+        pool.prestartAllCoreThreads();
+        int existingWorkers = pool.getPoolSize();
+        CountDownLatch existingWorkersStarted = new CountDownLatch(existingWorkers);
+        CountDownLatch allWorkersStarted = new CountDownLatch(pool.getMaximumPoolSize());
+        Runnable occupyWorker = () -> {
+            existingWorkersStarted.countDown();
+            allWorkersStarted.countDown();
+            try {
+                release.await(15, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
+        };
+        try {
+            // Occupy the existing workers before filling the queue: idle workers need not dequeue immediately.
+            for (int i = 0; i < existingWorkers; i++) {
+                executor.execute(occupyWorker);
+            }
+            assertThat(existingWorkersStarted.await(5, TimeUnit.SECONDS)).isTrue();
+            int queueCapacity = pool.getQueue().remainingCapacity();
+            for (int i = 0; i < queueCapacity; i++) {
+                executor.execute(occupyWorker);
+            }
+            // A full queue makes these tasks start the remaining non-core workers.
+            for (int i = existingWorkers; i < pool.getMaximumPoolSize(); i++) {
+                executor.execute(occupyWorker);
+            }
+            assertThat(allWorkersStarted.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(pool.getActiveCount()).isEqualTo(pool.getMaximumPoolSize());
+            assertThat(pool.getQueue().remainingCapacity()).isZero();
             assertThat(registerHttp(email)).isEqualTo(503);
             assertThat(userRepository.findByEmail(email)).isEmpty();
             verifyNoInteractions(mailSender);

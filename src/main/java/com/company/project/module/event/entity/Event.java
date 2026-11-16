@@ -60,6 +60,10 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Event extends BaseEntity {
+    @Column(name = "finance_plan_required", nullable = false, updatable = false)
+    @ColumnDefault("true")
+    @Builder.Default
+    private boolean financePlanRequired = true;
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

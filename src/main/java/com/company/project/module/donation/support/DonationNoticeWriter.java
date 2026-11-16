@@ -39,7 +39,8 @@ public class DonationNoticeWriter {
     public void financial(DonationFinancialEntry entry) {
         Donation d = entry.getDonation();
         boolean ownerOnly = TO_OWNER.contains(entry.getKind()) || "OPEN_ISSUE".equals(entry.getKind())
-                && (d.getClan().getOwner() == null || !entry.getActor().getId().equals(d.getClan().getOwner().getId()));
+                && (d.getClan().getOwner() == null || entry.getActor() == null
+                        || !entry.getActor().getId().equals(d.getClan().getOwner().getId()));
         User recipient = ownerOnly ? d.getClan().getOwner() : d.getDonor();
         if (recipient == null) {
             return;

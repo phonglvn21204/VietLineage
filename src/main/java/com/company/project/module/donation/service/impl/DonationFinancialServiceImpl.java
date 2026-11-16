@@ -18,6 +18,7 @@ import com.company.project.module.donation.entity.DonationCommand;
 import com.company.project.module.donation.entity.DonationFinancialEntry;
 import com.company.project.module.donation.entity.DonationFinancialEntry.DonationFinancialEntryBuilder;
 import com.company.project.module.donation.entity.DonationProof;
+import com.company.project.module.donation.entity.DonationPaymentIntent;
 import com.company.project.module.donation.entity.DonationRefundRequest;
 import com.company.project.module.donation.entity.FundAccountIdentity;
 import com.company.project.module.donation.enums.DonationCampaignStatus;
@@ -37,7 +38,9 @@ import com.company.project.module.donation.repository.DonationCampaignRepository
 import com.company.project.module.donation.repository.DonationCommandRepository;
 import com.company.project.module.donation.repository.DonationFinancialEntryRepository;
 import com.company.project.module.donation.repository.DonationProofRepository;
+import com.company.project.module.donation.repository.DonationPaymentIntentRepository;
 import com.company.project.module.donation.repository.DonationRefundRequestRepository;
+import com.company.project.module.donation.repository.DonationSandboxRefundRepository;
 import com.company.project.module.donation.repository.DonationRepository;
 import com.company.project.module.donation.service.DonationFinancialService;
 import com.company.project.module.donation.support.DonationAuthorization;
@@ -47,7 +50,11 @@ import com.company.project.module.donation.support.DonationDispositionLocks;
 import com.company.project.module.donation.support.DonationDispositionLocks.CampaignPair;
 import com.company.project.module.donation.support.DonationFinancialAccess;
 import com.company.project.module.donation.support.DonationNoticeWriter;
+import com.company.project.module.donation.support.DonationPaymentEligibility;
+import com.company.project.module.donation.support.DonationPaymentEligibility.EligibleAccount;
+import com.company.project.module.donation.support.SePayBankHubProperties;
 import com.company.project.module.user.entity.User;
+import com.company.project.module.eventfinance.support.EventFinanceGate;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -56,17 +63,22 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.UriComponentsBuilder;
 import java.math.BigDecimal;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Objects;
+import java.util.Locale;
 import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 class DonationFinancialServiceImpl implements DonationFinancialService {
+    private static final SecureRandom PAYMENT_RANDOM = new SecureRandom();
+    private static final String PAYMENT_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private final DonationAuthorization auth;
     private final DonationFinancialAccess access;
     private final DonationConfigurationLocks locks;
@@ -78,10 +90,15 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
     private final DonationFinancialEntryRepository entries;
     private final DonationBankTransactionRepository bankTransactions;
     private final DonationRefundRequestRepository requests;
+    private final DonationSandboxRefundRepository sandboxRefunds;
     private final DonationProofRepository proofs;
+    private final DonationPaymentIntentRepository paymentIntents;
+    private final DonationPaymentEligibility paymentEligibility;
+    private final SePayBankHubProperties sePayProperties;
     private final DonationFinancialMapper mapper;
     private final DonationNoticeWriter noticeWriter;
     private final EntityManager em;
+    private final EventFinanceGate finance;
 
     @Override
     @Transactional
@@ -104,12 +121,27 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
                 || c.getFundAccountVersion().getConfigVersion() != request.expectedFundAccountVersion()) {
             throw DonationException.versionConflict();
         }
-        eligible(c, caller);
+        EligibleAccount paymentAccount = eligible(c, caller);
+        finance.contribution(c, paymentAccount == null ? "LIVE" : paymentAccount.environment());
         Donation d = donations.saveAndFlush(Donation.builder().donor(caller).clan(clan).campaign(c)
                 .event(c.getEvent()).fundAccountVersion(c.getFundAccountVersion()).recordOrigin(DonationRecordOrigin.MVP_RECORDED)
                 .amount(request.amount()).currency("VND").message(request.message()).status(DonationStatus.PENDING)
                 .confirmedAmount(BigDecimal.ZERO).refundedAmount(BigDecimal.ZERO).reservedRefundAmount(BigDecimal.ZERO)
                 .allocatedAmount(BigDecimal.ZERO).build());
+        if (paymentAccount != null) {
+            sePayProperties.validate();
+            LocalDateTime issuedAt = now().withNano(0);
+            LocalDateTime expiresAt = issuedAt.plusMinutes(sePayProperties.getPaymentExpiryMinutes());
+            if (c.getClosesAt() != null && c.getClosesAt().isBefore(expiresAt)) {
+                expiresAt = c.getClosesAt();
+            }
+            paymentIntents.saveAndFlush(DonationPaymentIntent.builder().donation(d)
+                    .fundAccountVersion(d.getFundAccountVersion()).environment(paymentAccount.environment())
+                    .bankAccountXid(paymentAccount.bankAccountXid()).bankCode(paymentAccount.bankCode())
+                    .accountNumber(paymentAccount.accountNumber()).holderName(paymentAccount.holderName())
+                    .paymentCode(paymentCode()).amount(d.getAmount()).issuedAt(issuedAt)
+                    .expiresAt(expiresAt).status("PENDING").build());
+        }
         return record(caller, d, DonationFinancialAction.CREATE_DONATION, key, digest,
                 DonationFinancialEntry.builder().kind("CREATE_DONATION").amount(d.getAmount()));
     }
@@ -136,6 +168,11 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
             return replay;
         }
         DonationFinancialAccess.version(d, r.version("expectedVersion"));
+        if (Set.of(DonationFinancialAction.REQUEST_REFUND, DonationFinancialAction.APPROVE_REFUND,
+                DonationFinancialAction.RECORD_REFUND, DonationFinancialAction.ADJUST,
+                DonationFinancialAction.DISPOSITION).contains(action)) {
+            finance.mutable(d);
+        }
         DonationFinancialEntryBuilder entry = execute(caller, d, child, action, r, pair);
         // All native queries/provider decisions precede the first dirty entity; flush once before the journal.
         LocalDateTime touch = LocalDateTime.now(ZoneOffset.UTC);
@@ -174,16 +211,31 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
                 if (amount.compareTo(money.availableUncommittedAmount()) > 0) {
                     throw DonationException.refundLimit();
                 }
+                String account = r.text("destinationAccountNumber", 64, false);
+                if (paymentIntents.findByDonationId(d.getId()).isPresent() && account == null) {
+                    throw DonationException.invalidRequest();
+                }
                 DonationRefundRequest request = requests.saveAndFlush(DonationRefundRequest.builder().donation(d)
+                        .requestReason(r.text("reason", 2000, true))
+                        .destinationBankCode(r.text("destinationBankCode", 20, false))
+                        .destinationAccountNumber(account).destinationHolderName(r.text("destinationHolderName", 120, false))
                         .requestedAmount(amount).approvedAmount(BigDecimal.ZERO).completedAmount(BigDecimal.ZERO)
                         .releasedAmount(BigDecimal.ZERO).status(RefundRequestStatus.REQUESTED).build());
                 e.refundRequest(request).amount(amount);
             }
             case APPROVE_REFUND, WITHDRAW_REFUND, RELEASE_REFUND, RECORD_REFUND -> {
                 DonationRefundRequest request = request(d, child, r.version("expectedRequestVersion"));
+                if ((action == DonationFinancialAction.RELEASE_REFUND || action == DonationFinancialAction.RECORD_REFUND)
+                        && sandboxRefunds.existsByRequestIdAndStatusNot(child, "CONFIRMED")) {
+                    throw DonationException.stateConflict();
+                }
                 RefundReservation reservation = reservation(request);
                 e.refundRequest(request);
                 if (action == DonationFinancialAction.APPROVE_REFUND) {
+                    if (!"REJECT".equals(r.text("decision", 16, true))) {
+                        finance.reserveBank(d, r.amount("amount", false));
+                    }
+                    request.setDecisionReason(r.text("reason", 2000, true));
                     if ("REJECT".equals(r.text("decision", 16, true))) {
                         reservation = reservation.rejectOrWithdraw(RefundRequestStatus.REJECTED);
                         e.kind("REJECT_REFUND");
@@ -231,10 +283,14 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
             }
             case AMOUNT_CONSENT -> e.amount(r.amount("amount", true)).referenceDigest(fingerprint(d, r));
             case ADJUST -> {
-                DonationFinancialEntry original = entries.findFirstByDonationIdAndKindOrderByIdAsc(d.getId(), "CONFIRM_RECEIPT")
+                DonationFinancialEntry original = entries.findFirstByDonationIdAndKindInOrderByIdAsc(d.getId(),
+                        Set.of("CONFIRM_RECEIPT", "SEPAY_RECEIPT"))
                         .orElseThrow(DonationException::stateConflict);
                 DonationBankTransaction bank = original.getBankTransaction();
                 BigDecimal amount = r.amount("correctedAmount", true);
+                if (amount.compareTo(d.getConfirmedAmount()) < 0) {
+                    finance.reserveBank(d, d.getConfirmedAmount().subtract(amount));
+                }
                 String fingerprint = bankFingerprint(bank);
                 consent(d, r.requiredId("mismatchConsentId"), amount, fingerprint);
                 DonationProof proof = proof(d, caller, r.requiredId("proofId"), DonationProofPurpose.ADJUSTMENT, null);
@@ -259,6 +315,7 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
                         throw DonationException.invalidReference();
                     }
                     BigDecimal value = r.amount("amount", false);
+                    finance.disposition(d, pair.target(), value);
                     DonationAmounts allocated = new DonationAmounts(money.declaredAmount(), money.confirmedAmount(), money.refundedAmount(),
                             money.reservedRefundAmount(), money.allocatedAmount().add(value));
                     e.targetCampaign(pair.target()).amount(value).sourceCampaignVersion(pair.source().getVersion())
@@ -325,6 +382,14 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
     }
 
     private String fingerprint(Donation d, DonationFinancialRequest r) {
+        var providerReceipt = entries.findFirstByDonationIdAndKindOrderByIdAsc(d.getId(), "SEPAY_RECEIPT");
+        if (providerReceipt.isPresent()) {
+            DonationBankTransaction bank = providerReceipt.get().getBankTransaction();
+            if (!bank.getReferenceValue().equals(r.reference()) || !bank.getBankOccurredAt().equals(r.bankTime())) {
+                throw DonationException.invalidReference();
+            }
+            return bankFingerprint(bank);
+        }
         FundAccountIdentity account = identity(d);
         var key = policy.identify(account, "IN", r.reference(), r.bankTime());
         return DonationFinancialRequest.hash(account.getId() + ":IN:" + key.namespace() + ":" + key.scope()
@@ -346,7 +411,7 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
         return locks.campaign(clan, id, ((Number) versions.get(0)).longValue(), null, null);
     }
 
-    private void eligible(DonationCampaign c, User caller) {
+    private EligibleAccount eligible(DonationCampaign c, User caller) {
         auth.reader(caller, c.getClan().getId());
         if (c.getStatus() != DonationCampaignStatus.OPEN || c.getFundAccountVersion() == null
                 || !new DonationWindow(c.getOpensAt(), c.getClosesAt()).contains(now())) {
@@ -357,7 +422,19 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
             throw DonationException.stateConflict();
         }
         locks.attachEvent(c.getClan().getId(), c.getEvent() == null ? null : c.getEvent().getId(), true);
+        if (paymentEligibility.enabled()) {
+            return paymentEligibility.requireEligible(c);
+        }
         policy.requireSource(account.getIdentity());
+        return null;
+    }
+
+    private String paymentCode() {
+        StringBuilder code = new StringBuilder("VL");
+        for (int i = 0; i < 16; i++) {
+            code.append(PAYMENT_ALPHABET.charAt(PAYMENT_RANDOM.nextInt(PAYMENT_ALPHABET.length())));
+        }
+        return code.toString();
     }
 
     private DonationCommandResponse replay(User caller, DonationFinancialAction action, String key, String digest) {
@@ -472,12 +549,30 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
         if (d.getStatus() != DonationStatus.PENDING) {
             throw DonationException.stateConflict();
         }
-        eligible(campaign, caller);
+        EligibleAccount account = eligible(campaign, caller);
         if (!d.getFundAccountVersion().getId().equals(campaign.getFundAccountVersion().getId())) {
             throw DonationException.stateConflict();
         }
         var snapshot = d.getFundAccountVersion();
         var identity = snapshot.getFundAccount().getIdentity();
+        if (account != null) {
+            DonationPaymentIntent intent = paymentIntents.findByDonationId(id).orElseThrow(DonationException::stateConflict);
+            if (!"PENDING".equals(intent.getStatus()) || !now().isBefore(intent.getExpiresAt())
+                    || !intent.getFundAccountVersion().getId().equals(snapshot.getId())
+                    || !intent.getEnvironment().equals(account.environment())
+                    || !intent.getBankAccountXid().equals(account.bankAccountXid())) {
+                throw DonationException.stateConflict();
+            }
+            String transferContent = Set.of("ICB", "CTG", "VIETINBANK").contains(intent.getBankCode().toUpperCase(Locale.ROOT))
+                    ? "SEVQR " + intent.getPaymentCode() : intent.getPaymentCode();
+            String qrUrl = UriComponentsBuilder.fromHttpUrl("https://vietqr.app/img")
+                    .queryParam("acc", intent.getAccountNumber()).queryParam("bank", intent.getBankCode())
+                    .queryParam("amount", intent.getAmount().toPlainString()).queryParam("des", transferContent)
+                    .build().encode().toUriString();
+            return new DonationInstructionsResponse(snapshot.getId(), intent.getBankCode(), intent.getAccountNumber(),
+                    intent.getHolderName(), "SEPAY_LINKED_ACCOUNT", intent.getPaymentCode(), transferContent,
+                    intent.getAmount().setScale(0), qrUrl, intent.getExpiresAt());
+        }
         return new DonationInstructionsResponse(snapshot.getId(), identity.getBankSource(), identity.getAccountNumber(),
                 snapshot.getHolderName(), "OWNER_DECLARED_NOT_BANK_VERIFIED");
     }
@@ -494,7 +589,9 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
         BigDecimal reserved = (BigDecimal) sums[2];
         BigDecimal allocated = (BigDecimal) sums[3];
         BigDecimal incoming = donations.allocationIn(id);
+        String basis = paymentEligibility.enabled() || entries.existsByDonationCampaignIdAndSource(id, "SEPAY")
+                ? "RECORDED_RECEIPTS_NOT_BANK_BALANCE" : "OWNER_RECONCILED_NOT_BANK_BALANCE";
         return new DonationSummaryResponse(gross, refund, reserved, allocated, incoming, gross.subtract(refund),
-                gross.subtract(refund).add(incoming).subtract(allocated), "OWNER_RECONCILED_NOT_BANK_BALANCE");
+                gross.subtract(refund).add(incoming).subtract(allocated), basis);
     }
 }

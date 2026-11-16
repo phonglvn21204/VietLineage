@@ -1,0 +1,21 @@
+# Only the local DB whose immutable V18-V20 history contains SePay/refunds/Event Finance.
+# Keep this profile LAST: postgres,postgres-donation-local (or add postgres-fresh-upgrade before it).
+# Never use repair/baseline to switch between this history and the team's canonical history.
+spring:
+  flyway:
+    locations: classpath:db/local-donation-migration
+    target: "24"
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    clean-disabled: true
+    out-of-order: false
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres-fresh-upgrade
+  flyway:
+    locations:
+      - classpath:db/fresh-baseline
+      - classpath:db/local-donation-fresh-upgrades
+    target: "21"

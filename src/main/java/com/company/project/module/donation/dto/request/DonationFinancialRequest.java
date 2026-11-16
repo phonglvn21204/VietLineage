@@ -4,6 +4,7 @@ import com.company.project.module.donation.enums.DonationFinancialAction;
 import com.company.project.module.donation.exception.DonationException;
 import com.company.project.module.donation.support.DonationJsonInput;
 import com.company.project.module.donation.support.DonationValidation;
+import com.company.project.module.donation.validator.RefundDestinationValidator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
@@ -26,7 +27,8 @@ public final class DonationFinancialRequest {
         return switch (action) {
             case CREATE_DONATION -> Set.of("amount", "currency", "message", "expectedCampaignVersion", "expectedFundAccountVersion");
             case REVIEW -> Set.of("expectedVersion", "decision", "amount", "proofId", "bankReference", "bankOccurredAt", "mismatchConsentId", "reason");
-            case REQUEST_REFUND -> Set.of("expectedVersion", "amount", "reason");
+            case REQUEST_REFUND -> Set.of("expectedVersion", "amount", "reason", "destinationBankCode",
+                    "destinationAccountNumber", "destinationHolderName");
             case APPROVE_REFUND -> Set.of("expectedVersion", "expectedRequestVersion", "decision", "amount", "reason");
             case WITHDRAW_REFUND -> Set.of("expectedVersion", "expectedRequestVersion", "reason");
             case RELEASE_REFUND -> Set.of("expectedVersion", "expectedRequestVersion", "noOutstandingTransfer", "reason");
@@ -57,7 +59,10 @@ public final class DonationFinancialRequest {
                     throw DonationException.invalidRequest();
                 }
             }
-            case REQUEST_REFUND -> r.amount("amount", false);
+            case REQUEST_REFUND -> {
+                r.amount("amount", false);
+                RefundDestinationValidator.validate(body);
+            }
             case APPROVE_REFUND -> {
                 r.version("expectedRequestVersion");
                 String decision = r.text("decision", 16, true);

@@ -9,5 +9,6 @@ public record DonationCampaignResponse(Long id, Long clanId, long version, Donat
         String name, String purpose, String cancellationRules, String supportContact, String currency,
         BigDecimal targetAmount, Long eventId, Long fundAccountVersionId, Long fundAccountVersion,
         LocalDateTime opensAt, LocalDateTime closesAt, LocalDateTime openedAt,
-        LocalDateTime closedAt, LocalDateTime cancelledAt, String cancelReason) {
+        LocalDateTime closedAt, LocalDateTime cancelledAt, String cancelReason,
+        Long financePlanId, Integer financeBudgetRevision) {
 }

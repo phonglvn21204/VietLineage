@@ -1,5 +1,7 @@
 # DB-BASELINE-01 - One V1 for new PostgreSQL 16 databases
 
+> **Hợp nhất 15/11/2026:** mặc định theo lịch sử Git của nhóm, legacy target23/fresh target19. DB local đã có V18 SePay/V19 refund/V20 Event Finance dùng profile riêng `postgres-donation-local` (đặt cuối), legacy target23/fresh target20. Các lệnh/số version lịch sử bên dưới phải đối chiếu [hướng dẫn hai lịch sử migration](../git-sync-2026-11-15.md) trước khi chạy; không đổi checksum hoặc repair.
+
 ## Two Protected Lineages
 
 | Target | Active profiles | Flyway location | Applied versions |
@@ -29,7 +31,7 @@ until operational policy approval. See [sharing schema plan](../clan-web-01d-mod
 
 For the current model a new/fresh-lineage database needs explicit profiles
 `postgres,postgres-fresh-upgrade`, with both fresh-baseline/fresh-upgrades locations
-and target=7. Bootstrap-only `postgres,postgres-fresh` remains target=1 with its
+and target=15. Bootstrap-only `postgres,postgres-fresh` remains target=1 with its
 original guard; it deliberately does not create Website upgrade columns and is
 not sufficient to start the current JPA model. Never activate both fresh profiles
 or edit fresh V1 to make Hibernate validation pass. See the
@@ -113,13 +115,15 @@ database and verify its identity/history first.
 
 `FreshPostgresUpgradeStrategy` is separate from the untouched bootstrap guard.
 The opt-in upgrade profile requires postgres, mandatory DB_URL/DB_USER, exactly
-the two known classpath locations/public schema/history table, target=8,
+the two known classpath locations/public schema/history table, target=15,
 validate-on-migrate, clean-disabled and no automatic baseline/out-of-order.
 Before metadata writes it permits only PG16 with an empty target, exact successful
 SQL fresh V1, exact successful SQL fresh V1+Website V2, or that exact prefix plus
 successful SQL Post V3, optionally followed by the exact successful sharing V4
-and then the exact successful Report V5, quota V6, duplicate-review V7 and clan-role V8.
-Only contiguous prefixes 1..8 are accepted.
+and then the exact successful Report V5, quota V6, duplicate-review V7, clan-role V8,
+subscription V9, platform-admin V10, restoration V11, clan-relationship V12,
+cross-clan-link V13, genealogy-link-invitation V14 and Donation Bank Hub V15.
+Only contiguous prefixes 1..15 are accepted; version 16 or an unknown script is refused.
 Versions/script names/order must all match. Legacy/BASELINE,
 failed/unknown history, nonempty no-history targets and unsafe settings are refused.
 Flyway still validates checksums; no repair is performed. Schema/data backup and
@@ -144,7 +148,7 @@ not the source file or any existing history. Refusals preserve fixture fingerpri
 
 That historical reference is now explicitly pinned to target=4, preserving its
 original purpose. The current-release runner separately starts the app with fresh
-V1-V8 and compares full regression selections with legacy V1-V11. This does not
+V1-V15 and compares full regression selections with legacy V1-V18. This does not
 rewrite the 11-case bootstrap evidence or approve database rollout.
 
 Then real HTTP/backup/restore uses the fresh profile with mocked mail/bank/proof,
@@ -193,3 +197,12 @@ the full PostgreSQL 16 migration and concurrency gate.
 No existing database was upgraded. A database created from the branch's earlier
 edited V1 has a different checksum and needs a separately reviewed upgrade path;
 do not repair its history to suppress that mismatch.
+
+**Donation Bank Hub update (11/11/2026):** the incremental Bank Hub payload is
+legacy `V18__donation_sepay_bank_hub.sql` / fresh `V15__donation_sepay_bank_hub.sql`.
+The fresh lineage previously stopped at V13 and was missing the genealogy-link
+invitation table introduced by legacy V17. New fresh V14 copies that V17 payload
+byte for byte before Bank Hub V15; no applied migration or fresh V1 is rewritten.
+The opt-in guard and profile now target 15 with exact ordered script names.
+Source wiring and byte-equivalence assertions do not by themselves certify native
+PostgreSQL execution, provider callbacks, or deployment to an existing database.

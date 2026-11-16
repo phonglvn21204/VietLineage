@@ -1,11 +1,13 @@
 # 11 — Donation: quỹ, chiến dịch, sổ cái, hoàn tiền, chứng từ & thông báo
 
 > Nguồn: `DonationConfigurationController`, `DonationFinancialController`, `DonationProofController`, `DonationNotificationController`; `FundAccountServiceImpl`, `DonationCampaignServiceImpl`, `DonationFinancialServiceImpl`, `DonationProofServiceImpl`, `DonationNotificationServiceImpl`; DTO/enum/mapper/support/repository.
-> Ngày: 2026-10-19.
+> Ngày: 2026-11-11. Bổ sung SePay Bank Hub theo source; kết quả build/test/provider của đợt bổ sung này chưa được cập nhật verified ở tài liệu này. Xem [hướng dẫn backend SePay](../sepay-bank-hub-backend.md).
 
 ## Tổng quan
 
-**39 endpoint**:
+**49 endpoint**:
+
+Ngày14/11 bổ sung hoàn tiền Sandbox: snapshot tài khoản nhận hoàn/lý do trên yêu cầu, lý do duyệt hoặc từ chối, và2 endpoint attempt tiền ra. Xem [contract hoàn tiền Sandbox](../donation-sandbox-refunds.md). Nguồn `SEPAY_SANDBOX` chỉ ghi sổ thử nghiệm sau đối soát, không chuyển tiền thật đến tài khoản khai báo.
 
 | Nhóm | Số endpoint | Tiền tố |
 |------|-------------|---------|
@@ -15,16 +17,21 @@
 | Truy vấn donation/hoàn tiền | 8 | `/api/v1/donations...`, `/api/v1/clans/{clanId}/donations...` |
 | Chứng từ | 6 | `/api/v1/donations/{id}/...` |
 | Thông báo donation | 3 | `/api/v1/donations/notifications` |
+| Owner liên kết Bank Hub | 4 | `/api/v1/clans/{clanId}/bank-hub` |
+| Callback SePay | 2 | `/api/v1/integrations/sepay` |
+| Owner xem/review giao dịch SePay | 2 | `/api/v1/clans/{clanId}/donation-bank-transactions` |
+| Mô phỏng và theo dõi hoàn tiền Sandbox | 2 | `/api/v1/donations/{donationId}/refund-requests/{requestId}/sandbox-transfers` |
 
-- Toàn bộ endpoint **yêu cầu JWT**; không có endpoint donation công khai.
+- Endpoint người dùng **yêu cầu JWT**; hai callback SePay dùng khóa provider riêng, không dùng JWT và không dành cho FE gọi.
 - Tiền tệ duy nhất `VND`; mọi số tiền là **số nguyên** (không phần lẻ), lớn nhất `999999999999`.
 - Quyền clan: `owner` (chủ clan) hoặc member `ACTIVE`; xem bảng quyền bên dưới.
 - Các controller donation trả `Cache-Control: no-store` cho mọi response (kể cả lỗi).
 
-> **Cảnh báo hiện trạng mã nguồn**
-> - Bean `DonationBankPolicy` duy nhất đang có là `UnapprovedDonationBankPolicy`: mọi thao tác cần xác nhận nguồn ngân hàng sẽ trả **409 `DONATION_BANK_POLICY_UNAPPROVED`**. Cụ thể: tạo donation, lấy transfer instructions, review `CONFIRM_RECEIPT`, ghi nhận chuyển tiền hoàn, amount consent, disposition `CHANGE_PURPOSE`.
-> - Bean `DonationProofStore` duy nhất đang có là `UnavailableDonationProofStore`: cả 6 endpoint chứng từ trả **503 `DONATION_PROOF_UNAVAILABLE`**.
-> - Vì vậy trên cấu hình hiện tại, luồng donation MVP **chưa thể chạy end-to-end**. FE nên thiết kế UI theo contract bên dưới nhưng phải xử lý 2 lỗi này như trạng thái "tính năng chưa sẵn sàng".
+> **Hiện trạng và cấu hình nguồn tiền**
+> - SePay mặc định tắt (`DONATION_SEPAY_ENABLED=false`). Khi tắt, tạo donation/instructions và các thao tác manual cần bank policy vẫn trả **409 `DONATION_BANK_POLICY_UNAPPROVED`**.
+> - Khi bật và có linked account ACTIVE được owner hiện tại cấp quyền, tạo donation đồng thời tạo payment intent; instructions có mã chuyển khoản/QR/hạn; IPN hoặc polling SePay có thể xác nhận receipt bằng provider provenance. Thiếu liên kết hợp lệ trả **409 `DONATION_BANK_LINK_REQUIRED`**. Không mở policy giả cho production.
+> - Mặc định `UnavailableDonationProofStore` vẫn trả **503 `DONATION_PROOF_UNAVAILABLE`**. Đã có adapter S3 private opt-in bằng `DONATION_PROOF_PROVIDER=s3` cùng bucket/credentials riêng tư hợp lệ; local chưa cấu hình, user chọn bổ sung sau.
+> - Receipt SePay không cần owner upload proof để giả lập xác nhận. Luồng review/refund-transfer/adjustment manual vẫn cần policy/proof riêng và chưa được mở chỉ bằng cờ SePay. Implementation không đồng nghĩa đã nghiệm thu sandbox/live; xem [quy trình và cấu hình](../sepay-bank-hub-backend.md).
 
 ## Quy ước chung
 
@@ -46,6 +53,8 @@
 | Chứng từ `receipt-*` | Chỉ donor |
 | Chứng từ `proof-*` | Chỉ owner clan |
 | Inbox/đánh dấu đọc donation notice | Chính user |
+| Bank Hub status/link/list/refresh; queue/review SePay | Owner clan |
+| SePay IPN / lifecycle events | Khóa provider riêng; FE không gọi |
 
 - Không có quyền truy cập → **403 `ACCESS_DENIED`**; tài nguyên không tồn tại **hoặc cố tình không cho thấy** → **404 `RESOURCE_NOT_FOUND`**.
 - Với donation, người không phải donor/owner sẽ nhận 403 khi thao tác (do lock query không khớp principal), còn khi đọc thường nhận 404.
@@ -112,7 +121,11 @@ Idempotency-Key: 7f3c2a1e-...
 | 409 | `DONATION_STATE_CONFLICT` | Trạng thái không cho phép thao tác |
 | 409 | `DONATION_REFUND_LIMIT` | Vượt số dư khả dụng/approved/outstanding |
 | 409 | `DONATION_COMMAND_CONFLICT` | Idempotency key xung đột, hoặc bank reference đã dùng |
-| 409 | `DONATION_BANK_POLICY_UNAPPROVED` | Chính sách nguồn ngân hàng chưa được duyệt (hiện luôn xảy ra) |
+| 409 | `DONATION_BANK_POLICY_UNAPPROVED` | Nhánh manual cần bank policy; gồm create/instructions khi SePay tắt |
+| 409 | `DONATION_BANK_LINK_REQUIRED` | Linked account không đủ điều kiện hoặc cần owner hiện tại xác thực lại |
+| 409 | `DONATION_BANK_LINK_CONFLICT` | Phiên link đang pending, account đã đổi hoặc environment không khớp |
+| 503 | `DONATION_BANK_UNAVAILABLE` | Bank Hub chưa bật hoặc không khả dụng |
+| 503 | `DONATION_SEPAY_UNAVAILABLE` | SePay HTTP/config không khả dụng; lỗi đã được làm sạch |
 | 415 | `INVALID_DONATION_CONTENT_TYPE` | Content-Type không phải JSON |
 | 503 | `DONATION_PROOF_UNAVAILABLE` | Kho chứng từ chưa sẵn sàng (hiện luôn xảy ra) |
 | 500 | — | Lỗi không xử lý (fallback, không có errorCode) |
@@ -467,9 +480,10 @@ Trừ `CREATE_DONATION` trả **HTTP 201**, 11 lệnh còn lại trả **HTTP 20
 }
 ```
 
-- Điều kiện: campaign `OPEN`; hiện tại nằm trong `[opensAt, closesAt)`; fund `enabled` và version còn khớp snapshot; event (nếu có) `PUBLISHED`; chính sách ngân hàng đã duyệt.
+- Điều kiện: campaign `OPEN`; hiện tại nằm trong `[opensAt, closesAt)`; fund `enabled` và version còn khớp snapshot; event (nếu có) `PUBLISHED`. Khi SePay bật, fund cần linked account ACTIVE và authorization của owner hiện tại; khi tắt dùng bank policy manual.
 - Response: **HTTP 201**, body.status = 201, `DonationCommandResponse`; `entry.kind="CREATE_DONATION"`, `entry.amount=amount`.
-- Lỗi riêng: 409 `DONATION_VERSION_CONFLICT`; 409 `DONATION_STATE_CONFLICT` (campaign đóng/chưa tới giờ/hết hạn/fund tắt); 409 `DONATION_BANK_POLICY_UNAPPROVED` (hiện luôn xảy ra); 400; 401; 403; 404.
+- Khi SePay bật, payment intent `PENDING` và mã chuyển khoản được tạo cùng transaction với donation. FE lấy thông tin tại `transfer-instructions`; không tự tạo mã hoặc số tài khoản.
+- Lỗi riêng: 409 `DONATION_VERSION_CONFLICT`; 409 `DONATION_STATE_CONFLICT` (campaign đóng/chưa tới giờ/hết hạn/fund tắt); 409 `DONATION_BANK_LINK_REQUIRED` hoặc `DONATION_BANK_POLICY_UNAPPROVED` theo nhánh; 400; 401; 403; 404.
 - Lưu ý: `message` **không** có trong `DonationResponse` trả về.
 
 ### 12. POST `/api/v1/donations/{id}/reviews` — Owner xác nhận/từ chối donation
@@ -717,7 +731,7 @@ Trừ `CREATE_DONATION` trả **HTTP 201**, 11 lệnh còn lại trả **HTTP 20
 ### 26. GET `/api/v1/donations/{id}/transfer-instructions` — Thông tin chuyển khoản
 
 - Xác thực/quyền: **chỉ donor**.
-- Điều kiện: donation `PENDING`; campaign còn `OPEN`, trong thời gian nhận; fund snapshot của donation trùng snapshot campaign; fund `enabled`/current; bank policy đã duyệt.
+- Điều kiện: donation `PENDING`; campaign còn `OPEN`, trong thời gian nhận; fund snapshot của donation trùng snapshot campaign; fund `enabled`/current. SePay bật: account được owner hiện tại cấp quyền, intent `PENDING` chưa hết hạn và khớp account/environment/snapshot. SePay tắt: bank policy manual phải được duyệt.
 - Query: không được gửi.
 - Response: **HTTP 200**, `ApiResponse<DonationInstructionsResponse>`:
 
@@ -736,8 +750,21 @@ Trừ `CREATE_DONATION` trả **HTTP 201**, 11 lệnh còn lại trả **HTTP 20
 }
 ```
 
-- Lỗi: 409 `DONATION_STATE_CONFLICT` (donation không PENDING/campaign đóng/ngoài thời gian/fund lệch); 409 `DONATION_BANK_POLICY_UNAPPROVED` (hiện luôn xảy ra); 403 (không phải donor); 404.
-- Lưu ý: `holderName` là chủ tài khoản **owner tự khai**, chưa xác minh ngân hàng.
+- Lỗi: 409 `DONATION_STATE_CONFLICT` (donation không PENDING/campaign đóng/ngoài thời gian/fund hoặc intent lệch/hết hạn); 409 `DONATION_BANK_LINK_REQUIRED`; 409 `DONATION_BANK_POLICY_UNAPPROVED` khi nhánh manual chưa được duyệt; 403 (không phải donor); 404.
+- Khi `verificationBasis=OWNER_DECLARED_NOT_BANK_VERIFIED`, holder là owner tự khai. Khi `SEPAY_LINKED_ACCOUNT`, dùng dữ liệu và routing tài khoản do BE đã đối chiếu provider. FE giữ nguyên routing VA/prefix và không suy tài khoản đích từ số đã mask.
+
+SePay bật bổ sung các field optional sau vào `data` (field null được bỏ khỏi JSON):
+
+| Field | Kiểu | Ghi chú |
+|---|---|---|
+| `verificationBasis` | string | `SEPAY_LINKED_ACCOUNT` |
+| `paymentCode` | string | `VL` + 16 ký tự; mã riêng của intent |
+| `transferContent` | string | Nội dung chuyển khoản phải giữ nguyên |
+| `amount` | number | VND nguyên, bằng intent |
+| `qrUrl` | string | URL ảnh QR do BE tạo, không chứa merchant credential |
+| `expiresAt` | datetime | Giờ UTC+7 không offset; mặc định 30 phút |
+
+QR/redirect không phải dấu hiệu đã nhận tiền. FE đọc lại donation/history; receipt đã được đối soát có `entry.kind=SEPAY_RECEIPT`, donation `SUCCESS`. Hết hạn hoặc mismatch cần owner review; không tự retry tạo donation bằng một Idempotency-Key khác để coi receipt cũ thành payment mới. Chi tiết [nguồn SePay và đối soát](../sepay-bank-hub-backend.md).
 
 ### 27. GET `/api/v1/donations/{id}/history` — Lịch sử ghi sổ
 
@@ -830,6 +857,7 @@ Công thức:
 
 - Lỗi: 400; 401; 403; 404.
 - Lưu ý: đây là số liệu **ghi sổ nội bộ**, không phải số dư ngân hàng thực tế.
+- `basis=RECORDED_RECEIPTS_NOT_BANK_BALANCE` khi SePay đang bật hoặc campaign có receipt nguồn SePay; nhánh manual còn `OWNER_RECONCILED_NOT_BANK_BALANCE`.
 
 ---
 
@@ -1011,9 +1039,38 @@ Quy ước chung:
 
 ---
 
-## Điểm cần xác nhận
+## G. SePay Bank Hub và giao dịch chờ đối soát (8 endpoint mới)
 
-- `[CẦN XÁC NHẬN]` **Chính sách ngân hàng chưa được triển khai**: chỉ có `UnapprovedDonationBankPolicy`, nên tạo donation, transfer instructions, review xác nhận, ghi nhận hoàn tiền, amount consent và disposition đổi mục đích đều trả 409 `DONATION_BANK_POLICY_UNAPPROVED`. Cần bean production hoặc xác nhận tính năng tạm đóng.
+Toàn bộ route dưới đây đã có source; **chưa có kết quả build/test/sandbox/live được xác minh trong tài liệu này**. Hợp đồng đầy đủ, env và bước nghiệm thu: [sepay-bank-hub-backend.md](../sepay-bank-hub-backend.md).
+
+| # | Method / route | Quyền / request chính | Response |
+|---|---|---|---|
+| 40 | `GET /api/v1/clans/{clanId}/bank-hub` | Owner; không query | `enabled`, `environment`, `version`, `state`, `authorizationRequired`, `pendingUntil` |
+| 41 | `GET /api/v1/clans/{clanId}/bank-hub/accounts` | Owner; `page`, `size` | Page: `id`, `version`, `fundAccountId`, `bankCode`, `maskedAccountNumber`, `holderName`, `state`, `authorizedByCurrentOwner`, `verifiedAt` |
+| 42 | `POST /api/v1/clans/{clanId}/bank-hub/link-tokens` | Owner; `expectedVersion`, `purpose`, optional `accountId` | `connectionVersion`, `purpose`, `hostedLinkUrl`, `expiresAt` |
+| 43 | `POST /api/v1/clans/{clanId}/bank-hub/accounts/{id}/refresh` | Owner; `expectedVersion` của account | Account như list |
+| 44 | `POST /api/v1/integrations/sepay/bank-events` | Provider `X-Secret-Key`, không JWT | ApiResponse success sau inbox admission |
+| 45 | `POST /api/v1/integrations/sepay/ipn` | Provider `Authorization: Apikey …`, không JWT | `{ "success": true }` sau inbox admission |
+| 46 | `GET /api/v1/clans/{clanId}/donation-bank-transactions` | Owner; `page`, `size` | Page giao dịch SePay |
+| 47 | `POST /api/v1/clans/{clanId}/donation-bank-transactions/{id}/review` | Owner; `expectedVersion`, `decision`, `reason`, optional `donationId` | Giao dịch sau review |
+
+Onboarding FE: đọc status → POST link-tokens purpose `LINK_BANK_ACCOUNT` → mở hosted URL → chờ provider event → đọc lại status/accounts → dùng `fundAccountId` cho campaign. Company được BE tạo dưới nhãn `VietLineage Clan {clanId}`. Không gửi credential, company XID, bank-account XID hoặc thông tin ngân hàng nhập tay để cấp quyền.
+
+`UNLINK_BANK_ACCOUNT`/`REACTIVATE_BANK_ACCOUNT` bắt buộc `accountId` local. LINK không được gửi `accountId`. Phiên local kéo dài tối đa 30 phút; refresh/version có thể thay đổi qua callback, cần GET lại trước command mới. UNLINK dừng intake local ngay; bỏ dở hosted flow không tự bật lại. Sau chuyển owner, authorization cũ không cho nhận donation mới; owner mới phải thực hiện hosted flow phù hợp. GET/refresh không tự cấp lại quyền.
+
+Queue item: `id`, `version`, `status`, `reason`, `transactionId`, `bankAccountXid`, `direction`, `amount`, `content`, `bankOccurredAt`, `donationId`, `reviewReason`, `processedAt`. Status: `RECEIVED`, `CONFIRMED`, `REVIEW_REQUIRED`, `IGNORED`. `RECEIVED` có thể đang chờ retry từ inbox sau lỗi xử lý, không phải đã nhận tiền vào donation.
+
+Review `MATCH` cần `donationId`; ví dụ:
+
+```json
+{ "expectedVersion": 1, "decision": "MATCH", "donationId": 501, "reason": "Đối chiếu mã bị thiếu" }
+```
+
+MATCH vẫn kiểm đúng account, số tiền và thời gian của intent; không sửa dữ liệu ngân hàng hoặc bỏ qua mismatch. `IGNORE` chỉ bỏ qua đối soát giao dịch, không hoàn tiền và không đổi ledger đã ghi. Các giao dịch thiếu/nhiều mã, sai amount/account, late hoặc campaign không hợp lệ được giữ review; debit không cộng tiền. Hai callback dùng schema và khóa khác nhau; FE không gọi hoặc lưu khóa. Official [IPN](https://developer.sepay.vn/vi/bankhub/thong-bao-bien-dong-so-du), [lifecycle events](https://developer.sepay.vn/vi/bankhub/webhook-event).
+
+## Điểm cần xác nhận / giới hạn vận hành
+
+- **SePay mặc định tắt, chưa nghiệm thu provider:** enable cần merchant credentials/callbacks và linked account hợp lệ; nhánh create/instructions SePay có implementation. Manual review/refund/consent/adjustment vẫn giữ policy/proof gate riêng; không mở fake policy để chạy thật.
 - `[CẦN XÁC NHẬN]` **Kho chứng từ chưa được triển khai**: chỉ có `UnavailableDonationProofStore`, nên cả 6 endpoint chứng từ trả 503; kéo theo review/refund transfer/adjust không thể hoàn tất vì thiếu `proofId`.
 - `[CẦN XÁC NHẬN]` Response `close`/`cancel` campaign bị **redacted toàn bộ nội dung** (`name`, `purpose`, `supportContact`, `cancelReason`... đều `null`) và `cancelReason` không được trả; FE phải gọi lại detail. Cần xác nhận đây là contract mong muốn.
 - `[CẦN XÁC NHẬN]` `Idempotency-Key` có phạm vi **principal + operation + key**, không theo donation; tái dùng key cho donation khác cùng operation có thể replay nhầm hoặc 409. Cần thống nhất FE luôn sinh key mới mỗi request.
@@ -1023,3 +1080,7 @@ Quy ước chung:
 - `[CẦN XÁC NHẬN]` Campaign `OPEN`/`CLOSED` chỉ sửa được `supportContact` và không thể xóa về `null`; `CANCELLED` không sửa được gì. Cần xác nhận.
 - `[CẦN XÁC NHẬN]` Campaign có thể `open` trước `opensAt` (miễn trước `closesAt`); donation chỉ tạo được khi đã tới `opensAt`. Cần xác nhận luồng UX.
 - `[CẦN XÁC NHẬN]` `DonationStatus` của legacy có thể `null` và `campaignId`/các amount có thể `null`; FE cần render an toàn cho bản ghi `LEGACY_UNRECONCILED`.
+
+## Chuyển khoản thử từ màn QR — 16/11/2026
+
+Thêm GET/POST `/api/v1/donations/{donationId}/sandbox-payments`, donor-only, không nhận thông tin tài khoản nhận/số tiền/mã từ FE. Xem [contract chuyển khoản thử](../donation-sandbox-payments.md). `SUBMITTED`/`UNKNOWN` không là donation thành công; FE tiếp tục đọc donation cho tới receipt qua IPN/đối soát. Chỉ Sandbox, tài khoản nhận chính, một attempt/donation, không chuyển tiền thật.

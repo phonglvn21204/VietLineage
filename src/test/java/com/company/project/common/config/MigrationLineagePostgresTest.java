@@ -1,0 +1,98 @@
+package com.company.project.common.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+@Tag("postgres-concurrency")
+class MigrationLineagePostgresTest {
+    private final JdbcTemplate admin = new JdbcTemplate(source("event_finance_native"));
+
+    @Test
+    void canonicalTeamHistoryUpgradesFromTwentyWithoutChangingAppliedRows() {
+        upgrade("migration");
+    }
+
+    @Test
+    void localSePayHistoryUpgradesFromTwentyWithoutRepairOrChangingAppliedRows() {
+        upgrade("local-donation-migration");
+    }
+
+    @Test
+    void bothFreshHistoriesConvergeToSameActiveSchema() {
+        var canonical = database();
+        var local = database();
+        assertThat(flyway(canonical, "fresh-upgrades", "20").migrate().migrationsExecuted).isEqualTo(20);
+        assertThat(flyway(local, "local-donation-fresh-upgrades", "21").migrate().migrationsExecuted).isEqualTo(21);
+        assertThat(columns(canonical)).isEqualTo(columns(local));
+    }
+
+    @Test
+    void differentExistingLineagesCannotBeSwitchedByChangingLocations() {
+        var local = database();
+        flyway(local, "local-donation-migration", "20").migrate();
+        var rows = history(local);
+        assertThatThrownBy(() -> flyway(local, "migration", "24").validate()).isInstanceOf(RuntimeException.class);
+        assertThat(history(local)).isEqualTo(rows);
+        var canonical = database();
+        flyway(canonical, "migration", "20").migrate();
+        rows = history(canonical);
+        assertThatThrownBy(() -> flyway(canonical, "local-donation-migration", "24").validate()).isInstanceOf(RuntimeException.class);
+        assertThat(history(canonical)).isEqualTo(rows);
+    }
+
+    private void upgrade(String location) {
+        var source = database();
+        flyway(source, location, "20").migrate();
+        var before = history(source);
+        var jdbc = new JdbcTemplate(source);
+        jdbc.execute("create table merge_preservation_probe (id integer primary key, marker varchar(40) not null)");
+        jdbc.update("insert into merge_preservation_probe values (1,'preserve-original-data')");
+        assertThat(flyway(source, location, "24").migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(history(source).subList(0, 20)).isEqualTo(before);
+        assertThat(jdbc.queryForObject("select marker from merge_preservation_probe where id=1", String.class))
+                .isEqualTo("preserve-original-data");
+        assertThat(jdbc.queryForObject("select count(*) from information_schema.tables where table_schema='public' "
+                + "and table_name in ('tree_navigation_links','donation_sandbox_refunds','event_finance_plans')", Long.class)).isEqualTo(3);
+        flyway(source, location, "24").validate();
+    }
+
+    private DriverManagerDataSource database() {
+        assertThat(admin.queryForObject("select current_user", String.class)).isEqualTo("sepay_test");
+        assertThat(admin.queryForObject("select current_setting('server_version_num')::integer", Integer.class)).isBetween(160000,169999);
+        assertThat(admin.queryForObject("select current_setting('port')", String.class)).isEqualTo("15458");
+        String name = "merge_" + UUID.randomUUID().toString().replace("-", "");
+        admin.execute("create database " + name);
+        return source(name);
+    }
+
+    private DriverManagerDataSource source(String name) {
+        return new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:15458/" + name, "sepay_test", "");
+    }
+
+    private Flyway flyway(DriverManagerDataSource source, String location, String target) {
+        var config = Flyway.configure().dataSource(source).schemas("public").defaultSchema("public")
+                .baselineOnMigrate(false).cleanDisabled(true).validateOnMigrate(true).outOfOrder(false).target(target);
+        return (location.contains("fresh")
+                ? config.locations("classpath:db/fresh-baseline", "classpath:db/" + location)
+                : config.locations("classpath:db/" + location)).load();
+    }
+
+    private List<Map<String, Object>> history(DriverManagerDataSource source) {
+        return new JdbcTemplate(source).queryForList("select version,script,checksum,success from flyway_schema_history order by installed_rank");
+    }
+
+    private List<String> columns(DriverManagerDataSource source) {
+        return new JdbcTemplate(source).queryForList("select table_name || '.' || column_name || ':' || data_type || ':' || is_nullable "
+                + "from information_schema.columns where table_schema='public' and table_name not in ('flyway_schema_history', 'genealogy_link_invitations') "
+                + "order by table_name,column_name", String.class);
+    }
+}

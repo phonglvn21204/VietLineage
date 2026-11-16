@@ -23,6 +23,7 @@
         <org.springdoc.version>2.5.0</org.springdoc.version>
         <jjwt.version>0.12.6</jjwt.version>
         <aws.sdk.version>2.25.16</aws.sdk.version>
+        <vietlineage.build.directory>${project.basedir}/target</vietlineage.build.directory>
     </properties>
 
     <dependencyManagement>
@@ -156,6 +157,7 @@
     </dependencies>
 
     <build>
+        <directory>${vietlineage.build.directory}</directory>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

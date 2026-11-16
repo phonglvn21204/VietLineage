@@ -73,9 +73,9 @@ public class DonationAuthorization {
         if (!writing()) {
             return clans.findById(clanId).orElseThrow(DonationAuthorization::notFound);
         }
-        // Shared authority locks precede reference/financial locks and end before provider I/O.
+        // Clan writes serialize receipt reservations and event expenses before lower financial locks.
         Clan clan = em.createQuery("select c from Clan c where c.id=:id", Clan.class).setParameter("id", clanId)
-                .setLockMode(LockModeType.PESSIMISTIC_READ).getResultStream().findFirst()
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE).getResultStream().findFirst()
                 .orElseThrow(DonationAuthorization::notFound);
         em.refresh(clan);
         return clan;

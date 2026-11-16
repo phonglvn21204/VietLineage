@@ -4,6 +4,10 @@ import com.company.project.common.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 
 public class DonationException extends BusinessException {
+    public static DonationException sepayUnavailable() {
+        return new DonationException("DONATION_SEPAY_UNAVAILABLE", "Donation bank integration is unavailable", HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
     private DonationException(String code, String message, HttpStatus status) {
         super(code, message, status);
     }

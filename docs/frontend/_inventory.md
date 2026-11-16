@@ -1,8 +1,9 @@
 # VietLineage — Kiểm kê API (Inventory)
 
-> Tạo tự động từ source code. Ngày: 2026-10-19.
+> Ngày tạo: 2026-10-19. Cập nhật Donation/SePay và kiểm kê độ phủ ngày 2026-11-11.
 > Nguồn sự thật duy nhất: `src/main/java/com/company/project/**`.
 > Cập nhật 2026-11-14: gỡ 7 endpoint mã mời GLK (mục 226–232); dùng luồng `tree-navigation-links` cho điều hướng cây.
+> Cập nhật16/11 sau hợp nhất Git và Sandbox payment: bảng dưới có 259 dòng endpoint (đã gỡ 7 GLK); source có 307 annotation HTTP mapping, Donation51 và Event Finance22. Bảng chưa bao phủ đầy đủ các API mới của Git; không dùng số thứ tự dòng làm tổng endpoint.
 
 ## Bảng tổng hợp endpoint
 
@@ -234,6 +235,40 @@
 | 223 | familytree | GenealogyLinkController | POST | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}/decision` | Có | JWT (Owner Clan đích) | `GenealogyLinkDecisionRequest` | `ApiResponse<GenealogyLinkResponse>` |
 | 224 | familytree | GenealogyLinkController | POST | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}/cancel` | Có | JWT (Owner Clan nguồn) | — | `ApiResponse<GenealogyLinkResponse>` |
 | 225 | familytree | GenealogyLinkController | DELETE | `/api/v1/clans/{clanId}/genealogy-link-requests/{requestId}/sharing-grant` | Có | JWT (Owner một trong hai bên) | — | 204 No Content |
+| 233 | donation | BankHubController | GET | `/api/v1/clans/{clanId}/bank-hub` | Có | JWT (Owner) | — | `ApiResponse<BankHubStatusResponse>` |
+| 234 | donation | BankHubController | GET | `/api/v1/clans/{clanId}/bank-hub/accounts` | Có | JWT (Owner) | query: page, size | `ApiResponse<PageResponse<BankHubAccountResponse>>` |
+| 235 | donation | BankHubController | POST | `/api/v1/clans/{clanId}/bank-hub/link-tokens` | Có | JWT (Owner) | raw JSON → `BankHubLinkRequest` | `ApiResponse<BankHubLinkResponse>` |
+| 236 | donation | BankHubController | POST | `/api/v1/clans/{clanId}/bank-hub/accounts/{id}/refresh` | Có | JWT (Owner) | raw JSON: expectedVersion | `ApiResponse<BankHubAccountResponse>` |
+| 237 | donation | BankHubEventController | POST | `/api/v1/integrations/sepay/bank-events` | Không JWT | Provider `X-Secret-Key` | UTF-8 JSON → `BankHubEventRequest` | `ApiResponse<Void>` |
+| 238 | donation | SePayDonationController | POST | `/api/v1/integrations/sepay/ipn` | Không JWT | Provider `Authorization: Apikey …` | UTF-8 JSON → `SePayIncomingTransaction` | `Map<String,Boolean>` (`success=true`) |
+| 239 | donation | SePayDonationController | GET | `/api/v1/clans/{clanId}/donation-bank-transactions` | Có | JWT (Owner) | query: page, size | `ApiResponse<PageResponse<SePayBankEventResponse>>` |
+| 240 | donation | SePayDonationController | POST | `/api/v1/clans/{clanId}/donation-bank-transactions/{id}/review` | Có | JWT (Owner) | raw JSON: expectedVersion, decision, donationId, reason | `ApiResponse<SePayBankEventResponse>` |
+| 241 | donation | DonationSandboxRefundController | POST | `/api/v1/donations/{donationId}/refund-requests/{requestId}/sandbox-transfers` | Có | JWT (Owner, Sandbox) | expectedVersion, expectedRequestVersion, amount, Idempotency-Key | `ApiResponse<SandboxRefundResponse>` |
+| 242 | donation | DonationSandboxRefundController | GET | `/api/v1/donations/{donationId}/refund-requests/{requestId}/sandbox-transfers` | Có | JWT (Donor/Owner) | — | `ApiResponse<List<SandboxRefundResponse>>` |
+| 243 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/cash-contributions/me` | Có | JWT (Donor) | page,size | `ApiResponse<PageResponse<Cash>>` |
+| 244 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/expenses/{expenseId}` | Có | JWT (Owner/member ACTIVE (redacted)) | — | `ApiResponse<Expense>` |
+| 245 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/history` | Có | JWT (Owner) | page,size | `ApiResponse<PageResponse<Audit>>` |
+| 246 | eventfinance | EventFinanceController | POST | `/api/v1/clans/{clanId}/events/{eventId}/finance/plan` | Có | JWT (Owner) | Plan + Idempotency-Key | `ApiResponse<Command>` |
+| 247 | eventfinance | EventFinanceController | PUT | `/api/v1/clans/{clanId}/events/{eventId}/finance/plan` | Có | JWT (Owner) | Plan(expectedVersion) + Idempotency-Key | `ApiResponse<Command>` |
+| 248 | eventfinance | EventFinanceController | POST | `/api/v1/clans/{clanId}/events/{eventId}/finance/plan/actions` | Có | JWT (Owner) | Action(APPROVE/OPEN/CLOSE/SETTLE) + Idempotency-Key | `ApiResponse<Command>` |
+| 249 | eventfinance | EventFinanceController | PATCH | `/api/v1/clans/{clanId}/events/{eventId}/finance/plan/items/{itemId}/progress` | Có | JWT (Owner) | Progress + Idempotency-Key | `ApiResponse<Command>` |
+| 250 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/plan` | Có | JWT (Owner/member ACTIVE; draft Owner) | — | `ApiResponse<Plan>` |
+| 251 | eventfinance | EventFinanceController | POST | `/api/v1/clans/{clanId}/events/{eventId}/finance/cash-contributions` | Có | JWT (Owner) | Cash + Idempotency-Key | `ApiResponse<Command>` |
+| 252 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/cash-contributions` | Có | JWT (Owner) | page,size | `ApiResponse<PageResponse<Cash>>` |
+| 253 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/cash-contributions/{cashId}` | Có | JWT (Donor/Owner) | — | `ApiResponse<Cash>` |
+| 254 | eventfinance | EventFinanceController | POST | `/api/v1/clans/{clanId}/events/{eventId}/finance/cash-contributions/{cashId}/actions` | Có | JWT (Owner) | Action(CONFIRM/REJECT/REFUND) + Idempotency-Key | `ApiResponse<Command>` |
+| 255 | eventfinance | EventFinanceController | POST | `/api/v1/clans/{clanId}/events/{eventId}/finance/expenses` | Có | JWT (Owner) | Expense + Idempotency-Key | `ApiResponse<Command>` |
+| 256 | eventfinance | EventFinanceController | PUT | `/api/v1/clans/{clanId}/events/{eventId}/finance/expenses/{expenseId}` | Có | JWT (Owner) | Expense + Idempotency-Key | `ApiResponse<Command>` |
+| 257 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/expenses` | Có | JWT (Owner/member ACTIVE (redacted)) | page,size | `ApiResponse<PageResponse<Expense>>` |
+| 258 | eventfinance | EventFinanceController | POST | `/api/v1/clans/{clanId}/events/{eventId}/finance/expenses/{expenseId}/actions` | Có | JWT (Owner) | Action + Idempotency-Key | `ApiResponse<Command>` |
+| 259 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/entries` | Có | JWT (Owner) | page,size | `ApiResponse<PageResponse<Entry>>` |
+| 260 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/report` | Có | JWT (Owner/member ACTIVE) | — | `ApiResponse<Report>` |
+| 261 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/contributions` | Có | JWT (Owner) | page,size | `ApiResponse<PageResponse<Contribution>>` |
+| 262 | eventfinance | EventFinanceController | POST | `/api/v1/clans/{clanId}/events/{eventId}/finance/proof-uploads` | Có | JWT (Owner) | Proof(expectedVersion,purpose,target,mime,sizeBytes) | `ApiResponse<Upload>` |
+| 263 | eventfinance | EventFinanceController | POST | `/api/v1/clans/{clanId}/events/{eventId}/finance/proof-uploads/{ticketId}/finalize` | Có | JWT (Owner) | expectedVersion | `ApiResponse<Proof>` |
+| 264 | eventfinance | EventFinanceController | GET | `/api/v1/clans/{clanId}/events/{eventId}/finance/proofs/{proofId}/download` | Có | JWT (Owner; donor own cash proof) | — | `ApiResponse<PrivateMediaFileResponse>` |
+| 265 | donation | DonationSandboxPaymentController | GET | `/api/v1/donations/{donationId}/sandbox-payments` | Có | JWT (Donor) | — | `ApiResponse<SandboxPaymentStateResponse>` |
+| 266 | donation | DonationSandboxPaymentController | POST | `/api/v1/donations/{donationId}/sandbox-payments` | Có | JWT (Donor, Sandbox) | expectedVersion, senderAccountNumber, Idempotency-Key | `ApiResponse<SandboxPaymentResponse>` |
 
 ## Tổng kết theo module
 
@@ -247,12 +282,35 @@
 | storage | 1 |
 | location | 5 |
 | geocoding | 4 |
-| familytree | 69 |
+| familytree | 63 |
 | event | 15 |
 | notification | 7 |
 | moderation | 8 |
-| donation | 39 |
+| donation | 51 |
+| eventfinance | 22 |
 | website | 22 |
 | media | 13 |
 | subscription | 9 |
-| **Tổng** | **231** |
+| **Tổng đã liệt kê** | **259** |
+
+## Độ phủ sau hợp nhất Git ngày 2026-11-15
+
+Đếm annotation HTTP mapping trong controller: **307**; inventory có **259** hàng chi tiết. Donation **51/51**, Event Finance **22/22**. Còn **48** mapping chưa có hàng chi tiết, gồm khoảng trống cũ và API mới từ Git; không coi inventory là toàn bộ backend.
+
+| Controller | Số mapping chưa liệt kê |
+|---|---|
+| `AdminAuditController` | 1 |
+| `AdminClanController` | 2 |
+| `AdminStatsController` | 1 |
+| `AdminUserController` | 3 |
+| `ClanMediaAssetController` | 1 |
+| `MemberDuplicateCheckController` | 1 |
+| `RestorationAdminController` | 2 |
+| `RestorationController` | 10 |
+| `SubscriptionAdminController` | 15 |
+| `SubscriptionController` | 4 |
+| `TreeNavigationLinkController` | 7 |
+| `WebsiteController` | 1 |
+| **Tổng chưa liệt kê** | **48** |
+
+Chi tiết Donation tại [11-donation.md](11-donation.md), [SePay backend](../sepay-bank-hub-backend.md), Event Finance tại [15-event-finance.md](15-event-finance.md). Kiểm kê source không thay kết quả test hoặc provider verification.

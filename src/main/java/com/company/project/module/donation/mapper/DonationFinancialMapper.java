@@ -23,7 +23,8 @@ public class DonationFinancialMapper {
                 d.getVersion(), d.getRecordOrigin().name(), d.getStatus() == null ? null : d.getStatus().name(),
                 d.getRecordOrigin() == DonationRecordOrigin.MVP_RECORDED ? whole(d.getAmount()) : d.getAmount(),
                 whole(d.getConfirmedAmount()), whole(d.getRefundedAmount()), whole(d.getReservedRefundAmount()), whole(d.getAllocatedAmount()),
-                refundState, refundDue, d.getCreatedAt());
+                refundState, refundDue, d.getCreatedAt(), d.getDonor().getId(), d.getDonor().getFullName(),
+                d.getRecordOrigin() == DonationRecordOrigin.MVP_RECORDED ? "BANK_TRANSFER" : "UNKNOWN");
     }
 
     public DonationEntryResponse entry(DonationFinancialEntry e) {
@@ -34,13 +35,16 @@ public class DonationFinancialMapper {
         return new DonationEntryResponse(e.getId(), e.getKind(), e.getResultVersion(), e.isSelfReviewed(),
                 whole(e.getAmount()), whole(e.getPreviousAmount()), e.getRefundRequest() == null ? null : e.getRefundRequest().getId(),
                 e.getTargetCampaign() == null ? null : e.getTargetCampaign().getId(), issueState, e.getParentEntryId(),
-                e.getReason(), e.getCreatedAt());
+                e.getReason(), e.getCreatedAt(), e.getActor() == null ? null : e.getActor().getId(),
+                e.getActor() == null ? null : e.getActor().getFullName(), e.getSource());
     }
 
     public DonationRefundResponse refund(DonationRefundRequest r) {
         return new DonationRefundResponse(r.getId(), r.getVersion(), r.getStatus().name(), whole(r.getRequestedAmount()),
                 whole(r.getApprovedAmount()), whole(r.getCompletedAmount()), whole(r.getReleasedAmount()),
-                whole(r.getApprovedAmount().subtract(r.getCompletedAmount()).subtract(r.getReleasedAmount())));
+                whole(r.getApprovedAmount().subtract(r.getCompletedAmount()).subtract(r.getReleasedAmount())),
+                r.getDestinationBankCode(), r.getDestinationAccountNumber(), r.getDestinationHolderName(),
+                r.getRequestReason(), r.getDecisionReason());
     }
 
     private BigDecimal whole(BigDecimal value) {

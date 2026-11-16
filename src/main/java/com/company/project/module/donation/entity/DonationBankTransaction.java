@@ -21,13 +21,19 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "donation_bank_transactions", uniqueConstraints = {
     @UniqueConstraint(name = "uk_donation_bank_transaction", columnNames = {"account_identity_id", "direction", "reference_namespace", "reference_scope", "reference_value"})
 })
 @Immutable
-@Check(name = "ck_donation_bank_transaction", constraints = "direction in ('IN','OUT') and amount > 0 and amount <= 999999999999 and amount = floor(amount) and length(reference_value) > 0 and length(reference_namespace) > 0 and length(reference_scope) > 0")
+@Check(name = "ck_donation_bank_transaction", constraints = "direction in ('IN','OUT') and amount > 0 "
+        + "and amount <= 999999999999 and amount = floor(amount) and length(reference_value) > 0 "
+        + "and length(reference_namespace) > 0 and length(reference_scope) > 0 "
+        + "and ((source = 'MANUAL' and recorded_by_id is not null and provider_event_id is null) or "
+        + "(source = 'SEPAY' and recorded_by_id is null and provider_event_id is not null and direction = 'IN') or "
+        + "(source = 'SEPAY_SANDBOX' and recorded_by_id is null and provider_event_id is not null and direction = 'OUT'))")
 @Getter
 @Builder
 @NoArgsConstructor
@@ -46,8 +52,16 @@ public class DonationBankTransaction extends BaseEntity {
     private FundAccountIdentity accountIdentity;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "recorded_by_id", nullable = false, foreignKey = @ForeignKey(name = "fk_bank_actor"))
+    @JoinColumn(name = "recorded_by_id", foreignKey = @ForeignKey(name = "fk_bank_actor"))
     private User recordedBy;
+
+    @Builder.Default
+    @Column(nullable = false, length = 16)
+    @ColumnDefault("'MANUAL'")
+    private String source = "MANUAL";
+
+    @Column(name = "provider_event_id")
+    private Long providerEventId;
 
     @Column(nullable = false, length = 3)
     private String direction;

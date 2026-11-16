@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -34,7 +35,15 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String CROSS_CLAN_LINK_SCRIPT = "V13__cross_clan_links.sql";
     public static final String TREE_NAVIGATION_SCRIPT = "V14__tree_navigation_links.sql";
     public static final String SUBSCRIPTION_CANCELLATION_SCRIPT = "V15__subscription_period_cancellation.sql";
-    public static final String TARGET = "15";
+    public static final String COMMITTEE_SCRIPT = "V16__clan_committee_terms_and_memberships.sql";
+    public static final String DONATION_BANK_HUB_SCRIPT = "V17__donation_sepay_bank_hub.sql";
+    public static final String SANDBOX_REFUND_SCRIPT = "V18__donation_sandbox_refunds.sql";
+    public static final String EVENT_FINANCE_SCRIPT = "V19__event_finance.sql";
+    public static final String SANDBOX_PAYMENT_SCRIPT = "V20__donation_sandbox_payments.sql";
+    public static final String TARGET = "20";
+    public static final String LOCAL_PROFILE = "postgres-donation-local";
+    public static final String LOCAL_UPGRADE_LOCATION = "classpath:db/local-donation-fresh-upgrades";
+    public static final String LOCAL_TARGET = "21";
     private final Environment environment;
 
     @Override
@@ -43,9 +52,9 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
         List<String> profiles = Arrays.asList(environment.getActiveProfiles());
         if (!profiles.contains("postgres") || !profiles.contains("postgres-fresh-upgrade") || profiles.contains("postgres-fresh")
                 || !Arrays.equals(config.getLocations(), new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
-                    new Location(UPGRADE_LOCATION)})
+                    new Location(localHistory() ? LOCAL_UPGRADE_LOCATION : UPGRADE_LOCATION)})
                 || !"public".equals(config.getDefaultSchema()) || !Arrays.equals(config.getSchemas(), new String[]{"public"})
-                || !MigrationVersion.fromVersion(TARGET).equals(config.getTarget())
+                || !MigrationVersion.fromVersion(localHistory() ? LOCAL_TARGET : TARGET).equals(config.getTarget())
                 || !"flyway_schema_history".equals(config.getTable()) || config.isBaselineOnMigrate()
                 || !config.isValidateOnMigrate() || !config.isCleanDisabled() || config.isOutOfOrder()) {
             throw new IllegalStateException("Fresh PostgreSQL upgrade requires its protected profile/settings");
@@ -71,10 +80,20 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                 List<String> scripts = List.of(FreshPostgresMigrationStrategy.SCRIPT, SCRIPT, POST_SCRIPT, SHARING_SCRIPT,
                         REPORT_SCRIPT, REPORT_QUOTA_SCRIPT, DUPLICATE_REVIEW_SCRIPT, CLAN_ROLE_SCRIPT,
                         SUBSCRIPTION_SCRIPT, ADMIN_SCRIPT, RESTORATION_SCRIPT, CLAN_RELATIONSHIP_SCRIPT,
-                        CROSS_CLAN_LINK_SCRIPT, TREE_NAVIGATION_SCRIPT, SUBSCRIPTION_CANCELLATION_SCRIPT);
+                        CROSS_CLAN_LINK_SCRIPT);
+                List<String> orderedScripts = new ArrayList<>(scripts);
+                if (localHistory()) {
+                    orderedScripts.addAll(List.of("V14__genealogy_link_invitations.sql",
+                            "V15__donation_sepay_bank_hub.sql", "V16__donation_sandbox_refunds.sql",
+                            "V17__event_finance.sql", "V18__tree_navigation_links.sql",
+                            "V19__clan_committee_terms_and_memberships.sql", "V20__subscription_period_cancellation.sql", "V21__donation_sandbox_payments.sql"));
+                } else {
+                    orderedScripts.addAll(List.of(TREE_NAVIGATION_SCRIPT, SUBSCRIPTION_CANCELLATION_SCRIPT,
+                            COMMITTEE_SCRIPT, DONATION_BANK_HUB_SCRIPT, SANDBOX_REFUND_SCRIPT, EVENT_FINANCE_SCRIPT, SANDBOX_PAYMENT_SCRIPT));
+                }
                 int index = 0;
                 while (rows.next()) {
-                    if (index >= scripts.size() || !row(rows, Integer.toString(index + 1), scripts.get(index))) {
+                    if (index >= orderedScripts.size() || !row(rows, Integer.toString(index + 1), orderedScripts.get(index))) {
                         throw existingTarget();
                     }
                     index++;
@@ -96,6 +115,10 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
         if (objects != 0) {
             throw existingTarget();
         }
+    }
+
+    private boolean localHistory() {
+        return Arrays.asList(environment.getActiveProfiles()).contains(LOCAL_PROFILE);
     }
 
     private boolean row(ResultSet rows, String version, String script) throws SQLException {

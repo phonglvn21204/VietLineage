@@ -21,7 +21,7 @@ public interface DonationConfigurationMapper {
         // A stop acknowledgement is not a privacy override for campaign content.
         return new DonationCampaignResponse(entity.getId(), entity.getClan().getId(), entity.getVersion(), entity.getStatus(),
                 null, null, null, null, null, null, null, null, null, null, null, null,
-                entity.getClosedAt(), entity.getCancelledAt(), null);
+                entity.getClosedAt(), entity.getCancelledAt(), null, null, null);
     }
 
     @Mapping(target = "id", source = "account.id")

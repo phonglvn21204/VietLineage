@@ -83,7 +83,7 @@ public abstract class EventIntegrationFixture extends GenealogyTestFixture {
 
     protected Event event(EventStatus status, LocalDateTime start, LocalDateTime end,
             FamilyMember related, Location place) {
-        return events.saveAndFlush(Event.builder().clan(clan).organizer(owner)
+        return events.saveAndFlush(Event.builder().clan(clan).organizer(owner).financePlanRequired(false)
                 .name(PRIVATE_MARKER).description(PRIVATE_MARKER + "-notes")
                 .status(status).startTime(start).endTime(end).relatedMember(related).location(place).build());
     }

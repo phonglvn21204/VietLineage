@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Check;
 import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "donation_financial_entries", uniqueConstraints = {
@@ -27,7 +28,17 @@ import org.hibernate.annotations.Immutable;
     @UniqueConstraint(name = "uk_donation_consumed_proof", columnNames = {"proof_id"})
 })
 @Immutable
-@Check(name = "ck_donation_financial_entry", constraints = "result_version >= 0 and length(kind) > 0 and ((bank_transaction_id is null and bank_direction is null) or (bank_transaction_id is not null and bank_direction in ('IN','OUT')))")
+@Check(name = "ck_donation_financial_entry", constraints = "result_version >= 0 and length(kind) > 0 "
+        + "and ((bank_transaction_id is null and bank_direction is null) or "
+        + "(bank_transaction_id is not null and bank_direction in ('IN','OUT'))) "
+        + "and ((source = 'MANUAL' and actor_id is not null and provider_event_id is null "
+        + "and kind not in ('SEPAY_RECEIPT','SANDBOX_REFUND')) or "
+        + "(source = 'SEPAY' and actor_id is null and provider_event_id is not null "
+        + "and kind = 'SEPAY_RECEIPT' and proof_id is null and bank_direction = 'IN' "
+        + "and bank_transaction_id is not null and self_reviewed = false) or "
+        + "(source='SEPAY_SANDBOX' and actor_id is null and provider_event_id is not null and kind='SANDBOX_REFUND' "
+        + "and proof_id is null and bank_direction='OUT' and bank_transaction_id is not null "
+        + "and refund_request_id is not null and self_reviewed=false))")
 @Getter
 @Builder
 @NoArgsConstructor
@@ -42,8 +53,16 @@ public class DonationFinancialEntry extends BaseEntity {
     private Donation donation;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "actor_id", nullable = false, foreignKey = @ForeignKey(name = "fk_entry_actor"))
+    @JoinColumn(name = "actor_id", foreignKey = @ForeignKey(name = "fk_entry_actor"))
     private User actor;
+
+    @Builder.Default
+    @Column(nullable = false, length = 16)
+    @ColumnDefault("'MANUAL'")
+    private String source = "MANUAL";
+
+    @Column(name = "provider_event_id")
+    private Long providerEventId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "bank_transaction_id", nullable = true, foreignKey = @ForeignKey(name = "fk_entry_bank"))

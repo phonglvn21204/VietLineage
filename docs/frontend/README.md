@@ -1,14 +1,14 @@
 # Tài liệu API cho Frontend — VietLineage
 
 > Ngày tạo: 2026-10-19. Nguồn sự thật duy nhất: source code trong `src/main/java/com/company/project/**`.
-> Bộ tài liệu này mô tả 190 endpoint được kiểm kê ngày 19/10. Subscription bổ sung 9 endpoint ngày 21/10; xem [hướng dẫn Subscription backend](../subscription-backend-2026-10-21.md) trong khi inventory tổng đang chờ cập nhật.
+> Cập nhật14/11/2026: inventory liệt kê **264 endpoint**, gồm **49 Donation** và **22 Event Finance**. Source có **299 HTTP mappings**;35 mapping admin/restoration/subscription chưa có hàng chi tiết trong inventory. Xem [độ phủ kiểm kê](_inventory.md#độ-phủ-so-với-source-ngày-2026-11-11); không suy toàn bộ backend đã được tài liệu hóa từ số hàng trong bảng.
 
 ## Bắt đầu đọc từ đâu
 
 1. [`00-overview.md`](00-overview.md) — base URL, xác thực JWT, format `ApiResponse`/`PageResponse`, xử lý lỗi, optimistic locking, upload file, tính năng đang khóa.
    Riêng gia phả: bắt đầu với **[Familytree — Hướng dẫn tích hợp FE](05-familytree-integration-guide.md)**, cập nhật 20/10: 51 endpoint, quyền theo màn hình, payload mẫu, version, upload, cache và checklist nghiệm thu.
 2. Module liên quan đến màn hình đang làm (bảng bên dưới).
-3. [`_inventory.md`](_inventory.md) — bảng kiểm kê 190 endpoint (method, path, quyền, DTO) để tra cứu nhanh.
+3. [`_inventory.md`](_inventory.md) —264 endpoint đã liệt kê (method, path, quyền, DTO) và bảng độ phủ so với source.
 4. [`99-open-questions.md`](99-open-questions.md) — 69 mục ghi nhận ban đầu, có đánh dấu các mục familytree đã đối chiếu source ngày 20/10.
 
 ## Bảng tài liệu theo module
@@ -33,15 +33,16 @@
 | [`08-geocoding.md`](08-geocoding.md) | Goong Maps: autocomplete, geocode | 4 |
 | [`09-event.md`](09-event.md) | Sự kiện, kỷ niệm, media sự kiện | 15 |
 | [`10-notification.md`](10-notification.md) | Inbox thông báo, quy tắc nhắc | 7 |
-| [`11-donation.md`](11-donation.md) | Quỹ, chiến dịch, sổ cái, hoàn tiền, chứng từ | 39 |
+| [`11-donation.md`](11-donation.md) | Quỹ, chiến dịch, sổ cái, hoàn tiền, chứng từ, SePay Bank Hub/IPN/QR | 49 |
+| [`15-event-finance.md`](15-event-finance.md) | Dự toán, thu tiền mặt, chi có minh chứng và quyết toán | 22 |
 | [`12-website.md`](12-website.md) | Website dòng họ, bài viết, mã truy cập, khách | 22 |
 | [`13-moderation.md`](13-moderation.md) | Báo cáo & kiểm duyệt | 8 |
 | [`14-media.md`](14-media.md) | Album ảnh, tệp tin đa phương tiện và liên kết thành viên gia phả | 13 |
-| [`_inventory.md`](_inventory.md) | Kiểm kê toàn bộ 190 endpoint | — |
+| [`_inventory.md`](_inventory.md) |264 endpoint đã liệt kê; source299 mappings, còn35 chưa có hàng chi tiết | — |
 | [`_progress.md`](_progress.md) | Tiến độ viết tài liệu + kiểm tra chéo | — |
 | [`99-open-questions.md`](99-open-questions.md) | Tổng hợp câu hỏi cần xác nhận | — |
 
-Các module `restoration`, `audit` hiện **không có controller/endpoint riêng** (`media` đã triển khai tại [`14-media.md`](14-media.md)).
+`restoration`, `audit`, platform-admin và subscription-admin đã có controller trong source; inventory chưa mô tả đủ các nhóm này. `media` có tài liệu tại [`14-media.md`](14-media.md).
 
 ## Quy ước chung (tóm tắt)
 
@@ -59,8 +60,8 @@ Các module `restoration`, `audit` hiện **không có controller/endpoint riên
 |-----------|---------|----------|
 | Tạo report (moderation) | 503 `REPORT_POLICY_UNAVAILABLE`; review không bao giờ `AVAILABLE` | [`13-moderation.md`](13-moderation.md) |
 | Luồng công khai website (guest, access code, visibility non-private) | 503 `WEBSITE_SHARING_UNAVAILABLE` | [`12-website.md`](12-website.md) |
-| Chính sách ngân hàng donation | 409 `DONATION_BANK_POLICY_UNAPPROVED` | [`11-donation.md`](11-donation.md) |
-| Chứng từ donation (6 endpoint) | 503 `DONATION_PROOF_UNAVAILABLE` | [`11-donation.md`](11-donation.md) |
+| Donation SePay / manual bank policy | SePay mặc định tắt; bật cần merchant config + linked account của owner hiện tại. Nhánh manual còn 409 `DONATION_BANK_POLICY_UNAPPROVED` | [`11-donation.md`](11-donation.md), [SePay backend](../sepay-bank-hub-backend.md) |
+| Chứng từ donation (6 endpoint) | Mặc định503; adapter S3 private opt-in đã có, local chưa cấu hình kho | [`11-donation.md`](11-donation.md) |
 
 FE nên thiết kế UI theo contract trong tài liệu nhưng hiển thị "tính năng đang phát triển" khi gặp các lỗi này.
 
@@ -75,6 +76,6 @@ Khi backend thay đổi code:
 
 ## Kiểm chứng
 
-- Tổng số mapping trong source (`@GetMapping/@PostMapping/@PutMapping/@PatchMapping/@DeleteMapping`) = **224**, khớp `_inventory.md` và bảng tổng kết module.
+- Kiểm kê annotation14/11/2026: source **299 HTTP mappings**, inventory **264 hàng**, Donation **49/49**, EventFinance **22/22**. Khoảng trống35 mapping được ghi rõ tại inventory; không claim bộ tài liệu đã khớp toàn source.
 - Đã đối chiếu path/method của các controller chính (clan, familytree, event, notification, donation, website, moderation, storage, location, geocoding) với inventory.
 - Tất cả file tài liệu là UTF-8 hợp lệ, không có ký tự lỗi encoding.

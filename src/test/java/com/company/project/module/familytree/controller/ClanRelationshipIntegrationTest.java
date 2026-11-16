@@ -110,14 +110,19 @@ class ClanRelationshipIntegrationTest extends GenealogyTestFixture {
         for (var pair : new FamilyMember[][] {{a,b}, {b,c}, {c,d}, {d,e}, {e,f}}) {
             create(parent(pair[0], pair[1])).andExpect(status().isCreated());
         }
-        query(owner, a, f, "BLOOD").andExpect(jsonPath("$.data.status").value("RESOLVED"))
+        // Readers see the direct chain; private co-parent assertions stay outside their graph.
+        query(reader, a, f, "BLOOD").andExpect(jsonPath("$.data.status").value("RESOLVED"))
+                .andExpect(jsonPath("$.data.mode").value("FAMILY"))
                 .andExpect(jsonPath("$.data.pathNodes.length()").value(6));
-        query(owner, f, a, "BLOOD").andExpect(jsonPath("$.data.status").value("RESOLVED"));
-        query(owner, e, a, "BLOOD").andExpect(jsonPath("$.data.status").value("RESOLVED"));
+        query(reader, f, a, "BLOOD").andExpect(jsonPath("$.data.status").value("RESOLVED"));
+        query(reader, e, a, "BLOOD").andExpect(jsonPath("$.data.status").value("RESOLVED"));
+        // The unified family search also explores the owner's private co-parent paths.
+        query(owner, a, f, "BLOOD").andExpect(jsonPath("$.data.status").value("SEARCH_LIMIT_REACHED"))
+                .andExpect(jsonPath("$.data.limitReached").value(true));
     }
 
     @Test
-    void spouseIsCanonicalButDoesNotBecomeBlood() throws Exception {
+    void spouseIsCanonicalAndLegacyBloodQueryUsesUnifiedFamilySearch() throws Exception {
         var data = parent(b, a);
         data.remove("parentRole");
         data.remove("parentageKind");
@@ -127,8 +132,11 @@ class ClanRelationshipIntegrationTest extends GenealogyTestFixture {
         create(data).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.fromMemberId").value(a.getId()))
                 .andExpect(jsonPath("$.data.familyTreeId").value(first.getId()));
-        query(owner, a, b, "BLOOD").andExpect(jsonPath("$.data.status").value("UNDETERMINED"));
-        query(owner, a, b, "FAMILY").andExpect(jsonPath("$.data.relations").isNotEmpty());
+        for (String mode : new String[]{"BLOOD", "FAMILY"}) {
+            query(owner, a, b, mode).andExpect(jsonPath("$.data.status").value("RESOLVED"))
+                    .andExpect(jsonPath("$.data.mode").value("FAMILY"))
+                    .andExpect(jsonPath("$.data.relations[0].type").value("PARTNERSHIP"));
+        }
     }
 
     @Test
