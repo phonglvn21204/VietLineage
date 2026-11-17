@@ -10,6 +10,8 @@ import com.company.project.module.event.dto.response.EventResponse;
 import com.company.project.module.event.dto.response.EventSummaryResponse;
 import com.company.project.module.event.exception.EventException;
 import com.company.project.module.event.service.EventService;
+import com.company.project.module.event.dto.response.EventResponsibleResponse;
+import com.company.project.module.event.validator.EventResponsibleInput;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -33,6 +35,13 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class EventController {
     private final EventService service;
+
+    @GetMapping("/responsible-candidates")
+    public ApiResponse<PageResponse<EventResponsibleResponse>> responsibleCandidates(
+            @AuthenticationPrincipal Long userId, @PathVariable Long clanId,
+            @RequestParam MultiValueMap<String, String> query) {
+        return ApiResponse.success(service.responsibleCandidates(userId, clanId, EventResponsibleInput.page(query)));
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

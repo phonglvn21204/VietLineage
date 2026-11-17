@@ -30,8 +30,8 @@ class MigrationLineagePostgresTest {
     void bothFreshHistoriesConvergeToSameActiveSchema() {
         var canonical = database();
         var local = database();
-        assertThat(flyway(canonical, "fresh-upgrades", "20").migrate().migrationsExecuted).isEqualTo(20);
-        assertThat(flyway(local, "local-donation-fresh-upgrades", "21").migrate().migrationsExecuted).isEqualTo(21);
+        assertThat(flyway(canonical, "fresh-upgrades", "21").migrate().migrationsExecuted).isEqualTo(21);
+        assertThat(flyway(local, "local-donation-fresh-upgrades", "22").migrate().migrationsExecuted).isEqualTo(22);
         assertThat(columns(canonical)).isEqualTo(columns(local));
     }
 
@@ -56,13 +56,13 @@ class MigrationLineagePostgresTest {
         var jdbc = new JdbcTemplate(source);
         jdbc.execute("create table merge_preservation_probe (id integer primary key, marker varchar(40) not null)");
         jdbc.update("insert into merge_preservation_probe values (1,'preserve-original-data')");
-        assertThat(flyway(source, location, "24").migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(flyway(source, location, "25").migrate().migrationsExecuted).isEqualTo(5);
         assertThat(history(source).subList(0, 20)).isEqualTo(before);
         assertThat(jdbc.queryForObject("select marker from merge_preservation_probe where id=1", String.class))
                 .isEqualTo("preserve-original-data");
         assertThat(jdbc.queryForObject("select count(*) from information_schema.tables where table_schema='public' "
                 + "and table_name in ('tree_navigation_links','donation_sandbox_refunds','event_finance_plans')", Long.class)).isEqualTo(3);
-        flyway(source, location, "24").validate();
+        flyway(source, location, "25").validate();
     }
 
     private DriverManagerDataSource database() {

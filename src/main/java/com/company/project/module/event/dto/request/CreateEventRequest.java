@@ -15,9 +15,14 @@ public record CreateEventRequest(
         LocalDateTime startTime,
         LocalDateTime endTime,
         Long relatedMemberId,
-        Long locationId) {
+        Long locationId,
+        Long responsibleUserId) {
+    public CreateEventRequest(String name, String description, EventType type, LocalDateTime startTime,
+            LocalDateTime endTime, Long relatedMemberId, Long locationId) {
+        this(name, description, type, startTime, endTime, relatedMemberId, locationId, null);
+    }
     private static final Set<String> ALLOWED = Set.of(
-            "name", "description", "type", "startTime", "endTime", "relatedMemberId", "locationId");
+            "name", "description", "type", "startTime", "endTime", "relatedMemberId", "locationId", "responsibleUserId");
 
     public CreateEventRequest {
         name = EventValidation.name(name);
@@ -25,6 +30,7 @@ public record CreateEventRequest(
         type = EventValidation.type(type);
         relatedMemberId = EventValidation.referenceId(relatedMemberId);
         locationId = EventValidation.referenceId(locationId);
+        responsibleUserId = EventValidation.referenceId(responsibleUserId);
         EventValidation.times(startTime, endTime);
     }
 
@@ -37,6 +43,6 @@ public record CreateEventRequest(
                 EventJsonInput.date(body, "startTime"),
                 EventJsonInput.date(body, "endTime"),
                 EventJsonInput.referenceId(body, "relatedMemberId"),
-                EventJsonInput.referenceId(body, "locationId"));
+                EventJsonInput.referenceId(body, "locationId"), EventJsonInput.referenceId(body, "responsibleUserId"));
     }
 }

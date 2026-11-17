@@ -7,8 +7,12 @@ import com.company.project.module.event.dto.request.EventVersionRequest;
 import com.company.project.module.event.dto.request.UpdateEventRequest;
 import com.company.project.module.event.dto.response.EventResponse;
 import com.company.project.module.event.dto.response.EventSummaryResponse;
+import com.company.project.module.event.dto.response.EventResponsibleResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface EventService {
+    PageResponse<EventResponsibleResponse> responsibleCandidates(Long callerId, Long clanId, Pageable page);
+
     EventResponse create(Long callerId, Long clanId, CreateEventRequest request);
 
     PageResponse<EventSummaryResponse> list(Long callerId, Long clanId, EventListRequest request);

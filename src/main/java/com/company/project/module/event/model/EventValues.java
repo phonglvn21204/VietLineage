@@ -12,5 +12,9 @@ public record EventValues(
         LocalDateTime startTime,
         LocalDateTime endTime,
         Long relatedMemberId,
-        Long locationId) {
+        Long locationId, Long responsibleUserId) {
+    public EventValues(String name, String description, EventType type, LocalDateTime startTime,
+            LocalDateTime endTime, Long relatedMemberId, Long locationId) {
+        this(name, description, type, startTime, endTime, relatedMemberId, locationId, null);
+    }
 }

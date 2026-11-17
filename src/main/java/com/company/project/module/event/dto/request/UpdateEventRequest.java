@@ -17,15 +17,24 @@ public record UpdateEventRequest(
         boolean startTimeProvided, LocalDateTime startTime,
         boolean endTimeProvided, LocalDateTime endTime,
         boolean relatedMemberIdProvided, Long relatedMemberId,
-        boolean locationIdProvided, Long locationId) {
+        boolean locationIdProvided, Long locationId,
+        boolean responsibleUserIdProvided, Long responsibleUserId) {
+    public UpdateEventRequest(long expectedVersion, boolean nameProvided, String name,
+            boolean descriptionProvided, String description, boolean typeProvided, EventType type,
+            boolean startTimeProvided, LocalDateTime startTime, boolean endTimeProvided, LocalDateTime endTime,
+            boolean relatedMemberIdProvided, Long relatedMemberId, boolean locationIdProvided, Long locationId) {
+        this(expectedVersion, nameProvided, name, descriptionProvided, description, typeProvided, type,
+                startTimeProvided, startTime, endTimeProvided, endTime, relatedMemberIdProvided, relatedMemberId,
+                locationIdProvided, locationId, false, null);
+    }
     private static final Set<String> ALLOWED = Set.of(
             "expectedVersion", "name", "description", "type", "startTime", "endTime",
-            "relatedMemberId", "locationId");
+            "relatedMemberId", "locationId", "responsibleUserId");
 
     public UpdateEventRequest {
         EventValidation.version(expectedVersion);
         if (!nameProvided && !descriptionProvided && !typeProvided && !startTimeProvided
-                && !endTimeProvided && !relatedMemberIdProvided && !locationIdProvided) {
+                && !endTimeProvided && !relatedMemberIdProvided && !locationIdProvided && !responsibleUserIdProvided) {
             throw EventException.invalidRequest();
         }
         if (nameProvided) {
@@ -41,6 +50,7 @@ public record UpdateEventRequest(
         EventValidation.date(endTime);
         EventValidation.referenceId(relatedMemberId);
         EventValidation.referenceId(locationId);
+        EventValidation.referenceId(responsibleUserId);
     }
 
     public static UpdateEventRequest fromJson(JsonNode body) {
@@ -53,6 +63,7 @@ public record UpdateEventRequest(
                 body.has("startTime"), EventJsonInput.date(body, "startTime"),
                 body.has("endTime"), EventJsonInput.date(body, "endTime"),
                 body.has("relatedMemberId"), EventJsonInput.referenceId(body, "relatedMemberId"),
-                body.has("locationId"), EventJsonInput.referenceId(body, "locationId"));
+                body.has("locationId"), EventJsonInput.referenceId(body, "locationId"),
+                body.has("responsibleUserId"), EventJsonInput.referenceId(body, "responsibleUserId"));
     }
 }

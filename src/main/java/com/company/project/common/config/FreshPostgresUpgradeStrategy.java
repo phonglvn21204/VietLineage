@@ -40,10 +40,11 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String SANDBOX_REFUND_SCRIPT = "V18__donation_sandbox_refunds.sql";
     public static final String EVENT_FINANCE_SCRIPT = "V19__event_finance.sql";
     public static final String SANDBOX_PAYMENT_SCRIPT = "V20__donation_sandbox_payments.sql";
-    public static final String TARGET = "20";
+    public static final String RESPONSIBILITY_SCRIPT = "V21__event_responsible_user.sql";
+    public static final String TARGET = "21";
     public static final String LOCAL_PROFILE = "postgres-donation-local";
     public static final String LOCAL_UPGRADE_LOCATION = "classpath:db/local-donation-fresh-upgrades";
-    public static final String LOCAL_TARGET = "21";
+    public static final String LOCAL_TARGET = "22";
     private final Environment environment;
 
     @Override
@@ -86,10 +87,10 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                     orderedScripts.addAll(List.of("V14__genealogy_link_invitations.sql",
                             "V15__donation_sepay_bank_hub.sql", "V16__donation_sandbox_refunds.sql",
                             "V17__event_finance.sql", "V18__tree_navigation_links.sql",
-                            "V19__clan_committee_terms_and_memberships.sql", "V20__subscription_period_cancellation.sql", "V21__donation_sandbox_payments.sql"));
+                            "V19__clan_committee_terms_and_memberships.sql", "V20__subscription_period_cancellation.sql", "V21__donation_sandbox_payments.sql", "V22__event_responsible_user.sql"));
                 } else {
                     orderedScripts.addAll(List.of(TREE_NAVIGATION_SCRIPT, SUBSCRIPTION_CANCELLATION_SCRIPT,
-                            COMMITTEE_SCRIPT, DONATION_BANK_HUB_SCRIPT, SANDBOX_REFUND_SCRIPT, EVENT_FINANCE_SCRIPT, SANDBOX_PAYMENT_SCRIPT));
+                            COMMITTEE_SCRIPT, DONATION_BANK_HUB_SCRIPT, SANDBOX_REFUND_SCRIPT, EVENT_FINANCE_SCRIPT, SANDBOX_PAYMENT_SCRIPT, RESPONSIBILITY_SCRIPT));
                 }
                 int index = 0;
                 while (rows.next()) {

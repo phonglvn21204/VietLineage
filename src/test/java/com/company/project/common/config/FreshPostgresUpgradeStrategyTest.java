@@ -178,8 +178,8 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20})
-    void onlyExactOrderedFreshPrefixesThroughTwentyAreAccepted(int prefix) throws Exception {
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21})
+    void onlyExactOrderedFreshPrefixesThroughCurrentTargetAreAccepted(int prefix) throws Exception {
         history(prefix, false);
         strategy().migrate(flyway);
         verify(flyway).migrate();
@@ -194,7 +194,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21})
+    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22})
     void localHistoryRequiresExplicitProfileAndExactPrefixes(int prefix) throws Exception {
         environment.setActiveProfiles("postgres", "postgres-fresh-upgrade", FreshPostgresUpgradeStrategy.LOCAL_PROFILE);
         when(config.getLocations()).thenReturn(new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
@@ -236,7 +236,7 @@ class FreshPostgresUpgradeStrategyTest {
             FreshPostgresUpgradeStrategy.CROSS_CLAN_LINK_SCRIPT, FreshPostgresUpgradeStrategy.TREE_NAVIGATION_SCRIPT,
             FreshPostgresUpgradeStrategy.SUBSCRIPTION_CANCELLATION_SCRIPT,
             FreshPostgresUpgradeStrategy.COMMITTEE_SCRIPT, FreshPostgresUpgradeStrategy.DONATION_BANK_HUB_SCRIPT,
-            FreshPostgresUpgradeStrategy.SANDBOX_REFUND_SCRIPT, FreshPostgresUpgradeStrategy.EVENT_FINANCE_SCRIPT, FreshPostgresUpgradeStrategy.SANDBOX_PAYMENT_SCRIPT};
+            FreshPostgresUpgradeStrategy.SANDBOX_REFUND_SCRIPT, FreshPostgresUpgradeStrategy.EVENT_FINANCE_SCRIPT, FreshPostgresUpgradeStrategy.SANDBOX_PAYMENT_SCRIPT, FreshPostgresUpgradeStrategy.RESPONSIBILITY_SCRIPT};
         if (Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE)) {
             scripts = new String[]{FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
                 FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
@@ -247,7 +247,7 @@ class FreshPostgresUpgradeStrategyTest {
                 FreshPostgresUpgradeStrategy.CROSS_CLAN_LINK_SCRIPT, "V14__genealogy_link_invitations.sql",
                 "V15__donation_sepay_bank_hub.sql", "V16__donation_sandbox_refunds.sql", "V17__event_finance.sql",
                 "V18__tree_navigation_links.sql", "V19__clan_committee_terms_and_memberships.sql",
-                "V20__subscription_period_cancellation.sql", "V21__donation_sandbox_payments.sql"};
+                "V20__subscription_period_cancellation.sql", "V21__donation_sandbox_payments.sql", "V22__event_responsible_user.sql"};
         }
         final String[] expectedScripts = scripts;
         int[] position = {-1};

@@ -46,6 +46,9 @@ class DonationMigrationHistoryTest {
                 {"migration/V20__subscription_period_cancellation.sql", "local-donation-migration/V23__subscription_period_cancellation.sql"},
                 {"migration/V21__donation_sepay_bank_hub.sql", "local-donation-migration/V18__donation_sepay_bank_hub.sql"},
                 {"migration/V22__donation_sandbox_refunds.sql", "local-donation-migration/V19__donation_sandbox_refunds.sql"},
+                {"migration/V25__event_responsible_user.sql", "local-donation-migration/V25__event_responsible_user.sql"},
+                {"migration/V25__event_responsible_user.sql", "fresh-upgrades/V21__event_responsible_user.sql"},
+                {"migration/V25__event_responsible_user.sql", "local-donation-fresh-upgrades/V22__event_responsible_user.sql"},
                 {"migration/V24__donation_sandbox_payments.sql", "local-donation-migration/V24__donation_sandbox_payments.sql"},
                 {"fresh-upgrades/V20__donation_sandbox_payments.sql", "local-donation-fresh-upgrades/V21__donation_sandbox_payments.sql"},
                 {"migration/V24__donation_sandbox_payments.sql", "fresh-upgrades/V20__donation_sandbox_payments.sql"},
@@ -70,7 +73,7 @@ class DonationMigrationHistoryTest {
                 assertThat(versions.add(Integer.parseInt(name.substring(1, name.indexOf("__")))))
                         .as(folder + "/" + name).isTrue();
             }
-            assertThat(versions).hasSize(folder.contains("fresh") ? (folder.startsWith("local") ? 20 : 19) : 24);
+            assertThat(versions).hasSize(folder.contains("fresh") ? (folder.startsWith("local") ? 21 : 20) : 25);
         }
     }
 

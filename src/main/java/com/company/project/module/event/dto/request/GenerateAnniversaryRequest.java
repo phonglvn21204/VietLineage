@@ -10,16 +10,20 @@ import java.time.LocalTime;
 import java.util.Set;
 
 public record GenerateAnniversaryRequest(
-        int year, LocalTime time, String name, long expectedTreeVersion, long expectedMemberVersion) {
+        int year, LocalTime time, String name, long expectedTreeVersion, long expectedMemberVersion, Long responsibleUserId) {
+    public GenerateAnniversaryRequest(int year, LocalTime time, String name, long expectedTreeVersion, long expectedMemberVersion) {
+        this(year, time, name, expectedTreeVersion, expectedMemberVersion, null);
+    }
     public GenerateAnniversaryRequest {
         if (year < 1900 || year > 2098 || time == null || time.getNano() != 0
                 || expectedTreeVersion < 0 || expectedMemberVersion < 0) {
             throw EventException.invalidRequest();
         }
         name = EventValidation.name(name);
+        responsibleUserId = EventValidation.referenceId(responsibleUserId);
     }
     public static GenerateAnniversaryRequest fromJson(JsonNode body) {
-        EventJsonInput.object(body, Set.of("year", "time", "name", "expectedTreeVersion", "expectedMemberVersion"), 5);
+        EventJsonInput.object(body, Set.of("year", "time", "name", "expectedTreeVersion", "expectedMemberVersion", "responsibleUserId"), 5);
         JsonNode year = body.get("year");
         if (year == null || !year.isInt() || year.intValue() < 1900 || year.intValue() > 2098) {
             throw EventException.invalidRequest();
@@ -31,7 +35,7 @@ public record GenerateAnniversaryRequest(
         try {
             return new GenerateAnniversaryRequest(year.intValue(), LocalTime.parse(time),
                     EventValidation.name(EventJsonInput.text(body, "name")),
-                    version(body, "expectedTreeVersion"), version(body, "expectedMemberVersion"));
+                    version(body, "expectedTreeVersion"), version(body, "expectedMemberVersion"), EventJsonInput.referenceId(body, "responsibleUserId"));
         } catch (DateTimeException ex) {
             throw EventException.invalidRequest();
         }

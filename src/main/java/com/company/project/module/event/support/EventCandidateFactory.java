@@ -16,7 +16,7 @@ public final class EventCandidateFactory {
         }
         return validate(new EventValues(
                 request.name(), request.description(), request.type(), request.startTime(),
-                request.endTime(), request.relatedMemberId(), request.locationId()), EventStatus.DRAFT);
+                request.endTime(), request.relatedMemberId(), request.locationId(), request.responsibleUserId()), EventStatus.DRAFT);
     }
 
     public static EventValues merge(
@@ -31,7 +31,8 @@ public final class EventCandidateFactory {
                 request.startTimeProvided() ? request.startTime() : current.startTime(),
                 request.endTimeProvided() ? request.endTime() : current.endTime(),
                 request.relatedMemberIdProvided() ? request.relatedMemberId() : current.relatedMemberId(),
-                request.locationIdProvided() ? request.locationId() : current.locationId()), status);
+                request.locationIdProvided() ? request.locationId() : current.locationId(),
+                request.responsibleUserIdProvided() ? request.responsibleUserId() : current.responsibleUserId()), status);
     }
 
     public static EventValues validate(EventValues candidate, EventStatus status) {
@@ -48,6 +49,6 @@ public final class EventCandidateFactory {
                 EventValidation.type(candidate.type()),
                 candidate.startTime(), candidate.endTime(),
                 EventValidation.referenceId(candidate.relatedMemberId()),
-                EventValidation.referenceId(candidate.locationId()));
+                EventValidation.referenceId(candidate.locationId()), EventValidation.referenceId(candidate.responsibleUserId()));
     }
 }

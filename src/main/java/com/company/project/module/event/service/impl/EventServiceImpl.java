@@ -23,6 +23,11 @@ import com.company.project.module.event.support.EventReferenceGuard;
 import com.company.project.module.event.support.EventValidation;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.eventfinance.repository.EventFinancePlanRepository;
+import com.company.project.module.event.dto.response.EventResponsibleResponse;
+import com.company.project.module.event.repository.EventResponsibleRepository;
+import com.company.project.module.event.support.EventResponsibility;
+import com.company.project.module.user.enums.UserStatus;
+import org.springframework.data.domain.Pageable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -41,6 +46,18 @@ class EventServiceImpl implements EventService {
     private final EventRepository events;
     private final EventMapper mapper;
     private final EventFinancePlanRepository financePlans;
+    private final EventResponsibleRepository responsibleAccounts;
+    private final EventResponsibility responsibility;
+
+    @Override
+    public PageResponse<EventResponsibleResponse> responsibleCandidates(Long callerId, Long clanId, Pageable page) {
+        User caller = auth.caller(callerId);
+        Clan clan = auth.clan(clanId);
+        auth.requireWrite(caller, clan);
+        var accounts = responsibleAccounts.candidates(clanId, clan.getOwner().getId(), UserStatus.ACTIVE, page);
+        return PageResponse.from(accounts, accounts.stream()
+                .map(user -> new EventResponsibleResponse(user.getId(), user.getFullName())).toList());
+    }
 
     @Override
     @Transactional
@@ -52,7 +69,8 @@ class EventServiceImpl implements EventService {
         references.lockTrees(clanId, null, values.relatedMemberId());
         EventReferences resolved = references.resolve(clanId, values, null, false);
         Event event = Event.builder().clan(clan).organizer(caller).build();
-        apply(event, values, resolved);
+        User responsible = responsibility.resolve(clan, values.responsibleUserId(), null);
+        apply(event, values, resolved, responsible);
         return mapper.toResponse(events.saveAndFlush(event));
     }
 
@@ -96,7 +114,9 @@ class EventServiceImpl implements EventService {
         EventReferences resolved = references.resolve(clanId, values,
                 event.getRelatedMember() == null ? null : event.getRelatedMember().getId(),
                 event.getStatus() == EventStatus.PUBLISHED);
-        apply(event, values, resolved);
+        User responsible = responsibility.resolve(event.getClan(), values.responsibleUserId(),
+                event.getResponsibleUser() == null ? null : event.getResponsibleUser().getId());
+        apply(event, values, resolved, responsible);
         touch(event);
         events.flush();
         return mapper.toResponse(event);
@@ -184,7 +204,7 @@ class EventServiceImpl implements EventService {
         }
     }
 
-    private void apply(Event event, EventValues values, EventReferences refs) {
+    private void apply(Event event, EventValues values, EventReferences refs, User responsible) {
         event.setName(values.name());
         event.setDescription(values.description());
         event.setType(values.type());
@@ -192,6 +212,7 @@ class EventServiceImpl implements EventService {
         event.setEndTime(values.endTime());
         event.setRelatedMember(refs.member());
         event.setLocation(refs.location());
+        event.setResponsibleUser(responsible);
     }
 
     private void touch(Event event) {

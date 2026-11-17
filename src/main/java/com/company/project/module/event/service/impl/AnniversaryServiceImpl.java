@@ -12,6 +12,7 @@ import com.company.project.module.event.repository.EventRepository;
 import com.company.project.module.event.service.AnniversaryService;
 import com.company.project.module.event.support.AnniversaryCalculator;
 import com.company.project.module.event.support.EventAuthorization;
+import com.company.project.module.event.support.EventResponsibility;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.familytree.enums.LifeStatus;
@@ -35,6 +36,7 @@ class AnniversaryServiceImpl implements AnniversaryService {
     private final FamilyMemberRepository members;
     private final EventRepository events;
     private final EventMapper mapper;
+    private final EventResponsibility responsibility;
 
     @Override
     public AnniversaryPreviewResponse preview(Long callerId, Long clanId, Long memberId, int year) {
@@ -73,11 +75,13 @@ class AnniversaryServiceImpl implements AnniversaryService {
                 event = events.findOneByIdAndClanId(slot.get(0), clanId).orElseThrow(EventAuthorization::notFound);
                 if (event.getRelatedMember() == null || !memberId.equals(event.getRelatedMember().getId())
                         || !Objects.equals(event.getStartTime(), occurrence.solarDate().atTime(request.time()))
-                        || !Objects.equals(event.getName(), request.name()) || event.getType() != EventType.MEMORIAL) {
+                        || !Objects.equals(event.getName(), request.name()) || event.getType() != EventType.MEMORIAL
+                        || !Objects.equals(event.getResponsibleUser() == null ? null : event.getResponsibleUser().getId(), request.responsibleUserId())) {
                     throw EventException.stateConflict();
                 }
             } else {
                 event = Event.builder().clan(clan).organizer(caller).relatedMember(member)
+                        .responsibleUser(responsibility.resolve(clan, request.responsibleUserId(), null))
                         .name(request.name()).type(EventType.MEMORIAL)
                         .startTime(occurrence.solarDate().atTime(request.time()))
                         .occurrenceKey(key)

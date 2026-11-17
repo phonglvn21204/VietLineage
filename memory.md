@@ -1,6 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
-> Cập nhật lần cuối: 2026-11-16 (Chuẩn bị commit/push BE và FE theo yêu cầu rõ của user. BE full clean install 2688/2688 PASS; rà 252 file staged không phát hiện secret. Giữ SQL đã áp, cấu hình local và dữ liệu test ngoài Git.)
+> Cập nhật lần cuối: 2026-11-17 (Thêm người phụ trách tổ chức giỗ BE+FE, Owner gán/đổi/bỏ phân công; không thêm quyền tài chính. Full BE2695/2695, native PG16 23/23, FEunit1199/1199, live UI1/1 PASS; V25 local đã áp và BE8080 Java17/FE5173 chạy. User đã yêu cầu commit/push BE main, FE nhánh riêng.)
+
+> Cập nhật lần cuối: 2026-11-16 (Sửa FE chi tiết donation giữ snapshot PENDING dù BE đã tự xác nhận; unit 1197/1197 và browser donation 24/24 PASS. Khoản 8/10000đ đã SUCCESS qua SePay, không duyệt tay; sửa nằm local trên nhánh FE riêng, chưa commit/push.)
 > Verify lịch sử14/11 từ upstream trước hợp nhất: JDK21 mvn clean install -DskipTests BUILD SUCCESS; không chạy test hoặc gọi provider thật trong lượt này. .env.docker chọn CLOUDFLARE, model và account đã điền, token để trống để tránh giữ token đã lộ trong chat. Điền CLOUDFLARE_API_TOKEN mới rồi chạy scripts/Start-LocalDev.ps1 để build/restart BE.
 
 > Cập nhật lần cuối: 2026-11-14 (Xóa luồng mã mời GLK ở backend: 10 file controller/service/repository/entity/enum/DTO và test nghiệp vụ cũ; gỡ 7 endpoint khỏi inventory.)
@@ -343,6 +345,10 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- **17/11 — Người phụ trách giỗ:** responsibleUserId độc lập organizerId/relatedMemberId; Owner chọn User ACTIVE thuộc clan, sửa/clear có expectedVersion; tạo nhanh anniversary hỗ trợ cùng trường. FE picker sau người được giỗ, chi tiết hiện tên. API Owner-only responsible-candidates phân trang, không trả email. BE clean install2695/2695, focused184/184, nativePG16 23/23 PASS; FEunit1199/1199 và các cổng type/lint/build/isolation PASS; browser feature1/1 + liveH2 1/1 PASS, fullAPI307pass/6skip/18fail không failure mới (event/donation34/34). Local V25 đã backup/rehearsal/apply bằng Flyway, giữ nguyên dữ liệu tài chính; IntelliJ BE8080 Java17/API200 và FE5173 hoạt động. Chi tiết docs/event-responsibility-2026-11-17.md.
+
+- **FE chi tiết donation tối 16/11:** ảnh khoản10000đ vẫn chờ do DonationDetailDialog dùng object snapshot từ ledger và copy/manual receipt cố định. Đọc main DB bằng transaction read-only: donation8 SUCCESS/confirmed10000, intent PAID, attempt SUBMITTED, event CONFIRMED lúc16:32:41UTC =23:32:41VN, reviewedByIdnull và đúng1SEPAY_RECEIPT. Không chuyển thêm tiền, replay IPN, duyệt tay hoặc sửa SQL. FE nay đọc GET detail khi mở, poll4s khi PENDING tối đa35phút, refresh history theo version và invalidate ledger/summary khi trạng thái đổi; kiểm id/clan/session epoch, lỗi đọc thì ẩn dữ liệu cũ/dừng poll. Khoản SePay không hiện form gửi ảnh biên nhận, có nút mở QR/kiểm tra lại; manual receipt/review giữ nguyên. History có nhãn SEPAY_RECEIPT, không gán auto receipt cho quản trị viên. Red browser1FAIL đã tái hiện; final unit1197/1197 và browser24/24PASS, gồm3ca mới (server đã SUCCESS, receipt đến khi modal mở, mất quyền khi polling), đã xem ảnh1280×720. Lượt đầu unit1196PASS/1timeout offline-accounts khi chạy đồng thời; full rerun riêng PASS, không sửa ca đó. Browser đầu23PASS/1FAIL copy cảnh báo cũ; giữ lại cảnh báo QR chưa là xác nhận và final24PASS. Evidence riêng `target/donation-detail-2026-11-16/`; không đổi source BE/migration/cấu hình/runtime.
+
 - **Kiểm tra trước push 16/11 tối:** user yêu cầu push code lên Git; cả BE/FE đang `main`, đã fetch và khớp remote trước commit. BE JDK21/release17/UTC `mvn -B clean install -Dvietlineage.build.directory=E:/SEP_490/target/push-2026-11-16/be-build -Duser.timezone=UTC -Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true -DexcludedGroups=postgres-concurrency` **2688/2688 PASS**, 0 failure/error/skip, BUILD SUCCESS 19:34. Build trong target riêng, không restart BE8080/FE5173/ngrok hoặc áp DB. Native PG16 17/17 của fix clock là kết quả trước đó, không chạy lại native trong full build này. FE typecheck/lint/unit1197/1197 và format riêng 28 file code staged PASS; các gate/browser còn lại ghi ở FE AI_HANDOFF khi xong. Index audit BE222/FE30 file không phát hiện secret hoặc file runtime; `.env`, backup, log, credentials, target và test artifacts không được stage. Giữ nguyên hai stash trước merge. Evidence local `target/push-2026-11-16/` và `target/push-2026-11-16-be-clean-install.log`; chưa dùng entry này làm bằng chứng push thành công.
 
 - **IPN/clock recovery 16/11 sau ảnh chờ tự động:** callback thật Sandbox có2metadata ngoài12fielddocs (`id` number, `bank_account_id` string) làm parser400; worker polling nhận events nhưngOS chậm~172s khiếnINVALID_BANK_TIME/REVIEW_REQUIRED và khôngretry. Validator nay nhận2metadata cókiểmtra, khôngthaycanonicalXID/transaction/digest; worker batchtổng<=100 tựthửlại riêng lỗi giờ chưaOwnerreview, bankTimeđãtới/nằmtrongintentwindow, luônrecheckdướilock+pipeline receiptcũ. Không chỉnh banktime/nới guard future/amount/account/campaign hoặc vượt Ownerreview. Docs docs/sepay-ipn-clock-recovery-2026-11-16.md.
@@ -666,6 +672,10 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
+- 17/11 — User đã yêu cầu commit/push phần phân công giỗ BE main và FE codex/donation-sepay-refunds kèm fix donation snapshot. Kiểm secret 48 file không có finding; không đưa .env, backup DB, log hoặc credentials vào Git. Các kết quả test phía trên đã chạy trên source hiện tại; không chạy lại code không đổi.
+
+- 17/11: User nghiệm thu chọn người phụ trách trên FE5173; chưa commit/push. FE chỉ đẩy nhánh riêng khi được yêu cầu. Kho private proof vẫn cấu hình sau; không coi phân công là luồng đề xuất/duyệt giỗ.
+
 - Sau fixIPN/clock16/11: user đăngnhậplạiFE5173 sau reboot, khoản100000/200000 đãSUCCESS tựđộng, khôngchuyểnlại/OwnerMATCH. BE hiện chạytrongIntelliJ PID2268 (LocalSePayhistory), không cònBE nền21388. Giữngrok8080; nếu testlượtmới thìtạointentcònhạn. Chưa tạo giao dịchprovider mới trongfix; HTTPreplayshape200/dedupđãverify. FullBE2676/FE1197 làkếtquảfeaturetrước, fixmới chỉfocused70/native17.
 
 - Donation simulator đã chạy local: user F5 FE5173, tạo donation mới nếu mã cũ hết hạn, nhập tài khoản gửi giả lập và bấm Chuyển khoản thử. Chưa gọi provider thật từ nút mới trong phiên này; realHTTP/H2 đã verify với provider mock. Giữ ngrok→8080 khi cần IPN. Không bấm RunIDE thêm khi BE nền21388 còn chạy. Kho file private cấu hình sau theo quyết định user; lỗi broadFE ngoài donation/format còn trong báo cáo feature.
@@ -751,6 +761,10 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 10. **Production hardening**: outbox lưu bền/tự retry nếu cần phục hồi mail sau restart; rate-limit dùng store chia sẻ (Redis). Gửi mail nền bằng queue RAM đã triển khai ngày 26/10 theo lựa chọn của người dùng.
 
 ## LỖI ĐÃ BIẾT / RỦI RO
+
+- 17/11: Full FE API browser còn18 failure ngoài event/donation, 6 skip; baseline19 failure, không có failure mới theo file+tên. Format toàn FE còn774 file chưa đạt. Test live phân công dùng H2 riêng; nativePG16 integration23/23 và local V25 startup/schema đã kiểm, chưa thao tác phân công vào sự kiện thật của user.
+
+- **FE chi tiết donation 16/11:** bug snapshot/copy đã sửa local, unit1197/browser24PASS; chưa commit/push phần sửa. Full format782file còn chưa đạt, scoped5filePASS. Không chạy lại full CI50specs hoặc toànBE khi chỉ sửa FE; kết quả broad302/6/19 và BE2688 thuộc lượt trước. Main vẫn có các khoản PENDING cũ chưa tạo Sandbox attempt; không tự chuyển chúng thành SUCCESS. User đang thao tác ứng dụng nên không coi PID/tổng tiền snapshot là trạng thái bất biến.
 
 - **Giới hạn kiểm tra trước push 16/11:** full FE format còn 784 file chưa đạt; đã format các file code thay đổi, không format hàng loạt ngoài scope. `git diff --cached --check` BE có 8 cảnh báo dòng trống cuối SQL snapshot/migration đã áp; giữ nguyên byte/checksum theo quy định, không sửa để làm sạch cosmetic. Full API browser FE đang được kiểm tra riêng, không suy từ unit PASS thành toàn UI PASS. Bank Hub production, kho private và FE nghiệp vụ Event Finance vẫn có giới hạn đã ghi dưới đây.
 
@@ -880,6 +894,10 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
+
+- 17/11: Phân công giỗ là trách nhiệm tổ chức, tối đa1 tài khoản/optional. Chỉ Owner thay đổi; không tự cấp quyền sửa event hoặc quản lý donation/thu–chi/ngân hàng/refund. Giữ creator, bank recipient và dữ liệu cũ. Migration append-only legacyV25/freshV21/localfreshV22; không sửa migration đã áp.
+
+- **FE Git theo user 16/11:** từ chỉ dẫn sau lượt push, FE chỉ push nhánh riêng để user tự tạo PR; không push trực tiếp main hoặc tự tạo/merge PR. Commit tính năng fd475e0 đã lên main trước chỉ dẫn, nhánh codex/donation-sepay-refunds được tạo từ đó với commit quy tắc5a820e1; chưa revert/reset main, không nói PR nhánh đó có lại diff tính năng. Sửa snapshot mới giữ local trên nhánh này, chưa có commit/push mới; quy tắc đã ghi ở FE AGENTS.md.
 
 - **Quyền Git 16/11 tối:** user yêu cầu rõ “push code lên git giúp tôi”, cho phép commit/push phần việc BE và FE đang chờ trên nhánh hiện tại. Không force-push, không đưa secret/runtime artifacts lên Git, không drop/reapply stash cũ; không suy quyền push thành quyền publish website hoặc deploy/áp DB production.
 

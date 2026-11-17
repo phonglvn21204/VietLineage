@@ -37,6 +37,18 @@ class EventAnniversaryIntegrationTest extends EventIntegrationFixture {
     }
 
     @Test
+    void generatedMemorialKeepsChosenCoordinatorAndDoesNotSilentlyReassignOnRetry() throws Exception {
+        Map<String, Object> assigned = new HashMap<>(body());
+        assigned.put("responsibleUserId", reader.getId());
+        JsonNode first = send(owner, "POST", anniversary, assigned, 200).at("/data/0");
+        assertThat(first.path("responsibleUserId").longValue()).isEqualTo(reader.getId());
+        assertThat(first.path("organizerId").longValue()).isEqualTo(owner.getId());
+        assertThat(send(owner, "POST", anniversary, assigned, 200).at("/data/0/id")).isEqualTo(first.path("id"));
+        assigned.put("responsibleUserId", owner.getId());
+        send(owner, "POST", anniversary, assigned, 409);
+    }
+
+    @Test
     void previewAndIdempotentDraftCreationDoNotPublishOrModifySource() throws Exception {
         JsonNode p = send(owner, "GET", anniversary + "?year=2024", null, 200).path("data");
         assertThat(p.path("status").asText()).isEqualTo("READY");

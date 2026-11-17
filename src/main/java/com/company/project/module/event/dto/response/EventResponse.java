@@ -24,7 +24,16 @@ public record EventResponse(
         Long locationId,
         long version,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt,
+        Long responsibleUserId,
+        String responsibleName) {
+    public EventResponse(Long id, Long clanId, Long organizerId, String name, String description,
+            EventType type, EventStatus status, LocalDateTime startTime, LocalDateTime endTime,
+            Long relatedMemberId, Long relatedTreeId, Long locationId, long version,
+            LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this(id, clanId, organizerId, name, description, type, status, startTime, endTime,
+                relatedMemberId, relatedTreeId, locationId, version, createdAt, updatedAt, null, null);
+    }
     public String getTimeZone() {
         return EventValidation.TIME_ZONE;
     }

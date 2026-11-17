@@ -1,16 +1,20 @@
 # 09 — Event: sự kiện dòng họ, giỗ & media
 
 > Nguồn: `EventController`, `AnniversaryController`, `EventMediaController`; `EventServiceImpl`, `AnniversaryServiceImpl`, `EventMediaServiceImpl`; support/DTO/enum.
-> Ngày: 2026-10-19.
+> Ngày: 2026-10-19; bổ sung phân công 2026-11-17.
 
 ## Tổng quan
 
-**15 endpoint**: 7 sự kiện + 2 giỗ (anniversary) + 6 media. Tất cả yêu cầu JWT.
+**16 endpoint**: 8 sự kiện (gồm danh sách tài khoản phụ trách) + 2 giỗ (anniversary) + 6 media. Tất cả yêu cầu JWT.
 
 - Đọc: owner + clan member `ACTIVE` (clan legacy `owner_id=NULL` → **404** cho tất cả).
 - Ghi: **chỉ owner clan**.
 - Non-owner chỉ thấy event `PUBLISHED`/`CANCELLED` và member `MEMBERS_ONLY` chưa archive, location `PUBLIC`/`MEMBERS_ONLY`.
 - Múi giờ nghiệp vụ cố định `Asia/Ho_Chi_Minh`; toàn bộ thời gian là **LocalDateTime không offset**, format bắt buộc `yyyy-MM-dd'T'HH:mm:ss`.
+
+## Bổ sung 17/11/2026: Người phụ trách
+
+GET /api/v1/clans/{clanId}/events/responsible-candidates (JWT + Owner) trả danh sách ACTIVE trong clan, gồm userId/fullName; page=0, size=20 mặc định, tối đa100. POST/PATCH sự kiện và anniversary generate nhận responsibleUserId tùy chọn; PATCH bỏ qua thì giữ, null thì bỏ phân công. Chi tiết trả responsibleUserId/responsibleName; organizerId vẫn là người tạo. Không thêm quyền cho người được giao và không đổi luồng donation. Xem [contract, migration và kiểm thử](../event-responsibility-2026-11-17.md).
 
 ## Enum
 
@@ -33,7 +37,7 @@ CANCELLED: không sửa được, chỉ đọc
 - Xác thực/quyền: Có — JWT; **owner clan**.
 - Path params: `clanId` (Long).
 - Query params: không được gửi (kể cả rỗng `?x=`) → 400 `INVALID_EVENT_REQUEST`.
-- Request body JSON allowlist (`name`, `description`, `type`, `startTime`, `endTime`, `relatedMemberId`, `locationId`), tối thiểu 1 field:
+- Request body JSON allowlist (`name`, `description`, `type`, `startTime`, `endTime`, `relatedMemberId`, `locationId`, `responsibleUserId`), tối thiểu 1 field:
 
 | Field | Kiểu | Bắt buộc | Ràng buộc |
 |-------|------|----------|-----------|
@@ -44,6 +48,7 @@ CANCELLED: không sửa được, chỉ đọc
 | `endTime` | string? | Không | cùng format; nếu có phải **sau** `startTime` (start phải có) |
 | `relatedMemberId` | number? | Không | >0; member cùng clan; không archived/merged/privacy hold |
 | `locationId` | number? | Không | >0; location cùng clan |
+| `responsibleUserId` | number? | Không | >0; User ACTIVE và Owner hoặc membership ACTIVE cùng clan; null bỏ phân công |
 
 ```json
 {
