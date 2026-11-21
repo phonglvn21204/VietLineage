@@ -3,6 +3,8 @@
 > Ngày tạo: 2026-10-19. Nguồn sự thật duy nhất: source code trong `src/main/java/com/company/project/**`.
 > Cập nhật14/11/2026: inventory liệt kê **264 endpoint**, gồm **49 Donation** và **22 Event Finance**. Source có **299 HTTP mappings**;35 mapping admin/restoration/subscription chưa có hàng chi tiết trong inventory. Xem [độ phủ kiểm kê](_inventory.md#độ-phủ-so-với-source-ngày-2026-11-11); không suy toàn bộ backend đã được tài liệu hóa từ số hàng trong bảng.
 
+**Bổ sung21/11/2026:** [Hướng dẫn nối FE dự toán, thu tiền mặt thay thành viên, chi, minh chứng và quyết toán](15-event-finance-integration.md).
+
 ## Bắt đầu đọc từ đâu
 
 1. [`00-overview.md`](00-overview.md) — base URL, xác thực JWT, format `ApiResponse`/`PageResponse`, xử lý lỗi, optimistic locking, upload file, tính năng đang khóa.

@@ -1,5 +1,7 @@
 # 15 — Kế hoạch, thu tiền mặt, chi và quyết toán sự kiện
 
+**Hướng dẫn kết nối đầy đủ cho FE (21/11/2026): [payload, quyền, version, 22 endpoint và DTO TypeScript](15-event-finance-integration.md).**
+
 22 endpoint mới dưới `/api/v1/clans/{clanId}/events/{eventId}/finance`.
 
 Hợp đồng, ví dụ JSON, trạng thái và quyền xem nằm tại [Event Finance BE](../event-finance-backend.md). Source chuẩn: EventFinanceController, EventFinanceInput và service/impl trong module/eventfinance.
