@@ -1,7 +1,7 @@
 package com.company.project.module.donation.validator;
 
 import com.company.project.module.donation.exception.DonationException;
-import com.company.project.module.donation.support.DonationJsonInput;
+import com.company.project.common.integration.sepay.SePayBankHubProtocol;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SePayIpnValidatorTest {
     private final ObjectMapper json = new ObjectMapper();
-    private final SePayIpnValidator validator = new SePayIpnValidator(new DonationJsonInput(json), json);
+    private final SePayIpnValidator validator = new SePayIpnValidator(new SePayBankHubProtocol(json));
 
     @ParameterizedTest
     @ValueSource(strings = {"100000", "100000.0", "1e5"})

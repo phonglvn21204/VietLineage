@@ -93,7 +93,7 @@ class VietnameseKinshipResolverTest {
         birth(4, 1980);
         orders.add(new FamilyGraphSnapshot.Order(1L, 4L, 3L));
         assertThat(resolve(5, 4).missingFacts()).contains("ORDER_CONFLICT");
-        assertThat(resolve(5, 4).fromCallsTo()).isEqualTo("anh/chị/em của cha");
+        assertThat(resolve(5, 4).fromCallsTo()).isEqualTo("người cùng thế hệ (chưa rõ thứ bậc) của cha");
     }
 
     @Test

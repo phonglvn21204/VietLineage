@@ -43,8 +43,7 @@ public class CloudflareRestorationProvider implements ImageRestorationProvider {
             @Value("${app.restoration.cloudflare.api-token:}") String apiToken,
             @Value("${app.restoration.cloudflare.endpoint:https://api.cloudflare.com/client/v4/accounts/}") URI endpoint,
             @Value("${app.restoration.config-revision:V1}") String revision) {
-        this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-                .followRedirects(HttpClient.Redirect.NEVER).build(), accountId, apiToken, endpoint, revision);
+        this(null, accountId, apiToken, endpoint, revision);
     }
 
     CloudflareRestorationProvider(HttpClient client, String accountId, String apiToken, URI endpoint, String revision) {
@@ -71,7 +70,12 @@ public class CloudflareRestorationProvider implements ImageRestorationProvider {
     @Override
     public byte[] restore(byte[] source, RestorationMode mode, RestorationProviderConfig config) {
         if (!ready(config)) throw new RestorationProviderException("PROVIDER_UNAVAILABLE", true);
-        var pending = client.sendAsync(request(source, mode, config), info -> new BoundedResponseBody(30 * 1024 * 1024));
+        HttpClient actualClient = client == null
+                ? HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+                        .followRedirects(HttpClient.Redirect.NEVER).build()
+                : client;
+        var pending = actualClient.sendAsync(request(source, mode, config),
+                info -> new BoundedResponseBody(30 * 1024 * 1024));
         try {
             var response = pending.get(180, TimeUnit.SECONDS);
             if (response.statusCode() != 200) {

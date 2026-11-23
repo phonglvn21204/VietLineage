@@ -7,7 +7,7 @@ import com.company.project.module.donation.entity.SePayBankEvent;
 import com.company.project.module.donation.enums.ProviderReceiptResult;
 import com.company.project.module.donation.exception.DonationException;
 import com.company.project.module.donation.mapper.SePayBankEventMapper;
-import com.company.project.module.donation.model.SePayIncomingTransaction;
+import com.company.project.common.integration.sepay.SePayIncomingTransaction;
 import com.company.project.module.donation.model.DonationWindow;
 import com.company.project.module.donation.repository.DonationPaymentIntentRepository;
 import com.company.project.module.donation.repository.SePayBankEventRepository;

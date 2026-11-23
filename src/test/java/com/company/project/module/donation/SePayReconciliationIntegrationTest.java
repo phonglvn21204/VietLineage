@@ -2,7 +2,7 @@ package com.company.project.module.donation;
 
 import com.company.project.module.donation.entity.SePayReconciliationCursor;
 import com.company.project.module.donation.model.DonationWindow;
-import com.company.project.module.donation.model.SePayIncomingTransaction;
+import com.company.project.common.integration.sepay.SePayIncomingTransaction;
 import com.company.project.module.donation.model.SePayTransaction;
 import com.company.project.module.donation.model.SePayTransactionPage;
 import com.company.project.module.donation.repository.SePayReconciliationCursorRepository;

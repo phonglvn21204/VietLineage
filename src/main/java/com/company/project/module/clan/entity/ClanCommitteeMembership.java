@@ -15,7 +15,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -25,10 +24,7 @@ import lombok.Setter;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "clan_committee_memberships",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_clan_committee_memberships_term_family_member",
-                columnNames = {"term_id", "family_member_id"}))
+@Table(name = "clan_committee_memberships")
 @Getter
 @Setter
 @Builder

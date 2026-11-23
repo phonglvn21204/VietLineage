@@ -144,7 +144,7 @@ public class VietnameseKinshipResolver {
                 .fromCallsTo((title == null ? description : title + " (" + description + ")") + suffix)
                 .toCallsFrom(junior + suffix)
                 .fromToDescription(description + suffix)
-                .toFromDescription(junior + " thuộc nhánh anh/chị/em" + (cousins ? " họ" : "") + suffix)
+                .toFromDescription(junior + " thuộc nhánh họ hàng" + suffix)
                 .missingFacts(new ArrayList<>(missing))
                 .build();
         return inQueryDirection(result, from, context.subjectId());

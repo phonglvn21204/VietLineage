@@ -8,6 +8,9 @@ import static com.company.project.module.familytree.support.kinship.Relationship
 import com.company.project.module.familytree.dto.response.KinshipResponse.Path;
 import com.company.project.module.familytree.dto.response.KinshipResponse.Relation;
 import com.company.project.module.familytree.enums.Gender;
+import com.company.project.module.familytree.enums.ParentRole;
+import com.company.project.module.familytree.enums.ParentageKind;
+import com.company.project.module.familytree.enums.RelationshipType;
 import com.company.project.module.familytree.enums.TemporalState;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot.Edge;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot.Node;
@@ -26,6 +29,7 @@ import java.util.Map;
 final class FamilyAffinityCalculator {
     private static final int MAX_STATES = 5_000;
     private static final int MAX_RELATIONS = 20;
+    private final KinshipOrderResolver order = new KinshipOrderResolver();
 
     KinshipAnalysis calculate(
             FamilyGraphSnapshot graph, Long from, Long to, LocalDate asOf,
@@ -139,16 +143,30 @@ final class FamilyAffinityCalculator {
                     inlawParent(path.edges().get(1), spouse), inlawChild(graph.nodes().get(path.members().get(0))));
         }
         if (directions.equals(List.of(Direction.TO_PARENT, Direction.TO_PARTNER))) {
-            return new DirectionalLabels("phối ngẫu của " + parentWord(path.edges().get(0)), "con của phối ngẫu");
+            return new DirectionalLabels(partner(path, graph, 1, 2) + " của " + parentWord(path.edges().get(0)),
+                    "con của " + partner(path, graph, 1, 1));
         }
         if (directions.equals(List.of(Direction.TO_PARTNER, Direction.TO_CHILD))) {
-            return new DirectionalLabels("con của phối ngẫu", "phối ngẫu của " + parentWord(path.edges().get(1)));
+            return new DirectionalLabels("con của " + partner(path, graph, 0, 1),
+                    partner(path, graph, 0, 0) + " của " + parentWord(path.edges().get(1)));
         }
         if (directions.equals(List.of(Direction.TO_PARENT, Direction.TO_CHILD, Direction.TO_PARTNER))) {
-            return new DirectionalLabels("phối ngẫu của anh/chị/em", "anh/chị/em của phối ngẫu");
+            return new DirectionalLabels(partner(path, graph, 2, 3) + " của " + sibling(path, graph, 0, 2, 1),
+                    sibling(path, graph, 2, 0, 1) + " của " + partner(path, graph, 2, 2));
         }
         if (directions.equals(List.of(Direction.TO_PARTNER, Direction.TO_PARENT, Direction.TO_CHILD))) {
-            return new DirectionalLabels("anh/chị/em của phối ngẫu", "phối ngẫu của anh/chị/em");
+            return new DirectionalLabels(sibling(path, graph, 1, 3, 2) + " của " + partner(path, graph, 0, 1),
+                    partner(path, graph, 0, 0) + " của " + sibling(path, graph, 3, 1, 2));
+        }
+        if (directions.equals(List.of(Direction.TO_CHILD, Direction.TO_CHILD, Direction.TO_PARTNER))
+                && biological(path, 0, 1)) {
+            return new DirectionalLabels(grandchildInLaw(path, graph, 2, 3),
+                    grandparent(path.edges().get(0), path.edges().get(1)) + " của " + partner(path, graph, 2, 2));
+        }
+        if (directions.equals(List.of(Direction.TO_PARTNER, Direction.TO_PARENT, Direction.TO_PARENT))
+                && biological(path, 1, 2)) {
+            return new DirectionalLabels(grandparent(path.edges().get(2), path.edges().get(1)) + " của "
+                    + partner(path, graph, 0, 1), grandchildInLaw(path, graph, 0, 0));
         }
         String fromCallsTo = "";
         String toCallsFrom = "";
@@ -156,7 +174,7 @@ final class FamilyAffinityCalculator {
             Edge edge = path.edges().get(i);
             String term =
                     edge.isPartnership()
-                            ? "phối ngẫu"
+                            ? partner(path, graph, i, i + 1)
                             : directions.get(i) == Direction.TO_PARENT
                                     ? parentWord(edge)
                                     : childWord(edge);
@@ -166,7 +184,7 @@ final class FamilyAffinityCalculator {
             Edge edge = path.edges().get(i);
             String term =
                     edge.isPartnership()
-                            ? "phối ngẫu"
+                            ? partner(path, graph, i, i)
                             : directions.get(i) == Direction.TO_CHILD
                                     ? parentWord(edge)
                                     : childWord(edge);
@@ -179,6 +197,42 @@ final class FamilyAffinityCalculator {
         return person.gender() == Gender.FEMALE
                 ? "con dâu"
                 : person.gender() == Gender.MALE ? "con rể" : "phối ngẫu của con";
+    }
+
+    private String partner(Walk path, FamilyGraphSnapshot graph, int edgeIndex, int personIndex) {
+        if (path.edges().get(edgeIndex).type() == RelationshipType.PARTNER) {
+            return "bạn đời";
+        }
+        Gender gender = graph.nodes().get(path.members().get(personIndex)).gender();
+        return gender == Gender.FEMALE ? "vợ" : gender == Gender.MALE ? "chồng" : "phối ngẫu (chưa rõ giới tính)";
+    }
+
+    private String sibling(Walk path, FamilyGraphSnapshot graph, int self, int target, int parent) {
+        var relativeOrder = order.resolve(graph, path.members().get(parent), path.members().get(target), path.members().get(self));
+        if (relativeOrder == RelativeOrder.UNKNOWN || relativeOrder == RelativeOrder.CONFLICT) {
+            String reason = relativeOrder == RelativeOrder.CONFLICT ? "thứ bậc mâu thuẫn" : "chưa rõ thứ bậc";
+            return "người cùng " + parentWord(path.edges().get(Math.min(parent, target))) + " (" + reason + ")";
+        }
+        return KinshipAddressFormatter.peerWord(graph.nodes().get(path.members().get(target)).gender(), relativeOrder);
+    }
+
+    private boolean biological(Walk path, int first, int second) {
+        return path.edges().get(first).kind() == ParentageKind.BIOLOGICAL
+                && path.edges().get(second).kind() == ParentageKind.BIOLOGICAL;
+    }
+
+    private String grandchildInLaw(Walk path, FamilyGraphSnapshot graph, int edge, int person) {
+        String spouse = partner(path, graph, edge, person);
+        return "vợ".equals(spouse) ? "cháu dâu" : "chồng".equals(spouse) ? "cháu rể" : spouse + " của cháu";
+    }
+
+    private String grandparent(Edge elder, Edge younger) {
+        if (elder.role() == ParentRole.UNSPECIFIED || younger.role() == ParentRole.UNSPECIFIED
+                || elder.role() == null || younger.role() == null) {
+            return parentWord(elder) + " của " + parentWord(younger);
+        }
+        return (elder.role() == ParentRole.FATHER ? "ông" : "bà")
+                + (younger.role() == ParentRole.FATHER ? " nội" : " ngoại");
     }
 
     private String inlawParent(Edge parent, Node spouse) {

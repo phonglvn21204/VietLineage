@@ -52,6 +52,12 @@ class DonationMigrationHistoryTest {
                 {"migration/V24__donation_sandbox_payments.sql", "local-donation-migration/V24__donation_sandbox_payments.sql"},
                 {"fresh-upgrades/V20__donation_sandbox_payments.sql", "local-donation-fresh-upgrades/V21__donation_sandbox_payments.sql"},
                 {"migration/V24__donation_sandbox_payments.sql", "fresh-upgrades/V20__donation_sandbox_payments.sql"},
+                {"migration/V26__committee_term_lifecycle.sql", "local-donation-migration/V26__committee_term_lifecycle.sql"},
+                {"migration/V26__committee_term_lifecycle.sql", "fresh-upgrades/V22__committee_term_lifecycle.sql"},
+                {"migration/V26__committee_term_lifecycle.sql", "local-donation-fresh-upgrades/V23__committee_term_lifecycle.sql"},
+                {"migration/V27__subscription_sepay.sql", "local-donation-migration/V27__subscription_sepay.sql"},
+                {"migration/V27__subscription_sepay.sql", "fresh-upgrades/V23__subscription_sepay.sql"},
+                {"migration/V27__subscription_sepay.sql", "local-donation-fresh-upgrades/V24__subscription_sepay.sql"},
                 {"migration/V23__event_finance.sql", "local-donation-migration/V20__event_finance.sql"},
                 {"fresh-upgrades/V14__tree_navigation_links.sql", "local-donation-fresh-upgrades/V18__tree_navigation_links.sql"},
                 {"fresh-upgrades/V15__subscription_period_cancellation.sql", "local-donation-fresh-upgrades/V20__subscription_period_cancellation.sql"},
@@ -73,7 +79,7 @@ class DonationMigrationHistoryTest {
                 assertThat(versions.add(Integer.parseInt(name.substring(1, name.indexOf("__")))))
                         .as(folder + "/" + name).isTrue();
             }
-            assertThat(versions).hasSize(folder.contains("fresh") ? (folder.startsWith("local") ? 21 : 20) : 25);
+            assertThat(versions).hasSize(folder.contains("fresh") ? (folder.startsWith("local") ? 23 : 22) : 27);
         }
     }
 

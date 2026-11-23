@@ -155,7 +155,7 @@ class ClanCommitteeTermIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
-    void shouldRejectDuplicateAssignmentInSameTerm() {
+    void shouldKeepTwoHistoricalAppointmentsForOnePersonInSameTerm() {
         ClanCommitteeTerm term = termRepository.saveAndFlush(ClanCommitteeTerm.builder()
                 .clan(clan)
                 .termName("Khóa II (1995 - 2000)")
@@ -166,14 +166,17 @@ class ClanCommitteeTermIntegrationTest extends GenealogyTestFixture {
                 .term(term)
                 .familyMember(ancestorMember)
                 .position(CommitteePosition.CLAN_HEAD)
+                .startDate(LocalDate.of(1995, 1, 1))
+                .endDate(LocalDate.of(1996, 12, 31))
                 .build());
 
-        // Same familyMember in same term must violate unique constraint uk_clan_committee_memberships_term_family_member
-        assertThatThrownBy(() -> committeeMembershipRepository.saveAndFlush(ClanCommitteeMembership.builder()
+        committeeMembershipRepository.saveAndFlush(ClanCommitteeMembership.builder()
                 .term(term)
                 .familyMember(ancestorMember)
                 .position(CommitteePosition.DEPUTY_HEAD)
-                .build()))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .startDate(LocalDate.of(1997, 1, 1))
+                .endDate(LocalDate.of(2000, 12, 31))
+                .build());
+        assertThat(committeeMembershipRepository.findByTermId(term.getId())).hasSize(2);
     }
 }

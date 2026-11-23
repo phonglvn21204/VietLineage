@@ -109,7 +109,7 @@ class BloodKinshipCalculatorTest {
         var r = calculate(4, 5).relations().get(0);
         assertThat(r.type()).isEqualTo("UNCLE_AUNT");
         assertThat(r.fromCallsTo()).isEqualTo("cháu");
-        assertThat(r.toCallsFrom()).isEqualTo("anh/chị/em của cha");
+        assertThat(r.toCallsFrom()).isEqualTo("người cùng thế hệ (chưa rõ thứ bậc) của cha");
         assertThat(calculate(5, 4).relations().get(0).type()).isEqualTo("NEPHEW_NIECE");
     }
 

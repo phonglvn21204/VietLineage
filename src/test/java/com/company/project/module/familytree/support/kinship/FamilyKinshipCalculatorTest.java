@@ -55,7 +55,7 @@ class FamilyKinshipCalculatorTest {
         assertThat(blood.calculate(graph(), 2L, 3L, 20, 5).relations()).isEmpty();
         assertThat(calculate(3, 2).relations())
                 .extracting(r -> r.fromCallsTo())
-                .contains("phối ngẫu của mẹ");
+                .contains("phối ngẫu (chưa rõ giới tính) của mẹ");
     }
 
     @Test
@@ -139,6 +139,47 @@ class FamilyKinshipCalculatorTest {
         assertThat(relation.explanationsTruncated()).isTrue();
         assertThat(relation.paths()).hasSize(1);
         assertThat(relation.paths().get(0).edgeIds()).containsExactly(1L, 2L);
+    }
+
+    @Test
+    void grandchildSpouseHasSpecificGenderAndGrandparentSideInBothDirections() {
+        parent(1, 2, ParentageKind.BIOLOGICAL, ParentRole.FATHER);
+        parent(2, 3, ParentageKind.BIOLOGICAL, ParentRole.MOTHER);
+        direct(3, 4, RelationshipType.SPOUSE, PartnershipState.ACTIVE);
+        nodes.put(3L, node(3, Gender.MALE));
+        nodes.put(4L, node(4, Gender.FEMALE));
+        var forward = calculate(1, 4).relations().get(0);
+        var reverse = calculate(4, 1).relations().get(0);
+        assertThat(forward.fromCallsTo()).isEqualTo("cháu dâu");
+        assertThat(forward.toCallsFrom()).isEqualTo("ông ngoại của chồng");
+        assertThat(reverse.fromCallsTo()).isEqualTo(forward.toCallsFrom());
+        assertThat(reverse.toCallsFrom()).isEqualTo(forward.fromCallsTo());
+        nodes.put(3L, node(3, Gender.FEMALE));
+        nodes.put(4L, node(4, Gender.MALE));
+        assertThat(calculate(1, 4).relations().get(0).fromCallsTo()).isEqualTo("cháu rể");
+        assertThat(calculate(1, 4).relations().get(0).toCallsFrom()).isEqualTo("ông ngoại của vợ");
+        nodes.put(4L, node(4, Gender.UNKNOWN));
+        assertThat(calculate(1, 4).relations().get(0).fromCallsTo())
+                .isEqualTo("phối ngẫu (chưa rõ giới tính) của cháu");
+    }
+
+    @Test
+    void siblingSpouseUsesRecordedOrderAndEachPersonsGender() {
+        parent(1, 2, ParentageKind.BIOLOGICAL, ParentRole.FATHER);
+        parent(1, 3, ParentageKind.BIOLOGICAL, ParentRole.FATHER);
+        direct(3, 4, RelationshipType.SPOUSE, PartnershipState.ACTIVE);
+        nodes.put(2L, node(2, Gender.FEMALE));
+        nodes.put(3L, node(3, Gender.MALE));
+        nodes.put(4L, node(4, Gender.FEMALE));
+        var ordered = new FamilyGraphSnapshot(1L, 0, KinshipPolicy.PARENT_ORDER, nodes, edges,
+                List.of(new FamilyGraphSnapshot.Order(1L, 3L, 2L)), false);
+        var forward = family.calculate(ordered, 2L, 4L, null, 20, 5).relations().get(0);
+        assertThat(forward.fromCallsTo()).isEqualTo("vợ của anh");
+        assertThat(forward.toCallsFrom()).isEqualTo("em của chồng");
+        var reverse = family.calculate(ordered, 4L, 2L, null, 20, 5).relations().get(0);
+        assertThat(reverse.fromCallsTo()).isEqualTo(forward.toCallsFrom());
+        assertThat(reverse.toCallsFrom()).isEqualTo(forward.fromCallsTo());
+        assertThat(calculate(2, 4).relations().get(0).fromCallsTo()).contains("chưa rõ thứ bậc");
     }
 
     private void parent(long p, long c, ParentageKind kind, ParentRole role) {

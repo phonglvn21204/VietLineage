@@ -34,8 +34,8 @@ final class KinshipAddressFormatter {
 
     static String peerWord(Gender gender, RelativeOrder order) {
         if (order == RelativeOrder.UNKNOWN) {
-            return gender == Gender.MALE ? "anh/em trai"
-                    : gender == Gender.FEMALE ? "chị/em gái" : "anh/chị/em";
+            return gender == Gender.MALE ? "người nam cùng thế hệ (chưa rõ thứ bậc)"
+                    : gender == Gender.FEMALE ? "người nữ cùng thế hệ (chưa rõ thứ bậc)" : "người cùng thế hệ (chưa rõ thứ bậc)";
         }
         if (order == RelativeOrder.YOUNGER) {
             return "em";
@@ -43,7 +43,7 @@ final class KinshipAddressFormatter {
         if (gender == Gender.MALE) {
             return "anh";
         }
-        return gender == Gender.FEMALE ? "chị" : "anh/chị";
+        return gender == Gender.FEMALE ? "chị" : "người lớn hơn (chưa rõ giới tính)";
     }
 
     static String parentSiblingDescription(ParentSiblingContext context) {
