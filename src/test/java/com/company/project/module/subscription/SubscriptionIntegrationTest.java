@@ -48,6 +48,7 @@ import static org.mockito.Mockito.reset;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 @TestPropertySource(properties = {
+        "app.subscription.payment-provider=VNPAY",
         "app.subscription.vnpay.sandbox-enabled=true",
         "app.subscription.vnpay.tmn-code=TESTTMN1",
         "app.subscription.vnpay.hash-secret=0123456789abcdef0123456789abcdef",

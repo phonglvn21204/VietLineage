@@ -31,6 +31,8 @@ import com.company.project.module.subscription.support.SubscriptionCatalog;
 import com.company.project.module.subscription.support.SubscriptionPolicy;
 import com.company.project.module.restoration.support.RestorationQuotaReader;
 import com.company.project.module.subscription.support.VnpayGateway;
+import com.company.project.module.subscription.support.SubscriptionSePayGateway;
+import com.company.project.module.subscription.support.SubscriptionPaymentSettlement;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -47,6 +49,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -69,6 +72,10 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
     private final SubscriptionCatalog catalog;
     private final SubscriptionAccess access;
     private final VnpayGateway vnpay;
+    private final SubscriptionSePayGateway sepay;
+    private final SubscriptionPaymentSettlement settlement;
+    @Value("${app.subscription.payment-provider:SEPAY}")
+    private String paymentProvider;
     private final FamilyTreeRepository trees;
     private final FamilyMemberRepository members;
     private final AuditLogService audits;
@@ -97,7 +104,6 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
             throw SubscriptionException.invalid();
         }
         Clan clan = access.owner(clanId, true);
-        vnpay.requireAvailable();
         User buyer = access.caller();
         String digest = digest(clanId + ":" + request.planCode() + ":" + request.planVersion());
         var existing = orders.findByBuyerIdAndIdempotencyKey(buyer.getId(), key);
@@ -107,6 +113,14 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
                 throw SubscriptionException.idempotency();
             }
             return orderResponse(order, clientIp);
+        }
+        boolean useSePay = "SEPAY".equals(paymentProvider);
+        if (useSePay) {
+            sepay.requireAvailable();
+        } else if ("VNPAY".equals(paymentProvider)) {
+            vnpay.requireAvailable();
+        } else {
+            throw SubscriptionException.payment();
         }
         var settings = policy.current();
         if (!settings.isNewOrdersEnabled()) {
@@ -140,15 +154,20 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
         }
         Instant checkoutCreatedAt = Instant.now();
         Instant expires = checkoutCreatedAt.plusSeconds(settings.getCheckoutTtlMinutes() * 60L);
-        SubscriptionOrder order = orders.saveAndFlush(SubscriptionOrder.builder()
-                .buyer(buyer).clan(clan).subscription(plan).orderCode("S" + UUID.randomUUID().toString().replace("-", ""))
+        SubscriptionOrder order = SubscriptionOrder.builder()
+                .buyer(buyer).clan(clan).subscription(plan).orderCode(useSePay ? "VLS" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase(Locale.ROOT)
+                        : "S" + UUID.randomUUID().toString().replace("-", ""))
                 .amount(plan.getPrice()).currency("VND").orderState(SubscriptionOrderState.PENDING)
                 .idempotencyKey(key).requestDigest(digest).planVersion(plan.getVersion())
                 .planCodeSnapshot(plan.getCode()).durationDaysSnapshot(plan.getDurationDays())
                 .maxTreesSnapshot(benefits.maxTrees()).maxMembersSnapshot(benefits.maxMembers())
                 .maxRetroRestorationsSnapshot(benefits.maxRetroRestorations()).planNameSnapshot(plan.getName())
                 .settingsVersion(settings.getVersion()).checkoutCreatedAt(checkoutCreatedAt)
-                .paymentExpiresAt(expires).build());
+                .paymentExpiresAt(expires).paymentProvider(useSePay ? "SEPAY" : "VNPAY").build();
+        if (useSePay) {
+            sepay.snapshot(order);
+        }
+        orders.saveAndFlush(order);
         audit(buyer, "SUBSCRIPTION_ORDER_CREATE", order);
         return orderResponse(order, clientIp);
     }
@@ -307,6 +326,9 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
         SubscriptionOrder order = orders.findByOrderCode(notice.orderCode()).orElseThrow(SubscriptionException::missing);
         em.lock(order, LockModeType.PESSIMISTIC_WRITE);
         em.refresh(order);
+        if (order.isSePay()) {
+            return new VnpayIpnResponse("01", "Order not found");
+        }
         if (events.existsByEventDigest(notice.digest())) {
             return new VnpayIpnResponse("02", "Already recorded");
         }
@@ -333,18 +355,10 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
                 || orders.existsByProviderTransactionNo(notice.transactionNo())) {
             review(order, receipt, "LATE_OR_DUPLICATE_PAYMENT");
         } else {
-            var last = periods.findFirstByClanIdOrderByEndsAtDesc(clanId);
-            if (last.isPresent() && last.get().getEndsAt().isAfter(Instant.now())
-                    && !order.getPlanCodeSnapshot().equals(last.get().getOrder().getPlanCodeSnapshot())) {
+            appliedPeriod = settlement.apply(order, clan, notice.transactionNo());
+            if (appliedPeriod == null) {
                 review(order, receipt, "PLAN_CHANGE");
             } else {
-                Instant start = last.map(ClanSubscriptionPeriod::getEndsAt).filter(end -> end.isAfter(Instant.now()))
-                        .orElseGet(Instant::now);
-                Instant end = start.plusSeconds(Math.multiplyExact(order.getDurationDaysSnapshot().longValue(), 86400));
-                appliedPeriod = periods.saveAndFlush(ClanSubscriptionPeriod.builder().clan(clan).order(order)
-                        .startsAt(start).endsAt(end).build());
-                order.setOrderState(SubscriptionOrderState.PAID);
-                order.setProviderTransactionNo(notice.transactionNo());
                 receipt.setResult(PaymentEventResult.APPLIED);
             }
         }
@@ -416,12 +430,13 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
     private SubscriptionOrderResponse orderResponse(SubscriptionOrder order, String clientIp) {
         boolean payable = order.getOrderState() == SubscriptionOrderState.PENDING
                 && order.getPaymentExpiresAt().isAfter(Instant.now());
-        String url = payable && vnpay.available() ? vnpay.paymentUrl(order, clientIp) : null;
+        String url = payable && !order.isSePay() && vnpay.available() ? vnpay.paymentUrl(order, clientIp) : null;
         return new SubscriptionOrderResponse(order.getId(), order.getClan().getId(), order.getOrderCode(),
                 order.getPlanCodeSnapshot(), order.getAmount(), order.getCurrency(),
                 payable ? SubscriptionOrderState.PENDING : order.getOrderState() == SubscriptionOrderState.PENDING
                         ? SubscriptionOrderState.EXPIRED : order.getOrderState(), order.getVersion(),
-                order.getPaymentExpiresAt(), url);
+                order.getPaymentExpiresAt(), url, order.isSePay() ? "SEPAY" : "VNPAY",
+                payable && order.isSePay() ? sepay.instructions(order) : null);
     }
 
     private void audit(User actor, String action, SubscriptionOrder order) {

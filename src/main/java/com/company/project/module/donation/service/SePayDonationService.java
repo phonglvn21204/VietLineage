@@ -2,7 +2,7 @@ package com.company.project.module.donation.service;
 
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.donation.dto.response.SePayBankEventResponse;
-import com.company.project.module.donation.model.SePayIncomingTransaction;
+import com.company.project.common.integration.sepay.SePayIncomingTransaction;
 
 public interface SePayDonationService {
     Long receive(SePayIncomingTransaction incoming);

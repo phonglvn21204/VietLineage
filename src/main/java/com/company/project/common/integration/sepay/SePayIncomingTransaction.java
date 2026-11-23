@@ -1,4 +1,4 @@
-package com.company.project.module.donation.model;
+package com.company.project.common.integration.sepay;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

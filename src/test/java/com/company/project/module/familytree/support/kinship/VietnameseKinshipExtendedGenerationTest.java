@@ -113,9 +113,9 @@ class VietnameseKinshipExtendedGenerationTest {
 
     @ParameterizedTest
     @CsvSource({
-        "1, 3, ông bác hoặc ông chú (anh/em trai của ông nội)",
-        "2, 3, bác họ hoặc chú họ (anh/em trai họ của cha)",
-        "2, 4, ông bác họ hoặc ông chú họ (anh/em trai họ của ông nội)"
+        "1, 3, ông bác hoặc ông chú (người nam cùng thế hệ (chưa rõ thứ bậc) của ông nội)",
+        "2, 3, bác họ hoặc chú họ (người nam cùng thế hệ (chưa rõ thứ bậc) họ của cha)",
+        "2, 4, ông bác họ hoặc ông chú họ (người nam cùng thế hệ (chưa rõ thứ bậc) họ của ông nội)"
     })
     void uncertainTitlesKeepGenerationAndCollateralQualifierForEachAlternative(
             int elderUp, int juniorUp, String title) {
@@ -153,7 +153,7 @@ class VietnameseKinshipExtendedGenerationTest {
         long child = branch(1, 4, 30, ParentRole.FATHER,
                 ParentRole.FATHER, ParentageKind.BIOLOGICAL);
         assertThat(resolve(child, elder).fromCallsTo())
-                .isEqualTo("cụ ông họ (anh/em trai của cụ ông nội)");
+                .isEqualTo("cụ ông họ (người nam cùng thế hệ (chưa rõ thứ bậc) của cụ ông nội)");
         orders.add(new FamilyGraphSnapshot.Order(1L, 10L, 30L));
         orders.add(new FamilyGraphSnapshot.Order(1L, 30L, 10L));
         Relation conflict = resolve(child, elder);
@@ -216,7 +216,7 @@ class VietnameseKinshipExtendedGenerationTest {
         assertThat(result.type()).isEqualTo("AFFINITY");
         assertThat(result.basis()).isEqualTo("FAMILY_PATH");
         assertThat(result.paths().get(0).edgeIds()).hasSize(parentSteps + 1);
-        assertThat(result.fromCallsTo()).isEqualTo(raw.fromCallsTo()).contains("phối ngẫu");
+        assertThat(result.fromCallsTo()).isEqualTo(raw.fromCallsTo()).startsWith("chồng của ");
         assertThat(blood.calculate(graph, child, 90L, 20, 20).relations()).isEmpty();
     }
 

@@ -1,5 +1,7 @@
 package com.company.project.module.donation.service.impl;
 
+import com.company.project.common.integration.sepay.SePayQr;
+
 import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.clan.entity.Clan;
@@ -563,12 +565,8 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
                     || !intent.getBankAccountXid().equals(account.bankAccountXid())) {
                 throw DonationException.stateConflict();
             }
-            String transferContent = Set.of("ICB", "CTG", "VIETINBANK").contains(intent.getBankCode().toUpperCase(Locale.ROOT))
-                    ? "SEVQR " + intent.getPaymentCode() : intent.getPaymentCode();
-            String qrUrl = UriComponentsBuilder.fromHttpUrl("https://vietqr.app/img")
-                    .queryParam("acc", intent.getAccountNumber()).queryParam("bank", intent.getBankCode())
-                    .queryParam("amount", intent.getAmount().toPlainString()).queryParam("des", transferContent)
-                    .build().encode().toUriString();
+            String transferContent = SePayQr.content(intent.getBankCode(), intent.getPaymentCode());
+            String qrUrl = SePayQr.url(intent.getAccountNumber(), intent.getBankCode(), intent.getAmount(), transferContent);
             return new DonationInstructionsResponse(snapshot.getId(), intent.getBankCode(), intent.getAccountNumber(),
                     intent.getHolderName(), "SEPAY_LINKED_ACCOUNT", intent.getPaymentCode(), transferContent,
                     intent.getAmount().setScale(0), qrUrl, intent.getExpiresAt());

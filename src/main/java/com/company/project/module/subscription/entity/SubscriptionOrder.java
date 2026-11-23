@@ -71,5 +71,16 @@ public class SubscriptionOrder extends BaseEntity {
     private Instant checkoutCreatedAt;
     private Instant paymentExpiresAt;
     private String providerTransactionNo;
+    private String paymentProvider;
+    private String paymentEnvironment;
+    private String paymentBankAccountXid;
+    private String paymentBankCode;
+    private String paymentAccountNumber;
+    private String paymentVirtualAccount;
+    private String paymentHolderName;
+
+    public boolean isSePay() {
+        return "SEPAY".equals(paymentProvider);
+    }
 }
 

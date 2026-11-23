@@ -65,6 +65,17 @@ server:
   forward-headers-strategy: NONE
 
 app:
+  subscription:
+    payment-provider: ${SUBSCRIPTION_PAYMENT_PROVIDER:SEPAY}
+    sepay:
+      enabled: ${SUBSCRIPTION_SEPAY_ENABLED:false}
+      environment: ${SUBSCRIPTION_SEPAY_ENVIRONMENT:SANDBOX}
+      ipn-api-key: ${SUBSCRIPTION_SEPAY_IPN_API_KEY:}
+      bank-code: ${SUBSCRIPTION_SEPAY_BANK_CODE:}
+      account-number: ${SUBSCRIPTION_SEPAY_ACCOUNT_NUMBER:}
+      virtual-account: ${SUBSCRIPTION_SEPAY_VIRTUAL_ACCOUNT:}
+      holder-name: ${SUBSCRIPTION_SEPAY_HOLDER_NAME:}
+      worker-enabled: ${SUBSCRIPTION_SEPAY_WORKER_ENABLED:true}
   donation:
     proof:
       provider: ${DONATION_PROOF_PROVIDER:unavailable}

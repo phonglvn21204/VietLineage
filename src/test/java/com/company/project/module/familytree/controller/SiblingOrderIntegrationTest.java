@@ -57,21 +57,21 @@ class SiblingOrderIntegrationTest extends GenealogyTestFixture {
                                 .header("Authorization", bearer(reader))
                                 .contentType("application/json")
                                 .content(
-                                        "{\"expectedVersion\":0,\"kinshipPolicy\":\"PARENT_ORDER\"}"))
+                                        "{\"expectedVersion\":0,\"kinshipPolicy\":\"AGE_ORDER\"}"))
                 .andExpect(status().isForbidden());
         mvc.perform(
                         patch("/api/v1/family-trees/" + tree.getId() + "/settings")
                                 .header("Authorization", bearer(owner))
                                 .contentType("application/json")
                                 .content(
-                                        "{\"expectedVersion\":0,\"kinshipPolicy\":\"PARENT_ORDER\"}"))
+                                        "{\"expectedVersion\":0,\"kinshipPolicy\":\"AGE_ORDER\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.version").value(1));
         mvc.perform(
                         patch("/api/v1/family-trees/" + tree.getId() + "/settings")
                                 .header("Authorization", bearer(owner))
                                 .contentType("application/json")
-                                .content("{\"expectedVersion\":0,\"kinshipPolicy\":\"AGE_ORDER\"}"))
+                                .content("{\"expectedVersion\":0,\"kinshipPolicy\":\"PARENT_ORDER\"}"))
                 .andExpect(status().isConflict());
     }
 

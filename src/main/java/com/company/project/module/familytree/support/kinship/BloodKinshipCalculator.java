@@ -66,8 +66,8 @@ public class BloodKinshipCalculator {
                 .temporalState("NOT_APPLICABLE");
         if (edge.type() == RelationshipType.SIBLING_ASSERTION) {
             return relation.type("ASSERTED_SIBLINGS")
-                    .fromCallsTo("anh/chị/em được ghi nhận")
-                    .toCallsFrom("anh/chị/em được ghi nhận")
+                    .fromCallsTo("người cùng thế hệ (chưa rõ thứ bậc) được ghi nhận")
+                    .toCallsFrom("người cùng thế hệ (chưa rõ thứ bậc) được ghi nhận")
                     .build();
         }
         String ancestor = edge.assertedGenerations() == null

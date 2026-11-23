@@ -1,0 +1,10 @@
+# Only databases whose V21 is committee_term_lifecycle (checksum -329689700).
+# Do not combine with postgres-donation-local or postgres-fresh-upgrade.
+spring:
+  flyway:
+    locations: classpath:db/committee-local-migration
+    target: "27"
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    clean-disabled: true
+    out-of-order: false

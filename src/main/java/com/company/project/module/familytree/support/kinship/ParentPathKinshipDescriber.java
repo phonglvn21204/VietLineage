@@ -70,9 +70,9 @@ final class ParentPathKinshipDescriber {
                 ? siblingType(fromPath.members().get(0), toPath.members().get(0), parents)
                 : "FAMILY_SIBLINGS";
         String label = switch (type) {
-            case "FULL_SIBLINGS" -> "anh/chị/em ruột";
-            case "HALF_SIBLINGS" -> "anh/chị/em cùng một cha hoặc mẹ";
-            case "FAMILY_SIBLINGS" -> "anh/chị/em trong gia đình";
+            case "FULL_SIBLINGS" -> "người cùng cha mẹ (chưa rõ thứ bậc)";
+            case "HALF_SIBLINGS" -> "người cùng một cha hoặc mẹ (chưa rõ thứ bậc)";
+            case "FAMILY_SIBLINGS" -> "người cùng thế hệ trong gia đình (chưa rõ thứ bậc)";
             default -> "người cùng cha/mẹ được ghi nhận";
         };
         List<String> missingFacts = type.equals("SHARED_PARENT")
@@ -88,8 +88,8 @@ final class ParentPathKinshipDescriber {
         AncestorPath descendant = fromIsElder ? toPath : fromPath;
         int removed = Math.abs(fromPath.steps() - toPath.steps());
         String elder = descendant.steps() == 2
-                ? "anh/chị/em của " + parentWord(descendant.edges().get(0))
-                : "anh/chị/em của tổ tiên cách " + (descendant.steps() - 1) + " thế hệ";
+                ? "người cùng thế hệ (chưa rõ thứ bậc) của " + parentWord(descendant.edges().get(0))
+                : "người cùng thế hệ (chưa rõ thứ bậc) của tổ tiên cách " + (descendant.steps() - 1) + " thế hệ";
         String younger = descendant.steps() == 2
                 ? "cháu" : "hậu duệ thuộc hàng cháu, lệch " + removed + " thế hệ";
         return result.type(fromIsElder ? "UNCLE_AUNT" : "NEPHEW_NIECE")
@@ -101,7 +101,7 @@ final class ParentPathKinshipDescriber {
     private Relation describeCousins(
             AncestorPath fromPath, AncestorPath toPath, RelationBuilder result) {
         int removed = Math.abs(fromPath.steps() - toPath.steps());
-        String label = removed == 0 ? "anh/chị/em họ" : "họ hàng lệch " + removed + " thế hệ";
+        String label = removed == 0 ? "họ hàng cùng thế hệ (chưa rõ thứ bậc)" : "họ hàng lệch " + removed + " thế hệ";
         return result.type("COUSINS").fromCallsTo(label).toCallsFrom(label)
                 .cousinDegree(Math.min(fromPath.steps(), toPath.steps()) - 1).removed(removed)
                 .missingFacts(List.of("COUSIN_ORDER_POLICY_REQUIRED")).build();

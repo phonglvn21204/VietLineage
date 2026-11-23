@@ -202,7 +202,7 @@ class VietnameseKinshipVocabularyTest {
 
         Relation result = resolveBlood(5, 4);
 
-        String description = (gender == Gender.MALE ? "anh/em trai của " : "chị/em gái của ")
+        String description = (gender == Gender.MALE ? "người nam cùng thế hệ (chưa rõ thứ bậc) của " : "người nữ cùng thế hệ (chưa rõ thứ bậc) của ")
                 + (side == ParentRole.FATHER ? "cha" : "mẹ");
         assertThat(result.fromCallsTo()).isEqualTo(title + " (" + description + ")");
         assertThat(result.fromToDescription()).isEqualTo(description);
@@ -271,7 +271,7 @@ class VietnameseKinshipVocabularyTest {
         Relation result = resolveBlood(5, 4);
 
         assertThat(result.fromCallsTo()).startsWith("o (");
-        assertThat(result.fromToDescription()).isEqualTo("chị/em gái của cha");
+        assertThat(result.fromToDescription()).isEqualTo("người nữ cùng thế hệ (chưa rõ thứ bậc) của cha");
         assertThat(result.missingFacts()).contains("PARENT_SIBLING_ORDER_UNAVAILABLE");
     }
 
@@ -285,7 +285,7 @@ class VietnameseKinshipVocabularyTest {
         uncleFamily(ParentRole.FATHER, Gender.FEMALE, ParentageKind.BIOLOGICAL);
 
         assertThat(resolveBlood(5, 4).fromCallsTo())
-                .isEqualTo("bác gái hoặc o (chị/em gái của cha)");
+                .isEqualTo("bác gái hoặc o (người nữ cùng thế hệ (chưa rõ thứ bậc) của cha)");
     }
 
     @ParameterizedTest
@@ -549,7 +549,7 @@ class VietnameseKinshipVocabularyTest {
         FamilyGraphSnapshot graph = snapshot();
         Relation raw = family.calculate(graph, 5L, 6L, null, 20, 20).relations().get(0);
         Relation result = resolver.resolve(graph, 5L, 6L, raw);
-        assertThat(result.fromCallsTo()).isEqualTo("bác hoặc thím (phối ngẫu của anh/em trai của cha)");
+        assertThat(result.fromCallsTo()).isEqualTo("bác hoặc thím (phối ngẫu của người nam cùng thế hệ (chưa rõ thứ bậc) của cha)");
         assertThat(result.missingFacts()).contains("PARENT_SIBLING_ORDER_UNAVAILABLE");
         assertThat(result.basis()).isEqualTo("FAMILY_PATH");
         assertThat(result.type()).isEqualTo("AFFINITY");
@@ -884,7 +884,7 @@ class VietnameseKinshipVocabularyTest {
     }
 
     private static String neutralDescription(ParentRole side) {
-        return "anh/chị/em của " + (side == ParentRole.FATHER ? "cha" : "mẹ");
+        return "người cùng thế hệ (chưa rõ thứ bậc) của " + (side == ParentRole.FATHER ? "cha" : "mẹ");
     }
 
     private static FamilyGraphSnapshot.Bounds exactBounds(LocalDate date) {

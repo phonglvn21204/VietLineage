@@ -1,5 +1,9 @@
 package com.company.project.common.config;
 
+import java.io.InputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.Location;
 import org.flywaydb.core.api.MigrationVersion;
@@ -112,65 +116,69 @@ class FreshPostgresUpgradeStrategyTest {
                 {"V23__event_finance.sql", "V19__event_finance.sql"}}) {
             try (var legacy = new ClassPathResource("db/migration/" + pair[0]).getInputStream();
                     var fresh = new ClassPathResource("db/fresh-upgrades/" + pair[1]).getInputStream()) {
-                assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+                assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
             }
         }
         try (var legacy = new ClassPathResource("db/migration/V20__subscription_period_cancellation.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V15__subscription_period_cancellation.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V18__tree_navigation_links.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V14__tree_navigation_links.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V16__cross_clan_links.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V13__cross_clan_links.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V15__clan_relationships.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V12__clan_relationships.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V14__restoration_workflow.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V11__restoration_workflow.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V13__platform_subscription_admin.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V10__platform_subscription_admin.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V5__clan_website_foundation.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V2__clan_website_foundation.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V6__clan_website_posts.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V3__clan_website_posts.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V7__clan_website_sharing.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V4__clan_website_sharing.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V8__report_foundation.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V5__report_foundation.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V9__report_quota_foundation.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V6__report_quota_foundation.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V10__duplicate_review_workflow.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V7__duplicate_review_workflow.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V11__clan_role_codes.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V8__clan_role_codes.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
         try (var legacy = new ClassPathResource("db/migration/V12__subscription_foundation.sql").getInputStream();
                 var fresh = new ClassPathResource("db/fresh-upgrades/V9__subscription_foundation.sql").getInputStream()) {
-            assertThat(legacy.readAllBytes()).isEqualTo(fresh.readAllBytes());
+            assertThat(canonicalSql(legacy)).isEqualTo(canonicalSql(fresh));
         }
+    }
+
+    private String canonicalSql(InputStream stream) throws IOException {
+        return new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 
     private FreshPostgresUpgradeStrategy strategy() {
@@ -178,7 +186,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21})
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23})
     void onlyExactOrderedFreshPrefixesThroughCurrentTargetAreAccepted(int prefix) throws Exception {
         history(prefix, false);
         strategy().migrate(flyway);
@@ -186,7 +194,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21})
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24})
     void emptyUnknownOrExtraHistoryCannotBroadenTheGuard(int prefix) throws Exception {
         history(prefix, true);
         assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class);
@@ -194,7 +202,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22})
+    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24})
     void localHistoryRequiresExplicitProfileAndExactPrefixes(int prefix) throws Exception {
         environment.setActiveProfiles("postgres", "postgres-fresh-upgrade", FreshPostgresUpgradeStrategy.LOCAL_PROFILE);
         when(config.getLocations()).thenReturn(new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
@@ -236,7 +244,9 @@ class FreshPostgresUpgradeStrategyTest {
             FreshPostgresUpgradeStrategy.CROSS_CLAN_LINK_SCRIPT, FreshPostgresUpgradeStrategy.TREE_NAVIGATION_SCRIPT,
             FreshPostgresUpgradeStrategy.SUBSCRIPTION_CANCELLATION_SCRIPT,
             FreshPostgresUpgradeStrategy.COMMITTEE_SCRIPT, FreshPostgresUpgradeStrategy.DONATION_BANK_HUB_SCRIPT,
-            FreshPostgresUpgradeStrategy.SANDBOX_REFUND_SCRIPT, FreshPostgresUpgradeStrategy.EVENT_FINANCE_SCRIPT, FreshPostgresUpgradeStrategy.SANDBOX_PAYMENT_SCRIPT, FreshPostgresUpgradeStrategy.RESPONSIBILITY_SCRIPT};
+            FreshPostgresUpgradeStrategy.SANDBOX_REFUND_SCRIPT, FreshPostgresUpgradeStrategy.EVENT_FINANCE_SCRIPT,
+            FreshPostgresUpgradeStrategy.SANDBOX_PAYMENT_SCRIPT, FreshPostgresUpgradeStrategy.RESPONSIBILITY_SCRIPT,
+            FreshPostgresUpgradeStrategy.COMMITTEE_LIFECYCLE_SCRIPT, FreshPostgresUpgradeStrategy.SUBSCRIPTION_SEPAY_SCRIPT};
         if (Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE)) {
             scripts = new String[]{FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
                 FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
@@ -247,7 +257,9 @@ class FreshPostgresUpgradeStrategyTest {
                 FreshPostgresUpgradeStrategy.CROSS_CLAN_LINK_SCRIPT, "V14__genealogy_link_invitations.sql",
                 "V15__donation_sepay_bank_hub.sql", "V16__donation_sandbox_refunds.sql", "V17__event_finance.sql",
                 "V18__tree_navigation_links.sql", "V19__clan_committee_terms_and_memberships.sql",
-                "V20__subscription_period_cancellation.sql", "V21__donation_sandbox_payments.sql", "V22__event_responsible_user.sql"};
+                "V20__subscription_period_cancellation.sql", "V21__donation_sandbox_payments.sql",
+                "V22__event_responsible_user.sql", "V23__committee_term_lifecycle.sql",
+                "V24__subscription_sepay.sql"};
         }
         final String[] expectedScripts = scripts;
         int[] position = {-1};

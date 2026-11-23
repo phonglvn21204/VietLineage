@@ -104,8 +104,8 @@ class KinshipQueryVocabularyIntegrationTest extends GenealogyTestFixture {
 
         var result = read(query(nephew, uncle)).path("relations").get(0);
         assertThat(result.path("fromCallsTo").asText())
-                .isEqualTo("bác hoặc chú (anh/em trai của cha)");
-        assertThat(result.path("fromToDescription").asText()).isEqualTo("anh/em trai của cha");
+                .isEqualTo("bác hoặc chú (người nam cùng thế hệ (chưa rõ thứ bậc) của cha)");
+        assertThat(result.path("fromToDescription").asText()).isEqualTo("người nam cùng thế hệ (chưa rõ thứ bậc) của cha");
         assertThat(result.path("toCallsFrom").asText()).isEqualTo("cháu");
         assertThat(result.path("missingFacts").toString()).contains("PARENT_SIBLING_ORDER_UNAVAILABLE");
         assertThat(result.path("paths").get(0).path("edgeIds").size()).isEqualTo(3);
