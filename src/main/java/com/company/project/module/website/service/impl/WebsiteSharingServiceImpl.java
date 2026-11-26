@@ -23,6 +23,8 @@ import com.company.project.module.website.repository.ClanWebsiteRepository;
 import com.company.project.module.website.repository.PostRepository;
 import com.company.project.module.website.repository.WebsiteAccessGrantRepository;
 import com.company.project.module.website.repository.LocalSharingReads;
+import com.company.project.module.website.repository.WebsiteThemeRepository;
+import com.company.project.module.website.mapper.WebsiteMapper;
 import com.company.project.module.website.service.WebsiteSharingService;
 import com.company.project.module.website.support.WebsiteAuthorization;
 import com.company.project.module.website.support.WebsiteInput;
@@ -53,6 +55,8 @@ class WebsiteSharingServiceImpl implements WebsiteSharingService {
     private final AuditLogRepository audit;
     private final EntityManager em;
     private final LocalSharingReads localReads;
+    private final WebsiteThemeRepository themes;
+    private final WebsiteMapper mapper;
 
     @Override
     @Transactional
@@ -162,9 +166,9 @@ class WebsiteSharingServiceImpl implements WebsiteSharingService {
         policy.requireApproved();
         var scope = policy.localScope(slug);
         if (scope != null) {
-            return localReads.site(scope, tokenDigest(token), clock.now(), policy);
+            return mapper.withConfiguration(localReads.site(scope, tokenDigest(token), clock.now(), policy));
         }
-        return websites.guest(slug, tokenDigest(token), clock.now(), policy.publicDisabled()).orElseThrow(WebsiteAuthorization::notFound);
+        return mapper.withConfiguration(websites.guest(slug, tokenDigest(token), clock.now(), policy.publicDisabled()).orElseThrow(WebsiteAuthorization::notFound));
     }
 
     @Override
@@ -217,7 +221,7 @@ class WebsiteSharingServiceImpl implements WebsiteSharingService {
     private void currentProtected(ClanWebsite w, Long ownerId) {
         if (w.getVisibility() != WebsiteVisibility.PROTECTED || !Boolean.TRUE.equals(w.getIsPublished())
                 || !ownerId.equals(w.getPublishedOwnerId()) || w.getPublishedAt() == null
-                || !Objects.equals(w.getPublishedAudienceEpoch(), w.getAudienceEpoch()) || !"DEFAULT".equals(w.getTheme())) {
+                || !Objects.equals(w.getPublishedAudienceEpoch(), w.getAudienceEpoch()) || !themes.existsByCode(w.getTheme())) {
             throw WebsiteAuthorization.notFound();
         }
     }

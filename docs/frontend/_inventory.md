@@ -314,3 +314,15 @@
 | **Tổng chưa liệt kê** | **48** |
 
 Chi tiết Donation tại [11-donation.md](11-donation.md), [SePay backend](../sepay-bank-hub-backend.md), Event Finance tại [15-event-finance.md](15-event-finance.md). Kiểm kê source không thay kết quả test hoặc provider verification.
+
+## Bổ sung 26/11/2026 — Website themes (5 endpoints)
+
+| Module | Controller | HTTP | Path | Quyền |
+|---|---|---|---|---|
+| website | WebsiteThemeAdminController | GET | `/api/v1/admin/website-themes` | PLATFORM_ADMIN |
+| website | WebsiteThemeAdminController | GET | `/api/v1/admin/website-themes/{id}` | PLATFORM_ADMIN |
+| website | WebsiteThemeAdminController | POST | `/api/v1/admin/website-themes` | PLATFORM_ADMIN |
+| website | WebsiteThemeAdminController | PATCH | `/api/v1/admin/website-themes/{id}` | PLATFORM_ADMIN |
+| website | WebsiteThemeController | GET | `/api/v1/website-themes` | Tài khoản ACTIVE |
+
+Contract và thay đổi API website hiện có: [17-website-theme-api.md](17-website-theme-api.md). FE chưa tích hợp trong đợt BE này.

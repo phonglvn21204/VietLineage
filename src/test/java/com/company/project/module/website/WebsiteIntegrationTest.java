@@ -70,7 +70,7 @@ class WebsiteIntegrationTest extends EventIntegrationFixture {
         JsonNode content = call(reader, "GET", "/content", null, 200);
         List<String> fields = new ArrayList<>();
         content.fieldNames().forEachRemaining(fields::add);
-        assertThat(fields).containsExactlyInAnyOrder("slug", "title", "description", "theme");
+        assertThat(fields).containsExactlyInAnyOrder("slug", "title", "description", "theme", "themeConfiguration");
         assertThat(content.path("title").asText()).isEqualTo(PRIVATE_MARKER);
         assertThat(content.toString()).doesNotContain("email", "phone", "author", "owner", "posts", "code");
         assertThat(websites.findByClanId(clan.getId()).orElseThrow().getPublishedAt()).isBetween(Instant.now().minusSeconds(20), Instant.now());

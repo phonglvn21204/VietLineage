@@ -79,8 +79,7 @@ public final class WebsiteInput {
     }
 
     public static void defaults(JsonNode body) {
-        if (body.has("theme") && (!body.path("theme").isTextual() || !"DEFAULT".equals(body.path("theme").textValue()))
-                || body.has("visibility") && (!body.path("visibility").isTextual() || !"PRIVATE".equals(body.path("visibility").textValue()))) {
+        if (body.has("visibility") && (!body.path("visibility").isTextual() || !"PRIVATE".equals(body.path("visibility").textValue()))) {
             throw WebsiteException.invalid();
         }
     }
