@@ -42,6 +42,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -52,6 +53,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
+@Slf4j
 public class RestorationServiceImpl implements RestorationService {
     private final RestorationAccess access;
     private final PlatformAdminAccess admin;
@@ -111,6 +113,8 @@ public class RestorationServiceImpl implements RestorationService {
             row.setExpiresAt(Instant.now().plusSeconds(300));
             uploads.saveAndFlush(row);
             audit.append(new AuditEntry(caller, "RESTORATION_UPLOAD_CREATE", "RESTORATION_UPLOAD", row.getId(), Map.of()));
+            log.info("Restoration upload admitted uploadId={} clanId={} contentType={} bytes={} expiresAt={}",
+                    row.getId(), clanId, row.getContentType(), row.getFileSize(), row.getExpiresAt());
             return row;
         });
         var file = storage.upload(ticket.getSourceKey(), ticket.getContentType(), ticket.getFileSize());
@@ -177,9 +181,13 @@ public class RestorationServiceImpl implements RestorationService {
                 uploads.flush();
                 audit.append(new AuditEntry(caller, "RESTORATION_UPLOAD_VERIFIED", "RESTORATION_UPLOAD", row.getId(),
                         Map.of("version", row.getVersion())));
+                log.info("Restoration upload verified uploadId={} clanId={} normalizedBytes={} mediaId={}",
+                        row.getId(), clanId, normalized.length, asset.getId());
                 return RestorationMapper.upload(row, null);
             });
         } catch (RuntimeException ex) {
+            log.warn("Restoration upload verification failed uploadId={} clanId={} errorType={} message={}",
+                    uploadId, clanId, ex.getClass().getSimpleName(), ex.getMessage(), ex);
             tx(() -> {
                 access.owner(caller, clanId);
                 var row = uploadRow(clanId, uploadId, caller);
@@ -242,6 +250,9 @@ public class RestorationServiceImpl implements RestorationService {
             row.setQueuedAt(Instant.now());
             requests.saveAndFlush(row);
             journal.append(row, caller, "ADMITTED");
+            log.info("Restoration request admitted requestId={} clanId={} uploadId={} mode={} provider={} model={} periodId={} remainingBefore={}",
+                    row.getId(), clanId, source.getId(), row.getMode(), row.getProviderCode(), row.getModel(),
+                    row.getSubscriptionPeriodId(), available.remaining());
             return RestorationMapper.response(row);
         });
     }

@@ -20,6 +20,15 @@ public final class RestorationImages {
     }
 
     public static byte[] normalize(byte[] bytes, String mime, int maxBytes) {
+        return normalize(bytes, mime, maxBytes, false);
+    }
+
+    /** Provider responses have no declared image MIME; uploads still require an exact MIME match. */
+    public static byte[] normalizeProviderOutput(byte[] bytes, int maxBytes) {
+        return normalize(bytes, null, maxBytes, true);
+    }
+
+    private static byte[] normalize(byte[] bytes, String mime, int maxBytes, boolean detectMime) {
         if (bytes == null || bytes.length == 0 || bytes.length > maxBytes) {
             throw RestorationException.invalid();
         }
@@ -32,8 +41,8 @@ public final class RestorationImages {
             try {
                 reader.setInput(input);
                 String format = reader.getFormatName();
-                if (!("PNG".equalsIgnoreCase(format) && "image/png".equals(mime))
-                        && !("JPEG".equalsIgnoreCase(format) && "image/jpeg".equals(mime))) {
+                if (!("PNG".equalsIgnoreCase(format) && (detectMime || "image/png".equals(mime)))
+                        && !("JPEG".equalsIgnoreCase(format) && (detectMime || "image/jpeg".equals(mime)))) {
                     throw RestorationException.invalid();
                 }
                 int width = reader.getWidth(0);
@@ -45,7 +54,7 @@ public final class RestorationImages {
                     throw RestorationException.invalid();
                 }
                 BufferedImage decoded = reader.read(0);
-                BufferedImage oriented = orient(decoded, "image/jpeg".equals(mime) ? orientation(bytes) : 1);
+                BufferedImage oriented = orient(decoded, "JPEG".equalsIgnoreCase(format) ? orientation(bytes) : 1);
                 try (var output = new BoundedOutput()) {
                     if (!ImageIO.write(oriented, "png", output)) {
                         throw RestorationException.invalid();
