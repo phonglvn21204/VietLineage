@@ -1,5 +1,26 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-11-27 (Theo yêu cầu pull/push sang nhánh khác: BE tạo codex/restoration-reports-ui-20261127, pull origin/main fast-forward e923b75 → 72f2062, giữ toàn bộ chỉnh sửa local. Cập nhật ReportDefaultPolicyIntegrationTest theo intake mặc định đã bật và seed singleton quota cho test H2 độc lập.)
+> Verify: JDK21 clean install focused restoration + moderation **181/181 PASS**, 0 fail/error/skip, BUILD SUCCESS; target/delivery-20261127-final.log. Lượt đầu 180/181 do assertion cũ kỳ vọng khóa intake 503 dù giờ nhận 201; sửa test theo thay đổi đã được user yêu cầu. Diff check và quét secret file chuẩn bị commit PASS; .env/log/build không stage. Chưa full suite/PostgreSQL native; không sửa DB đang chạy.
+
+> Cập nhật lần cuối: 2026-11-27 (Sửa EnabledReportPolicy.assess: không tự gắn owner thành CONCERNED_OWNER/DEV_POLICY. Service vẫn giữ reporter, concernsOwner=true, knownActors và conflict đã lưu trong lịch sử; không thay ACL hoặc tự xóa lịch sử.)
+> Verify: regression trước sửa 5 tests/1 fail (owner không liên quan bị INDEPENDENT_REVIEW_REQUIRED); JDK21 clean install focused ReportOwnerReviewIntegrationTest/ReportApiIntegrationTest/ReportFoundationTest/ReportInputTest/ReportRollbackIntegrationTest **117/117 PASS**, BUILD SUCCESS, log target/report-owner-verified.log. Test owner không liên quan đọc/nhận/kết luận REJECTED PASS; owner tự gửi/concernsOwner/publisher vẫn bị chặn. Report cũ có DEV_POLICY đã sealed vẫn bị chặn và được test giữ nguyên; cần quy trình đối soát dữ liệu riêng, không bypass lịch sử. Chưa chạy PostgreSQL native/full suite hoặc restart BE, không sửa DB/commit/push.
+
+> Cập nhật lần cuối: 2026-11-27 (Bật tiếp nhận phản ánh cho BE hiện tại bằng `EnabledReportPolicy`; `UnapprovedReportPolicy` không còn là Spring bean. Policy dùng fingerprint HMAC và vẫn giữ quota/ACL/lifecycle hiện có.)
+> Verify: Maven JDK17 `clean install -DskipTests -Dvietlineage.build.directory=target/report-policy-enabled-verified` **BUILD SUCCESS**; chưa chạy test suite và chưa gửi request thật.
+
+> Cập nhật lần cuối: 2026-11-26 (Sửa adapter Cloudflare nhận ảnh kết quả JPEG/PNG theo định dạng thực từ ImageIO, normalize về PNG thay vì hardcode MIME đầu vào PNG. Giữ strict MIME cho upload, giới hạn byte/pixel, loại ảnh động/định dạng khác và xử lý EXIF. Log thêm stage JSON/BASE64/NORMALIZE khi kết quả bị từ chối, không ghi payload.)
+> Verify: JDK21 `mvn -B clean install -Dvietlineage.build.directory=target/restoration-output-format-verified -Dtest=RestorationIntegrationTest,RestorationInputAndImagesTest,CloudflareRestorationProviderTest,GeminiRestorationProviderTest,S3RestorationStorageTest` **62/62 PASS**, 0 fail/error/skip, BUILD SUCCESS; log `target/restoration-output-format-verified.log`; `git diff --check` PASS. Test Cloudflare HTTP mock trả JPEG và PNG đều nhận PNG chuẩn; malformed JSON/Base64/bytes bị từ chối, byte/pixel/format/EXIF guards PASS. Chưa gọi Cloudflare thật, restart BE hoặc retry request cũ; không commit/push.
+
+> Cập nhật lần cuối: 2026-11-26 (Thêm log chẩn đoán đầy đủ cho luồng phục hồi ảnh: upload/admit, worker pass, claim/preparation/dispatch/provider/save/reconcile/complete/fail và Cloudflare HTTP metadata + kích thước input/output + cấu trúc JSON response. Với response lỗi, log thêm tối đa 3 `errors[].code/message`, lọc control character, chuỗi token/Base64 dài và giới hạn 240 ký tự; không ghi token, presigned URL, object key/checksum, nội dung ảnh hoặc Base64.)
+> Verify: JDK21 `mvn -B clean install -Dvietlineage.build.directory=target/restoration-error-logging-verified -Dtest=RestorationIntegrationTest,RestorationInputAndImagesTest,CloudflareRestorationProviderTest,GeminiRestorationProviderTest,S3RestorationStorageTest` **55/55 PASS**, 0 fail/error/skip, BUILD SUCCESS; `git diff --check` PASS. Chưa restart BE hoặc gọi Cloudflare thật sau bổ sung error detail, không chạy full suite, không commit/push.
+
+> Cập nhật lần cuối: 2026-11-26 (Thêm dữ liệu mẫu `SubscriptionPolicy` vào `docker/seed.sql` cho database local: row cố định `subscription_settings.id=1`, giới hạn FREE 100 cây/100.000 thành viên, bật đơn mới, gia hạn và phục hồi ảnh, TTL checkout 15 phút. Seed dùng `ON CONFLICT DO NOTHING` nên không ghi đè cấu hình admin hiện có; chưa chạy seed vào database.)
+> Verify: JDK21 `mvn -B clean install -Dvietlineage.build.directory=target/subscription-policy-seed-verified -Dtest=SubscriptionIntegrationTest,RestorationIntegrationTest,CloudflareRestorationProviderTest` **35/35 PASS**, 0 fail/error/skip, BUILD SUCCESS; `git diff --check` PASS. Máy không có `psql`, chưa kiểm/chạy script trên PostgreSQL thật, không commit/push.
+
+> Cập nhật lần cuối: 2026-11-26 (Theo yêu cầu user, bỏ hardcode model Cloudflare 9B trong CloudflareRestorationProvider.ready; chấp nhận model không rỗng từ cấu hình, giữ kiểm tra credential/HTTPS/provider/revision/prompt.)
+> Verify: JDK21 `mvn -B clean install -Dvietlineage.build.directory=target/restoration-model-verified -Dtest=CloudflareRestorationProviderTest,GeminiRestorationProviderTest,RestorationIntegrationTest` **30/30 PASS**, 0 fail/error/skip, BUILD SUCCESS. Log `target/restoration-model-verified.log`. Không gọi Cloudflare thật, chưa xác minh model 4B hỗ trợ payload multipart hiện tại, chưa restart BE hoặc sửa .env; không chạy full suite, không commit/push.
+
 > Cập nhật lần cuối: 2026-11-26 (Triển khai BE danh mục theme website động: PLATFORM_ADMIN tạo/sửa/bật tắt, owner chọn theme; thêm cấu hình giao diện vào response và hỗ trợ đổi riêng theme khi đang xuất bản. Chỉ BE, không sửa FE/DB đang chạy/commit/push.)
 > Verify: JDK21 focused clean install 215/215 PASS trước bổ sung seed H2 và 2 case; source cuối có 32/32 theme H2 PASS trong full suite và native PostgreSQL17 clean install 13/13 PASS (8 API MockMvc + 5 migration lineage). Full H2 clean install UTC/haltDDL, exclude postgres-concurrency: 2779 tests, 2776 pass/3 fail/0 error/skip. Baseline HEAD tách riêng: full 2744 tests, 2742 pass/2 fail; kiểm riêng Committee+SePay 21 tests, 20 pass/1 fail. Không tuyên bố full suite xanh.
 > Lỗi nền đối chiếu: CommitteeLocalMigrationHistoryTest so sánh migration cũ khác dòng trống cuối file; SePay checkout expected gói SP_* nhưng trả FREE xuất hiện cả trên HEAD, số case lỗi thay đổi giữa các lượt (source mới 2, baseline full 1, baseline focused 0). Không sửa migration đã apply hoặc logic SePay ngoài phạm vi. 127 SQL tracked giữ nguyên payload; git diff --check PASS.
@@ -387,6 +408,8 @@
 Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs/codebase-report-2026-09-16.md`.
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
+
+- **Restoration model 26/11:** adapter Cloudflare không còn chỉ nhận `flux-2-klein-9b`; dùng model không rỗng từ `RESTORATION_AI_MODEL`. Focused clean install Cloudflare/Gemini/restoration integration 30/30 PASS; chỉ test local/mock, cần restart BE và kiểm provider thật trước khi xác nhận phục hồi thành công với model khác.
 
 - **Website themes BE 26/11:** danh mục động và 5 API mới trong module/website; admin quản lý, owner chọn; trả themeConfiguration cho management/member/guest. Theme-only PATCH live giữ publication/posts/grants; mã cũ chưa ánh xạ không tự publish. Theme H2 32/32, native PG17 13/13 PASS; full H2 còn 3 lỗi, xem entry đầu và docs/frontend/17-website-theme-api.md.
 
@@ -943,6 +966,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
+
+- **Restoration model 26/11:** user yêu cầu bỏ kiểm tra chỉ cho phép 9B. Không hardcode allowlist tên model Cloudflare; giữ credential, HTTPS, revision/prompt và model không rỗng. Việc chấp nhận cấu hình không bảo đảm model hỗ trợ định dạng input/output của adapter; không tự đổi model hoặc bật worker trong .env.
 
 - **Website themes 26/11 (user chốt chỉ BE + admin tạo/sửa):** theme là danh mục DB, không enum mã cố định; layout/font là allowlist, màu hex và HTTPS image URL có validation, không HTML/CSS/JS tùy ý. Code bất biến; DEFAULT luôn bật; tắt chỉ ngăn chọn mới, website đã chọn vẫn dùng cấu hình mới khi admin sửa. Không xóa theme; version/audit/owner ACL giữ nguyên. H2 in-memory seed mẫu thiếu, PostgreSQL seed bằng migration; FE không thuộc đợt này.
 

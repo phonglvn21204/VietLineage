@@ -20,17 +20,22 @@ import java.net.http.HttpRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.StringJoiner;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
+@Slf4j
 public class CloudflareRestorationProvider implements ImageRestorationProvider {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int MAX_REFERENCE_EDGE = 511;
+    private static final Pattern LONG_TOKEN = Pattern.compile("[A-Za-z0-9+/=_-]{65,}");
     private final HttpClient client;
     private final String accountId;
     private final String apiToken;
@@ -64,7 +69,7 @@ public class CloudflareRestorationProvider implements ImageRestorationProvider {
         return "CLOUDFLARE".equals(config.provider()) && !accountId.isBlank() && !apiToken.isBlank()
                 && endpoint.isAbsolute() && "https".equalsIgnoreCase(endpoint.getScheme())
                 && revision.equals(config.revision()) && "V1".equals(config.promptVersion())
-                && "@cf/black-forest-labs/flux-2-klein-9b".equals(config.model());
+                && config.model() != null && !config.model().isBlank();
     }
 
     @Override
@@ -74,10 +79,24 @@ public class CloudflareRestorationProvider implements ImageRestorationProvider {
                 ? HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
                         .followRedirects(HttpClient.Redirect.NEVER).build()
                 : client;
-        var pending = actualClient.sendAsync(request(source, mode, config),
-                info -> new BoundedResponseBody(30 * 1024 * 1024));
+        HttpRequest outgoing;
+        try {
+            outgoing = request(source, mode, config);
+        } catch (RestorationProviderException ex) {
+            log.warn("Cloudflare request preparation failed model={} mode={} sourceBytes={} code={}",
+                    config.model(), mode, source.length, ex.code(), ex);
+            throw ex;
+        }
+        long started = System.nanoTime();
+        log.info("Cloudflare restoration request started model={} mode={} sourceBytes={}",
+                config.model(), mode, source.length);
+        var pending = actualClient.sendAsync(outgoing, info -> new BoundedResponseBody(30 * 1024 * 1024));
         try {
             var response = pending.get(180, TimeUnit.SECONDS);
+            String contentType = response.headers().firstValue("Content-Type").orElse("unknown");
+            log.info("Cloudflare restoration response model={} status={} contentType={} bodyBytes={} durationMs={} shape={}",
+                    config.model(), response.statusCode(), contentType, response.body().length,
+                    (System.nanoTime() - started) / 1_000_000, responseShape(response.body()));
             if (response.statusCode() != 200) {
                 boolean definitive = List.of(400, 401, 403, 404, 413, 429).contains(response.statusCode());
                 throw new RestorationProviderException("PROVIDER_HTTP_" + response.statusCode(), definitive);
@@ -87,8 +106,13 @@ public class CloudflareRestorationProvider implements ImageRestorationProvider {
             throw ex;
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
+            log.warn("Cloudflare restoration interrupted model={} durationMs={}",
+                    config.model(), (System.nanoTime() - started) / 1_000_000, ex);
             throw new RestorationProviderException("PROVIDER_OUTCOME_UNKNOWN", false);
         } catch (Exception ex) {
+            log.error("Cloudflare restoration transport or response failure model={} durationMs={} errorType={} message={}",
+                    config.model(), (System.nanoTime() - started) / 1_000_000,
+                    ex.getClass().getSimpleName(), ex.getMessage(), ex);
             throw new RestorationProviderException("PROVIDER_OUTCOME_UNKNOWN", false);
         } finally {
             if (!pending.isDone()) pending.cancel(true);
@@ -98,11 +122,15 @@ public class CloudflareRestorationProvider implements ImageRestorationProvider {
     private HttpRequest request(byte[] source, RestorationMode mode, RestorationProviderConfig config) {
         try {
             var reference = reference(source);
+            int outputWidth = outputDimension(reference.width, reference.height, true);
+            int outputHeight = outputDimension(reference.width, reference.height, false);
+            log.info("Cloudflare request prepared model={} reference={}x{} output={}x{}",
+                    config.model(), reference.width, reference.height, outputWidth, outputHeight);
             String boundary = "vl-" + UUID.randomUUID();
             var body = new ByteArrayOutputStream();
             field(body, boundary, "prompt", prompt(mode));
-            field(body, boundary, "width", Integer.toString(outputDimension(reference.width, reference.height, true)));
-            field(body, boundary, "height", Integer.toString(outputDimension(reference.width, reference.height, false)));
+            field(body, boundary, "width", Integer.toString(outputWidth));
+            field(body, boundary, "height", Integer.toString(outputHeight));
             body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"input_image_0\"; filename=\"reference.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").getBytes(StandardCharsets.UTF_8));
             body.write(reference.bytes);
             body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
@@ -156,15 +184,57 @@ public class CloudflareRestorationProvider implements ImageRestorationProvider {
     }
 
     private byte[] image(byte[] body) {
+        String stage = "JSON";
         try {
             JsonNode data = JSON.readTree(body).path("result").path("image");
             if (!data.isTextual()) throw new IOException("Missing image");
-            return RestorationImages.normalize(java.util.Base64.getDecoder().decode(data.textValue()), "image/png",
-                    RestorationInput.OUTPUT_BYTES);
+            stage = "BASE64";
+            byte[] decoded = java.util.Base64.getDecoder().decode(data.textValue());
+            stage = "NORMALIZE";
+            byte[] normalized = RestorationImages.normalizeProviderOutput(decoded, RestorationInput.OUTPUT_BYTES);
+            log.info("Cloudflare result normalized decodedBytes={} pngBytes={}", decoded.length, normalized.length);
+            return normalized;
         } catch (Exception ex) {
+            log.warn("Cloudflare result rejected stage={} bodyBytes={} errorType={}",
+                    stage, body.length, ex.getClass().getSimpleName());
             if (ex instanceof RestorationProviderException providerException) throw providerException;
             throw new RestorationProviderException("PROVIDER_INVALID_IMAGE", true);
         }
+    }
+
+    static String responseShape(byte[] body) {
+        try {
+            JsonNode root = JSON.readTree(body);
+            JsonNode result = root.path("result");
+            JsonNode image = result.path("image");
+            return "json=true,success=" + root.path("success").asText("missing")
+                    + ",resultType=" + result.getNodeType()
+                    + ",imageType=" + image.getNodeType()
+                    + ",imageChars=" + (image.isTextual() ? image.textValue().length() : 0)
+                    + ",errors=" + root.path("errors").size()
+                    + ",errorDetails=" + errorDetails(root.path("errors"));
+        } catch (Exception ex) {
+            return "json=false";
+        }
+    }
+
+    private static String errorDetails(JsonNode errors) {
+        if (!errors.isArray() || errors.isEmpty()) {
+            return "none";
+        }
+        StringJoiner details = new StringJoiner("|");
+        for (int index = 0; index < Math.min(errors.size(), 3); index++) {
+            JsonNode error = errors.get(index);
+            details.add(safe(error.path("code").asText("missing")) + ":"
+                    + safe(error.path("message").asText("missing")));
+        }
+        return details.toString();
+    }
+
+    private static String safe(String value) {
+        String clean = value.replaceAll("[\\p{Cntrl}]", " ").replaceAll("\\s+", " ").trim();
+        clean = LONG_TOKEN.matcher(clean).replaceAll("<redacted>");
+        return clean.length() <= 240 ? clean : clean.substring(0, 240) + "...";
     }
 
     private record Reference(byte[] bytes, int width, int height) {}

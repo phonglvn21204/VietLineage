@@ -33,6 +33,15 @@ CROSS JOIN (VALUES ('MAX_TREES', '200'), ('MAX_MEMBERS', '200000')) AS v(propert
 WHERE s.code = 'SANDBOX_30D'
 ON CONFLICT (subscription_id, property_key) DO NOTHING;
 
+-- Local-only platform policy; preserve changes already made by an administrator.
+INSERT INTO subscription_settings (
+    id, version, created_at, updated_at,
+    free_max_trees, free_max_members,
+    new_orders_enabled, renewals_enabled,
+    checkout_ttl_minutes, retro_requests_enabled)
+VALUES (1, 0, now(), now(), 100, 100000, true, true, 15, true)
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO users (id, created_at, updated_at, email, full_name, password_hash,
                    email_verified, phone_verified, status)
 VALUES

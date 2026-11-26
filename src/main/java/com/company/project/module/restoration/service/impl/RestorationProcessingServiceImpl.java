@@ -28,6 +28,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -35,6 +36,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
+@Slf4j
 public class RestorationProcessingServiceImpl implements RestorationProcessingService {
     private final RestorationRequestRepository requests;
     private final RestorationUploadRepository uploads;
@@ -65,10 +67,15 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
 
     @Override
     public void tick() {
-        for (Long id : requests.unsettled(IN_FLIGHT, Instant.now().minusSeconds(180), Instant.now(), PageRequest.of(0, 10))) {
+        var unsettled = requests.unsettled(IN_FLIGHT, Instant.now().minusSeconds(180), Instant.now(), PageRequest.of(0, 10));
+        var pending = requests.pending(RestorationStatus.PENDING, Instant.now(), PageRequest.of(0, 10));
+        if (!unsettled.isEmpty() || !pending.isEmpty()) {
+            log.info("Restoration worker found unsettled={} pending={}", unsettled.size(), pending.size());
+        }
+        for (Long id : unsettled) {
             reconcile(id);
         }
-        for (Long id : requests.pending(RestorationStatus.PENDING, Instant.now(), PageRequest.of(0, 10))) {
+        for (Long id : pending) {
             process(id);
         }
     }
@@ -77,13 +84,18 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
     public void process(Long id) {
         noTransaction();
         if (!concurrency.tryAcquire()) {
+            log.debug("Restoration processing deferred requestId={} reason=CONCURRENCY_LIMIT", id);
             return;
         }
+        long started = System.nanoTime();
         try {
             Work work = tx(() -> claim(id));
             if (work == null) {
+                log.debug("Restoration processing skipped requestId={} reason=NOT_CLAIMABLE", id);
                 return;
             }
+            log.info("Restoration processing claimed requestId={} clanId={} attempt={} provider={} model={} mode={}",
+                    work.id(), work.clanId(), work.attempt(), work.config().provider(), work.config().model(), work.mode());
             byte[] input;
             try {
                 input = storage.read(work.sourceKey()).orElseThrow(RestorationException::missing);
@@ -91,26 +103,40 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
                     throw RestorationException.invalid();
                 }
                 providers.provider(work.config());
+                log.info("Restoration source ready requestId={} bytes={}", work.id(), input.length);
             } catch (RuntimeException ex) {
+                log.warn("Restoration preparation failed requestId={} attempt={} errorType={} message={}",
+                        work.id(), work.attempt(), ex.getClass().getSimpleName(), ex.getMessage(), ex);
                 preparationFailed(work);
                 return;
             }
             if (!Boolean.TRUE.equals(tx(() -> dispatch(work)))) {
+                log.debug("Restoration dispatch skipped requestId={} reason=STATE_CHANGED", work.id());
                 return;
             }
             byte[] output;
             try {
+                log.info("Restoration provider call started requestId={} provider={} model={}",
+                        work.id(), work.config().provider(), work.config().model());
                 output = providers.provider(work.config()).restore(input, work.mode(), work.config());
+                log.info("Restoration provider call completed requestId={} outputBytes={} durationMs={}",
+                        work.id(), output.length, (System.nanoTime() - started) / 1_000_000);
             } catch (RestorationProviderException ex) {
+                log.warn("Restoration provider rejected requestId={} code={} definitive={} durationMs={}",
+                        work.id(), ex.code(), ex.definitive(), (System.nanoTime() - started) / 1_000_000, ex);
                 fail(work, ex.definitive(), ex.code());
                 return;
             } catch (RuntimeException ex) {
+                log.error("Restoration provider outcome unknown requestId={} durationMs={}",
+                        work.id(), (System.nanoTime() - started) / 1_000_000, ex);
                 fail(work, false, "PROVIDER_OUTCOME_UNKNOWN");
                 return;
             }
             try {
                 output = RestorationImages.normalize(output, "image/png", RestorationInput.OUTPUT_BYTES);
             } catch (RuntimeException ex) {
+                log.warn("Restoration output normalization failed requestId={} outputBytes={} errorType={} message={}",
+                        work.id(), output.length, ex.getClass().getSimpleName(), ex.getMessage(), ex);
                 fail(work, true, "PROVIDER_INVALID_IMAGE");
                 return;
             }
@@ -125,9 +151,12 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
                     }
                     return true;
                 });
+                log.info("Restoration result save started requestId={} outputBytes={}", work.id(), output.length);
                 storage.write(work.resultKey(), output, "image/png");
                 complete(work, checksum, output.length);
             } catch (RuntimeException ex) {
+                log.error("Restoration result save failed requestId={} errorType={} message={}",
+                        work.id(), ex.getClass().getSimpleName(), ex.getMessage(), ex);
                 fail(work, false, "RESULT_SAVE_UNKNOWN");
             }
         } finally {
@@ -157,6 +186,7 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
         if (work == null) {
             return;
         }
+        log.info("Restoration reconciliation started requestId={} statusAgeSeconds>=180", work.id());
         try {
             var stored = storage.read(work.resultKey());
             if (stored.isPresent() && work.resultChecksum() != null
@@ -167,6 +197,8 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
                 fail(work, false, "DISPATCH_OUTCOME_UNKNOWN");
             }
         } catch (RuntimeException ex) {
+            log.error("Restoration reconciliation failed requestId={} errorType={} message={}",
+                    work.id(), ex.getClass().getSimpleName(), ex.getMessage(), ex);
             fail(work, false, "RESULT_LOOKUP_UNAVAILABLE");
         }
     }
@@ -248,6 +280,8 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
                     release(row, "PREPARATION_EXHAUSTED");
                 } else {
                     row.setNextAttemptAt(Instant.now().plusSeconds(30L * row.getAttemptCount()));
+                    log.warn("Restoration preparation retry scheduled requestId={} attempt={} nextAttemptAt={}",
+                            row.getId(), row.getAttemptCount(), row.getNextAttemptAt());
                 }
             }
             return true;
@@ -266,6 +300,7 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
                 row.setStatus(RestorationStatus.UNKNOWN);
                 row.setFailureCode(reason);
                 journal.append(row, null, "OUTCOME_UNKNOWN");
+                log.warn("Restoration moved to unknown requestId={} reason={}", row.getId(), reason);
             }
             return true;
         });
@@ -288,6 +323,8 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
             row.setCompletedAt(Instant.now());
             row.setFailureCode(null);
             journal.append(row, null, "COMPLETED");
+            log.info("Restoration completed requestId={} clanId={} resultMediaId={} outputBytes={}",
+                    row.getId(), row.getClanId(), result.getId(), size);
             return true;
         });
     }
@@ -307,6 +344,8 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
         row.setFailureCode(reason);
         row.setLeaseUntil(null);
         journal.append(row, null, "FAILED");
+        log.warn("Restoration failed and quota released requestId={} clanId={} reason={} attempts={}",
+                row.getId(), row.getClanId(), reason, row.getAttemptCount());
     }
 
     private Work work(RestorationRequest row) {
@@ -314,7 +353,7 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
         return new Work(row.getId(), row.getClanId(), row.getDispatchToken(), source.getNormalizedKey(),
                 source.getChecksum(), row.getResultKey(), row.getResultChecksum(), row.getMode(),
                 new RestorationProviderConfig(row.getProviderCode(), row.getModel(), row.getPromptVersion(),
-                        row.getAdapterConfigRevision()));
+                        row.getAdapterConfigRevision()), row.getAttemptCount());
     }
 
     private <T> T tx(Supplier<T> work) {
@@ -328,6 +367,7 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
     }
 
     private record Work(Long id, Long clanId, String token, String sourceKey, String sourceChecksum,
-            String resultKey, String resultChecksum, RestorationMode mode, RestorationProviderConfig config) {
+            String resultKey, String resultChecksum, RestorationMode mode, RestorationProviderConfig config,
+            int attempt) {
     }
 }

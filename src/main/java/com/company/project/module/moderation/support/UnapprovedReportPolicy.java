@@ -6,11 +6,9 @@ import com.company.project.module.moderation.model.ReportActionEvidence;
 import com.company.project.module.moderation.model.ReportAssessment;
 import com.company.project.module.moderation.model.ReportTargetSnapshot;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-@Component
 public class UnapprovedReportPolicy implements ReportPolicy {
     @Override
     public void requireIntake(Long reporterId, Long clanId) {

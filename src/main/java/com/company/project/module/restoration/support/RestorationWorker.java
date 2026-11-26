@@ -16,10 +16,15 @@ public class RestorationWorker {
 
     @Scheduled(fixedDelayString = "${app.restoration.worker.delay-ms:5000}")
     public void run() {
+        long started = System.nanoTime();
+        log.debug("Restoration worker pass started");
         try {
             processing.tick();
+            log.debug("Restoration worker pass completed durationMs={}",
+                    (System.nanoTime() - started) / 1_000_000);
         } catch (RuntimeException ex) {
-            log.warn("Restoration worker pass failed; durable requests retained");
+            log.error("Restoration worker pass failed durationMs={}; durable requests retained",
+                    (System.nanoTime() - started) / 1_000_000, ex);
         }
     }
 }
