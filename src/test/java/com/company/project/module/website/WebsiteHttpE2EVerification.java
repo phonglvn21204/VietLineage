@@ -444,7 +444,7 @@ public final class WebsiteHttpE2EVerification {
 
     private void siteProjection(JsonNode data, String slug) {
         require(slug.equals(data.path("slug").asText()), "Website scope mismatch");
-        keys(data, Set.of("slug", "title", "description", "theme"));
+        keys(data, Set.of("slug", "title", "description", "theme", "themeConfiguration"));
     }
 
     private void postProjection(JsonNode data, String content) {

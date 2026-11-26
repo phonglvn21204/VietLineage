@@ -18,6 +18,8 @@ import com.company.project.module.website.enums.WebsiteVisibility;
 import com.company.project.module.website.exception.WebsiteException;
 import com.company.project.module.website.mapper.WebsiteMapper;
 import com.company.project.module.website.repository.ClanWebsiteRepository;
+import com.company.project.module.website.repository.WebsiteThemeRepository;
+import com.company.project.module.website.entity.WebsiteTheme;
 import com.company.project.module.website.service.WebsiteService;
 import com.company.project.module.website.support.WebsiteAuthorization;
 import com.company.project.module.website.support.WebsiteInput;
@@ -44,6 +46,7 @@ class WebsiteServiceImpl implements WebsiteService {
     private final EntityManager em;
     private final WebsiteSharingPolicy sharingPolicy;
     private final PostRepository posts;
+    private final WebsiteThemeRepository themes;
 
     @Override
     @Transactional
@@ -52,8 +55,9 @@ class WebsiteServiceImpl implements WebsiteService {
         if (websites.lockId(clanId).isPresent()) {
             throw WebsiteException.duplicate(true);
         }
+        requireSelectableTheme(request.theme());
         ClanWebsite website = websites.saveAndFlush(ClanWebsite.builder().clan(clan).slug(request.slug())
-                .title(request.title()).description(request.description()).theme("DEFAULT").isPublished(false).build());
+                .title(request.title()).description(request.description()).theme(request.theme()).isPublished(false).build());
         record(userId, website, "WEBSITE_CREATE");
         return mapper.management(website);
     }
@@ -68,12 +72,16 @@ class WebsiteServiceImpl implements WebsiteService {
     @Transactional
     public WebsiteManagementResponse update(Long userId, Long clanId, UpdateWebsiteRequest request) {
         ClanWebsite website = locked(userId, clanId, request.version());
-        if (Boolean.TRUE.equals(website.getIsPublished())) {
+        if (Boolean.TRUE.equals(website.getIsPublished())
+                && (request.theme() == null || request.title() != null || request.description() != null || request.visibility() != null)) {
             throw WebsiteException.state();
         }
         String title = request.title() == null ? website.getTitle() : request.title();
         String description = request.description() == null ? website.getDescription() : request.description();
-        String theme = request.themeProvided() ? "DEFAULT" : website.getTheme();
+        String theme = request.theme() == null ? website.getTheme() : request.theme();
+        if (!Objects.equals(theme, website.getTheme())) {
+            requireSelectableTheme(theme);
+        }
         WebsiteVisibility visibility = request.visibility() == null ? website.getVisibility() : request.visibility();
         if (Objects.equals(title, website.getTitle()) && Objects.equals(description, website.getDescription())
                 && Objects.equals(theme, website.getTheme()) && visibility == website.getVisibility()) {
@@ -117,7 +125,7 @@ class WebsiteServiceImpl implements WebsiteService {
         WebsiteInput.slug(website.getSlug());
         WebsiteInput.text(website.getTitle(), 255);
         WebsiteInput.text(website.getDescription(), 5000);
-        if (!"DEFAULT".equals(website.getTheme())) {
+        if (!themes.existsByCode(website.getTheme())) {
             throw WebsiteException.state();
         }
         website.setIsPublished(true);
@@ -197,6 +205,16 @@ class WebsiteServiceImpl implements WebsiteService {
         int maxBaseLen = 63 - 1 - suffix.length();
         String truncatedBase = base.length() > maxBaseLen ? base.substring(0, maxBaseLen).replaceAll("-+$", "") : base;
         return truncatedBase + "-" + suffix;
+    }
+
+    private void requireSelectableTheme(String code) {
+        // Website writes lock authority/website first, then theme; admin writes never lock websites.
+        Long id = themes.lockCode(code).orElseThrow(WebsiteException::invalid);
+        WebsiteTheme theme = themes.findById(id).orElseThrow(WebsiteException::invalid);
+        em.refresh(theme);
+        if (!theme.isActive()) {
+            throw WebsiteException.state();
+        }
     }
 
     private ClanWebsite locked(Long userId, Long clanId, long version) {

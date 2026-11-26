@@ -1,4 +1,9 @@
 package com.company.project.module.website.dto.response;
 
-public record WebsiteContentResponse(String slug, String title, String description, String theme) {
+import com.company.project.module.website.dto.request.ThemeConfiguration;
+
+public record WebsiteContentResponse(String slug, String title, String description, String theme, ThemeConfiguration themeConfiguration) {
+    public WebsiteContentResponse(String slug, String title, String description, String theme) {
+        this(slug, title, description, theme, null);
+    }
 }

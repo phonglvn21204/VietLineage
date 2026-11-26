@@ -69,7 +69,7 @@ class WebsiteSharingIntegrationTest extends WebsiteSharingFixture {
         JsonNode site = guestCall("GET", "", null, null, 200).path("data");
         List<String> fields = new ArrayList<>();
         site.fieldNames().forEachRemaining(fields::add);
-        assertThat(fields).containsExactlyInAnyOrder("slug", "title", "description", "theme");
+        assertThat(fields).containsExactlyInAnyOrder("slug", "title", "description", "theme", "themeConfiguration");
         JsonNode a = guestCall("GET", "/posts?size=1", null, null, 200).path("data");
         JsonNode b = guestCall("GET", "/posts?size=1&page=1", null, null, 200).path("data");
         assertThat(a.path("totalElements").asInt()).isEqualTo(2);

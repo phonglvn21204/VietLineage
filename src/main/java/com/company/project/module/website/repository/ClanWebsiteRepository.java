@@ -14,7 +14,7 @@ public interface ClanWebsiteRepository extends JpaRepository<ClanWebsite, Long> 
     String PUBLICATION = "o.status=com.company.project.module.user.enums.UserStatus.ACTIVE "
             + "and w.isPublished=true "
             + "and w.publishedOwnerId=o.id and w.publishedAt is not null and w.publishedAudienceEpoch=w.audienceEpoch "
-            + "and w.theme='DEFAULT' and w.slug is not null and w.title is not null and w.description is not null ";
+            + "and exists(select t.id from WebsiteTheme t where t.code=w.theme) and w.slug is not null and w.title is not null and w.description is not null ";
     String READABLE = "c.id=:clanId and " + PUBLICATION
             + "and exists(select u.id from User u where u.id=:userId "
             + "and u.status=com.company.project.module.user.enums.UserStatus.ACTIVE) "

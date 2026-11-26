@@ -1,3 +1,5 @@
+> Cập nhật theme 26/11/2026: xem [API quản trị và chọn theme](17-website-theme-api.md) cho cấu hình, quyền, lỗi và quy tắc đổi theme khi đang xuất bản.
+
 # 12 — Website: quản lý, bài viết, mã truy cập & khách công khai
 
 > Nguồn: `WebsiteController`, `PostController`, `AccessCodeController`, `GuestWebsiteController`; `WebsiteServiceImpl`, `PostServiceImpl`, `WebsiteSharingServiceImpl`; DTO/enum/support/repository.
@@ -49,7 +51,7 @@
 | 403 | `ACCESS_DENIED` | Không phải owner clan |
 | 404 | `RESOURCE_NOT_FOUND` | Website/bài/mã không tồn tại, không được thấy, hoặc điều kiện published không đạt |
 | 409 | `WEBSITE_VERSION_CONFLICT` | `version` lệch |
-| 409 | `WEBSITE_STATE_CONFLICT` | Thao tác không hợp lệ ở trạng thái hiện tại (publish khi đã publish, sửa website đã publish, sửa bài `PUBLISHED`...) |
+| 409 | `WEBSITE_STATE_CONFLICT` | Thao tác không hợp lệ ở trạng thái hiện tại (publish khi đã publish, sửa nội dung website đã publish, sửa bài `PUBLISHED`...) |
 | 409 | `WEBSITE_ALREADY_EXISTS` | Clan đã có website |
 | 409 | `WEBSITE_SLUG_CONFLICT` | Slug website đã dùng |
 | 409 | `POST_SLUG_CONFLICT` | Slug bài viết đã dùng trong website |
@@ -85,7 +87,7 @@ DRAFT/HIDDEN --delete--> DELETED (không xem/sửa được nữa)
 | `slug` | string | Có | 3–63; regex slug; không reserved |
 | `title` | string | Có | 1–255 sau trim |
 | `description` | string | Có | 1–5000 sau trim |
-| `theme` | string | Không | nếu gửi phải đúng `"DEFAULT"` |
+| `theme` | string | Không | mã theme trong danh mục; xem [API theme](17-website-theme-api.md) |
 | `visibility` | string | Không | nếu gửi phải đúng `"PRIVATE"` (tạo luôn PRIVATE) |
 
 ```json
@@ -118,7 +120,7 @@ DRAFT/HIDDEN --delete--> DELETED (không xem/sửa được nữa)
 ```
 
 - Lỗi: 400; 401; 403; 404 (clan không tồn tại/không phải owner); 409 `WEBSITE_ALREADY_EXISTS`; 409 `WEBSITE_SLUG_CONFLICT`.
-- Lưu ý: `theme`/`visibility` chỉ nhận giá trị mặc định; muốn đổi `visibility` phải dùng PATCH (và cần policy được duyệt).
+- Lưu ý: `theme` mặc định DEFAULT, hoặc nhận mã theme đang bật trong danh mục; `visibility` khi tạo vẫn PRIVATE, muốn đổi dùng PATCH (và cần policy được duyệt).
 
 ### 2. GET `/api/v1/clans/{clanId}/website` — Chi tiết website (quản lý)
 
@@ -130,7 +132,7 @@ DRAFT/HIDDEN --delete--> DELETED (không xem/sửa được nữa)
 ### 3. PATCH `/api/v1/clans/{clanId}/website` — Cập nhật website
 
 - Xác thực/quyền: owner clan.
-- Điều kiện: website **chưa published** (`isPublished=false`), nếu không → 409 `WEBSITE_STATE_CONFLICT`.
+- Điều kiện: sửa nội dung/visibility yêu cầu website **chưa published**. Request chỉ có `version` và `theme` được phép khi đang published; xem [API theme](17-website-theme-api.md).
 - Body cho phép 5 field; `version` bắt buộc; phải có ít nhất 1 field nội dung thay đổi:
 
 | Field | Kiểu | Bắt buộc | Ràng buộc |
@@ -138,7 +140,7 @@ DRAFT/HIDDEN --delete--> DELETED (không xem/sửa được nữa)
 | `version` | number | Có | ≥0; khớp version hiện tại |
 | `title` | string | Không | nếu gửi: 1–255 sau trim |
 | `description` | string | Không | nếu gửi: 1–5000 sau trim |
-| `theme` | string | Không | nếu gửi phải đúng `"DEFAULT"` |
+| `theme` | string | Không | mã theme trong danh mục; xem [API theme](17-website-theme-api.md) |
 | `visibility` | string | Không | `PRIVATE`/`PUBLIC`/`PROTECTED` |
 
 ```json
@@ -166,11 +168,11 @@ DRAFT/HIDDEN --delete--> DELETED (không xem/sửa được nữa)
 - Điều kiện:
   - website chưa published (nếu đã published → 409);
   - nếu `visibility != PRIVATE`: policy phải được duyệt (hiện 503);
-  - slug/title/description phải hợp lệ lại; `theme` phải `"DEFAULT"`.
+  - slug/title/description phải hợp lệ lại; `theme` phải tồn tại trong danh mục.
 - Sau khi publish: `isPublished=true`, ghi nhận owner/thời điểm/audienceEpoch.
 - Response: **HTTP 200**, `WebsiteManagementResponse`.
 - Lỗi: 400; 401; 403; 404; 409 `WEBSITE_STATE_CONFLICT`/`WEBSITE_VERSION_CONFLICT`; 503.
-- Lưu ý: không endpoint "publish lại" nếu đã published; muốn sửa thì `unpublish` trước.
+- Lưu ý: không endpoint "publish lại" nếu đã published; muốn sửa nội dung thì `unpublish` trước; đổi riêng theme không cần unpublish.
 
 ### 5. POST `/api/v1/clans/{clanId}/website/unpublish` — Gỡ xuất bản website
 
@@ -184,7 +186,7 @@ DRAFT/HIDDEN --delete--> DELETED (không xem/sửa được nữa)
 ### 6. GET `/api/v1/clans/{clanId}/website/content` — Nội dung website cho thành viên
 
 - Xác thực/quyền: JWT; **owner hoặc member `ACTIVE`** của clan (user `ACTIVE`).
-- Điều kiện: website đã published, còn hợp lệ (owner `ACTIVE`, `publishedOwnerId` khớp owner, theme `"DEFAULT"`, epoch khớp).
+- Điều kiện: website đã published, còn hợp lệ (owner `ACTIVE`, `publishedOwnerId` khớp owner, theme tồn tại trong danh mục, epoch khớp).
 - Không body, không query.
 - Response: **HTTP 200**, `ApiResponse<WebsiteContentResponse>`:
 
@@ -440,5 +442,5 @@ Quy ước:
 - `[CẦN XÁC NHẬN]` Sửa bài viết (kể cả bài `HIDDEN`) luôn đưa bài về `DRAFT`; bài `PUBLISHED` không sửa được. Cần xác nhận.
 - `[CẦN XÁC NHẬN]` `publish` website và `publish` bài đều bắt buộc `acknowledgeAudienceDisclosure=true` — FE cần có checkbox xác nhận công khai nội dung.
 - `[CẦN XÁC NHẬN]` `GET .../website/content` và `.../content/posts` cho member `ACTIVE` xem khi website đã publish; nhưng page quản lý `.../website/posts` chỉ owner. Cần xác nhận phân quyền.
-- `[CẦN XÁC NHẬN]` `theme` hiện chỉ hỗ trợ giá trị `"DEFAULT"`; mọi giá trị khác bị 400/409. Cần xác nhận có kế hoạch thêm theme không.
+- Theme đã hỗ trợ danh mục do PLATFORM_ADMIN quản lý; xem [contract theme](17-website-theme-api.md). Response website bổ sung `themeConfiguration`; chỉ đổi theme được phép khi đang xuất bản.
 - `[CẦN XÁC NHẬN]` `description` website là trường bắt buộc khi tạo (1–5000), dù UI có thể muốn để trống.

@@ -1,5 +1,14 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-11-26 (Triển khai BE danh mục theme website động: PLATFORM_ADMIN tạo/sửa/bật tắt, owner chọn theme; thêm cấu hình giao diện vào response và hỗ trợ đổi riêng theme khi đang xuất bản. Chỉ BE, không sửa FE/DB đang chạy/commit/push.)
+> Verify: JDK21 focused clean install 215/215 PASS trước bổ sung seed H2 và 2 case; source cuối có 32/32 theme H2 PASS trong full suite và native PostgreSQL17 clean install 13/13 PASS (8 API MockMvc + 5 migration lineage). Full H2 clean install UTC/haltDDL, exclude postgres-concurrency: 2779 tests, 2776 pass/3 fail/0 error/skip. Baseline HEAD tách riêng: full 2744 tests, 2742 pass/2 fail; kiểm riêng Committee+SePay 21 tests, 20 pass/1 fail. Không tuyên bố full suite xanh.
+> Lỗi nền đối chiếu: CommitteeLocalMigrationHistoryTest so sánh migration cũ khác dòng trống cuối file; SePay checkout expected gói SP_* nhưng trả FREE xuất hiện cả trên HEAD, số case lỗi thay đổi giữa các lượt (source mới 2, baseline full 1, baseline focused 0). Không sửa migration đã apply hoặc logic SePay ngoài phạm vi. 127 SQL tracked giữ nguyên payload; git diff --check PASS.
+> Migration thêm V28 cho canonical/local-donation/committee-local, V24 fresh và V25 local-donation-fresh; seed 5 theme DEFAULT/HERITAGE/GARDEN/RONG_PHUONG/RONG_MAY. FK NOT VALID giữ mã legacy chưa đối soát, chặn tham chiếu mới sai; profile/guard nâng target, không sửa .env. PostgreSQL17 tạm 15478 đã dừng và database test đã dọn; chưa nghiệm thu PostgreSQL16 hoặc rollout DB hiện tại. Contract docs/frontend/17-website-theme-api.md; logs target/theme-verification/ và XML trong target/theme-full, target/theme-native-api.
+
+
+> Cập nhật lần cuối: 2026-11-23 (Tạo `docs/frontend/16-fe-missing-endpoints-2026-11-23.md`: checklist 48 endpoint FE chưa tích hợp theo commit BE `e082c41`/FE `54f06e3`, chia P0-P2, owner gợi ý và tách webhook server-to-server; thêm link từ `docs/frontend/README.md`.)
+> Verify: `git diff --check` PASS và đếm đúng 48 checkbox endpoint. Chỉ đổi tài liệu nên không chạy build/test; thay đổi chưa commit/push.
+
 > Cập nhật lần cuối: 2026-11-23 (Theo yêu cầu user, đã pull rồi commit/push toàn bộ code local của cả BE và FE lên đúng nhánh feature hiện tại. BE code commit `031bb9f` trên `codex/clan-transfer-and-genealogy-invitations-20261107`; FE commit `54f06e3` trên `codex/kinship-settings-20261102`. Cả hai pull đều Already up to date; secret scan PASS, working tree sạch sau push. Không merge vào main.)
 
 > Cập nhật lần cuối: 2026-11-23 (Pull BE fast-forward d0a400c -> a76e9a6 và giữ nguyên toàn bộ thay đổi local bằng stash an toàn; FE hiện đã trùng origin/main 03e3f7f nên không có commit mới để pull. Hợp nhất xung đột version migration do upstream thêm event responsible user: canonical V25 event/V26 committee/V27 subscription, fresh V21 event/V22 committee/V23 subscription; các lineage local-donation và committee-local được giữ tương thích, không sửa migration đã áp.)
@@ -379,6 +388,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- **Website themes BE 26/11:** danh mục động và 5 API mới trong module/website; admin quản lý, owner chọn; trả themeConfiguration cho management/member/guest. Theme-only PATCH live giữ publication/posts/grants; mã cũ chưa ánh xạ không tự publish. Theme H2 32/32, native PG17 13/13 PASS; full H2 còn 3 lỗi, xem entry đầu và docs/frontend/17-website-theme-api.md.
+
 - **17/11 — Người phụ trách giỗ:** responsibleUserId độc lập organizerId/relatedMemberId; Owner chọn User ACTIVE thuộc clan, sửa/clear có expectedVersion; tạo nhanh anniversary hỗ trợ cùng trường. FE picker sau người được giỗ, chi tiết hiện tên. API Owner-only responsible-candidates phân trang, không trả email. BE clean install2695/2695, focused184/184, nativePG16 23/23 PASS; FEunit1199/1199 và các cổng type/lint/build/isolation PASS; browser feature1/1 + liveH2 1/1 PASS, fullAPI307pass/6skip/18fail không failure mới (event/donation34/34). Local V25 đã backup/rehearsal/apply bằng Flyway, giữ nguyên dữ liệu tài chính; IntelliJ BE8080 Java17/API200 và FE5173 hoạt động. Chi tiết docs/event-responsibility-2026-11-17.md.
 
 - **FE chi tiết donation tối 16/11:** ảnh khoản10000đ vẫn chờ do DonationDetailDialog dùng object snapshot từ ledger và copy/manual receipt cố định. Đọc main DB bằng transaction read-only: donation8 SUCCESS/confirmed10000, intent PAID, attempt SUBMITTED, event CONFIRMED lúc16:32:41UTC =23:32:41VN, reviewedByIdnull và đúng1SEPAY_RECEIPT. Không chuyển thêm tiền, replay IPN, duyệt tay hoặc sửa SQL. FE nay đọc GET detail khi mở, poll4s khi PENDING tối đa35phút, refresh history theo version và invalidate ledger/summary khi trạng thái đổi; kiểm id/clan/session epoch, lỗi đọc thì ẩn dữ liệu cũ/dừng poll. Khoản SePay không hiện form gửi ảnh biên nhận, có nút mở QR/kiểm tra lại; manual receipt/review giữ nguyên. History có nhãn SEPAY_RECEIPT, không gán auto receipt cho quản trị viên. Red browser1FAIL đã tái hiện; final unit1197/1197 và browser24/24PASS, gồm3ca mới (server đã SUCCESS, receipt đến khi modal mở, mất quyền khi polling), đã xem ảnh1280×720. Lượt đầu unit1196PASS/1timeout offline-accounts khi chạy đồng thời; full rerun riêng PASS, không sửa ca đó. Browser đầu23PASS/1FAIL copy cảnh báo cũ; giữ lại cảnh báo QR chưa là xác nhận và final24PASS. Evidence riêng `target/donation-detail-2026-11-16/`; không đổi source BE/migration/cấu hình/runtime.
@@ -706,6 +717,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
+- **Theme website:** triển khai migration đúng lineage sau kiểm tra/backup DB; cập nhật SPRING_FLYWAY_TARGET nếu env đang pin phiên bản cũ. FE tích hợp API danh mục/config là việc riêng chưa làm. Cần kiểm PostgreSQL16 và xử lý riêng lỗi baseline Committee/SePay trước khi tuyên bố full suite xanh.
+
 - 17/11 — User đã yêu cầu commit/push phần phân công giỗ BE main và FE codex/donation-sepay-refunds kèm fix donation snapshot. Kiểm secret 48 file không có finding; không đưa .env, backup DB, log hoặc credentials vào Git. Các kết quả test phía trên đã chạy trên source hiện tại; không chạy lại code không đổi.
 
 - 17/11: User nghiệm thu chọn người phụ trách trên FE5173; chưa commit/push. FE chỉ đẩy nhánh riêng khi được yêu cầu. Kho private proof vẫn cấu hình sau; không coi phân công là luồng đề xuất/duyệt giỗ.
@@ -795,6 +808,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 10. **Production hardening**: outbox lưu bền/tự retry nếu cần phục hồi mail sau restart; rate-limit dùng store chia sẻ (Redis). Gửi mail nền bằng queue RAM đã triển khai ngày 26/10 theo lựa chọn của người dùng.
 
 ## LỖI ĐÃ BIẾT / RỦI RO
+
+- **Verify 26/11:** full H2 source theme 2776/2779 PASS; Committee migration trailing blank mismatch và 2 SePay expected SP_* actual FREE. Baseline HEAD full cũng fail Committee + 1 SePay (2742/2744 PASS), chạy riêng SePay lại pass 19/19: chưa kết luận nguyên nhân/tính ổn định. Không đổi SQL cũ để làm xanh test.
 
 - 17/11: Full FE API browser còn18 failure ngoài event/donation, 6 skip; baseline19 failure, không có failure mới theo file+tên. Format toàn FE còn774 file chưa đạt. Test live phân công dùng H2 riêng; nativePG16 integration23/23 và local V25 startup/schema đã kiểm, chưa thao tác phân công vào sự kiện thật của user.
 
@@ -928,6 +943,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
+
+- **Website themes 26/11 (user chốt chỉ BE + admin tạo/sửa):** theme là danh mục DB, không enum mã cố định; layout/font là allowlist, màu hex và HTTPS image URL có validation, không HTML/CSS/JS tùy ý. Code bất biến; DEFAULT luôn bật; tắt chỉ ngăn chọn mới, website đã chọn vẫn dùng cấu hình mới khi admin sửa. Không xóa theme; version/audit/owner ACL giữ nguyên. H2 in-memory seed mẫu thiếu, PostgreSQL seed bằng migration; FE không thuộc đợt này.
 
 - 17/11: Phân công giỗ là trách nhiệm tổ chức, tối đa1 tài khoản/optional. Chỉ Owner thay đổi; không tự cấp quyền sửa event hoặc quản lý donation/thu–chi/ngân hàng/refund. Giữ creator, bank recipient và dữ liệu cũ. Migration append-only legacyV25/freshV21/localfreshV22; không sửa migration đã áp.
 

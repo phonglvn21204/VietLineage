@@ -9,6 +9,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,6 +20,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @Order(0)
 @Slf4j
 public class WebsiteExceptionHandler {
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> denied(AccessDeniedException ex) {
+        return ResponseEntity.status(403).body(ApiResponse.error(403, "Access denied"));
+    }
+
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> business(BusinessException ex) {
         ApiResponse<Void> body = ApiResponse.error(ex.getHttpStatus().value(), ex.getMessage());
@@ -45,6 +51,9 @@ public class WebsiteExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> integrity(DataIntegrityViolationException ex) {
         String name = WebsiteConstraintViolation.uniqueName(ex);
         if (name != null) {
+            if ("uk_website_themes_code".equals(name)) {
+                return business(WebsiteException.themeDuplicate());
+            }
             if ("uk_posts_website_slug".equals(name)) {
                 return business(WebsiteException.postDuplicate());
             }

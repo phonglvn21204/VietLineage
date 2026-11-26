@@ -33,6 +33,10 @@ public class WebsiteException extends BusinessException {
         return new WebsiteException("POST_SLUG_CONFLICT", "Post identity is unavailable", HttpStatus.CONFLICT);
     }
 
+    public static WebsiteException themeDuplicate() {
+        return new WebsiteException("WEBSITE_THEME_CODE_CONFLICT", "Theme code already exists", HttpStatus.CONFLICT);
+    }
+
     public static WebsiteException unavailable() {
         return new WebsiteException("WEBSITE_SHARING_UNAVAILABLE", "Website sharing is unavailable", HttpStatus.SERVICE_UNAVAILABLE);
     }

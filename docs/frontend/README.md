@@ -5,6 +5,8 @@
 
 **Bổ sung21/11/2026:** [Hướng dẫn nối FE dự toán, thu tiền mặt thay thành viên, chi, minh chứng và quyết toán](15-event-finance-integration.md).
 
+**Bổ sung23/11/2026:** [Danh sách 48 endpoint FE chưa tích hợp](16-fe-missing-endpoints-2026-11-23.md), có mức ưu tiên, owner gợi ý và checklist hoàn thành.
+
 ## Bắt đầu đọc từ đâu
 
 1. [`00-overview.md`](00-overview.md) — base URL, xác thực JWT, format `ApiResponse`/`PageResponse`, xử lý lỗi, optimistic locking, upload file, tính năng đang khóa.
@@ -81,3 +83,5 @@ Khi backend thay đổi code:
 - Kiểm kê annotation14/11/2026: source **299 HTTP mappings**, inventory **264 hàng**, Donation **49/49**, EventFinance **22/22**. Khoảng trống35 mapping được ghi rõ tại inventory; không claim bộ tài liệu đã khớp toàn source.
 - Đã đối chiếu path/method của các controller chính (clan, familytree, event, notification, donation, website, moderation, storage, location, geocoding) với inventory.
 - Tất cả file tài liệu là UTF-8 hợp lệ, không có ký tự lỗi encoding.
+
+- [17 — API quản trị và chọn theme website](17-website-theme-api.md) — danh mục động, PLATFORM_ADMIN tạo/sửa, owner chọn mẫu.
