@@ -13,6 +13,7 @@ import com.company.project.module.auth.service.AuthService;
 import com.company.project.module.user.dto.request.CreateUserRequest;
 import com.company.project.module.user.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
@@ -510,6 +511,49 @@ class RefreshTokenFamilyIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + loginB.getRefreshToken() + "\"}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void tc16_httpOnlyCookie_loginRefreshAndLogout() throws Exception {
+        String email = uniqueEmail();
+        registerAndLogin(email);
+
+        var loginResult = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"Password1\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie loginCookie = loginResult.getResponse().getCookie("vl_refresh_token");
+        assertThat(loginCookie).isNotNull();
+        assertThat(loginCookie.isHttpOnly()).isTrue();
+        assertThat(loginCookie.getPath()).isEqualTo("/api/v1/auth");
+
+        var refreshResult = mockMvc.perform(post("/api/v1/auth/refresh")
+                        .cookie(loginCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
+                .andReturn();
+
+        Cookie rotatedCookie = refreshResult.getResponse().getCookie("vl_refresh_token");
+        assertThat(rotatedCookie).isNotNull();
+        assertThat(rotatedCookie.isHttpOnly()).isTrue();
+        assertThat(rotatedCookie.getValue()).isNotBlank().isNotEqualTo(loginCookie.getValue());
+
+        var logoutResult = mockMvc.perform(post("/api/v1/auth/logout")
+                        .cookie(rotatedCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andReturn();
+
+        Cookie clearedCookie = logoutResult.getResponse().getCookie("vl_refresh_token");
+        assertThat(clearedCookie).isNotNull();
+        assertThat(clearedCookie.getMaxAge()).isZero();
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .cookie(rotatedCookie))
+                .andExpect(status().isUnauthorized());
     }
 }
 

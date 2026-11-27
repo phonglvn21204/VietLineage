@@ -1,5 +1,11 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-11-27 (Kích hoạt mã theme động `CO_TRANG` (*Cổ trang sơn son*): mở `CO_TRANG` trong `WebsiteThemeInput.LAYOUTS`, bổ sung seed H2 dev tại `db/dev/website_themes.sql`, và thêm unit + integration test.)
+> Verify: `mvn -B clean install -Dvietlineage.build.directory=target/website-theme-cotrang-verified -Dtest=WebsiteThemeInputTest,WebsiteThemeIntegrationTest` **33/33 PASS** (24 unit + 9 integration), 0 fail/error/skip, `BUILD SUCCESS`; `git diff --check` PASS. Giữ nguyên migration `V28` đã khóa; trên PostgreSQL hiện có cần tạo/kích hoạt `CO_TRANG` qua `POST /api/v1/admin/website-themes` hoặc seed DB riêng. Chưa chạy full suite / PostgreSQL native; chưa commit/push.
+
+> Cập nhật lần cuối: 2026-11-27 (Bật hỗ trợ `HttpOnly Cookie` cho `/api/v1/auth/refresh` (cùng `/login`, `/google`, `/logout`) qua `RefreshCookieSupport`: giữ tương thích ngược JSON body `refreshToken`, nhận/cấp/xoay vòng/xóa cookie `vl_refresh_token`, và bật `allowCredentials(true)` + `app.cors.allowed-origin-patterns` trong `WebConfig`.)
+> Verify: `mvn -B clean install -Dvietlineage.build.directory=target/auth-refresh-cookie-verified` focused 7 test classes auth (`AuthControllerTest`, `RefreshTokenFamilyIntegrationTest`, `AuthSecurityIntegrationTest`, `GoogleLoginIntegrationTest`, `ChangePasswordIntegrationTest`, `PasswordResetIntegrationTest`, `EmailVerificationIntegrationTest`) **132/132 PASS**, 0 fail/error/skip, `BUILD SUCCESS`; `git diff --check` PASS. Chưa chạy full suite / PostgreSQL native, chưa kiểm tra trực tiếp với FE trình duyệt; chưa commit/push.
+
 > Cập nhật lần cuối: 2026-11-27 (Theo yêu cầu pull/push sang nhánh khác: BE tạo codex/restoration-reports-ui-20261127, pull origin/main fast-forward e923b75 → 72f2062, giữ toàn bộ chỉnh sửa local. Cập nhật ReportDefaultPolicyIntegrationTest theo intake mặc định đã bật và seed singleton quota cho test H2 độc lập.)
 > Verify: JDK21 clean install focused restoration + moderation **181/181 PASS**, 0 fail/error/skip, BUILD SUCCESS; target/delivery-20261127-final.log. Lượt đầu 180/181 do assertion cũ kỳ vọng khóa intake 503 dù giờ nhận 201; sửa test theo thay đổi đã được user yêu cầu. Diff check và quét secret file chuẩn bị commit PASS; .env/log/build không stage. Chưa full suite/PostgreSQL native; không sửa DB đang chạy.
 

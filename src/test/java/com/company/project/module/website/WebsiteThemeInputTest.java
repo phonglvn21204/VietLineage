@@ -47,6 +47,7 @@ class WebsiteThemeInputTest {
         assertThat(WebsiteThemeInput.update("{\"version\":0,\"previewImageUrl\":null}").previewImageProvided()).isTrue();
         assertThat(WebsiteThemeInput.update("{\"version\":0,\"name\":\"Renamed\"}").previewImageProvided()).isFalse();
         WebsiteThemeInput.imageUrl("https://assets.example.test/themes/cover.webp");
+        WebsiteThemeInput.layout("CO_TRANG");
         assertThatThrownBy(() -> WebsiteThemeInput.color("red;display:none")).isInstanceOf(WebsiteException.class);
         assertThatThrownBy(() -> WebsiteThemeInput.layout("CUSTOM_HTML")).isInstanceOf(WebsiteException.class);
         assertThatThrownBy(() -> WebsiteThemeInput.font("https://example.test/font.ttf")).isInstanceOf(WebsiteException.class);

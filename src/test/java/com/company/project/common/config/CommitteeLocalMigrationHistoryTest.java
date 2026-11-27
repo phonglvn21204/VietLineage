@@ -62,7 +62,7 @@ class CommitteeLocalMigrationHistoryTest {
                         .isEqualTo(sql("migration/V25__event_responsible_user.sql"));
             }
         }
-        assertThat(versions).hasSize(28).contains(1, 21, 26, 27, 28);
+        assertThat(versions).hasSize(29).contains(1, 21, 26, 27, 28, 29);
     }
 
     private String sql(String path) throws Exception {
