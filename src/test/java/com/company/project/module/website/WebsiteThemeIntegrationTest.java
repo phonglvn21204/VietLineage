@@ -184,4 +184,19 @@ class WebsiteThemeIntegrationTest extends WebsiteSharingFixture {
         assertThat(send(admin, "PATCH", path, clear, 200).path("data").path("previewImageUrl").isNull()
                 || !send(admin, "GET", path, null, 200).path("data").has("previewImageUrl")).isTrue();
     }
+
+    @Test
+    void coTrangThemeIsActiveInCatalogueAndSelectableByOwner() throws Exception {
+        JsonNode list = send(owner, "GET", "/api/v1/website-themes?size=100", null, 200)
+                .path("data").path("content");
+        assertThat(list).anyMatch(item -> "CO_TRANG".equals(item.path("code").asText())
+                && "CO_TRANG".equals(item.path("configuration").path("layout").asText()));
+
+        JsonNode created = send(owner, "POST", web(),
+                Map.of("slug", "theme-" + UUID.randomUUID(), "title", "Gia phả Cổ trang",
+                        "description", "Mô tả", "theme", "CO_TRANG"), 201)
+                .path("data");
+        assertThat(created.path("theme").asText()).isEqualTo("CO_TRANG");
+        assertThat(created.path("themeConfiguration").path("layout").asText()).isEqualTo("CO_TRANG");
+    }
 }

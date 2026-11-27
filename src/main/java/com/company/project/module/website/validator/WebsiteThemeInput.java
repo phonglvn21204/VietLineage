@@ -11,7 +11,7 @@ import java.net.URISyntaxException;
 import java.util.Set;
 
 public final class WebsiteThemeInput {
-    private static final Set<String> LAYOUTS = Set.of("DEFAULT", "HERITAGE", "GARDEN", "RONG_PHUONG", "RONG_MAY");
+    private static final Set<String> LAYOUTS = Set.of("DEFAULT", "HERITAGE", "GARDEN", "RONG_PHUONG", "RONG_MAY", "CO_TRANG");
     private static final Set<String> FONTS = Set.of("BE_VIETNAM_PRO", "SERIF");
     private static final Set<String> CONFIG_FIELDS = Set.of("layout", "font", "primaryColor", "backgroundColor",
             "textColor", "accentColor", "backgroundImageUrl");

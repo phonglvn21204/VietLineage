@@ -79,7 +79,7 @@ class DonationMigrationHistoryTest {
                 assertThat(versions.add(Integer.parseInt(name.substring(1, name.indexOf("__")))))
                         .as(folder + "/" + name).isTrue();
             }
-            assertThat(versions).hasSize(folder.contains("fresh") ? (folder.startsWith("local") ? 24 : 23) : 28);
+            assertThat(versions).hasSize(folder.contains("fresh") ? (folder.startsWith("local") ? 25 : 24) : 29);
         }
     }
 

@@ -60,6 +60,7 @@ public class SecurityConfig {
                             "/api/v1/auth/verify-email",
                             "/api/v1/auth/resend-verification-otp").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/public/profiles/*").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/public/clan-websites/*",
                             "/api/v1/public/clan-websites/*/posts", "/api/v1/public/clan-websites/*/posts/*").permitAll();
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/public/clan-websites/*/access").permitAll();

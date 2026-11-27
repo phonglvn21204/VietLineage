@@ -8,9 +8,11 @@ import com.company.project.module.auth.dto.response.LoginResponse;
 import com.company.project.module.auth.dto.response.RefreshResponse;
 import com.company.project.module.auth.dto.response.VerifyResetOtpResponse;
 import com.company.project.module.auth.service.AuthService;
+import com.company.project.module.auth.support.RefreshCookieSupport;
 import com.company.project.module.user.dto.request.CreateUserRequest;
 import com.company.project.module.user.dto.response.UserResponse;
 import com.company.project.module.user.enums.UserStatus;
+import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,16 +20,20 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -48,7 +54,10 @@ class AuthControllerTest {
         objectMapper.registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
         objectMapper.disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService))
+        RefreshCookieSupport refreshCookieSupport = new RefreshCookieSupport(
+                "vl_refresh_token", false, "Lax", "/api/v1/auth", 604_800_000L);
+
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(authService, refreshCookieSupport))
                 .setMessageConverters(new org.springframework.http.converter.json.MappingJackson2HttpMessageConverter(objectMapper))
                 .setValidator(validator)
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -251,6 +260,72 @@ class AuthControllerTest {
                         .content("{\"email\":\"not-an-email\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void login_setsHttpOnlyRefreshCookie() throws Exception {
+        when(authService.login(any())).thenReturn(LoginResponse.builder()
+                .accessToken("test-access")
+                .refreshToken("test-refresh")
+                .tokenType("Bearer")
+                .expiresIn(900L)
+                .build());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@b.com\",\"password\":\"Password1\"}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString("vl_refresh_token=test-refresh"),
+                        containsString("HttpOnly"),
+                        containsString("Path=/api/v1/auth"),
+                        containsString("SameSite=Lax"))));
+    }
+
+    @Test
+    void refresh_withHttpOnlyCookieWithoutBody_rotatesCookieAndReturns200() throws Exception {
+        when(authService.refresh(any())).thenReturn(RefreshResponse.builder()
+                .accessToken("new-access")
+                .refreshToken("new-refresh")
+                .tokenType("Bearer")
+                .expiresIn(900L)
+                .build());
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .cookie(new Cookie("vl_refresh_token", "cookie-refresh")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.data.accessToken").value("new-access"))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString("vl_refresh_token=new-refresh"),
+                        containsString("HttpOnly"))));
+
+        ArgumentCaptor<RefreshRequest> captor = ArgumentCaptor.forClass(RefreshRequest.class);
+        verify(authService).refresh(captor.capture());
+        assertThat(captor.getValue().getRefreshToken()).isEqualTo("cookie-refresh");
+    }
+
+    @Test
+    void refresh_withoutBodyAndCookie_returns400() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/refresh"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void logout_withHttpOnlyCookieWithoutBody_clearsCookieAndReturns200() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .cookie(new Cookie("vl_refresh_token", "cookie-refresh")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString("vl_refresh_token="),
+                        containsString("Max-Age=0"),
+                        containsString("HttpOnly"))));
+
+        ArgumentCaptor<RefreshRequest> captor = ArgumentCaptor.forClass(RefreshRequest.class);
+        verify(authService).logout(captor.capture());
+        assertThat(captor.getValue().getRefreshToken()).isEqualTo("cookie-refresh");
     }
 }
 
