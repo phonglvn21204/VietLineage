@@ -1,0 +1,143 @@
+name: Report 5 - automated tests
+on:
+  push:
+    branches: ['testing/report5']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.suite }}
+    if: github.ref == 'refs/heads/testing/report5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [h2-regression, postgres16-full]
+    env:
+      TZ: UTC
+      MAIL_HOST: 127.0.0.1
+      STORAGE_PRIVATE_BUCKET_CONFIRMED: 'false'
+      SUBSCRIPTION_SEPAY_ENABLED: 'false'
+      DONATION_SEPAY_ENABLED: 'false'
+      SPRING_CONFIG_LOCATION: 'classpath:/application.yml'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Generate ephemeral test credentials
+        shell: bash
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+          echo "OTP_PEPPER=$(openssl rand -hex 48)" >> "$GITHUB_ENV"
+          java -version
+          mvn -version
+      - name: Start isolated PostgreSQL 16
+        if: matrix.suite == 'postgres16-full'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin=/usr/lib/postgresql/16/bin
+          if [[ ! -x "$bin/initdb" ]]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-16
+          fi
+          "$bin/postgres" --version | grep -E ' 16\.'
+          root="$(mktemp -d "$RUNNER_TEMP/vietlineage-report5-XXXXXXXX")"
+          db="donation01f_$(openssl rand -hex 16)_full"
+          "$bin/initdb" -D "$root/pgdata" -U vl_donation01f -A trust --encoding=UTF8 --locale=C
+          "$bin/pg_ctl" -D "$root/pgdata" -l "$root/postgres.log" -o "-h 127.0.0.1 -p 15442 -k $root" -w start
+          "$bin/createdb" -h 127.0.0.1 -p 15442 -U vl_donation01f "$db"
+          url="jdbc:postgresql://127.0.0.1:15442/$db"
+          {
+            echo "TEMP=$RUNNER_TEMP"
+            echo "DONATION01F_OUTPUT=$root"
+            echo "DONATION01F_PG_BIN=$bin"
+            echo "DB_URL=$url"
+            echo "DB_USER=vl_donation01f"
+            echo "DB_PASS="
+            echo "SPRING_PROFILES_ACTIVE=postgres"
+            echo "SPRING_DATASOURCE_URL=$url"
+            echo "SPRING_DATASOURCE_USERNAME=vl_donation01f"
+            echo "SPRING_DATASOURCE_PASSWORD="
+            echo "SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver"
+            echo "SPRING_JPA_HIBERNATE_DDL_AUTO=validate"
+            echo "SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect"
+            echo "SPRING_FLYWAY_ENABLED=true"
+          } >> "$GITHUB_ENV"
+      - name: Execute Maven test suite
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p report5
+          exclude=""
+          if [[ "${{ matrix.suite }}" == "h2-regression" ]]; then
+            exclude=postgres-concurrency
+          fi
+          mvn -B -ntp clean verify -DskipTests=false -Dmaven.test.skip=false \
+            -Duser.timezone=UTC -Dapp.event-reminders.enabled=false \
+            -Dspring.test.context.cache.maxSize=8 -Dspring.datasource.hikari.minimum-idle=0 \
+            -Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true \
+            -Dlogging.level.root=WARN -Dgroups= "-DexcludedGroups=$exclude" \
+            2>&1 | tee report5/maven.log
+      - name: Generate coverage if test execution produced data
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f target/jacoco.exec && ! -f target/site/jacoco/jacoco.xml ]]; then
+            mvn -B -ntp jacoco:report
+          fi
+      - name: Summarize Surefire results
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p report5
+          python3 - <<'PY'
+          import glob, json, os, xml.etree.ElementTree as ET
+          from pathlib import Path
+          files = sorted(glob.glob('target/surefire-reports/TEST-*.xml'))
+          totals = dict(tests=0, failures=0, errors=0, skipped=0)
+          suites = []
+          for file in files:
+              root = ET.parse(file).getroot()
+              row = {key: int(root.get(key, 0)) for key in totals}
+              for key in totals:
+                  totals[key] += row[key]
+              suites.append({'class': root.get('name'), **row})
+          totals['passed'] = totals['tests'] - totals['failures'] - totals['errors'] - totals['skipped']
+          result = {'suite': '${{ matrix.suite }}', 'commit': os.environ['GITHUB_SHA'],
+                    'xml_files': len(files), 'status': 'reports_present' if files else 'no_test_reports',
+                    'totals': totals, 'classes': suites}
+          Path('report5/summary.json').write_text(json.dumps(result, indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('### ' + result['suite'] + '\n\n')
+              f.write('Surefire XML files: ' + str(len(files)) + '\n\n')
+              f.write(' | '.join(f'{k}: {v}' for k,v in totals.items()) if files else 'No test results were generated.')
+          PY
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report5-${{ matrix.suite }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            report5/
+            target/surefire-reports/
+            target/site/jacoco/
+            target/jacoco.exec
+      - name: Stop isolated PostgreSQL
+        if: always() && matrix.suite == 'postgres16-full'
+        shell: bash
+        run: |
+          if [[ -n "${DONATION01F_OUTPUT:-}" && -f "$DONATION01F_OUTPUT/pgdata/postmaster.pid" ]]; then
+            /usr/lib/postgresql/16/bin/pg_ctl -D "$DONATION01F_OUTPUT/pgdata" -m fast -w stop
+          fi
