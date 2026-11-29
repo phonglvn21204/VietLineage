@@ -85,3 +85,4 @@ Khi backend thay đổi code:
 - Tất cả file tài liệu là UTF-8 hợp lệ, không có ký tự lỗi encoding.
 
 - [17 — API quản trị và chọn theme website](17-website-theme-api.md) — danh mục động, PLATFORM_ADMIN tạo/sửa, owner chọn mẫu.
+- [18 — Chia sẻ hồ sơ bằng link và QR](18-profile-sharing-api.md) — owner hoặc chính chủ phát hành, chọn trường, anonymous read, hết hạn và thu hồi.

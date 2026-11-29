@@ -59,3 +59,9 @@
 - `00-overview.md` đã sửa: bảng `body.status` vs HTTP status (create trả body 200), mã lỗi version theo module, header `Idempotency-Key`, mục tính năng khóa (report/website/donation), body presigned upload, bỏ dòng 413, ghi chú h2-console, rate limit geocoding/phone.
 - Kiểm tra encoding: toàn bộ `.md` là UTF-8 hợp lệ, không có ký tự thay thế (mojibake trước đó chỉ là hiển thị console).
 - Đã tạo `README.md` và `99-open-questions.md` (69 mục, link về file nguồn).
+
+## Bổ sung 27/11/2026 — Profile sharing
+
+- Đã đối chiếu 7 endpoint `ProfileShareController`, quyền owner/confirmed self/account self, allowlist field, version, consent, expiry và public read trong `18-profile-sharing-api.md`.
+- Đã tích hợp frontend hồ sơ gia phả, tài khoản và trang public; QR sinh tại client, thu hồi/rotate do BE quyết định.
+- Các số kiểm kê cũ phía trên là snapshot lịch sử, không đại diện tổng endpoint hiện tại.
