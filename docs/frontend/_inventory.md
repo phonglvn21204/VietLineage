@@ -326,3 +326,17 @@ Chi tiết Donation tại [11-donation.md](11-donation.md), [SePay backend](../s
 | website | WebsiteThemeController | GET | `/api/v1/website-themes` | Tài khoản ACTIVE |
 
 Contract và thay đổi API website hiện có: [17-website-theme-api.md](17-website-theme-api.md). FE chưa tích hợp trong đợt BE này.
+
+## Bổ sung 27/11/2026 — Chia sẻ hồ sơ (7 endpoints)
+
+| Controller | HTTP | Path | Quyền |
+|---|---|---|---|
+| ProfileShareController | GET | `/api/v1/family-trees/{treeId}/members/{memberId}/profile-share` | Owner/confirmed self |
+| ProfileShareController | POST | `/api/v1/family-trees/{treeId}/members/{memberId}/profile-share` | Owner/confirmed self |
+| ProfileShareController | POST | `/api/v1/family-trees/{treeId}/members/{memberId}/profile-share/revoke` | Owner/confirmed self |
+| ProfileShareController | GET | `/api/v1/users/me/profile-share` | Self |
+| ProfileShareController | POST | `/api/v1/users/me/profile-share` | Self |
+| ProfileShareController | POST | `/api/v1/users/me/profile-share/revoke` | Self |
+| ProfileShareController | GET | `/api/v1/public/profiles/{token}` | Anonymous |
+
+Contract: [18-profile-sharing-api.md](18-profile-sharing-api.md). Không tính lại tổng mapping các module khác trong đợt này.
