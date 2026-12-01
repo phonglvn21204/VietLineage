@@ -4,6 +4,7 @@ import com.company.project.common.response.PageResponse;
 import com.company.project.module.website.dto.response.PostContentResponse;
 import com.company.project.module.website.dto.response.PostSummaryResponse;
 import com.company.project.module.website.dto.response.WebsiteContentResponse;
+import com.company.project.module.website.entity.Post;
 import com.company.project.module.website.model.LocalGrantReview;
 import com.company.project.module.website.model.LocalSharingScope;
 import com.company.project.module.website.support.WebsiteAuthorization;
@@ -45,6 +46,12 @@ public class LocalSharingReads {
         site(scope, digest, now, policy);
         return postQuery("select new com.company.project.module.website.dto.response.PostContentResponse("
                 + "p.slug,p.title,p.content,p.excerpt,p.publishedAt)", PostContentResponse.class, scope, digest, now)
+                .setParameter("postSlug", slug).getResultStream().findFirst().orElseThrow(WebsiteAuthorization::notFound);
+    }
+
+    public Post postEntity(LocalSharingScope scope, String digest, Instant now, String slug, WebsiteSharingPolicy policy) {
+        site(scope, digest, now, policy);
+        return postQuery("select p", Post.class, scope, digest, now)
                 .setParameter("postSlug", slug).getResultStream().findFirst().orElseThrow(WebsiteAuthorization::notFound);
     }
 

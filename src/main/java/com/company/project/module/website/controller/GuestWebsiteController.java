@@ -2,10 +2,13 @@ package com.company.project.module.website.controller;
 
 import com.company.project.common.response.ApiResponse;
 import com.company.project.common.response.PageResponse;
+import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.website.dto.response.PostContentResponse;
 import com.company.project.module.website.dto.response.PostSummaryResponse;
 import com.company.project.module.website.dto.response.WebsiteContentResponse;
 import com.company.project.module.website.dto.response.WebsiteGrantResponse;
+import com.company.project.module.website.dto.response.GuestWebsiteResources;
+import com.company.project.module.website.service.WebsiteGuestResourcesService;
 import com.company.project.module.website.exception.WebsiteException;
 import com.company.project.module.website.service.WebsiteSharingService;
 import com.company.project.module.website.support.PostInput;
@@ -33,7 +36,36 @@ import java.util.Set;
 @RequestMapping("/api/v1/public/clan-websites/{websiteSlug}")
 public class GuestWebsiteController {
     private final WebsiteSharingService service;
+    private final WebsiteGuestResourcesService resources;
     private final WebsiteAccessLimiter limiter;
+
+    @GetMapping("/events")
+    public ApiResponse<List<GuestWebsiteResources.Event>> events(@PathVariable String websiteSlug,
+            @RequestParam MultiValueMap<String, String> query, @RequestBody(required = false) String body,
+            HttpServletRequest request) {
+        input(query, body, Set.of());
+        limiter.consume(request.getRemoteAddr());
+        return ApiResponse.success(resources.events(websiteSlug, token(request)));
+    }
+
+    @GetMapping("/albums")
+    public ApiResponse<List<GuestWebsiteResources.Album>> albums(@PathVariable String websiteSlug,
+            @RequestParam MultiValueMap<String, String> query, @RequestBody(required = false) String body,
+            HttpServletRequest request) {
+        input(query, body, Set.of());
+        limiter.consume(request.getRemoteAddr());
+        return ApiResponse.success(resources.albums(websiteSlug, token(request)));
+    }
+
+    @GetMapping("/albums/{albumId}")
+    public ApiResponse<GuestWebsiteResources.AlbumDetail> album(@PathVariable String websiteSlug,
+            @PathVariable Long albumId, @RequestParam MultiValueMap<String, String> query,
+            @RequestBody(required = false) String body, HttpServletRequest request) {
+        input(query, body, Set.of("page"));
+        limiter.consume(request.getRemoteAddr());
+        return ApiResponse.success(resources.album(websiteSlug, token(request), albumId,
+                PostInput.page(query, "page", 0)));
+    }
 
     @GetMapping
     public ApiResponse<WebsiteContentResponse> site(@PathVariable String websiteSlug, @RequestParam MultiValueMap<String, String> query,
@@ -57,6 +89,16 @@ public class GuestWebsiteController {
         input(query, body, Set.of());
         limiter.consume(request.getRemoteAddr());
         return ApiResponse.success(service.post(websiteSlug, token(request), postSlug));
+    }
+
+    @GetMapping("/posts/{postSlug}/media/{assetId}/download")
+    public ApiResponse<PrivateMediaFileResponse> postMediaDownload(@PathVariable String websiteSlug,
+            @PathVariable String postSlug, @PathVariable Long assetId,
+            @RequestParam MultiValueMap<String, String> query, @RequestBody(required = false) String body, HttpServletRequest request) {
+        input(query, body, Set.of("disposition"));
+        limiter.consume(request.getRemoteAddr());
+        return ApiResponse.success(service.postMediaDownload(
+                websiteSlug, token(request), postSlug, assetId, PostInput.inlineDisposition(query.getFirst("disposition"))));
     }
 
     @PostMapping("/access")

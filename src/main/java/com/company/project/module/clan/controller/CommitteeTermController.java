@@ -53,4 +53,10 @@ public class CommitteeTermController {
             @PathVariable Long termId, @PathVariable Long appointmentId, @RequestParam LocalDate endDate) {
         return ApiResponse.success(service.endAppointment(clanId, termId, appointmentId, endDate));
     }
+
+    @DeleteMapping("/{termId}/appointments/{appointmentId}")
+    public ApiResponse<CommitteeTermResponse> removeDraftAppointment(@PathVariable Long clanId,
+            @PathVariable Long termId, @PathVariable Long appointmentId) {
+        return ApiResponse.success(service.removeDraftAppointment(clanId, termId, appointmentId));
+    }
 }

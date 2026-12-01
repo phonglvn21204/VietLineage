@@ -3,12 +3,17 @@ package com.company.project.module.website.service.impl;
 import com.company.project.module.audit.entity.AuditLog;
 import com.company.project.module.audit.repository.AuditLogRepository;
 import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.event.enums.EventStatus;
+import com.company.project.module.familytree.entity.FamilyTree;
+import com.company.project.module.media.entity.MediaAlbum;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.website.dto.request.CreateWebsiteRequest;
 import com.company.project.module.website.dto.request.UpdateWebsiteRequest;
 import com.company.project.module.website.dto.request.WebsiteCommandRequest;
+import com.company.project.module.website.dto.request.WebsiteSelectionRequest;
 import com.company.project.module.website.dto.response.SlugSuggestionResponse;
 import com.company.project.module.website.dto.response.WebsiteContentResponse;
+import com.company.project.module.website.dto.response.WebsiteSelectionResponse;
 import com.company.project.module.website.support.WebsiteSlugGenerator;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +33,10 @@ import com.company.project.module.website.repository.PostRepository;
 import com.company.project.module.website.entity.Post;
 import com.company.project.module.website.enums.PostStatus;
 import jakarta.persistence.EntityManager;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
@@ -37,8 +45,10 @@ import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 @Transactional(readOnly = true)
 class WebsiteServiceImpl implements WebsiteService {
+    private static final ObjectMapper SELECTION_JSON = new ObjectMapper();
     private final ClanWebsiteRepository websites;
     private final WebsiteAuthorization authority;
     private final WebsiteMapper mapper;
@@ -154,6 +164,94 @@ class WebsiteServiceImpl implements WebsiteService {
             throw WebsiteAuthorization.notFound();
         }
         return mapper.content(websites.readable(clanId, userId).orElseThrow(WebsiteAuthorization::notFound));
+    }
+
+    @Override
+    public WebsiteSelectionResponse selection(Long userId, Long clanId) {
+        authority.owner(userId, clanId, false);
+        return selectionOf(websites.findByClanId(clanId).orElseThrow(WebsiteAuthorization::notFound));
+    }
+
+    @Override
+    @Transactional
+    public WebsiteSelectionResponse updateSelection(Long userId, Long clanId, WebsiteSelectionRequest request) {
+        ClanWebsite website = locked(userId, clanId, request.version());
+        List<Long> badTrees = request.treeIds().stream()
+                .filter(id -> !belongsToClan(FamilyTree.class, id, clanId)).toList();
+        List<Long> badAlbums = request.albumIds().stream()
+                .filter(id -> !belongsToClan(MediaAlbum.class, id, clanId)).toList();
+        List<Long> badEvents = request.eventIds().stream()
+                .filter(id -> !publishedEvent(id, clanId)).toList();
+        if (!badTrees.isEmpty() || !badAlbums.isEmpty() || !badEvents.isEmpty()
+                || !request.eventIds().containsAll(request.guestEventIds())
+                || !request.albumIds().containsAll(request.guestAlbumIds())) {
+            log.warn("Rejected website selection clanId={} version={} badTrees={} badAlbums={} badEvents={}",
+                    clanId, request.version(), badTrees, badAlbums, badEvents);
+            throw WebsiteException.invalid();
+        }
+        try {
+            website.setSelectionJson(SELECTION_JSON.writeValueAsString(request));
+        } catch (JsonProcessingException ex) {
+            throw WebsiteException.state();
+        }
+        saved(userId, website, "WEBSITE_SELECTION_UPDATE");
+        return selectionOf(website);
+    }
+
+    @Override
+    public WebsiteSelectionResponse contentSelection(Long userId, Long clanId) {
+        authority.caller(userId);
+        ClanWebsite website = websites.readable(clanId, userId).orElseThrow(WebsiteAuthorization::notFound);
+        WebsiteSelectionResponse selection = selectionOf(website);
+        return new WebsiteSelectionResponse(selection.configured(), selection.version(),
+                selection.treeIds().stream().filter(id -> belongsToClan(FamilyTree.class, id, clanId)).toList(),
+                selection.eventIds().stream().filter(id -> publishedEvent(id, clanId)).toList(),
+                selection.albumIds().stream().filter(id -> belongsToClan(MediaAlbum.class, id, clanId)).toList(),
+                selection.guestEventIds(), selection.guestAlbumIds());
+    }
+
+    private WebsiteSelectionResponse selectionOf(ClanWebsite website) {
+        if (website.getSelectionJson() == null) {
+            return new WebsiteSelectionResponse(false, website.getVersion(), List.of(), List.of(), List.of(), List.of(), List.of());
+        }
+        try {
+            WebsiteSelectionRequest selected = SELECTION_JSON.readValue(website.getSelectionJson(), WebsiteSelectionRequest.class);
+            return new WebsiteSelectionResponse(true, website.getVersion(), selected.treeIds(), selected.eventIds(), selected.albumIds(),
+                    selected.guestEventIds() == null ? List.of() : selected.guestEventIds(),
+                    selected.guestAlbumIds() == null ? List.of() : selected.guestAlbumIds());
+        } catch (JsonProcessingException ex) {
+            throw WebsiteException.state();
+        }
+    }
+
+    private boolean belongsToClan(Class<?> type, Long id, Long clanId) {
+        if (FamilyTree.class.equals(type)) {
+            Long count = em.createQuery(
+                    "select count(t.id) from FamilyTree t where t.id=:id and t.clan.id=:clanId", Long.class)
+                    .setParameter("id", id)
+                    .setParameter("clanId", clanId)
+                    .getSingleResult();
+            return count != null && count > 0;
+        }
+        if (MediaAlbum.class.equals(type)) {
+            Long count = em.createQuery(
+                    "select count(a.id) from MediaAlbum a where a.id=:id and a.clan.id=:clanId", Long.class)
+                    .setParameter("id", id)
+                    .setParameter("clanId", clanId)
+                    .getSingleResult();
+            return count != null && count > 0;
+        }
+        return false;
+    }
+
+    private boolean publishedEvent(Long id, Long clanId) {
+        Long count = em.createQuery(
+                "select count(e.id) from Event e where e.id=:id and e.clan.id=:clanId and e.status=:status", Long.class)
+                .setParameter("id", id)
+                .setParameter("clanId", clanId)
+                .setParameter("status", EventStatus.PUBLISHED)
+                .getSingleResult();
+        return count != null && count > 0;
     }
 
     @Override

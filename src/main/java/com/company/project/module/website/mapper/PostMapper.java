@@ -10,7 +10,11 @@ import org.mapstruct.Mapping;
 public interface PostMapper {
     @Mapping(target = "websiteId", source = "website.id")
     @Mapping(target = "authorId", source = "author.id")
+    @Mapping(target = "coverAssetId", source = "coverAsset.id")
+    @Mapping(target = "blocks", ignore = true)
     PostManagementResponse management(Post post);
 
+    @Mapping(target = "coverAssetId", source = "coverAsset.id")
+    @Mapping(target = "blocks", ignore = true)
     PostContentResponse content(Post post);
 }

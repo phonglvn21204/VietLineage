@@ -54,6 +54,9 @@ public class ClanWebsite extends BaseEntity {
 
     private String theme;
 
+    @Column(name = "selection_json", columnDefinition = "TEXT")
+    private String selectionJson;
+
     private Boolean isPublished;
 
     @Version

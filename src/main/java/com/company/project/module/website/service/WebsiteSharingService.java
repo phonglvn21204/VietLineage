@@ -1,6 +1,7 @@
 package com.company.project.module.website.service;
 
 import com.company.project.common.response.PageResponse;
+import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.website.dto.request.CreateAccessCodeRequest;
 import com.company.project.module.website.dto.response.AccessCodeCreatedResponse;
 import com.company.project.module.website.dto.response.AccessCodeResponse;
@@ -17,4 +18,6 @@ public interface WebsiteSharingService {
     WebsiteContentResponse site(String slug, String token);
     PageResponse<PostSummaryResponse> posts(String slug, String token, int page, int size);
     PostContentResponse post(String slug, String token, String postSlug);
+
+    PrivateMediaFileResponse postMediaDownload(String slug, String token, String postSlug, Long assetId, boolean inline);
 }

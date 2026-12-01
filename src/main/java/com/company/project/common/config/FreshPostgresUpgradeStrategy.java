@@ -45,10 +45,12 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String SUBSCRIPTION_SEPAY_SCRIPT = "V23__subscription_sepay.sql";
     public static final String THEME_SCRIPT = "V24__website_themes.sql";
     public static final String PROFILE_SHARE_SCRIPT = "V25__profile_shares.sql";
-    public static final String TARGET = "25";
+    public static final String SELECTION_SCRIPT = "V26__website_selection.sql";
+    public static final String POST_MEDIA_SCRIPT = "V27__website_post_media.sql";
+    public static final String TARGET = "27";
     public static final String LOCAL_PROFILE = "postgres-donation-local";
     public static final String LOCAL_UPGRADE_LOCATION = "classpath:db/local-donation-fresh-upgrades";
-    public static final String LOCAL_TARGET = "26";
+    public static final String LOCAL_TARGET = "28";
     private final Environment environment;
 
     @Override
@@ -93,12 +95,14 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                             "V17__event_finance.sql", "V18__tree_navigation_links.sql",
                             "V19__clan_committee_terms_and_memberships.sql", "V20__subscription_period_cancellation.sql",
                             "V21__donation_sandbox_payments.sql", "V22__event_responsible_user.sql",
-                            "V23__committee_term_lifecycle.sql", "V24__subscription_sepay.sql", "V25__website_themes.sql", "V26__profile_shares.sql"));
+                            "V23__committee_term_lifecycle.sql", "V24__subscription_sepay.sql", "V25__website_themes.sql", "V26__profile_shares.sql",
+                            "V27__website_selection.sql", "V28__website_post_media.sql"));
                 } else {
                     orderedScripts.addAll(List.of(TREE_NAVIGATION_SCRIPT, SUBSCRIPTION_CANCELLATION_SCRIPT,
                             COMMITTEE_SCRIPT, DONATION_BANK_HUB_SCRIPT, SANDBOX_REFUND_SCRIPT,
                             EVENT_FINANCE_SCRIPT, SANDBOX_PAYMENT_SCRIPT, RESPONSIBILITY_SCRIPT,
-                            COMMITTEE_LIFECYCLE_SCRIPT, SUBSCRIPTION_SEPAY_SCRIPT, THEME_SCRIPT, PROFILE_SHARE_SCRIPT));
+                            COMMITTEE_LIFECYCLE_SCRIPT, SUBSCRIPTION_SEPAY_SCRIPT, THEME_SCRIPT, PROFILE_SHARE_SCRIPT,
+                            SELECTION_SCRIPT, POST_MEDIA_SCRIPT));
                 }
                 int index = 0;
                 while (rows.next()) {

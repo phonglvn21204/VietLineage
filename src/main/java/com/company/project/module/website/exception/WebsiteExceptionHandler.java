@@ -27,6 +27,9 @@ public class WebsiteExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> business(BusinessException ex) {
+        if (ex.getHttpStatus().is4xxClientError()) {
+            log.warn("Website client rejection: status={} code={}", ex.getHttpStatus().value(), ex.getErrorCode());
+        }
         ApiResponse<Void> body = ApiResponse.error(ex.getHttpStatus().value(), ex.getMessage());
         body.setErrorCode(ex.getErrorCode());
         return ResponseEntity.status(ex.getHttpStatus()).body(body);
@@ -34,6 +37,7 @@ public class WebsiteExceptionHandler {
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiResponse<Void>> invalid(Exception ex) {
+        log.warn("Website request binding rejected: type={}", ex.getClass().getSimpleName());
         return business(WebsiteException.invalid());
     }
 

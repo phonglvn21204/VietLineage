@@ -8,7 +8,9 @@ import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.storage.service.StorageService;
 import com.company.project.module.storage.support.ImageUploadPolicy;
 import com.company.project.module.storage.support.PrivateMediaObjects;
+import com.company.project.module.storage.support.WebsiteMediaObjects;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -42,7 +44,23 @@ class S3StorageServiceImpl implements StorageService {
     private final int durationMinutes;
     private final boolean configured;
     private final PrivateMediaObjects privateFiles;
+    private final WebsiteMediaObjects websiteFiles;
 
+    S3StorageServiceImpl(
+            S3Presigner s3Presigner,
+            String bucket,
+            String endpoint,
+            String region,
+            String accessKeyId,
+            String secretAccessKey,
+            String publicBaseUrl,
+            int durationMinutes,
+            PrivateMediaObjects privateFiles) {
+        this(s3Presigner, bucket, endpoint, region, accessKeyId, secretAccessKey, publicBaseUrl, durationMinutes,
+                privateFiles, null);
+    }
+
+    @Autowired
     S3StorageServiceImpl(
             S3Presigner s3Presigner,
             @Value("${app.storage.s3.bucket:}") String bucket,
@@ -52,9 +70,11 @@ class S3StorageServiceImpl implements StorageService {
             @Value("${app.storage.s3.secret-access-key:}") String secretAccessKey,
             @Value("${app.storage.s3.public-base-url:}") String publicBaseUrl,
             @Value("${app.storage.s3.presigned-duration-minutes:10}") int durationMinutes,
-            PrivateMediaObjects privateFiles) {
+            PrivateMediaObjects privateFiles,
+            WebsiteMediaObjects websiteFiles) {
         this.s3Presigner = s3Presigner;
         this.privateFiles = privateFiles;
+        this.websiteFiles = websiteFiles;
         this.bucket = bucket;
         this.endpoint = endpoint;
         this.region = (region == null || region.isBlank()) ? "auto" : region;
@@ -157,6 +177,30 @@ class S3StorageServiceImpl implements StorageService {
         } catch (RuntimeException failure) {
             throw new ServiceUnavailableException("Media storage is unavailable");
         }
+    }
+
+    @Override
+    public PrivateMediaFileResponse websiteMediaUpload(String key, String contentType, long size) {
+        if (websiteFiles == null) {
+            throw new ServiceUnavailableException("Website media storage is unavailable");
+        }
+        return websiteFiles.upload(key, contentType, size);
+    }
+
+    @Override
+    public String sealWebsiteMedia(String sourceKey, String sealedKey, String contentType, long size) {
+        if (websiteFiles == null) {
+            throw new ServiceUnavailableException("Website media storage is unavailable");
+        }
+        return websiteFiles.seal(sourceKey, sealedKey, contentType, size);
+    }
+
+    @Override
+    public PrivateMediaFileResponse websiteMediaDownload(String key, String contentType, boolean inline) {
+        if (websiteFiles == null) {
+            throw new ServiceUnavailableException("Website media storage is unavailable");
+        }
+        return websiteFiles.download(key, contentType, inline);
     }
 
     /** Only URLs issued for this bucket and this uploader can be converted to object keys. */
