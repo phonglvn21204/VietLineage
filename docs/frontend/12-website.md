@@ -1,4 +1,5 @@
 > Cập nhật theme 26/11/2026: xem [API quản trị và chọn theme](17-website-theme-api.md) cho cấu hình, quyền, lỗi và quy tắc đổi theme khi đang xuất bản.
+> Cập nhật 01/12/2026: xem [API chọn cây, sự kiện và album cho website](19-website-selection-api.md).
 
 # 12 — Website: quản lý, bài viết, mã truy cập & khách công khai
 

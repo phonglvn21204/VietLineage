@@ -55,4 +55,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             + JOIN + "where " + ClanWebsiteRepository.GUEST + PUBLISHED + " and p.slug=:postSlug")
     Optional<PostContentResponse> guestDetail(@Param("websiteSlug") String websiteSlug,
             @Param("digest") String digest, @Param("now") Instant now, @Param("postSlug") String postSlug, @Param("publicDisabled") boolean publicDisabled);
+
+    @Query("select p" + JOIN + "where " + ClanWebsiteRepository.GUEST + PUBLISHED + " and p.slug=:postSlug")
+    Optional<Post> guestPost(@Param("websiteSlug") String websiteSlug,
+            @Param("digest") String digest, @Param("now") Instant now, @Param("postSlug") String postSlug, @Param("publicDisabled") boolean publicDisabled);
 }

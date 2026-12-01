@@ -4,6 +4,7 @@ import com.company.project.common.response.PageResponse;
 import com.company.project.module.audit.entity.AuditLog;
 import com.company.project.module.audit.repository.AuditLogRepository;
 import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.website.dto.request.CreateAccessCodeRequest;
@@ -15,6 +16,7 @@ import com.company.project.module.website.dto.response.WebsiteContentResponse;
 import com.company.project.module.website.dto.response.WebsiteGrantResponse;
 import com.company.project.module.website.entity.AccessCode;
 import com.company.project.module.website.entity.ClanWebsite;
+import com.company.project.module.website.entity.Post;
 import com.company.project.module.website.entity.WebsiteAccessGrant;
 import com.company.project.module.website.enums.WebsiteVisibility;
 import com.company.project.module.website.exception.WebsiteException;
@@ -26,6 +28,7 @@ import com.company.project.module.website.repository.LocalSharingReads;
 import com.company.project.module.website.repository.WebsiteThemeRepository;
 import com.company.project.module.website.mapper.WebsiteMapper;
 import com.company.project.module.website.service.WebsiteSharingService;
+import com.company.project.module.website.support.PostMediaSupport;
 import com.company.project.module.website.support.WebsiteAuthorization;
 import com.company.project.module.website.support.WebsiteInput;
 import com.company.project.module.website.support.WebsiteSecrets;
@@ -57,6 +60,7 @@ class WebsiteSharingServiceImpl implements WebsiteSharingService {
     private final LocalSharingReads localReads;
     private final WebsiteThemeRepository themes;
     private final WebsiteMapper mapper;
+    private final PostMediaSupport mediaSupport;
 
     @Override
     @Transactional
@@ -189,11 +193,29 @@ class WebsiteSharingServiceImpl implements WebsiteSharingService {
     @Override
     public PostContentResponse post(String slug, String token, String postSlug) {
         policy.requireApproved();
+        Post post = guestPostEntity(slug, token, postSlug);
+        return mediaSupport.toContentResponse(post);
+    }
+
+    @Override
+    public PrivateMediaFileResponse postMediaDownload(
+            String slug, String token, String postSlug, Long assetId, boolean inline) {
+        policy.requireApproved();
+        Post post = guestPostEntity(slug, token, postSlug);
+        if (!mediaSupport.postContainsAsset(post, assetId)) {
+            throw WebsiteAuthorization.notFound();
+        }
+        PostMediaSupport.DownloadTarget target = mediaSupport.resolveDownloadTarget(post.getWebsite(), assetId);
+        return mediaSupport.signDownload(target, inline);
+    }
+
+    private Post guestPostEntity(String slug, String token, String postSlug) {
         var scope = policy.localScope(slug);
         if (scope != null) {
-            return localReads.post(scope, tokenDigest(token), clock.now(), postSlug, policy);
+            return localReads.postEntity(scope, tokenDigest(token), clock.now(), postSlug, policy);
         }
-        return posts.guestDetail(slug, tokenDigest(token), clock.now(), postSlug, policy.publicDisabled()).orElseThrow(WebsiteAuthorization::notFound);
+        return posts.guestPost(slug, tokenDigest(token), clock.now(), postSlug, policy.publicDisabled())
+                .orElseThrow(WebsiteAuthorization::notFound);
     }
 
     private String tokenDigest(String token) {

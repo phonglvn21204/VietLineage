@@ -3,8 +3,10 @@ package com.company.project.module.website.service.impl;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.audit.entity.AuditLog;
 import com.company.project.module.audit.repository.AuditLogRepository;
+import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.website.dto.request.CreatePostRequest;
+import com.company.project.module.website.dto.request.PostBlockInput;
 import com.company.project.module.website.dto.request.UpdatePostRequest;
 import com.company.project.module.website.dto.request.WebsiteCommandRequest;
 import com.company.project.module.website.dto.response.PostContentResponse;
@@ -16,11 +18,11 @@ import com.company.project.module.website.entity.Post;
 import com.company.project.module.website.enums.PostStatus;
 import com.company.project.module.website.enums.WebsiteVisibility;
 import com.company.project.module.website.exception.WebsiteException;
-import com.company.project.module.website.mapper.PostMapper;
 import com.company.project.module.website.repository.ClanWebsiteRepository;
 import com.company.project.module.website.repository.PostRepository;
 import com.company.project.module.website.service.PostService;
 import com.company.project.module.website.support.PostInput;
+import com.company.project.module.website.support.PostMediaSupport;
 import com.company.project.module.website.support.WebsiteAuthorization;
 import com.company.project.module.website.support.WebsiteInput;
 import com.company.project.module.website.support.WebsiteSharingPolicy;
@@ -32,6 +34,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Objects;
 
 @Service
@@ -42,7 +45,7 @@ class PostServiceImpl implements PostService {
     private final PostRepository posts;
     private final WebsiteAuthorization authority;
     private final AuditLogRepository audit;
-    private final PostMapper mapper;
+    private final PostMediaSupport mediaSupport;
     private final EntityManager em;
     private final WebsiteSharingPolicy sharingPolicy;
 
@@ -50,10 +53,22 @@ class PostServiceImpl implements PostService {
     @Transactional
     public PostManagementResponse create(Long userId, Long clanId, CreatePostRequest request) {
         ClanWebsite website = website(userId, clanId, true);
-        Post post = posts.saveAndFlush(Post.builder().website(website).author(em.getReference(User.class, userId))
-                .slug(request.slug()).title(request.title()).content(request.content()).excerpt(request.excerpt()).status(PostStatus.DRAFT).build());
+        MediaAsset coverAsset = mediaSupport.resolveCover(website, request.coverAssetId());
+        String blocksJson = mediaSupport.serializeAndValidateBlocks(website, request.blocks());
+        Post post = posts.saveAndFlush(Post.builder()
+                .website(website)
+                .author(em.getReference(User.class, userId))
+                .slug(request.slug())
+                .title(request.title())
+                .content(request.content())
+                .excerpt(request.excerpt())
+                .coverAsset(coverAsset)
+                .contentBlocksJson(blocksJson)
+                .status(PostStatus.DRAFT)
+                .build());
+        mediaSupport.syncPostAssets(post, coverAsset, request.blocks());
         record(userId, post, "POST_CREATE");
-        return mapper.management(post);
+        return mediaSupport.toManagementResponse(post);
     }
 
     @Override
@@ -69,7 +84,7 @@ class PostServiceImpl implements PostService {
     @Override
     public PostManagementResponse detail(Long userId, Long clanId, Long id) {
         ClanWebsite website = website(userId, clanId, false);
-        return mapper.management(current(id, website.getId(), false));
+        return mediaSupport.toManagementResponse(current(id, website.getId(), false));
     }
 
     @Override
@@ -78,19 +93,46 @@ class PostServiceImpl implements PostService {
         Post post = locked(userId, clanId, id, request.version());
         editable(post);
         String title = request.title() == null ? post.getTitle() : request.title();
-        String content = request.content() == null ? post.getContent() : request.content();
         String excerpt = request.excerptProvided() ? request.excerpt() : post.getExcerpt();
+        MediaAsset coverAsset = request.coverAssetIdProvided()
+                ? mediaSupport.resolveCover(post.getWebsite(), request.coverAssetId())
+                : post.getCoverAsset();
+        List<PostBlockInput> nextBlocks = request.blocksProvided()
+                ? request.blocks()
+                : mediaSupport.parseStoredBlocks(post.getContentBlocksJson());
+        String nextBlocksJson = request.blocksProvided()
+                ? mediaSupport.serializeAndValidateBlocks(post.getWebsite(), request.blocks())
+                : post.getContentBlocksJson();
+        String content;
+        if (request.content() != null) {
+            content = request.content();
+        } else if (request.blocksProvided() && request.blocks() != null) {
+            content = PostInput.deriveContent(title, null, request.blocks());
+        } else {
+            content = post.getContent();
+        }
         WebsiteInput.text(title, 255);
         WebsiteInput.text(content, 50000);
         PostInput.excerpt(excerpt);
-        if (Objects.equals(title, post.getTitle()) && Objects.equals(content, post.getContent()) && Objects.equals(excerpt, post.getExcerpt())) {
+        Long existingCoverId = post.getCoverAsset() == null ? null : post.getCoverAsset().getId();
+        Long nextCoverId = coverAsset == null ? null : coverAsset.getId();
+        if (Objects.equals(title, post.getTitle())
+                && Objects.equals(content, post.getContent())
+                && Objects.equals(excerpt, post.getExcerpt())
+                && Objects.equals(existingCoverId, nextCoverId)
+                && Objects.equals(nextBlocksJson, post.getContentBlocksJson())) {
             throw WebsiteException.invalid();
         }
         post.setTitle(title);
         post.setContent(content);
         post.setExcerpt(excerpt);
+        post.setCoverAsset(coverAsset);
+        post.setContentBlocksJson(nextBlocksJson);
         post.setStatus(PostStatus.DRAFT);
-        return saved(userId, post, "POST_UPDATE");
+        posts.flush();
+        mediaSupport.syncPostAssets(post, coverAsset, nextBlocks);
+        record(userId, post, "POST_UPDATE");
+        return mediaSupport.toManagementResponse(post);
     }
 
     @Override
@@ -109,6 +151,7 @@ class PostServiceImpl implements PostService {
         WebsiteInput.text(post.getTitle(), 255);
         WebsiteInput.text(post.getContent(), 50000);
         PostInput.excerpt(post.getExcerpt());
+        mediaSupport.verifyAssetsForPublish(post);
         post.setStatus(PostStatus.PUBLISHED);
         post.setPublishedAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
         post.setPublishedOwnerId(userId);
@@ -148,7 +191,8 @@ class PostServiceImpl implements PostService {
     @Override
     public PostContentResponse content(Long userId, Long clanId, String slug) {
         authority.caller(userId);
-        return mapper.content(posts.readableDetail(clanId, userId, slug).orElseThrow(WebsiteAuthorization::notFound));
+        return mediaSupport.toContentResponse(
+                posts.readableDetail(clanId, userId, slug).orElseThrow(WebsiteAuthorization::notFound));
     }
 
     private void readableWebsite(Long userId, Long clanId) {
@@ -210,7 +254,7 @@ class PostServiceImpl implements PostService {
     private PostManagementResponse saved(Long actor, Post post, String action) {
         posts.flush();
         record(actor, post, action);
-        return mapper.management(post);
+        return mediaSupport.toManagementResponse(post);
     }
 
     private void record(Long actor, Post post, String action) {

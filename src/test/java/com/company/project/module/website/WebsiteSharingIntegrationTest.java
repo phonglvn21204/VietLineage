@@ -4,6 +4,10 @@ import com.company.project.module.audit.repository.AuditLogRepository;
 import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.event.enums.EventStatus;
+import com.company.project.module.media.entity.MediaAlbum;
+import com.company.project.module.media.repository.MediaAlbumRepository;
 import org.springframework.data.domain.PageRequest;
 import com.company.project.module.website.entity.AccessCode;
 import com.company.project.module.website.support.WebsiteSecrets;
@@ -31,6 +35,25 @@ import org.springframework.http.MediaType;
 
 class WebsiteSharingIntegrationTest extends WebsiteSharingFixture {
     @SpyBean private AuditLogRepository audit;
+    @org.springframework.beans.factory.annotation.Autowired private MediaAlbumRepository albums;
+
+    @Test
+    void guestsReadOnlyExplicitlySharedEventsAndAlbums() throws Exception {
+        JsonNode website = site("PUBLIC");
+        Event event = event(EventStatus.PUBLISHED);
+        MediaAlbum album = albums.saveAndFlush(MediaAlbum.builder().clan(clan).name("Public family photos").build());
+        guestCall("GET", "/events", null, null, 200);
+        assertThat(guestCall("GET", "/albums", null, null, 200).at("/data/0").isMissingNode()).isTrue();
+        send(owner, "PUT", web() + "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(), "eventIds", List.of(event.getId()), "albumIds", List.of(album.getId()),
+                "guestEventIds", List.of(event.getId()), "guestAlbumIds", List.of(album.getId())), 200);
+        assertThat(guestCall("GET", "/events", null, null, 200).at("/data/0/name").asText()).isEqualTo(event.getName());
+        assertThat(guestCall("GET", "/albums", null, null, 200).at("/data/0/name").asText()).isEqualTo(album.getName());
+        guestCall("GET", "/albums/999999", null, null, 404);
+        assertThat(guestCall("GET", "/albums/" + album.getId(), null, null, 200).at("/data/images/content").isArray()).isTrue();
+        tx(() -> events.findById(event.getId()).orElseThrow().setStatus(EventStatus.CANCELLED));
+        assertThat(guestCall("GET", "/events", null, null, 200).at("/data/0").isMissingNode()).isTrue();
+    }
 
     @Test
     void protectedGrantIsOpaqueScopeBoundAndCodeUseIsIssuanceOnly() throws Exception {
@@ -47,6 +70,10 @@ class WebsiteSharingIntegrationTest extends WebsiteSharingFixture {
         assertThat(grants.findAll().stream().filter(x -> x.getWebsiteId().equals(row.getWebsite().getId())).toList()).hasSize(1)
                 .allSatisfy(x -> assertThat(x.getTokenDigest()).isEqualTo(WebsiteSecrets.digest(token)));
         guestCall("GET", "", token, null, 200);
+        guestCall("GET", "/events", token, null, 200);
+        guestCall("GET", "/albums", token, null, 200);
+        guestCall("GET", "/events", null, null, 404);
+        guestCall("GET", "/albums", null, null, 404);
         guestCall("GET", "", token, null, 200);
         guestCall("GET", "", null, null, 404);
         guestCall("GET", "", WebsiteSecrets.generate(), null, 404);

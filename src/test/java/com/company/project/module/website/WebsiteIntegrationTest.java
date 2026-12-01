@@ -7,6 +7,10 @@ import com.company.project.module.clan.enums.ClanRoleType;
 import com.company.project.module.clan.entity.ClanRole;
 import com.company.project.module.clan.repository.ClanRoleRepository;
 import com.company.project.module.event.EventIntegrationFixture;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.event.enums.EventStatus;
+import com.company.project.module.media.entity.MediaAlbum;
+import com.company.project.module.media.repository.MediaAlbumRepository;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.website.entity.ClanWebsite;
@@ -39,6 +43,7 @@ class WebsiteIntegrationTest extends EventIntegrationFixture {
     @Autowired private ClanWebsiteRepository websites;
     @SpyBean private AuditLogRepository audit;
     @Autowired private ClanRoleRepository roles;
+    @Autowired private MediaAlbumRepository albums;
 
     private String web() {
         return "/api/v1/clans/" + clan.getId() + "/website";
@@ -57,6 +62,47 @@ class WebsiteIntegrationTest extends EventIntegrationFixture {
     private JsonNode publish(JsonNode website) throws Exception {
         return call(owner, "POST", "/publish", Map.of("version", website.path("version").longValue(),
                 "acknowledgeAudienceDisclosure", true), 200);
+    }
+
+    @Test
+    void ownerSelectsWebsiteContentWithoutGrantingGuestAccess() throws Exception {
+        JsonNode website = create();
+        JsonNode empty = call(owner, "GET", "/selection", null, 200);
+        assertThat(empty.path("configured").asBoolean()).isFalse();
+        call(reader, "PUT", "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(), "eventIds", List.of(), "albumIds", List.of()), 403);
+        call(owner, "PUT", "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(99999999), "eventIds", List.of(), "albumIds", List.of()), 400);
+        JsonNode saved = call(owner, "PUT", "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(), "eventIds", List.of(), "albumIds", List.of()), 200);
+        assertThat(saved.path("configured").asBoolean()).isTrue();
+        assertThat(saved.path("version").asLong()).isEqualTo(website.path("version").asLong() + 1);
+        call(owner, "PUT", "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(), "eventIds", List.of(), "albumIds", List.of()), 409);
+        call(reader, "GET", "/content/selection", null, 404);
+        publish(saved);
+        JsonNode visible = call(reader, "GET", "/content/selection", null, 200);
+        assertThat(visible.path("configured").asBoolean()).isTrue();
+        assertThat(visible.path("treeIds").size()).isZero();
+        call(newUser(), "GET", "/content/selection", null, 404);
+    }
+
+    @Test
+    void selectedResourcesAreReadOnlyWhileTheyRemainInClanAndPublished() throws Exception {
+        JsonNode website = create();
+        Event selectedEvent = event(EventStatus.PUBLISHED);
+        MediaAlbum album = albums.saveAndFlush(MediaAlbum.builder().clan(clan).name("Family photos").build());
+        JsonNode saved = call(owner, "PUT", "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(tree.getId()), "eventIds", List.of(selectedEvent.getId()),
+                "albumIds", List.of(album.getId())), 200);
+        publish(saved);
+        JsonNode visible = call(reader, "GET", "/content/selection", null, 200);
+        assertThat(visible.path("treeIds").get(0).asLong()).isEqualTo(tree.getId());
+        assertThat(visible.path("eventIds").get(0).asLong()).isEqualTo(selectedEvent.getId());
+        assertThat(visible.path("albumIds").get(0).asLong()).isEqualTo(album.getId());
+        tx(() -> events.findById(selectedEvent.getId()).orElseThrow().setStatus(EventStatus.CANCELLED));
+        JsonNode afterCancel = call(reader, "GET", "/content/selection", null, 200);
+        assertThat(afterCancel.path("eventIds").size()).isZero();
     }
 
     @Test

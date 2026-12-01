@@ -204,6 +204,24 @@ public class CommitteeTermService {
         return response(term);
     }
 
+    @Transactional
+    public CommitteeTermResponse removeDraftAppointment(Long clanId, Long termId, Long appointmentId) {
+        lockedOwner(clanId);
+        ClanCommitteeTerm term = term(clanId, termId);
+        if (term.getStatus() != ClanTermStatus.DRAFT) {
+            conflict("Only draft appointments can be removed");
+        }
+        ClanCommitteeMembership appointment = appointments.findById(appointmentId)
+                .filter(row -> row.getTerm().getId().equals(termId))
+                .orElseThrow(() -> new ResourceNotFoundException("Committee appointment", appointmentId));
+        appointments.delete(appointment);
+        appointments.flush();
+        audit("COMMITTEE_APPOINTMENT_REMOVE_DRAFT", "COMMITTEE_APPOINTMENT", appointmentId,
+                Map.of("clanId", clanId, "termId", termId, "familyMemberId",
+                        appointment.getFamilyMember().getId()));
+        return response(term);
+    }
+
     private Clan lockedOwner(Long clanId) {
         clans.lockId(clanId).orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
         Clan clan = clan(clanId);

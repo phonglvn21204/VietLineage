@@ -30,6 +30,7 @@ public interface ClanWebsiteRepository extends JpaRepository<ClanWebsite, Long> 
             + "and ac.issuedAudienceEpoch=w.audienceEpoch and ac.issuedAccessEpoch=w.accessEpoch "
             + "and ac.issuedAt<=:now and ac.validUntil>:now)))";
     Optional<ClanWebsite> findByClanId(Long clanId);
+    Optional<ClanWebsite> findBySlug(String slug);
 
     boolean existsBySlug(String slug);
 

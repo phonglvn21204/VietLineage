@@ -62,7 +62,12 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/public/profiles/*").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/public/clan-websites/*",
-                            "/api/v1/public/clan-websites/*/posts", "/api/v1/public/clan-websites/*/posts/*").permitAll();
+                            "/api/v1/public/clan-websites/*/events",
+                            "/api/v1/public/clan-websites/*/albums",
+                            "/api/v1/public/clan-websites/*/albums/*",
+                            "/api/v1/public/clan-websites/*/posts",
+                            "/api/v1/public/clan-websites/*/posts/*",
+                            "/api/v1/public/clan-websites/*/posts/*/media/*/download").permitAll();
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/public/clan-websites/*/access").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/subscriptions/payments/ipn").permitAll();
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/integrations/sepay/ipn",

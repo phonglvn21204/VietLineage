@@ -1,6 +1,7 @@
 package com.company.project.module.website.entity;
 
 import com.company.project.common.entity.BaseEntity;
+import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.website.enums.PostStatus;
 import jakarta.persistence.Column;
@@ -67,6 +68,13 @@ public class Post extends BaseEntity {
     private String excerpt;
 
     private String coverImageUrl;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cover_asset_id")
+    private MediaAsset coverAsset;
+
+    @Column(columnDefinition = "TEXT")
+    private String contentBlocksJson;
 
     @Enumerated(EnumType.STRING)
     private PostStatus status;
