@@ -1,5 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-02 (Xử lý email trùng khi đăng nhập Google. `POST /api/v1/auth/google` trả `GOOGLE_ACCOUNT_LINK_REQUIRED` để FE hiển thị bước xác nhận. `POST /api/v1/auth/google/link` kiểm tra Google ID token cùng mật khẩu VietLineage và liên kết vào tài khoản hiện có.)
+> Verify BE: `mvn -B clean install -Dvietlineage.build.directory=target/google-account-link-20261202 -Duser.timezone=UTC` scoped 8 lớp test auth/profile **129/129 PASS**, 0 fail/error/skip, `BUILD SUCCESS`; log `target/google-account-link-20261202.log`. Đã kiểm thử giữ ID/hồ sơ/quyền, cấp phiên qua cơ chế hiện có và từ chối mật khẩu sai, tài khoản chưa xác minh/không hoạt động, liên kết xung đột. Tái sử dụng `users.google_subject` và unique constraint hiện hữu. Chưa chạy full suite/PostgreSQL native hoặc Google thật.
+
 > Cập nhật lần cuối: 2026-12-02 (Tách quyền tài khoản khỏi chức vụ nhiệm kỳ trên FE; đổi tab thành “Nhiệm kỳ & chức vụ”. BE thêm DELETE `/api/v1/clans/{clanId}/committee-terms/{termId}/appointments/{appointmentId}` chỉ cho owner gỡ chức vụ ở nhiệm kỳ DRAFT, không xóa tài khoản/hồ sơ.)
 > TRẠNG THÁI: FE tạo bản nháp, thêm người giữ chức và xác nhận bỏ người khỏi bản nháp; nhiệm kỳ CURRENT/PAST không hiện nút bỏ. BE khóa clan và kiểm DRAFT dưới transaction, ghi audit; không đổi migration. FE bảng tài khoản chỉ giữ quyền truy cập, trạng thái và thao tác.
 > Verify: BE JDK21 focused `mvn -B clean install -Dtest=CommitteeTermApiIntegrationTest,ClanCommitteeTermIntegrationTest -Dvietlineage.build.directory=target/committee-draft-remove-verified` **8/8 PASS**, BUILD SUCCESS. FE typecheck/lint, Vitest **1436/1436**, build/build:mock/check:api-build, Prettier 8 file đổi PASS; Playwright hai spec **22/23 PASS**, gồm luồng nhiệm kỳ 1280×720 PASS. Ca đăng nhập Google cũ ở `api-stitch-screens.spec.ts:781` fail độc lập khi kỳ vọng “đang được hoàn thiện” nhưng trang hiện “Đang tải đăng nhập Google…”; chạy riêng vẫn fail, ngoài phạm vi. `format:check` toàn FE còn 858 file cũ. Chưa thử live FE+BE trên DB đang chạy, chưa commit/push.
@@ -459,6 +462,8 @@
 Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs/codebase-report-2026-09-16.md`.
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
+
+- ✅ **Google Account Linking (2026-12-02)**: Lần đầu gặp email trùng, người dùng xác nhận mật khẩu VietLineage. BE kiểm tra tài khoản đang hoạt động và email đã xác minh, khóa dòng lưu tài khoản để gắn Google `sub`, rồi cấp JWT/refresh cookie cho tài khoản đó. Test H2 scoped auth/profile 129/129 PASS, gồm 13 case Google login/link.
 
 - **Restoration model 26/11:** adapter Cloudflare không còn chỉ nhận `flux-2-klein-9b`; dùng model không rỗng từ `RESTORATION_AI_MODEL`. Focused clean install Cloudflare/Gemini/restoration integration 30/30 PASS; chỉ test local/mock, cần restart BE và kiểm provider thật trước khi xác nhận phục hồi thành công với model khác.
 
