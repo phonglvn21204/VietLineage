@@ -11,6 +11,7 @@ import com.company.project.module.auth.entity.EmailVerificationOtp;
 import com.company.project.module.auth.entity.PasswordResetOtp;
 import com.company.project.module.auth.entity.PasswordResetToken;
 import com.company.project.module.auth.entity.RefreshToken;
+import com.company.project.module.auth.exception.GoogleAccountLinkException;
 import com.company.project.module.auth.repository.EmailVerificationOtpRepository;
 import com.company.project.module.auth.repository.PasswordResetOtpRepository;
 import com.company.project.module.auth.repository.PasswordResetTokenRepository;
@@ -27,6 +28,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mail.MailException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -40,6 +42,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -48,6 +51,8 @@ import java.util.*;
 class AuthServiceImpl implements AuthService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final Pattern GOOGLE_SUBJECT_UNIQUE = Pattern.compile(
+            "(?:public\\.)?uk_users_google_subject(?:_index_[a-z0-9]+)?");
     private final UserService userService;
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -177,8 +182,8 @@ class AuthServiceImpl implements AuthService {
                 // remains usable. This may be a concurrent first login by
                 // the SAME Google subject or an email collision by another.
                 userId = userRepository.findIdByGoogleSubject(identity.subject())
-                        .orElseThrow(() -> new DuplicateResourceException(
-                                "Account already exists. Sign in with your existing method"));
+                        .orElseThrow(() -> userRepository.existsByEmail(identity.email())
+                                ? GoogleAccountLinkException.required() : conflict);
             }
         }
         // Scalar subject lookup first, then FIRST entity touch is the user-row
@@ -192,6 +197,54 @@ class AuthServiceImpl implements AuthService {
         }
         log.info("User logged in with Google");
         return issueLoginResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public LoginResponse linkGoogleAccount(GoogleLinkRequest request) {
+        GoogleIdentity identity = googleVerifier.verify(request.getIdToken());
+        // The email comes from the verified Google token. The active user row is
+        // locked before password checks and held through binding and token issuance.
+        User user = userRepository.findByEmailAndStatus(identity.email(), UserStatus.ACTIVE)
+                .orElseThrow(GoogleAccountLinkException::invalidPassword);
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw GoogleAccountLinkException.invalidPassword();
+        }
+        if (!user.isEmailVerified()) {
+            throw new AccessDeniedException("Email verification required");
+        }
+        String linkedSubject = user.getGoogleSubject();
+        if (linkedSubject != null && !linkedSubject.equals(identity.subject())) {
+            throw GoogleAccountLinkException.alreadyLinked();
+        }
+        if (linkedSubject == null) {
+            if (userRepository.findIdByGoogleSubject(identity.subject()).isPresent()) {
+                throw GoogleAccountLinkException.alreadyLinked();
+            }
+            user.setGoogleSubject(identity.subject());
+            try {
+                userRepository.saveAndFlush(user);
+            } catch (DataIntegrityViolationException conflict) {
+                if (isGoogleSubjectUniqueViolation(conflict)) {
+                    throw GoogleAccountLinkException.alreadyLinked();
+                }
+                throw conflict;
+            }
+        }
+        log.info("User confirmed Google account link");
+        return issueLoginResponse(user);
+    }
+
+    private boolean isGoogleSubjectUniqueViolation(DataIntegrityViolationException conflict) {
+        for (Throwable cause = conflict; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violation
+                    && "23505".equals(violation.getSQLState()) && violation.getConstraintName() != null) {
+                String name = violation.getConstraintName().replace("\"", "")
+                        .toLowerCase(Locale.ROOT).split("\\s+", 2)[0];
+                return GOOGLE_SUBJECT_UNIQUE.matcher(name).matches();
+            }
+        }
+        return false;
     }
 
     /**

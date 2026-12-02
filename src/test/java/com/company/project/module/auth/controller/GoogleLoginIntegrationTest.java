@@ -6,10 +6,12 @@ import com.company.project.module.auth.repository.RefreshTokenRepository;
 import com.company.project.module.auth.service.GoogleIdTokenVerifierPort;
 import com.company.project.module.auth.service.GoogleIdentity;
 import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.PlatformRole;
 import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.user.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,12 +19,14 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -31,10 +35,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class GoogleLoginIntegrationTest {
 
+    private static final String EXISTING_PASSWORD = "Password1";
+
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper json;
     @Autowired private UserRepository users;
     @Autowired private RefreshTokenRepository refreshTokens;
+    @Autowired private PasswordEncoder passwordEncoder;
 
     @MockBean private GoogleIdTokenVerifierPort googleVerifier;
     @MockBean private MailService mailService;
@@ -113,8 +120,142 @@ class GoogleLoginIntegrationTest {
         mvc.perform(post("/api/v1/auth/google")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"idToken\":\"collision\"}"))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("GOOGLE_ACCOUNT_LINK_REQUIRED"))
+                .andExpect(cookie().doesNotExist("vl_refresh_token"));
         assertThat(users.findByEmail(email).orElseThrow().getGoogleSubject()).isNull();
+    }
+
+    @Test
+    void googleLinkWithCurrentPassword_reusesExistingAccountAndIssuesSession() throws Exception {
+        User account = passwordAccount(UserStatus.ACTIVE, true, null);
+        String subject = uniqueSubject();
+        when(googleVerifier.verify("link"))
+                .thenReturn(new GoogleIdentity(subject, account.getEmail(), "Different Google Name", null));
+
+        mvc.perform(post("/api/v1/auth/google/link")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(linkBody("link", EXISTING_PASSWORD)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.user.id").value(account.getId()))
+                .andExpect(jsonPath("$.data.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.data.refreshToken").isNotEmpty())
+                .andExpect(cookie().httpOnly("vl_refresh_token", true));
+
+        User linked = users.findByEmail(account.getEmail()).orElseThrow();
+        assertThat(linked.getGoogleSubject()).isEqualTo(subject);
+        assertThat(linked.getFullName()).isEqualTo(account.getFullName());
+        assertThat(linked.getAvatarUrl()).isEqualTo(account.getAvatarUrl());
+        assertThat(linked.getPasswordHash()).isEqualTo(account.getPasswordHash());
+        assertThat(linked.getPlatformRole()).isEqualTo(account.getPlatformRole());
+        assertThat(refreshTokens.findByUserId(account.getId())).hasSize(1);
+
+        JsonNode returning = json.readTree(postGoogle("link"));
+        assertThat(returning.path("data").path("user").path("id").asLong())
+                .isEqualTo(account.getId());
+    }
+
+    @Test
+    void googleLinkWithWrongPassword_doesNotBindOrIssueSession() throws Exception {
+        User account = passwordAccount(UserStatus.ACTIVE, true, null);
+        when(googleVerifier.verify("wrong-password"))
+                .thenReturn(new GoogleIdentity(uniqueSubject(), account.getEmail(), "Google User", null));
+
+        mvc.perform(post("/api/v1/auth/google/link")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(linkBody("wrong-password", "WrongPassword1")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("GOOGLE_LINK_INVALID_PASSWORD"))
+                .andExpect(cookie().doesNotExist("vl_refresh_token"));
+
+        assertThat(users.findById(account.getId()).orElseThrow().getGoogleSubject()).isNull();
+        assertThat(refreshTokens.findByUserId(account.getId())).isEmpty();
+    }
+
+    @Test
+    void googleLinkRequiresVerifiedLocalEmail() throws Exception {
+        User account = passwordAccount(UserStatus.ACTIVE, false, null);
+        when(googleVerifier.verify("unverified"))
+                .thenReturn(new GoogleIdentity(uniqueSubject(), account.getEmail(), "Google User", null));
+
+        mvc.perform(post("/api/v1/auth/google/link")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(linkBody("unverified", EXISTING_PASSWORD)))
+                .andExpect(status().isForbidden())
+                .andExpect(cookie().doesNotExist("vl_refresh_token"));
+
+        assertThat(users.findById(account.getId()).orElseThrow().getGoogleSubject()).isNull();
+        assertThat(refreshTokens.findByUserId(account.getId())).isEmpty();
+    }
+
+    @Test
+    void googleLinkRefusesReplacingExistingSubject() throws Exception {
+        String oldSubject = uniqueSubject();
+        User account = passwordAccount(UserStatus.ACTIVE, true, oldSubject);
+        when(googleVerifier.verify("replace-subject"))
+                .thenReturn(new GoogleIdentity(uniqueSubject(), account.getEmail(), "Google User", null));
+
+        mvc.perform(post("/api/v1/auth/google/link")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(linkBody("replace-subject", EXISTING_PASSWORD)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("GOOGLE_ACCOUNT_ALREADY_LINKED"));
+
+        assertThat(users.findById(account.getId()).orElseThrow().getGoogleSubject()).isEqualTo(oldSubject);
+        assertThat(refreshTokens.findByUserId(account.getId())).isEmpty();
+    }
+
+    @Test
+    void googleLinkRefusesSubjectAlreadyBoundToAnotherUser() throws Exception {
+        String subject = uniqueSubject();
+        User original = passwordAccount(UserStatus.ACTIVE, true, subject);
+        User target = passwordAccount(UserStatus.ACTIVE, true, null);
+        when(googleVerifier.verify("other-account"))
+                .thenReturn(new GoogleIdentity(subject, target.getEmail(), "Google User", null));
+
+        mvc.perform(post("/api/v1/auth/google/link")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(linkBody("other-account", EXISTING_PASSWORD)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("GOOGLE_ACCOUNT_ALREADY_LINKED"));
+
+        assertThat(users.findIdByGoogleSubject(subject)).contains(original.getId());
+        assertThat(users.findById(target.getId()).orElseThrow().getGoogleSubject()).isNull();
+        assertThat(refreshTokens.findByUserId(target.getId())).isEmpty();
+    }
+
+    @Test
+    void googleLinkRefusesInactiveAccount() throws Exception {
+        User account = passwordAccount(UserStatus.INACTIVE, true, null);
+        when(googleVerifier.verify("inactive-link"))
+                .thenReturn(new GoogleIdentity(uniqueSubject(), account.getEmail(), "Google User", null));
+
+        mvc.perform(post("/api/v1/auth/google/link")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(linkBody("inactive-link", EXISTING_PASSWORD)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("GOOGLE_LINK_INVALID_PASSWORD"))
+                .andExpect(cookie().doesNotExist("vl_refresh_token"));
+
+        assertThat(users.findById(account.getId()).orElseThrow().getGoogleSubject()).isNull();
+        assertThat(refreshTokens.findByUserId(account.getId())).isEmpty();
+    }
+
+    private User passwordAccount(UserStatus status, boolean emailVerified, String subject) {
+        return users.saveAndFlush(User.builder()
+                .email(uniqueEmail())
+                .fullName("Existing User")
+                .avatarUrl("https://example.com/existing-avatar.png")
+                .passwordHash(passwordEncoder.encode(EXISTING_PASSWORD))
+                .platformRole(PlatformRole.PLATFORM_ADMIN)
+                .status(status)
+                .emailVerified(emailVerified)
+                .googleSubject(subject)
+                .build());
+    }
+
+    private String linkBody(String token, String password) throws Exception {
+        return json.writeValueAsString(Map.of("idToken", token, "currentPassword", password));
     }
 
     @Test

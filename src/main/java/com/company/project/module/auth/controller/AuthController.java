@@ -3,6 +3,7 @@ package com.company.project.module.auth.controller;
 import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.response.ApiResponse;
 import com.company.project.module.auth.dto.request.*;
+import com.company.project.module.auth.dto.request.GoogleLinkRequest;
 import com.company.project.module.auth.dto.response.LoginResponse;
 import com.company.project.module.auth.dto.response.RefreshResponse;
 import com.company.project.module.auth.dto.response.VerifyResetOtpResponse;
@@ -46,6 +47,15 @@ public class AuthController {
             @Valid @RequestBody GoogleLoginRequest request,
             HttpServletResponse response) {
         LoginResponse loginResponse = authService.googleLogin(request);
+        refreshCookieSupport.addRefreshCookie(response, loginResponse.getRefreshToken());
+        return ApiResponse.success(loginResponse);
+    }
+
+    @PostMapping("/google/link")
+    public ApiResponse<LoginResponse> linkGoogleAccount(
+            @Valid @RequestBody GoogleLinkRequest request,
+            HttpServletResponse response) {
+        LoginResponse loginResponse = authService.linkGoogleAccount(request);
         refreshCookieSupport.addRefreshCookie(response, loginResponse.getRefreshToken());
         return ApiResponse.success(loginResponse);
     }
