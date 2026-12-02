@@ -8,6 +8,7 @@ import com.company.project.module.website.dto.response.PostSummaryResponse;
 import com.company.project.module.website.dto.response.WebsiteContentResponse;
 import com.company.project.module.website.dto.response.WebsiteGrantResponse;
 import com.company.project.module.website.dto.response.GuestWebsiteResources;
+import com.company.project.module.familytree.dto.response.FamilyGraphResponse;
 import com.company.project.module.website.service.WebsiteGuestResourcesService;
 import com.company.project.module.website.exception.WebsiteException;
 import com.company.project.module.website.service.WebsiteSharingService;
@@ -38,6 +39,34 @@ public class GuestWebsiteController {
     private final WebsiteSharingService service;
     private final WebsiteGuestResourcesService resources;
     private final WebsiteAccessLimiter limiter;
+
+    @GetMapping("/trees")
+    public ApiResponse<List<GuestWebsiteResources.Tree>> trees(@PathVariable String websiteSlug,
+            @RequestParam MultiValueMap<String, String> query, @RequestBody(required = false) String body,
+            HttpServletRequest request) {
+        input(query, body, Set.of());
+        limiter.consume(request.getRemoteAddr());
+        return ApiResponse.success(resources.trees(websiteSlug, token(request)));
+    }
+
+    @GetMapping("/trees/{treeId}/graph")
+    public ApiResponse<FamilyGraphResponse> treeGraph(@PathVariable String websiteSlug, @PathVariable Long treeId,
+            @RequestParam MultiValueMap<String, String> query, @RequestBody(required = false) String body,
+            HttpServletRequest request) {
+        input(query, body, Set.of());
+        limiter.consume(request.getRemoteAddr());
+        return ApiResponse.success(resources.treeGraph(websiteSlug, token(request), treeId));
+    }
+
+    @GetMapping("/trees/{treeId}/members/{memberId}")
+    public ApiResponse<GuestWebsiteResources.Member> treeMember(@PathVariable String websiteSlug,
+            @PathVariable Long treeId, @PathVariable Long memberId,
+            @RequestParam MultiValueMap<String, String> query, @RequestBody(required = false) String body,
+            HttpServletRequest request) {
+        input(query, body, Set.of());
+        limiter.consume(request.getRemoteAddr());
+        return ApiResponse.success(resources.treeMember(websiteSlug, token(request), treeId, memberId));
+    }
 
     @GetMapping("/events")
     public ApiResponse<List<GuestWebsiteResources.Event>> events(@PathVariable String websiteSlug,

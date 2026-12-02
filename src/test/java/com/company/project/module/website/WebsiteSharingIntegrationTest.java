@@ -6,6 +6,7 @@ import com.company.project.module.user.entity.User;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.event.entity.Event;
 import com.company.project.module.event.enums.EventStatus;
+import com.company.project.module.familytree.enums.GenealogyVisibility;
 import com.company.project.module.media.entity.MediaAlbum;
 import com.company.project.module.media.repository.MediaAlbumRepository;
 import org.springframework.data.domain.PageRequest;
@@ -36,6 +37,43 @@ import org.springframework.http.MediaType;
 class WebsiteSharingIntegrationTest extends WebsiteSharingFixture {
     @SpyBean private AuditLogRepository audit;
     @org.springframework.beans.factory.annotation.Autowired private MediaAlbumRepository albums;
+
+    @Test
+    void guestTreeRequiresExplicitSelectionAndFiltersRestrictedProfiles() throws Exception {
+        JsonNode website = site("PUBLIC");
+        var restricted = newMember(tree, "Restricted person");
+        tx(() -> {
+            member.setBiography("Shared family history");
+            members.saveAndFlush(member);
+            restricted.setVisibility(GenealogyVisibility.RESTRICTED);
+            members.saveAndFlush(restricted);
+        });
+        guestCall("GET", "/trees", null, null, 200);
+        guestCall("GET", "/trees/" + tree.getId() + "/graph", null, null, 404);
+        send(owner, "PUT", web() + "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(), "eventIds", List.of(), "albumIds", List.of(),
+                "guestTreeIds", List.of(tree.getId())), 400);
+        JsonNode selected = send(owner, "PUT", web() + "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(tree.getId()), "eventIds", List.of(), "albumIds", List.of(),
+                "guestTreeIds", List.of(tree.getId())), 200).path("data");
+        assertThat(selected.path("guestTreeIds").get(0).asLong()).isEqualTo(tree.getId());
+        assertThat(guestCall("GET", "/trees", null, null, 200).at("/data/0/name").asText()).isEqualTo(tree.getName());
+        JsonNode graph = guestCall("GET", "/trees/" + tree.getId() + "/graph", null, null, 200).path("data");
+        assertThat(graph.path("nodes").size()).isEqualTo(1);
+        assertThat(graph.at("/nodes/0/fullName").asText()).isEqualTo(member.getFullName());
+        assertThat(graph.toString()).doesNotContain("Restricted person");
+        JsonNode detail = guestCall("GET", "/trees/" + tree.getId() + "/members/" + member.getId(), null, null, 200)
+                .path("data");
+        assertThat(detail.path("fullName").asText()).isEqualTo(member.getFullName());
+        assertThat(detail.path("biography").asText()).isEqualTo("Shared family history");
+        assertThat(detail.has("userId")).isFalse();
+        guestCall("GET", "/trees/" + tree.getId() + "/members/" + restricted.getId(), null, null, 404);
+        guestCall("GET", "/trees/999999/graph", null, null, 404);
+        send(owner, "PUT", web() + "/selection", Map.of("version", selected.path("version").asLong(),
+                "treeIds", List.of(tree.getId()), "eventIds", List.of(), "albumIds", List.of(),
+                "guestTreeIds", List.of()), 200);
+        guestCall("GET", "/trees/" + tree.getId() + "/graph", null, null, 404);
+    }
 
     @Test
     void guestsReadOnlyExplicitlySharedEventsAndAlbums() throws Exception {
