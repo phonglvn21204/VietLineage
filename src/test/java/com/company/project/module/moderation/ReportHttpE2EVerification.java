@@ -262,9 +262,9 @@ public final class ReportHttpE2EVerification {
         Map<String, Object> postBody = body(Map.of("type", "POST", "postSlug", slug));
         long postReport = submit(reporter, postBody);
         for (long report : List.of(siteReport, postReport)) {
-            check("published-owner-conflict", owner, "POST", managed(report) + "/start-review", versions(0, 1), 403, this::denied);
-            check("published-owner-redacted", owner, "GET", managed(report), null, 200, this::receiptOnly);
-            check("published-history-hidden", owner, "GET", managed(report) + "/history", null, 404, this::denied);
+            check("published-owner-content", owner, "GET", managed(report), null, 200, this::managedContent);
+            check("published-history-readable", owner, "GET", managed(report) + "/history", null, 200,
+                    data -> history(data, 1));
         }
         raw(owner, "POST", web + "/posts/" + post + "/hide", Map.of("version", 1), 200);
         check("hidden-post-own-redacted", reporter, "GET", own(postReport), null, 200, this::receiptOnly);
@@ -295,17 +295,20 @@ public final class ReportHttpE2EVerification {
         policy().known = false;
         long unknown = submit(reporter, body(memberTarget(member())));
         policy().known = true;
-        check("historical-unknown-not-promoted", owner, "GET", managed(unknown), null, 200, this::receiptOnly);
-        check("unknown-review-forbidden", owner, "POST", managed(unknown) + "/start-review", versions(0, 0), 403, this::denied);
+        check("historical-unknown-content", owner, "GET", managed(unknown), null, 200, this::managedContent);
+        check("unknown-review-allowed", owner, "POST", managed(unknown) + "/start-review", versions(0, 0), 200,
+                data -> receipt(data, unknown, "REVIEWING", 1));
         Map<String, Object> concerned = body(memberTarget(member()));
         concerned.put("concernsOwner", true);
         long conflict = submit(reporter, concerned);
-        check("concerned-owner-forbidden", owner, "POST", managed(conflict) + "/start-review", versions(0, 0), 403, this::denied);
-        check("concerned-owner-redacted", owner, "GET", managed(conflict), null, 200, this::receiptOnly);
+        check("concerned-owner-review", owner, "POST", managed(conflict) + "/start-review", versions(0, 0), 200,
+                data -> receipt(data, conflict, "REVIEWING", 1));
+        check("concerned-owner-content", owner, "GET", managed(conflict), null, 200, this::managedContent);
         long self = submit(owner, body(memberTarget(member())));
         check("self-report-readable-as-reporter", owner, "GET", own(self), null, 200, this::ownContent);
-        check("self-report-not-reviewable", owner, "POST", managed(self) + "/start-review", versions(0, 0), 403, this::denied);
-        check("self-management-redacted", owner, "GET", managed(self), null, 200, this::receiptOnly);
+        check("self-report-review", owner, "POST", managed(self) + "/start-review", versions(0, 0), 200,
+                data -> receipt(data, self, "REVIEWING", 1));
+        check("self-management-content", owner, "GET", managed(self), null, 200, this::managedContent);
         remember("unknown-owner-redacted-after-restore", owner, managed(unknown));
         remember("owner-conflict-after-restore", owner, managed(conflict));
         remember("self-owner-redacted-after-restore", owner, managed(self));
@@ -431,11 +434,13 @@ public final class ReportHttpE2EVerification {
         check("new-intake-closed", reporter, "POST", base(), body(memberTarget(state.member())), 503, data -> error(data, "REPORT_POLICY_UNAVAILABLE"));
         check("historical-key-closed", reporter, "POST", base(), state.pendingBody(), 503, data -> error(data, "REPORT_POLICY_UNAVAILABLE"));
         check("default-own-receipt-still-readable", reporter, "GET", own(state.pending()), null, 200, this::ownContent);
-        check("default-owner-detail-redacted", owner, "GET", managed(state.pending()), null, 200, this::receiptOnly);
-        check("default-history-hidden", owner, "GET", managed(state.pending()) + "/history", null, 404, this::denied);
-        check("default-review-forbidden", owner, "POST", managed(state.pending()) + "/start-review", versions(0, 0), 403, this::denied);
-        check("default-owner-queue-redacted", owner, "GET", base() + "?size=100", null, 200, data -> data.path("content").forEach(item ->
-                require(!item.path("contentAvailable").asBoolean() && !item.has("target") && !item.has("reasonCode"), "Default queue exposed content")));
+        check("default-owner-detail", owner, "GET", managed(state.pending()), null, 200, this::managedContent);
+        check("default-history", owner, "GET", managed(state.pending()) + "/history", null, 200,
+                data -> history(data, 1));
+        check("default-review", owner, "POST", managed(state.pending()) + "/start-review", versions(0, 0), 200,
+                data -> receipt(data, state.pending(), "REVIEWING", 1));
+        check("default-owner-queue", owner, "GET", base() + "?size=100", null, 200,
+                data -> require(data.path("content").isArray(), "Default queue missing"));
         providers();
         verifyNoInteractions(context.getBean(MailService.class));
         write();
@@ -600,6 +605,12 @@ public final class ReportHttpE2EVerification {
         require(TEXT.equals(data.at("/submittedContent/description").asText()) && !data.has("review"), "Own submitted-content projection mismatch");
         keys(data.path("submittedContent"), Set.of("target", "reasonCode", "description", "concernsOwner"));
         require(!data.toString().contains(NOTE), "Reviewer note leaked to reporter");
+        noSecrets(data);
+    }
+
+    private void managedContent(JsonNode data) {
+        keys(data, union(RECEIPT, Set.of("submittedContent", "review")));
+        require(TEXT.equals(data.at("/submittedContent/description").asText()), "Managed submitted-content projection mismatch");
         noSecrets(data);
     }
 

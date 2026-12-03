@@ -2,6 +2,7 @@ package com.company.project.module.moderation.service.impl;
 
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.audit.entity.AuditLog;
+import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.audit.repository.AuditLogRepository;
 import com.company.project.module.moderation.dto.request.ConcludeReportRequest;
 import com.company.project.module.moderation.dto.request.CreateReportRequest;
@@ -41,7 +42,6 @@ import com.company.project.module.moderation.support.ReportPages;
 import com.company.project.module.moderation.support.ReportPolicy;
 import com.company.project.module.moderation.support.ReportQuotaLedger;
 import com.company.project.module.moderation.support.ReportQuotaAdmission;
-import com.company.project.module.moderation.support.ReportReviewEligibility;
 import com.company.project.module.moderation.support.ReportTargetAccess;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.EntityManager;
@@ -198,7 +198,7 @@ class ReportServiceImpl implements ReportService {
         PageRequest paging = paging(page, size);
         Page<ReportPageEntry> entries = page(() -> {
             access.caller(userId);
-            access.owner(userId, clanId);
+            access.reviewerReader(userId, clanId);
             return reports.managedPage(clanId, status, paging);
         });
         // One short target scope per transaction avoids cross-tree lock-order inversion in a page.
@@ -236,6 +236,7 @@ class ReportServiceImpl implements ReportService {
         ReportInput.id(clanId);
         ReportInput.id(reportId);
         return tx(() -> {
+            access.reviewerReader(userId, clanId);
             View view = view(userId, clanId, reportId);
             eligible(view);
             version(view, request.expectedVersion(), request.expectedTargetVersion());
@@ -261,6 +262,7 @@ class ReportServiceImpl implements ReportService {
         ReportInput.id(clanId);
         ReportInput.id(reportId);
         return tx(() -> {
+            access.reviewerReader(userId, clanId);
             View view = view(userId, clanId, reportId);
             eligible(view);
             Report report = view.report();
@@ -289,9 +291,6 @@ class ReportServiceImpl implements ReportService {
                 throw ReportException.conflict("TARGET_CHANGED");
             }
             List<ReportActorEvidence> context = context(view.target(), view.assessment(), report.getReporter().getId(), false, extra);
-            if (context.stream().anyMatch(a -> a.actorId().equals(userId))) {
-                throw ReportException.forbidden();
-            }
             report.setStatus(request.decision());
             report.setOutcomeCode(request.outcomeCode());
             report.setChangedAt(commandTime(report));
@@ -307,19 +306,21 @@ class ReportServiceImpl implements ReportService {
     private View view(Long userId, Long clanId, Long reportId) {
         access.caller(userId);
         ReportScope scope;
+        Long targetReaderId = userId;
         if (clanId == null) {
             scope = reports.ownScope(reportId, userId).orElseThrow(ReportException::notFound);
         } else {
-            access.owner(userId, clanId);
+            Clan reviewClan = access.reviewerReader(userId, clanId);
+            targetReaderId = reviewClan.getOwner().getId();
             scope = reports.managedScope(reportId, clanId).orElseThrow(ReportException::notFound);
         }
-        ReportTargetSnapshot target = access.current(userId, scope);
+        ReportTargetSnapshot target = access.current(targetReaderId, scope);
         reports.lockId(reportId, scope.clanId()).orElseThrow(ReportException::notFound);
         Report report = em.find(Report.class, reportId);
         em.refresh(report);
         List<ReportHistory> history = histories.findByReportIdOrderByIdAsc(reportId);
         ReportAssessment assessment = target == null ? ReportAssessment.unknown() : assessment(target);
-        ReportReviewAvailability availability = availability(report, target, assessment, history);
+        ReportReviewAvailability availability = availability(report, target);
         return new View(report, target, assessment, history, availability);
     }
 
@@ -333,23 +334,9 @@ class ReportServiceImpl implements ReportService {
         return assessment;
     }
 
-    private ReportReviewAvailability availability(Report report, ReportTargetSnapshot target,
-            ReportAssessment assessment, List<ReportHistory> history) {
+    private ReportReviewAvailability availability(Report report, ReportTargetSnapshot target) {
         if (target == null || report.getDescriptionScrubbedAt() != null || report.getDescription() == null) {
             return ReportReviewAvailability.TARGET_UNAVAILABLE;
-        }
-        if (!target.ownerActive()) {
-            return ReportReviewAvailability.REVIEW_UNAVAILABLE;
-        }
-        List<Long> conflicts = new ArrayList<>(actors.findByHistoryReportIdOrderByIdAsc(report.getId()).stream()
-                .map(a -> a.getActor().getId()).distinct().toList());
-        List<ReportActorEvidence> current = context(target, assessment, report.getReporter().getId(), false, List.of());
-        current.stream().map(ReportActorEvidence::actorId).filter(id -> !conflicts.contains(id)).forEach(conflicts::add);
-        boolean trusted = !history.isEmpty() && history.stream().allMatch(h -> h.isContextSealed()
-                && h.getProvenance() == ReportProvenance.SUFFICIENT && Objects.equals(h.getPolicyVersion(), assessment.policyVersion()));
-        if (!trusted || !ReportReviewEligibility.independent(target.ownerId(), target.ownerId(), report.getReporter().getId(),
-                assessment.provenance(), conflicts)) {
-            return ReportReviewAvailability.INDEPENDENT_REVIEW_REQUIRED;
         }
         return ReportReviewAvailability.AVAILABLE;
     }
@@ -372,7 +359,8 @@ class ReportServiceImpl implements ReportService {
     }
 
     private boolean ownerContent(View view) {
-        return view.availability() == ReportReviewAvailability.AVAILABLE;
+        return view.target() != null && view.report().getDescriptionScrubbedAt() == null
+                && view.report().getDescription() != null;
     }
 
     private ReportReceiptResponse receipt(View view) {
@@ -407,7 +395,7 @@ class ReportServiceImpl implements ReportService {
         if (!Objects.equals(action.kind(), request.actionReference().type()) || !Objects.equals(action.id(), request.actionReference().id())
                 || !Objects.equals(action.clanId(), view.target().clanId()) || action.targetType() != view.target().type()
                 || !Objects.equals(action.targetId(), view.target().id()) || action.actorId() == null || action.actorId() <= 0
-                || action.actorId().equals(view.target().ownerId()) || action.beforeVersion() != before
+                || action.actorId().equals(view.report().getReviewerId()) || action.beforeVersion() != before
                 || action.afterVersion() != view.target().version() || action.afterVersion() <= before) {
             throw ReportException.conflict("ACTION_UNVERIFIABLE");
         }

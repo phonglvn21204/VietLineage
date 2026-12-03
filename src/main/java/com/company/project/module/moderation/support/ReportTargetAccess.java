@@ -4,6 +4,7 @@ import com.company.project.common.exception.UnauthorizedException;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.clan.entity.ClanMembership;
 import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.enums.ClanRoleType;
 import com.company.project.module.clan.repository.ClanMembershipRepository;
 import com.company.project.module.clan.service.ClanAuthorization;
 import com.company.project.module.familytree.entity.FamilyMember;
@@ -69,6 +70,29 @@ public class ReportTargetAccess {
         }
         em.refresh(clan);
         if (clan.getOwner() == null || !userId.equals(clan.getOwner().getId())) {
+            throw ReportException.forbidden();
+        }
+        return clan;
+    }
+
+    public Clan reviewerReader(Long userId, Long clanId) {
+        Clan clan = em.find(Clan.class, clanId, LockModeType.PESSIMISTIC_READ);
+        if (clan == null) {
+            throw ReportException.forbidden();
+        }
+        em.refresh(clan);
+        if (clan.getOwner() == null) {
+            throw ReportException.forbidden();
+        }
+        if (userId.equals(clan.getOwner().getId())) {
+            return clan;
+        }
+        ClanMembership membership = memberships.findByUserIdAndClanId(userId, clanId)
+                .orElseThrow(ReportException::forbidden);
+        em.lock(membership, LockModeType.PESSIMISTIC_READ);
+        em.refresh(membership);
+        if (membership.getStatus() != MembershipStatus.ACTIVE || membership.getRole() == null
+                || membership.getRole().getCode() != ClanRoleType.CLAN_MANAGER) {
             throw ReportException.forbidden();
         }
         return clan;

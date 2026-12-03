@@ -2,11 +2,9 @@ package com.company.project.module.moderation;
 
 import com.company.project.module.moderation.entity.Report;
 import com.company.project.module.moderation.enums.ReportOrigin;
-import com.company.project.module.moderation.enums.ReportProvenance;
 import com.company.project.module.moderation.support.ReportConstraintViolation;
 import com.company.project.module.moderation.support.ReportFingerprint;
 import com.company.project.module.moderation.support.ReportPages;
-import com.company.project.module.moderation.support.ReportReviewEligibility;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
@@ -16,8 +14,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
-import java.util.Collections;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -44,23 +40,6 @@ class ReportFoundationTest {
     void pageBoundAndStableTieBreakAreFixed() {
         assertThat(ReportPages.receipts(1000, 100).getOffset()).isEqualTo(100000);
         assertThat(ReportPages.receipts(0, 20).getSort().toString()).isEqualTo("submittedAt: DESC,id: DESC");
-    }
-
-    @Test
-    void missingEvidenceAndChangedOwnerCannotCreateIndependence() {
-        assertThat(ReportReviewEligibility.independent(3L, 3L, 2L, ReportProvenance.UNKNOWN, List.of())).isFalse();
-        assertThat(ReportReviewEligibility.independent(3L, 4L, 2L, ReportProvenance.SUFFICIENT, List.of())).isFalse();
-        assertThat(ReportReviewEligibility.independent(3L, 3L, 3L, ReportProvenance.SUFFICIENT, List.of())).isFalse();
-        assertThat(ReportReviewEligibility.independent(3L, 3L, 2L, ReportProvenance.SUFFICIENT, List.of(3L))).isFalse();
-        assertThat(ReportReviewEligibility.independent(3L, 3L, 2L, ReportProvenance.SUFFICIENT, Collections.nCopies(257, 5L))).isFalse();
-        assertThat(ReportReviewEligibility.independent(3L, 3L, 2L, ReportProvenance.SUFFICIENT, List.of(0L))).isFalse();
-    }
-
-    @Test
-    void knownContextRuleDoesNotAllowImplicitReviewerReassignment() {
-        assertThat(ReportReviewEligibility.independent(3L, 3L, 2L, ReportProvenance.SUFFICIENT, List.of(5L))).isTrue();
-        assertThat(ReportReviewEligibility.mayConclude(4L, 3L, 4L, 2L, ReportProvenance.SUFFICIENT, List.of(5L))).isFalse();
-        assertThat(ReportReviewEligibility.mayConclude(3L, 3L, 3L, 2L, ReportProvenance.SUFFICIENT, List.of(5L))).isTrue();
     }
 
     @Test

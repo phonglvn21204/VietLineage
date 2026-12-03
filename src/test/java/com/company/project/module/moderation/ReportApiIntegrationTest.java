@@ -85,21 +85,24 @@ class ReportApiIntegrationTest extends ReportIntegrationFixture {
         assertThat(content.path("description").asText()).isEqualTo(REPORT_TEXT);
         assertThat(content.toString()).doesNotContain("fullName", "email", "phone", "passwordHash", "authorId", "content\"");
         if ("POST".equals(type) || "CLAN_WEBSITE".equals(type)) {
-            send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 403);
-            receiptOnly(send(owner, "GET", managed(id), null, 200).path("data"));
+            JsonNode detail = send(owner, "GET", managed(id), null, 200).path("data");
+            assertThat(detail.at("/submittedContent/description").asText()).isEqualTo(REPORT_TEXT);
+            send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0,
+                    "expectedTargetVersion", detail.at("/review/currentTargetVersion").longValue()), 200);
         }
     }
 
     @Test
-    void ownerMayReportDraftButCannotReviewOwnSubmissionOrReadItAsReviewer() throws Exception {
+    void ownerMayReportDraftAndReviewOwnSubmission() throws Exception {
         website(false);
         Map<String, Object> body = createBody(Map.of("type", "CLAN_WEBSITE"));
         send(reader, "POST", reportBase, body, 404);
         long id = submit(owner, body);
-        send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 403);
-        receiptOnly(send(owner, "GET", managed(id), null, 200).path("data"));
+        send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 200);
+        assertThat(send(owner, "GET", managed(id), null, 200)
+                .at("/data/submittedContent/description").asText()).isEqualTo(REPORT_TEXT);
         assertThat(send(owner, "GET", own(id), null, 200).at("/data/submittedContent/description").asText()).isEqualTo(REPORT_TEXT);
-        send(owner, "GET", managed(id) + "/history", null, 404);
+        send(owner, "GET", managed(id) + "/history", null, 200);
     }
 
     @Test
@@ -226,18 +229,19 @@ class ReportApiIntegrationTest extends ReportIntegrationFixture {
     }
 
     @Test
-    void ownerConflictAndUnknownCoverageHideDetailHistoryAndQueueTextWithoutTerminalMutation() throws Exception {
+    void unknownCoverageStillAllowsReviewWithAuditContext() throws Exception {
         reportPolicy.known = false;
         long id = submit();
         JsonNode queue = send(owner, "GET", reportBase, null, 200).at("/data/content/0");
-        assertThat(queue.path("contentAvailable").booleanValue()).isFalse();
-        assertThat(queue.toString()).doesNotContain(REPORT_TEXT, "reasonCode", "target", "reporterId");
-        receiptOnly(send(owner, "GET", managed(id), null, 200).path("data"));
-        send(owner, "GET", managed(id) + "/history", null, 404);
-        send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 403);
+        assertThat(queue.path("contentAvailable").booleanValue()).isTrue();
+        assertThat(queue.path("reasonCode").asText()).isEqualTo("PROFILE_INACCURACY");
+        assertThat(send(owner, "GET", managed(id), null, 200)
+                .at("/data/submittedContent/description").asText()).isEqualTo(REPORT_TEXT);
+        send(owner, "GET", managed(id) + "/history", null, 200);
+        send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 200);
         reportPolicy.known = true;
-        send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 403);
-        assertThat(report(id).getStatus()).isEqualTo(ReportStatus.PENDING);
+        send(owner, "POST", managed(id) + "/conclusion", rejection(1, 0), 200);
+        assertThat(report(id).getStatus()).isEqualTo(ReportStatus.REJECTED);
     }
 
     @Test
@@ -247,11 +251,46 @@ class ReportApiIntegrationTest extends ReportIntegrationFixture {
         long id = submit(reader, body);
         assertThat(contextActors.findByHistoryReportIdOrderByIdAsc(id)).anyMatch(a -> a.getActorKind() == ReportActorKind.CONCERNED_OWNER
                 && a.getActor().getId().equals(owner.getId()));
-        send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 403);
+        send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 200);
         FamilyMember second = newMember(tree, "Synthetic second");
         reportPolicy.sourceActor = owner.getId();
         long secondId = submit(reader, createBody(Map.of("type", "FAMILY_MEMBER", "treeId", tree.getId(), "memberId", second.getId())));
-        send(owner, "POST", managed(secondId) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 403);
+        send(owner, "POST", managed(secondId) + "/start-review", Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 200);
+    }
+
+    @Test
+    void activeManagerCanConcludeAnotherUsersOwnerConcernOnRestrictedTarget() throws Exception {
+        User reporter = newUser();
+        membership(reporter, clan, MembershipStatus.ACTIVE);
+        Map<String, Object> body = createBody(memberTarget());
+        body.put("concernsOwner", true);
+        long id = submit(reporter, body);
+        tx(() -> em.find(FamilyMember.class, member.getId()).setVisibility(GenealogyVisibility.RESTRICTED));
+        send(reader, "GET", reportBase, null, 403);
+        tx(() -> {
+            ClanRole managerRole = ClanRole.builder().clan(clan).code(ClanRoleType.CLAN_MANAGER)
+                    .name("Synthetic manager").build();
+            em.persist(managerRole);
+            memberships.findByUserIdAndClanId(reader.getId(), clan.getId()).orElseThrow().setRole(managerRole);
+        });
+        JsonNode queue = send(reader, "GET", reportBase, null, 200).at("/data/content/0");
+        assertThat(queue.path("id").longValue()).isEqualTo(id);
+        assertThat(queue.path("contentAvailable").booleanValue()).isTrue();
+        JsonNode detail = send(reader, "GET", managed(id), null, 200).path("data");
+        assertThat(detail.at("/submittedContent/description").asText()).isEqualTo(REPORT_TEXT);
+        long targetVersion = detail.at("/review/currentTargetVersion").longValue();
+        send(reader, "GET", managed(id) + "/history", null, 200);
+        send(reader, "POST", managed(id) + "/start-review",
+                Map.of("expectedVersion", 0, "expectedTargetVersion", targetVersion), 200);
+        send(owner, "POST", managed(id) + "/conclusion", rejection(1, targetVersion), 403);
+        assertThat(send(reader, "POST", managed(id) + "/conclusion", rejection(1, targetVersion), 200)
+                .at("/data/status").asText()).isEqualTo("REJECTED");
+        assertThat(send(owner, "GET", managed(id), null, 200)
+                .at("/data/submittedContent/description").asText()).isEqualTo(REPORT_TEXT);
+        tx(() -> memberships.findByUserIdAndClanId(reader.getId(), clan.getId())
+                .orElseThrow().setStatus(MembershipStatus.INACTIVE));
+        send(reader, "GET", reportBase, null, 403);
+        send(reader, "GET", managed(id), null, 403);
     }
 
     @Test
@@ -263,9 +302,10 @@ class ReportApiIntegrationTest extends ReportIntegrationFixture {
         tx(() -> em.persist(MemberAccountLink.builder().familyTree(tree).member(em.getReference(FamilyMember.class, member.getId()))
                 .targetUser(owner).proposedBy(sourceActor).confirmedUser(owner).confirmedMember(em.getReference(FamilyMember.class, member.getId()))
                 .confirmedAt(LocalDateTime.now()).status(AccountLinkStatus.CONFIRMED).build()));
-        send(owner, "POST", managed(id) + "/conclusion", rejection(1, 0), 403);
-        receiptOnly(send(owner, "GET", managed(id), null, 200).path("data"));
-        assertThat(report(id).getStatus()).isEqualTo(ReportStatus.REVIEWING);
+        send(owner, "POST", managed(id) + "/conclusion", rejection(1, 0), 200);
+        assertThat(send(owner, "GET", managed(id), null, 200)
+                .at("/data/submittedContent/description").asText()).isEqualTo(REPORT_TEXT);
+        assertThat(report(id).getStatus()).isEqualTo(ReportStatus.REJECTED);
     }
 
     @Test

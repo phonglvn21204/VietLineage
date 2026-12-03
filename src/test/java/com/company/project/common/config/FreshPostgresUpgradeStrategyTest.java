@@ -186,7 +186,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26})
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28})
     void onlyExactOrderedFreshPrefixesThroughCurrentTargetAreAccepted(int prefix) throws Exception {
         history(prefix, false);
         strategy().migrate(flyway);
@@ -194,7 +194,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27})
+    @ValueSource(ints = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29})
     void emptyUnknownOrExtraHistoryCannotBroadenTheGuard(int prefix) throws Exception {
         history(prefix, true);
         assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class);
@@ -202,7 +202,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27})
+    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29})
     void localHistoryRequiresExplicitProfileAndExactPrefixes(int prefix) throws Exception {
         environment.setActiveProfiles("postgres", "postgres-fresh-upgrade", FreshPostgresUpgradeStrategy.LOCAL_PROFILE);
         when(config.getLocations()).thenReturn(new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
@@ -247,7 +247,8 @@ class FreshPostgresUpgradeStrategyTest {
             FreshPostgresUpgradeStrategy.SANDBOX_REFUND_SCRIPT, FreshPostgresUpgradeStrategy.EVENT_FINANCE_SCRIPT,
             FreshPostgresUpgradeStrategy.SANDBOX_PAYMENT_SCRIPT, FreshPostgresUpgradeStrategy.RESPONSIBILITY_SCRIPT,
             FreshPostgresUpgradeStrategy.COMMITTEE_LIFECYCLE_SCRIPT, FreshPostgresUpgradeStrategy.SUBSCRIPTION_SEPAY_SCRIPT, FreshPostgresUpgradeStrategy.THEME_SCRIPT, FreshPostgresUpgradeStrategy.PROFILE_SHARE_SCRIPT,
-            FreshPostgresUpgradeStrategy.SELECTION_SCRIPT, FreshPostgresUpgradeStrategy.POST_MEDIA_SCRIPT};
+            FreshPostgresUpgradeStrategy.SELECTION_SCRIPT, FreshPostgresUpgradeStrategy.POST_MEDIA_SCRIPT,
+            FreshPostgresUpgradeStrategy.REVIEW_SCRIPT};
         if (Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE)) {
             scripts = new String[]{FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
                 FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
@@ -261,7 +262,8 @@ class FreshPostgresUpgradeStrategyTest {
                 "V20__subscription_period_cancellation.sql", "V21__donation_sandbox_payments.sql",
                 "V22__event_responsible_user.sql", "V23__committee_term_lifecycle.sql",
                 "V24__subscription_sepay.sql", "V25__website_themes.sql", "V26__profile_shares.sql",
-                "V27__website_selection.sql", "V28__website_post_media.sql"};
+                "V27__website_selection.sql", "V28__website_post_media.sql",
+                "V29__report_owner_manager_review.sql"};
         }
         final String[] expectedScripts = scripts;
         int[] position = {-1};

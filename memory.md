@@ -1,5 +1,11 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-03 (Owner và CLAN_MANAGER ACTIVE được nhận xem xét/ghi kết luận phản ánh, kể cả `concernsOwner`, phản ánh do chính mình gửi và lịch sử actor xung đột. Quyền sửa gia phả vẫn qua luồng chỉnh sửa và bằng chứng hành động; không tự sửa dữ liệu khi kết luận.)
+> Verify: BE focused `mvn clean install` **158/158 PASS**, BUILD SUCCESS; migration V32/V28/V29 cho 5 lineage đã thử trên PostgreSQL local trong `BEGIN`/`ROLLBACK` (ALTER TABLE + CREATE FUNCTION PASS). FE typecheck, lint, Vitest **1439/1439 PASS**, build/build:mock/check:api-build PASS; Chromium API fixture **4/4 PASS**. PostgreSQL local đã apply V32 thành công, hai phản ánh cũ còn dữ liệu; người dùng xác nhận luồng đang chạy ổn sau restart BE.
+
+> Cập nhật lần cuối: 2026-12-03 (Owner và thành viên vai trò CLAN_MANAGER đang hoạt động đọc được nội dung phản ánh từ tài khoản khác, kể cả `concernsOwner`/`INDEPENDENT_REVIEW_REQUIRED`; giữ nguyên quyền ghi kết luận của owner và điều kiện kiểm duyệt độc lập.)
+> Verify: BE `mvn -B -Dtest=ReportOwnerReviewIntegrationTest,ReportApiIntegrationTest clean install` **45/45 PASS**, BUILD SUCCESS; FE typecheck, lint, Vitest **1439/1439 PASS**, build/build:mock/check:api-build PASS; Chromium API fixture phản ánh **4/4 PASS**. Chưa kiểm live BE+FE với DB đang chạy; cần khởi động lại BE để nhận code mới.
+
 > Cập nhật lần cuối: 2026-12-03 (Resolve conflict PR với `main`; BE giữ cả phần auth Google từ remote và test coverage, FE đã ưu tiên nguyên bản remote/main ở các file conflict.)
 > Verify sau merge: BE focused tests **44/44 PASS** và `GoogleLoginIntegrationTest` **13/13 PASS**; FE typecheck/lint và Vitest **1439/1439 PASS**. Hai file `tmp-*.cjs` ở FE vẫn là file tạm untracked, không đưa vào commit.
 
@@ -485,6 +491,10 @@
 Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs/codebase-report-2026-09-16.md`.
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
+
+- **Phản ánh xử lý 03/12 (thay thế trạng thái chỉ đọc bên dưới):** Owner và CLAN_MANAGER ACTIVE đọc/nhận xét/kết luận, kể cả phản ánh liên quan owner hoặc chính người xem xét. BE vẫn kiểm version, target còn hợp lệ, reviewer đã nhận, lịch sử/audit, và bằng chứng sửa dữ liệu cho RESOLVED. Migration mới V32 canonical/local, V28 fresh, V29 local-fresh cập nhật trigger/constraint; PostgreSQL local đã apply V32. Focused BE 158/158; FE 1439/1439 và Chromium 4/4 PASS.
+
+- **Phản ánh 03/12 (giai đoạn chỉ đọc, đã được thay thế):** Owner và CLAN_MANAGER ACTIVE được mở quyền đọc danh sách/chi tiết/lịch sử phản ánh. Nội dung còn hợp lệ không bị ẩn chỉ vì `INDEPENDENT_REVIEW_REQUIRED`. BE focused clean install 45/45 PASS; FE 1439 unit và 4 browser API fixture PASS.
 
 - ✅ **Google Account Linking (2026-12-02)**: Lần đầu gặp email trùng, người dùng xác nhận mật khẩu VietLineage. BE kiểm tra tài khoản đang hoạt động và email đã xác minh, khóa dòng lưu tài khoản để gắn Google `sub`, rồi cấp JWT/refresh cookie cho tài khoản đó. Test H2 scoped auth/profile 129/129 PASS, gồm 13 case Google login/link.
 
