@@ -21,7 +21,7 @@ public class WebsiteGuestAuthenticationGuard extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return !("GET".equals(request.getMethod()) && path.matches("/api/v1/public/clan-websites/[^/]+(?:/posts(?:/[^/]+(?:/media/[^/]+/download)?)?|/events|/albums(?:/[^/]+)?)?")
+        return !("GET".equals(request.getMethod()) && path.matches("/api/v1/public/clan-websites/[^/]+(?:/posts(?:/[^/]+(?:/media/[^/]+/download)?)?|/events|/albums(?:/[^/]+)?|/trees(?:/[^/]+(?:/graph|/members/[^/]+))?)?")
                 || "POST".equals(request.getMethod()) && path.matches("/api/v1/public/clan-websites/[^/]+/access"));
     }
 

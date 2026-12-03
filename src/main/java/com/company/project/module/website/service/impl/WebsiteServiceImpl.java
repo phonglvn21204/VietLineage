@@ -183,6 +183,7 @@ class WebsiteServiceImpl implements WebsiteService {
         List<Long> badEvents = request.eventIds().stream()
                 .filter(id -> !publishedEvent(id, clanId)).toList();
         if (!badTrees.isEmpty() || !badAlbums.isEmpty() || !badEvents.isEmpty()
+                || !request.treeIds().containsAll(request.guestTreeIds())
                 || !request.eventIds().containsAll(request.guestEventIds())
                 || !request.albumIds().containsAll(request.guestAlbumIds())) {
             log.warn("Rejected website selection clanId={} version={} badTrees={} badAlbums={} badEvents={}",
@@ -207,18 +208,19 @@ class WebsiteServiceImpl implements WebsiteService {
                 selection.treeIds().stream().filter(id -> belongsToClan(FamilyTree.class, id, clanId)).toList(),
                 selection.eventIds().stream().filter(id -> publishedEvent(id, clanId)).toList(),
                 selection.albumIds().stream().filter(id -> belongsToClan(MediaAlbum.class, id, clanId)).toList(),
-                selection.guestEventIds(), selection.guestAlbumIds());
+                selection.guestEventIds(), selection.guestAlbumIds(), selection.guestTreeIds());
     }
 
     private WebsiteSelectionResponse selectionOf(ClanWebsite website) {
         if (website.getSelectionJson() == null) {
-            return new WebsiteSelectionResponse(false, website.getVersion(), List.of(), List.of(), List.of(), List.of(), List.of());
+            return new WebsiteSelectionResponse(false, website.getVersion(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
         }
         try {
             WebsiteSelectionRequest selected = SELECTION_JSON.readValue(website.getSelectionJson(), WebsiteSelectionRequest.class);
             return new WebsiteSelectionResponse(true, website.getVersion(), selected.treeIds(), selected.eventIds(), selected.albumIds(),
                     selected.guestEventIds() == null ? List.of() : selected.guestEventIds(),
-                    selected.guestAlbumIds() == null ? List.of() : selected.guestAlbumIds());
+                    selected.guestAlbumIds() == null ? List.of() : selected.guestAlbumIds(),
+                    selected.guestTreeIds() == null ? List.of() : selected.guestTreeIds());
         } catch (JsonProcessingException ex) {
             throw WebsiteException.state();
         }

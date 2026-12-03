@@ -63,6 +63,9 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/public/profiles/*").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/public/clan-websites/*",
+                            "/api/v1/public/clan-websites/*/trees",
+                            "/api/v1/public/clan-websites/*/trees/*/graph",
+                            "/api/v1/public/clan-websites/*/trees/*/members/*",
                             "/api/v1/public/clan-websites/*/events",
                             "/api/v1/public/clan-websites/*/albums",
                             "/api/v1/public/clan-websites/*/albums/*",

@@ -9,11 +9,11 @@ import java.util.List;
 import java.util.Set;
 
 public record WebsiteSelectionRequest(long version, List<Long> treeIds, List<Long> eventIds, List<Long> albumIds,
-        List<Long> guestEventIds, List<Long> guestAlbumIds) {
+        List<Long> guestEventIds, List<Long> guestAlbumIds, List<Long> guestTreeIds) {
     public static WebsiteSelectionRequest parse(String raw) {
-        JsonNode body = WebsiteInput.parse(raw, Set.of("version", "treeIds", "eventIds", "albumIds", "guestEventIds", "guestAlbumIds"));
+        JsonNode body = WebsiteInput.parse(raw, Set.of("version", "treeIds", "eventIds", "albumIds", "guestEventIds", "guestAlbumIds", "guestTreeIds"));
         return new WebsiteSelectionRequest(WebsiteInput.version(body), ids(body, "treeIds"),
-                ids(body, "eventIds"), ids(body, "albumIds"), ids(body, "guestEventIds"), ids(body, "guestAlbumIds"));
+                ids(body, "eventIds"), ids(body, "albumIds"), ids(body, "guestEventIds"), ids(body, "guestAlbumIds"), ids(body, "guestTreeIds"));
     }
 
     private static List<Long> ids(JsonNode body, String field) {
