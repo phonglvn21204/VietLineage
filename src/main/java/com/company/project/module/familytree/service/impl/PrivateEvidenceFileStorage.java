@@ -28,6 +28,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -87,10 +88,12 @@ class PrivateEvidenceFileStorage implements EvidenceFileStorage {
                     .forEach(
                             (name, values) -> {
                                 if (!name.equalsIgnoreCase("host")) {
-                                    headers.put(name, String.join(",", values));
+                                    headers.put(
+                                            name.toLowerCase(Locale.ROOT),
+                                            String.join(",", values));
                                 }
                             });
-            headers.put("Content-Type", contentType);
+            headers.put("content-type", contentType);
             return new EvidenceFileResponse(
                     put.url().toString(), "PUT", put.expiration(), headers, null);
         } catch (RuntimeException ex) {

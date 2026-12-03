@@ -37,6 +37,7 @@ import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.ObjectVersion;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
+import java.util.Locale;
 import java.util.UUID;
 
 class PrivateEvidenceFileStorageTest {
@@ -67,7 +68,13 @@ class PrivateEvidenceFileStorageTest {
                 storage.upload(
                         key.replace("evidence/", "evidence-pending/"), "application/pdf", 100);
         assertThat(upload.url()).contains("X-Amz-Expires=300");
-        assertThat(upload.requiredHeaders()).containsEntry("Content-Type", "application/pdf");
+        assertThat(upload.requiredHeaders()).containsEntry("content-type", "application/pdf");
+        assertThat(
+                        upload.requiredHeaders().keySet().stream()
+                                .map(name -> name.toLowerCase(Locale.ROOT))
+                                .distinct()
+                                .count())
+                .isEqualTo(upload.requiredHeaders().size());
         verifyNoInteractions(client);
     }
 
