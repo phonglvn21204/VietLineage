@@ -1,5 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-03 (Resolve conflict PR với `main`; BE giữ cả phần auth Google từ remote và test coverage, FE đã ưu tiên nguyên bản remote/main ở các file conflict.)
+> Verify sau merge: BE focused tests **44/44 PASS** và `GoogleLoginIntegrationTest` **13/13 PASS**; FE typecheck/lint và Vitest **1439/1439 PASS**. Hai file `tmp-*.cjs` ở FE vẫn là file tạm untracked, không đưa vào commit.
+
 > Cập nhật lần cuối: 2026-12-03 (Mở rộng unit/regression tests cho validator và support của event finance, profile share, notification, subscription, platform-admin và user; giữ lại batch coverage audit/auth/clan/donation/event/familytree/website.)
 > Verify: `mvn -B -Dtest=PlatformAdminInputTest,AdminUserInputTest,EventFinanceInputCoverageTest,ProfileShareInputTest,SubscriptionInputTest,NotificationInputTest,AuditValidatorTest,AuthValueServiceTest,RefreshCookieSupportTest,ClanAuthorizationTest,DonationValidatorTest,PatchRequestParserTest,EvidenceObjectKeyValidatorTest,WebsiteSlugGeneratorTest,RelativeOrderTest,EventResponsibleInputTest clean install` **44/44 PASS**, BUILD SUCCESS. JaCoCo targeted line coverage: EventFinanceInput 84.3%, PlatformAdminInput 87.7%, SubscriptionInput 91.9%, NotificationInput 96.4%, ProfileShareInput 85.5%; một số lớp đạt 100% line như AuditEntryValidator, RefreshCookieSupport, EventResponsibleInput, RelativeOrder và WebsiteSlugGenerator. Full suite vẫn chưa tuyên bố xanh do các lỗi nền migration-history/H2/PostgreSQL native-concurrency đã ghi nhận trước đó.
 
