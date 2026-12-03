@@ -38,28 +38,30 @@ class ReportOwnerReviewIntegrationTest extends ReportIntegrationFixture {
         assertThat(detail.path("submittedContent").path("description").asText()).isEqualTo(REPORT_TEXT);
         assertThat(contextActors.findByHistoryReportIdOrderByIdAsc(id))
                 .noneMatch(actor -> actor.getActor().getId().equals(owner.getId()));
-        assertThat(start(id).path("status").asText()).isEqualTo("REVIEWING");
-        assertThat(send(owner, "POST", managed(id) + "/conclusion", rejection(1, 0), 200)
+        long targetVersion = detail.at("/review/currentTargetVersion").longValue();
+        assertThat(send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0,
+                "expectedTargetVersion", targetVersion), 200).at("/data/status").asText()).isEqualTo("REVIEWING");
+        assertThat(send(owner, "POST", managed(id) + "/conclusion", rejection(1, targetVersion), 200)
                 .at("/data/status").asText()).isEqualTo("REJECTED");
         assertThat(members.findById(member.getId()).orElseThrow().getVersion()).isZero();
     }
 
     @Test
-    void ownerExplicitlyConcernedCannotReadOrReview() throws Exception {
+    void ownerExplicitlyConcernedCanReadAndConclude() throws Exception {
         var body = createBody(memberTarget());
         body.put("concernsOwner", true);
-        assertBlocked(submit(reader, body));
+        assertReviewable(submit(reader, body));
     }
 
     @Test
-    void ownerCannotReviewTheirOwnSubmission() throws Exception {
-        assertBlocked(submit(owner, createBody(memberTarget())));
+    void ownerCanConcludeTheirOwnSubmission() throws Exception {
+        assertReviewable(submit(owner, createBody(memberTarget())));
     }
 
     @Test
-    void ownerWhoPublishedTheTargetIsStillConflicted() throws Exception {
+    void ownerWhoPublishedTheTargetCanConclude() throws Exception {
         website(true);
-        assertBlocked(submit(reader, createBody(Map.of("type", "CLAN_WEBSITE"))));
+        assertReviewable(submit(reader, createBody(Map.of("type", "CLAN_WEBSITE"))));
     }
 
     @Test
@@ -72,16 +74,19 @@ class ReportOwnerReviewIntegrationTest extends ReportIntegrationFixture {
         }).when(assessmentPolicy).assess(any(ReportTargetSnapshot.class));
         long id = submit();
         useRuntimeAssessment();
-        assertBlocked(id);
+        assertReviewable(id);
         assertThat(contextActors.findByHistoryReportIdOrderByIdAsc(id))
                 .anyMatch(actor -> "DEV_POLICY".equals(actor.getSourceKind()));
     }
 
-    private void assertBlocked(long id) throws Exception {
+    private void assertReviewable(long id) throws Exception {
         var detail = send(owner, "GET", managed(id), null, 200).path("data");
-        assertThat(detail.path("reviewAvailability").asText()).isEqualTo("INDEPENDENT_REVIEW_REQUIRED");
-        assertThat(detail.path("submittedContent").isNull() || !detail.has("submittedContent")).isTrue();
-        error(owner, "POST", managed(id) + "/start-review",
-                Map.of("expectedVersion", 0, "expectedTargetVersion", 0), 403, "REPORT_REVIEW_FORBIDDEN");
+        assertThat(detail.path("reviewAvailability").asText()).isEqualTo("AVAILABLE");
+        assertThat(detail.at("/submittedContent/description").asText()).isEqualTo(REPORT_TEXT);
+        long targetVersion = detail.at("/review/currentTargetVersion").longValue();
+        assertThat(send(owner, "POST", managed(id) + "/start-review", Map.of("expectedVersion", 0,
+                "expectedTargetVersion", targetVersion), 200).at("/data/status").asText()).isEqualTo("REVIEWING");
+        assertThat(send(owner, "POST", managed(id) + "/conclusion", rejection(1, targetVersion), 200)
+                .at("/data/status").asText()).isEqualTo("REJECTED");
     }
 }

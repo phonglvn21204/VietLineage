@@ -157,7 +157,7 @@ class ReportPostgresApiConcurrencyTest extends ReportIntegrationFixture {
                 await(release);
             }
             return clan;
-        }).when(access).owner(eq(owner.getId()), eq(clan.getId()));
+        }).when(access).reviewerReader(eq(owner.getId()), eq(clan.getId()));
         Runnable revoke = () -> tx(() -> {
             revoker.set(pid());
             Clan current = em.find(Clan.class, clan.getId(), LockModeType.PESSIMISTIC_WRITE);
