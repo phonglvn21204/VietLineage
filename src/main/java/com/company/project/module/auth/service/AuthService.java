@@ -1,6 +1,7 @@
 package com.company.project.module.auth.service;
 
 import com.company.project.module.auth.dto.request.*;
+import com.company.project.module.auth.dto.request.GoogleLinkRequest;
 import com.company.project.module.auth.dto.response.LoginResponse;
 import com.company.project.module.auth.dto.response.RefreshResponse;
 import com.company.project.module.auth.dto.response.VerifyResetOtpResponse;
@@ -13,6 +14,8 @@ public interface AuthService {
     LoginResponse login(LoginRequest request);
 
     LoginResponse googleLogin(GoogleLoginRequest request);
+
+    LoginResponse linkGoogleAccount(GoogleLinkRequest request);
 
     RefreshResponse refresh(RefreshRequest request);
 

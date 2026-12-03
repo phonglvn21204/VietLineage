@@ -1,6 +1,6 @@
 package com.company.project.module.auth.service.impl;
 
-import com.company.project.common.exception.DuplicateResourceException;
+import com.company.project.module.auth.exception.GoogleAccountLinkException;
 import com.company.project.module.auth.service.GoogleIdentity;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
@@ -34,8 +34,9 @@ public class GoogleAccountProvisioningService {
             return existing.get();
         }
         if (userRepository.existsByEmail(identity.email())) {
-            throw new DuplicateResourceException(
-                    "Account already exists. Sign in with your existing method");
+            // The matching subject might have been provisioned since the first read.
+            return userRepository.findIdByGoogleSubject(identity.subject())
+                    .orElseThrow(GoogleAccountLinkException::required);
         }
         byte[] randomPassword = new byte[32];
         RANDOM.nextBytes(randomPassword);

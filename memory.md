@@ -20,6 +20,8 @@
 > Cập nhật lần cuối: 2026-12-02 (Cho chủ dòng họ chọn cây gia phả cho khách; thêm API khách đọc danh sách cây, phả đồ và hồ sơ, lọc lại quyền mỗi lần đọc.)
 > TRẠNG THÁI: `guestTreeIds` là tập con của `treeIds`, dữ liệu cũ mặc định không chia sẻ. API khách dùng quyền website PUBLIC/PROTECTED, chỉ trả hồ sơ `MEMBERS_ONLY` chưa lưu trữ/xóa định danh và quan hệ `ACCEPTED`, `MEMBERS_ONLY`; hồ sơ `RESTRICTED` trả 404. FE có ô “Cho khách xem” cho cây, tab Phả đồ công khai và hồ sơ chi tiết; cảnh báo công khai cả người còn sống. Không migration.
 > Verify: BE JDK21 `mvn -B clean install -Dtest=WebsiteIntegrationTest,WebsiteSharingIntegrationTest,WebsitePostMediaIntegrationTest,CommitteeTermApiIntegrationTest,ClanCommitteeTermIntegrationTest -Dvietlineage.build.directory=target/guest-tree-final` **59/59 PASS**, BUILD SUCCESS. FE typecheck/lint và Vitest **1436/1436 PASS**; Playwright website **24/24 PASS** (gồm ca cây khách 1280×720), ca cây chạy lại sau chỉnh hồ sơ **1/1 PASS**. Chưa kiểm live FE+BE/DB; `format:check` toàn FE còn 861 file cũ, file sửa đã qua Prettier. Cần BE restart và owner lưu lựa chọn cây trước khi trang đang chạy hiển thị.
+> Cập nhật lần cuối: 2026-12-02 (Xử lý email trùng khi đăng nhập Google. `POST /api/v1/auth/google` trả `GOOGLE_ACCOUNT_LINK_REQUIRED` để FE hiển thị bước xác nhận. `POST /api/v1/auth/google/link` kiểm tra Google ID token cùng mật khẩu VietLineage và liên kết vào tài khoản hiện có.)
+> Verify BE: `mvn -B clean install -Dvietlineage.build.directory=target/google-account-link-20261202 -Duser.timezone=UTC` scoped 8 lớp test auth/profile **129/129 PASS**, 0 fail/error/skip, `BUILD SUCCESS`; log `target/google-account-link-20261202.log`. Đã kiểm thử giữ ID/hồ sơ/quyền, cấp phiên qua cơ chế hiện có và từ chối mật khẩu sai, tài khoản chưa xác minh/không hoạt động, liên kết xung đột. Tái sử dụng `users.google_subject` và unique constraint hiện hữu. Chưa chạy full suite/PostgreSQL native hoặc Google thật.
 
 > Cập nhật lần cuối: 2026-12-02 (Tách quyền tài khoản khỏi chức vụ nhiệm kỳ trên FE; đổi tab thành “Nhiệm kỳ & chức vụ”. BE thêm DELETE `/api/v1/clans/{clanId}/committee-terms/{termId}/appointments/{appointmentId}` chỉ cho owner gỡ chức vụ ở nhiệm kỳ DRAFT, không xóa tài khoản/hồ sơ.)
 > TRẠNG THÁI: FE tạo bản nháp, thêm người giữ chức và xác nhận bỏ người khỏi bản nháp; nhiệm kỳ CURRENT/PAST không hiện nút bỏ. BE khóa clan và kiểm DRAFT dưới transaction, ghi audit; không đổi migration. FE bảng tài khoản chỉ giữ quyền truy cập, trạng thái và thao tác.
@@ -480,6 +482,8 @@
 Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs/codebase-report-2026-09-16.md`.
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
+
+- ✅ **Google Account Linking (2026-12-02)**: Lần đầu gặp email trùng, người dùng xác nhận mật khẩu VietLineage. BE kiểm tra tài khoản đang hoạt động và email đã xác minh, khóa dòng lưu tài khoản để gắn Google `sub`, rồi cấp JWT/refresh cookie cho tài khoản đó. Test H2 scoped auth/profile 129/129 PASS, gồm 13 case Google login/link.
 
 - **Restoration model 26/11:** adapter Cloudflare không còn chỉ nhận `flux-2-klein-9b`; dùng model không rỗng từ `RESTORATION_AI_MODEL`. Focused clean install Cloudflare/Gemini/restoration integration 30/30 PASS; chỉ test local/mock, cần restart BE và kiểm provider thật trước khi xác nhận phục hồi thành công với model khác.
 
