@@ -1,5 +1,6 @@
 package com.company.project.module.invitation.controller;
 
+import com.company.project.common.exception.ValidationException;
 import com.company.project.common.response.ApiResponse;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.invitation.dto.request.CreateInvitationRequest;
@@ -8,7 +9,6 @@ import com.company.project.module.invitation.enums.InvitationStatus;
 import com.company.project.module.invitation.service.InvitationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/invitations")
 @RequiredArgsConstructor
-@Slf4j
 public class InvitationController {
     private final InvitationService invitationService;
 
@@ -44,8 +43,23 @@ public class InvitationController {
             @RequestParam(required = false) InvitationStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = page(page, size);
         return ApiResponse.success(invitationService.getInvitationsByClan(clanId, status, pageable));
+    }
+
+    @GetMapping("/me")
+    public ApiResponse<PageResponse<InvitationResponse>> mine(
+            @RequestParam(required = false) InvitationStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.success(invitationService.getMyInvitations(status, page(page, size)));
+    }
+
+    private Pageable page(int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ValidationException("Invalid invitation page or size");
+        }
+        return PageRequest.of(page, size, Sort.by("id").descending());
     }
 
     @PostMapping("/code/{code}/accept")

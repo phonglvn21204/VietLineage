@@ -38,6 +38,11 @@ public class SubscriptionController {
         return ApiResponse.success(service.plans());
     }
 
+    @GetMapping("/restoration-packages")
+    public ApiResponse<List<SubscriptionPlanResponse>> restorationPackages() {
+        return ApiResponse.success(service.restorationPackages());
+    }
+
     @GetMapping("/subscriptions/{code}")
     public ApiResponse<SubscriptionPlanResponse> plan(@PathVariable String code) {
         return ApiResponse.success(service.plan(code));
@@ -51,6 +56,17 @@ public class SubscriptionController {
             @RequestBody String body, HttpServletRequest request) {
         SubscriptionInput.contentType(contentType);
         return ApiResponse.created(service.create(clanId, SubscriptionInput.order(body), key, request.getRemoteAddr()));
+    }
+
+    @PostMapping("/clans/{clanId}/restoration-package-orders")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<SubscriptionOrderResponse> createRestorationPackageOrder(@PathVariable Long clanId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @RequestHeader(value = "Content-Type", required = false) String contentType,
+            @RequestBody String body, HttpServletRequest request) {
+        SubscriptionInput.contentType(contentType);
+        return ApiResponse.created(service.createRestorationPackageOrder(clanId,
+                SubscriptionInput.order(body), key, request.getRemoteAddr()));
     }
 
     @GetMapping("/clans/{clanId}/subscription-orders")

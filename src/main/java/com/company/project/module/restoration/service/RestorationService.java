@@ -16,6 +16,7 @@ public interface RestorationService {
     RestorationUploadResponse uploadStatus(Long clanId, Long uploadId);
     RestorationUploadResponse finalizeUpload(Long clanId, Long uploadId, long version);
     RestorationResponse create(Long clanId, RestorationCreateRequest request, String key);
+    RestorationResponse retry(Long clanId, Long requestId, String key);
     RestorationResponse detail(Long clanId, Long id);
     RestorationResponse cancel(Long clanId, Long id, long version);
     PageResponse<RestorationResponse> list(Long clanId, RestorationStatus status, int page, int size);

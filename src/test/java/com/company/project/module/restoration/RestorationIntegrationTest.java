@@ -144,6 +144,7 @@ class RestorationIntegrationTest extends GenealogyTestFixture {
         verify(provider, times(1)).restore(any(), any(), any());
     }
 
+
     @Test
     void lastSlotIdempotencyAndDisabledReplay() throws Exception {
         var source = source();
@@ -178,6 +179,7 @@ class RestorationIntegrationTest extends GenealogyTestFixture {
         assertThat(usage().path("reserved").asLong()).isEqualTo(1);
         verify(provider, times(2)).restore(any(), any(), any());
     }
+
 
     @Test
     void storageAcknowledgementLossRecoversSameOutputWithoutResubmit() throws Exception {

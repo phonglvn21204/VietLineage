@@ -2,13 +2,14 @@
 
 > Nguồn: `module/invitation/controller/InvitationController.java`, DTO, `InvitationServiceImpl.java`, entity `Invitation.java`.
 > Ngày: 2026-10-19.
+> Cập nhật 2026-12-04: thêm hộp lời mời cá nhân, gán vai trò mặc định và lưu trạng thái quá hạn.
 
 ## Tổng quan
 
-`InvitationController` có **6 endpoint**, tất cả yêu cầu JWT.
+`InvitationController` có **7 endpoint**, tất cả yêu cầu JWT.
 
 - Chỉ **owner clan** được tạo lời mời và xem danh sách lời mời của clan.
-- Lời mời được gửi tới **email**; mã `inviteCode` sinh tự động (12 ký tự hex uppercase từ UUID). **Backend không gửi email** trong module này — FE phải tự gửi link/mã cho người được mời.
+- Lời mời gắn với **email**; mã `inviteCode` sinh tự động (12 ký tự hex uppercase từ UUID). Người đã đăng nhập đúng email xem được lời mời tại `GET /api/v1/invitations/me`. Backend chưa gửi email ra ngoài.
 - Lời mời có hiệu lực **7 ngày** (`expiredAt = now + 7 days`).
 - Người nhận phải đăng nhập bằng tài khoản có **email trùng** `inviteeEmail` để xem/accept/decline.
 - Các lời mời cũ (trước khi hardening) có `trustedIssuance=false` → luôn 403.
@@ -34,6 +35,7 @@ Owner:
   GET  /api/v1/invitations?clanId=...&status=PENDING
 
 Người được mời (đã đăng nhập đúng email):
+  GET  /api/v1/invitations/me?status=PENDING
   GET  /api/v1/invitations/code/{code}
   POST /api/v1/invitations/code/{code}/accept
   POST /api/v1/invitations/code/{code}/decline
@@ -132,7 +134,7 @@ Người được mời (đã đăng nhập đúng email):
 | `code` | string | Có | `inviteCode` 12 ký tự |
 
 - Response thành công: **HTTP 200**, `ApiResponse<InvitationResponse>`.
-- Lỗi: 401; 403 `ACCESS_DENIED`; 404 `RESOURCE_NOT_FOUND` (`Invitation with code <code>`).
+- Lỗi: 401; 403 `ACCESS_DENIED`; 404 `RESOURCE_NOT_FOUND` (không trả lại mã trong thông báo lỗi).
 
 ---
 
@@ -147,7 +149,7 @@ Người được mời (đã đăng nhập đúng email):
 | `clanId` | number (Long) | Có | — | `@RequestParam Long clanId` (thiếu → 400) |
 | `status` | `InvitationStatus` | Không | — | `PENDING`, `ACCEPTED`, `DECLINED`, `EXPIRED`, `CANCELLED`; sai enum → 400 |
 | `page` | int | Không | `0` | Bắt đầu từ 0 |
-| `size` | int | Không | `20` | Không validate giới hạn |
+| `size` | int | Không | `20` | 1–100 |
 
 - Response thành công: **HTTP 200**, `ApiResponse<PageResponse<InvitationResponse>>`:
 
@@ -182,9 +184,18 @@ Người được mời (đã đăng nhập đúng email):
 
 ---
 
+## 4a. GET /api/v1/invitations/me: Lời mời gửi cho tôi
+
+- JWT của tài khoản `ACTIVE`; backend lấy email và ID từ tài khoản đang đăng nhập, không nhận `userId`/email từ client.
+- Chỉ liệt kê lời mời tin cậy có email khớp (không phân biệt hoa thường, bỏ khoảng trắng đầu/cuối) và `inviteeId` trống hoặc đúng caller. Lọc `status` tùy chọn, sắp xếp `id DESC`.
+- Query: `status` tùy chọn; `page` mặc định 0; `size` mặc định 20, tối đa 100.
+- Trả `ApiResponse<PageResponse<InvitationResponse>>`; dùng `inviteCode` trong kết quả để xem trước, chấp nhận hoặc từ chối.
+
+---
+
 ## 5. POST /api/v1/invitations/code/{code}/accept: Chấp nhận lời mời
 
-- Chuyển lời mời sang `ACCEPTED` và tạo membership `ACTIVE` cho caller.
+- Chuyển lời mời sang `ACCEPTED` và tạo membership `ACTIVE` với vai trò `CLAN_MEMBER` cho caller.
 - Xác thực/quyền: Có — JWT; caller phải đúng người được mời (email trùng, và `inviteeId` nếu có); lời mời phải `trustedIssuance=true`.
 - Path params:
 
@@ -198,15 +209,13 @@ Người được mời (đã đăng nhập đúng email):
 
 | HTTP | errorCode | Khi nào |
 |------|-----------|---------|
-| 400 | `VALIDATION_ERROR` | Lời mời không còn `PENDING` (`Invitation is no longer pending: <code>`) hoặc đã hết hạn (`Invitation has expired: <code>`) |
+| 400 | `VALIDATION_ERROR` | Lời mời không còn `PENDING` hoặc đã hết hạn; lỗi không chứa mã mời |
 | 401 | `UNAUTHORIZED` | JWT thiếu/hết hạn |
 | 403 | `ACCESS_DENIED` | Lời mời untrusted/không gửi cho account này |
 | 404 | `RESOURCE_NOT_FOUND` | Mã không tồn tại |
 | 409 | `DUPLICATE_RESOURCE` | Đã có membership (bất kỳ status) với clan (`Membership already exists`) — lời mời **vẫn PENDING** do transaction rollback |
 
-- Lưu ý cho FE:
-  - Membership tạo bởi accept **không gán role** (`role_id = null`) trong code hiện tại. Nếu UI cần role, owner phải gọi `PUT /clans/{id}/members/{userId}/role` sau.
-  - Lời mời hết hạn khi accept sẽ bị set `EXPIRED` (transaction `noRollbackFor` không áp dụng ở đây — trạng thái EXPIRED có thể bị rollback cùng exception; `[CẦN XÁC NHẬN]` hành vi thực tế khi đọc lại).
+- Khi accept lời mời đã quá hạn, trạng thái `EXPIRED` được lưu dù API trả 400.
 
 ---
 
@@ -231,6 +240,4 @@ Người được mời (đã đăng nhập đúng email):
 ## Điểm cần xác nhận
 
 - `[CẦN XÁC NHẬN]` Không có API hủy lời mời (`CANCELLED`) dù enum có giá trị này.
-- `[CẦN XÁC NHẬN]` Membership sau accept có `role_id = null` (xem `InvitationServiceImpl.java:133-135`) — có phải chủ đích?
-- `[CẦN XÁC NHẬN]` Backend không gửi email lời mời; FE tự chia sẻ `inviteCode`.
-- `[CẦN XÁC NHẬN]` Khi accept lời mời hết hạn, status `EXPIRED` được save trước khi ném `ValidationException`; transaction mặc định rollback nên có thể không được lưu. Cần kiểm chứng bằng test/DB.
+- `[CẦN XÁC NHẬN]` Backend không gửi email lời mời; người đã có tài khoản xem qua `/me`, còn link/mã có thể được chia sẻ ngoài hệ thống.

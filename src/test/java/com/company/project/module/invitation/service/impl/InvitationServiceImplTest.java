@@ -4,8 +4,11 @@ import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.entity.ClanRole;
+import com.company.project.module.clan.enums.ClanRoleType;
 import com.company.project.module.clan.repository.ClanMembershipRepository;
 import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.repository.ClanRoleRepository;
 import com.company.project.module.clan.service.ClanAuthorization;
 import com.company.project.module.invitation.dto.request.CreateInvitationRequest;
 import com.company.project.module.invitation.dto.response.InvitationResponse;
@@ -34,6 +37,7 @@ class InvitationServiceImplTest {
     @Mock ClanRepository clanRepository;
     @Mock UserRepository userRepository;
     @Mock ClanMembershipRepository membershipRepository;
+    @Mock ClanRoleRepository roleRepository;
     @Mock InvitationMapper invitationMapper;
     @Mock ClanAuthorization clanAuthorization;
     @InjectMocks InvitationServiceImpl service;
@@ -47,6 +51,8 @@ class InvitationServiceImplTest {
                 .status(InvitationStatus.PENDING).build();
         when(invitationRepository.findLockedByInviteCode("XYZ789")).thenReturn(Optional.of(invite));
         when(clanAuthorization.caller()).thenReturn(invitee);
+        when(roleRepository.findByClanIdAndCode(1L, ClanRoleType.CLAN_MEMBER))
+                .thenReturn(Optional.of(ClanRole.builder().id(4L).clan(clan).code(ClanRoleType.CLAN_MEMBER).build()));
         when(invitationRepository.save(invite)).thenReturn(invite);
         when(invitationMapper.toResponse(invite)).thenAnswer(i -> InvitationResponse.builder()
                 .id(1L).inviteCode("XYZ789").status(invite.getStatus()).build());

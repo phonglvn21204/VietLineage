@@ -15,6 +15,8 @@ public interface InvitationService {
 
     PageResponse<InvitationResponse> getInvitationsByClan(Long clanId, InvitationStatus status, Pageable pageable);
 
+    PageResponse<InvitationResponse> getMyInvitations(InvitationStatus status, Pageable pageable);
+
     InvitationResponse acceptInvitation(String inviteCode);
 
     InvitationResponse declineInvitation(String inviteCode);

@@ -47,9 +47,9 @@
 
 ## 04 — Invitation (4)
 
-- [ ] Khi accept lời mời hết hạn, status `EXPIRED` được save trước khi ném `ValidationException`; transaction mặc định rollback nên có thể không được lưu (`noRollbackFor` không áp dụng ở đây). Hành vi thực tế cần kiểm chứng bằng test/DB. — `04-invitation.md:209, 236`
+- [x] Accept lời mời hết hạn lưu `EXPIRED` bằng `noRollbackFor`, đã kiểm bằng HTTP/DB test ngày 2026-12-04.
 - [ ] Không có API hủy lời mời (`CANCELLED`) dù enum có giá trị này. — `04-invitation.md:233`
-- [ ] Membership sau accept có `role_id = null` (xem `InvitationServiceImpl.java:133-135`) — có phải chủ đích? — `04-invitation.md:234`
+- [x] Accept lời mời gán `CLAN_MEMBER`, đã kiểm bằng HTTP/DB test ngày 2026-12-04.
 - [ ] Backend không gửi email lời mời; FE tự chia sẻ `inviteCode`. — `04-invitation.md:235`
 
 ## 05 — Familytree

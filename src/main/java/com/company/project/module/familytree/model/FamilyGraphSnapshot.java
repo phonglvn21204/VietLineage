@@ -81,7 +81,24 @@ public record FamilyGraphSnapshot(
             LocalDate earliestDeath,
             LocalDate latestDeath,
             boolean archived,
-            Long mergedIntoId) {
+            Long mergedIntoId,
+            String avatarUrl) {
+        public Node(
+                Long id,
+                String fullName,
+                Gender gender,
+                LifeStatus lifeStatus,
+                Integer birthYear,
+                LocalDate earliestBirth,
+                LocalDate latestBirth,
+                LocalDate earliestDeath,
+                LocalDate latestDeath,
+                boolean archived,
+                Long mergedIntoId) {
+            this(id, fullName, gender, lifeStatus, birthYear, earliestBirth, latestBirth,
+                    earliestDeath, latestDeath, archived, mergedIntoId, null);
+        }
+
         public static Node from(FamilyMember m) {
             var birth =
                     m.getBirthDate() == null
@@ -104,7 +121,8 @@ public record FamilyGraphSnapshot(
                     death == null ? null : death.earliest(),
                     death == null ? null : death.latest(),
                     m.isArchived(),
-                    m.getMergedInto() == null ? null : m.getMergedInto().getId());
+                    m.getMergedInto() == null ? null : m.getMergedInto().getId(),
+                    m.getAvatarUrl());
         }
     }
 

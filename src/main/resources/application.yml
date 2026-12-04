@@ -65,6 +65,8 @@ server:
   forward-headers-strategy: NONE
 
 app:
+  event-reminders:
+    enabled: true
   subscription:
     payment-provider: ${SUBSCRIPTION_PAYMENT_PROVIDER:SEPAY}
     sepay:

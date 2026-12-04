@@ -58,6 +58,14 @@ public class RestorationController {
                 .data(service.create(clanId, RestorationInput.create(body), key)).timestamp(LocalDateTime.now()).build();
     }
 
+    @PostMapping("/restoration-requests/{id}/retry")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public ApiResponse<RestorationResponse> retry(@PathVariable Long clanId, @PathVariable Long id,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        return ApiResponse.<RestorationResponse>builder().status(202).message("Accepted")
+                .data(service.retry(clanId, id, key)).timestamp(LocalDateTime.now()).build();
+    }
+
     @GetMapping("/restoration-requests")
     public ApiResponse<PageResponse<RestorationResponse>> list(@PathVariable Long clanId,
             @RequestParam(required = false) RestorationStatus status,

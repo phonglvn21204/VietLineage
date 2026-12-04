@@ -27,8 +27,11 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
 
     Page<Invitation> findByClanIdAndStatus(Long clanId, InvitationStatus status, Pageable pageable);
 
-    Page<Invitation> findByInviteeEmail(String inviteeEmail, Pageable pageable);
-
-    Page<Invitation> findByInviteeId(Long inviteeId, Pageable pageable);
+    @Query("select i from Invitation i where i.trustedIssuance = true "
+            + "and lower(trim(i.inviteeEmail)) = :email "
+            + "and (i.invitee is null or i.invitee.id = :callerId) "
+            + "and (:status is null or i.status = :status)")
+    Page<Invitation> findMine(@Param("callerId") Long callerId, @Param("email") String email,
+            @Param("status") InvitationStatus status, Pageable pageable);
 }
 
