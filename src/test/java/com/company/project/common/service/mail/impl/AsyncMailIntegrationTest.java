@@ -1,15 +1,14 @@
 package com.company.project.common.service.mail.impl;
 
 import com.company.project.common.service.mail.MailService;
+import com.company.project.common.service.mail.MailDeliveryException;
+import com.company.project.common.service.mail.ResendEmailClient;
 import com.company.project.module.auth.repository.EmailVerificationOtpRepository;
 import com.company.project.module.auth.service.AuthService;
 import com.company.project.module.auth.service.MailQueueOutageGuard;
 import com.company.project.module.user.dto.request.CreateUserRequest;
 import com.company.project.module.user.repository.UserRepository;
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,15 +17,12 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
-import org.springframework.mail.MailSendException;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
-import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
@@ -39,16 +35,16 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-/** Real application executor and transactions; only the SMTP connection is mocked. */
-@SpringBootTest(properties = "spring.mail.username=no-reply@example.test")
+/** Real application executor and transactions; the Resend HTTP client is mocked. */
+@SpringBootTest(properties = "app.mail.resend.from=VietLineage <no-reply@example.test>")
 @AutoConfigureMockMvc
 @Timeout(20)
 class AsyncMailIntegrationTest {
@@ -70,13 +66,7 @@ class AsyncMailIntegrationTest {
     @Qualifier("taskExecutor")
     private Executor executor;
     @MockBean
-    private JavaMailSenderImpl mailSender;
-
-    @BeforeEach
-    void mockSmtp() {
-        when(mailSender.createMimeMessage()).thenAnswer(invocation ->
-                new MimeMessage(Session.getInstance(new Properties())));
-    }
+    private ResendEmailClient resendEmailClient;
 
     @AfterEach
     void drainWorkerBeforeMockReset() {
@@ -86,45 +76,45 @@ class AsyncMailIntegrationTest {
     }
 
     @Test
-    void registrationReturnsWhileSmtpIsBlocked_andWorkerSeesCommittedAccount() throws Exception {
+    void registrationReturnsWhileResendIsBlocked_andWorkerSeesCommittedAccount() throws Exception {
         String email = uniqueEmail();
-        CountDownLatch smtpEntered = new CountDownLatch(1);
-        CountDownLatch releaseSmtp = new CountDownLatch(1);
+        CountDownLatch resendEntered = new CountDownLatch(1);
+        CountDownLatch releaseResend = new CountDownLatch(1);
         AtomicReference<Boolean> committed = new AtomicReference<>(false);
         AtomicReference<String> workerThread = new AtomicReference<>();
         doAnswer(invocation -> {
             workerThread.set(Thread.currentThread().getName());
             committed.set(userRepository.findByEmail(email)
                     .map(user -> !otpRepository.findByUserId(user.getId()).isEmpty()).orElse(false));
-            smtpEntered.countDown();
-            if (!releaseSmtp.await(10, TimeUnit.SECONDS)) {
-                throw new IllegalStateException("test SMTP latch timed out");
+            resendEntered.countDown();
+            if (!releaseResend.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("test Resend latch timed out");
             }
             return null;
-        }).when(mailSender).send(any(MimeMessage.class));
+        }).when(resendEmailClient).send(eq(email), anyString(), anyString(), anyString());
 
         ExecutorService requests = Executors.newSingleThreadExecutor();
         try {
             Future<Integer> response = requests.submit(() -> registerHttp(email));
-            assertThat(smtpEntered.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(resendEntered.await(5, TimeUnit.SECONDS)).isTrue();
             assertThat(response.get(2, TimeUnit.SECONDS)).isEqualTo(201);
-            assertThat(releaseSmtp.getCount()).isEqualTo(1);
+            assertThat(releaseResend.getCount()).isEqualTo(1);
             assertThat(committed.get()).isTrue();
             assertThat(workerThread.get()).startsWith("async-");
         } finally {
-            releaseSmtp.countDown();
+            releaseResend.countDown();
             requests.shutdownNow();
         }
     }
 
     @Test
-    void smtpFailure_keepsUnverifiedAccountAndOtp() throws Exception {
+    void resendFailure_keepsUnverifiedAccountAndOtp() throws Exception {
         String email = uniqueEmail();
-        doThrow(new MailSendException("simulated SMTP failure"))
-                .when(mailSender).send(any(MimeMessage.class));
+        doThrow(new MailDeliveryException("simulated Resend failure"))
+                .when(resendEmailClient).send(anyString(), anyString(), anyString(), anyString());
         assertThat(registerHttp(email)).isEqualTo(201);
         drainWorkerBeforeMockReset();
-        verify(mailSender).send(any(MimeMessage.class));
+        verify(resendEmailClient).send(eq(email), anyString(), anyString(), anyString());
         var user = userRepository.findByEmail(email).orElseThrow();
         assertThat(user.isEmailVerified()).isFalse();
         assertThat(otpRepository.findByUserId(user.getId())).hasSize(1)
@@ -140,11 +130,11 @@ class AsyncMailIntegrationTest {
             request.setPassword("Password1");
             request.setFullName("Async Test");
             authService.register(request);
-            verifyNoInteractions(mailSender);
+            verifyNoInteractions(resendEmailClient);
             status.setRollbackOnly();
         });
         drainWorkerBeforeMockReset();
-        verifyNoInteractions(mailSender);
+        verifyNoInteractions(resendEmailClient);
         assertThat(userRepository.findByEmail(email)).isEmpty();
     }
 
@@ -152,10 +142,10 @@ class AsyncMailIntegrationTest {
     void passwordResetMail_waitsForCommit() {
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             mailService.sendPasswordResetOtp("async@example.test", "123456");
-            verifyNoInteractions(mailSender);
+            verifyNoInteractions(resendEmailClient);
         });
         drainWorkerBeforeMockReset();
-        verify(mailSender).send(any(MimeMessage.class));
+        verify(resendEmailClient).send(eq("async@example.test"), anyString(), anyString(), anyString());
     }
 
     @Test
@@ -196,7 +186,7 @@ class AsyncMailIntegrationTest {
             assertThat(pool.getQueue().remainingCapacity()).isZero();
             assertThat(registerHttp(email)).isEqualTo(503);
             assertThat(userRepository.findByEmail(email)).isEmpty();
-            verifyNoInteractions(mailSender);
+            verifyNoInteractions(resendEmailClient);
         } finally {
             release.countDown();
             mailQueueOutageGuard.markUp();

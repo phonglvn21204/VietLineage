@@ -128,7 +128,7 @@ try {
     Set-RunEnvironment 'JDK_JAVA_OPTIONS' $null
     Set-RunEnvironment 'JWT_SECRET' (New-RunSecret)
     Set-RunEnvironment 'OTP_PEPPER' (New-RunSecret)
-    Set-RunEnvironment 'MAIL_HOST' '127.0.0.1'
+    Set-RunEnvironment 'RESEND_API_KEY' $null
     foreach ($name in @([Environment]::GetEnvironmentVariables('Process').Keys | Where-Object { $_ -like 'APP_STORAGE_S3_*' })) {
         Set-RunEnvironment $name $null
     }

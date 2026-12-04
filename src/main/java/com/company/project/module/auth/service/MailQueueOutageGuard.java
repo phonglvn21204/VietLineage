@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Remembers queue admission failures so recovery endpoints answer uniformly
  * before looking up an address. Cleared by successful queue admission or
- * after the quiet window. SMTP failures happen asynchronously and do not
+ * after the quiet window. Resend failures happen asynchronously and do not
  * affect this flag or roll back an accepted request.
  */
 @Component

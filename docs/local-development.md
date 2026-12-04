@@ -35,7 +35,7 @@ Ba tài khoản ACTIVE, đã xác minh email, dùng chung mật khẩu tại `LO
 | `reader@vietlineage.test` | Thành viên ACTIVE, đọc dữ liệu MEMBERS_ONLY |
 | `outsider@vietlineage.test` | Không thuộc clan; dùng kiểm tra từ chối truy cập |
 
-Không gửi email/SMS khi seed; mật khẩu lưu BCrypt bằng pgcrypto. Health SMTP được tắt riêng trong Compose vì stack này không cấu hình tài khoản mail.
+Không gửi email/SMS khi seed; mật khẩu lưu BCrypt bằng pgcrypto. Resend chỉ gửi khi tiến trình được cấu hình `RESEND_API_KEY` và `RESEND_FROM_EMAIL`. Trên Render, đặt hai biến này ở Environment của backend; `RESEND_FROM_EMAIL` phải là sender thuộc domain đã xác minh trong Resend. Không dùng lại `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` hoặc `MAIL_PASSWORD`.
 
 | Cây | ID | Vocabulary / chiều cháu | Base ID hồ sơ |
 |---|---:|---|---:|
@@ -106,7 +106,7 @@ docker compose --env-file .env.docker down
 
 `down` dừng stack và giữ volumes. Script smoke không in password/JWT/signed URL; mỗi lần tạo một ảnh public và một evidence riêng để tránh ghi đè file đã VERIFIED. Vì vậy số evidence/object tăng sau khi chạy smoke; seed ban đầu vẫn có 3 evidence metadata.
 
-Nếu muốn chạy backend bằng IDE, chỉ dựng hạ tầng bằng `Start-LocalDev.ps1 -InfrastructureOnly`. Cấu hình profile `postgres`, DB_URL=`jdbc:postgresql://localhost:15432/vietlineage_local`, DB_USER=`vietlineage`, DB_PASS/JWT_SECRET/OTP_PEPPER từ các biến tương ứng trong `.env.docker`. Storage dùng endpoint và presigner-endpoint `http://localhost:19000`, region `us-east-1`, path-style true, bucket/access key/secret như Compose; tắt mail health. Sau khi IDE migrate xong, dùng lệnh seed ở trên (`--no-deps`). Nếu Docker backend đang chạy, dừng riêng service `backend` trước khi đổi sang IDE. Script không tự import `.env.docker` vào tiến trình IDE.
+Nếu muốn chạy backend bằng IDE, chỉ dựng hạ tầng bằng `Start-LocalDev.ps1 -InfrastructureOnly`. Cấu hình profile `postgres`, DB_URL=`jdbc:postgresql://localhost:15432/vietlineage_local`, DB_USER=`vietlineage`, DB_PASS/JWT_SECRET/OTP_PEPPER từ các biến tương ứng trong `.env.docker`. Storage dùng endpoint và presigner-endpoint `http://localhost:19000`, region `us-east-1`, path-style true, bucket/access key/secret như Compose. Sau khi IDE migrate xong, dùng lệnh seed ở trên (`--no-deps`). Nếu Docker backend đang chạy, dừng riêng service `backend` trước khi đổi sang IDE. Script không tự import `.env.docker` vào tiến trình IDE.
 
 ## Kết quả thực chạy ngày 04/10/2026
 

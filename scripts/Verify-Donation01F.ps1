@@ -210,7 +210,7 @@ try {
     Set-RunEnvironment 'SPRING_CONFIG_LOCATION' 'classpath:/application.yml'
     Set-RunEnvironment 'JWT_SECRET' (New-RunSecret)
     Set-RunEnvironment 'OTP_PEPPER' (New-RunSecret)
-    Set-RunEnvironment 'MAIL_HOST' '127.0.0.1'
+    Set-RunEnvironment 'RESEND_API_KEY' $null
     Set-RunEnvironment 'STORAGE_PRIVATE_BUCKET_CONFIRMED' 'false'
     Set-RunEnvironment 'DONATION_HTTP_E2E' 'true'
     Set-RunEnvironment 'WEBSITE_HTTP_E2E' $(if ($VerifyWebsite) { 'true' } else { $null })

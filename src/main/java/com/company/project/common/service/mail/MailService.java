@@ -3,9 +3,9 @@ package com.company.project.common.service.mail;
 
 public interface MailService {
     /**
-     * Queues a password-reset OTP. SMTP runs in the background after commit;
-     * rollback cancels delivery. Queue rejection throws MailException before
-     * commit, but an SMTP failure cannot roll back an accepted request.
+     * Queues a password-reset OTP. Resend runs in the background after commit;
+     * rollback cancels delivery. Queue rejection throws MailDeliveryException
+     * before commit, but a provider failure cannot roll back an accepted request.
      */
     void sendPasswordResetOtp(String toEmail, String otp);
 
