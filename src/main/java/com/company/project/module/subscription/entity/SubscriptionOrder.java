@@ -79,6 +79,10 @@ public class SubscriptionOrder extends BaseEntity {
     private String paymentVirtualAccount;
     private String paymentHolderName;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "restoration_period_id")
+    private ClanSubscriptionPeriod restorationPeriod;
+
     public boolean isSePay() {
         return "SEPAY".equals(paymentProvider);
     }

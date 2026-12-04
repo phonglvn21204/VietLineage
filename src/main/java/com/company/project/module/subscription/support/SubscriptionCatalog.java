@@ -24,6 +24,10 @@ public class SubscriptionCatalog {
         return validatedBenefits(plan);
     }
 
+    public boolean isRestorationPackage(PlanBenefits benefits) {
+        return benefits.maxTrees() == 0 && benefits.maxMembers() == 0 && benefits.maxRetroRestorations() > 0;
+    }
+
     public PlanBenefits validatedBenefits(Subscription plan) {
         if (plan.getPrice() == null
                 || plan.getPrice().compareTo(BigDecimal.ZERO) <= 0

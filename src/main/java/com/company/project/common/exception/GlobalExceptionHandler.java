@@ -24,7 +24,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException ex, HttpServletRequest request) {
-        log.error("Business error [{}] at {}: {}", ex.getErrorCode(), request.getRequestURI(), ex.getMessage());
+        log.error("Business error [{}] at {}: {}", ex.getErrorCode(), safePath(request), ex.getMessage());
         HttpStatus status = ex.getHttpStatus() != null ? ex.getHttpStatus() : HttpStatus.BAD_REQUEST;
         ApiResponse<Void> body = ApiResponse.error(status.value(), ex.getMessage());
         body.setErrorCode(ex.getErrorCode());
@@ -37,7 +37,7 @@ public class GlobalExceptionHandler {
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getFieldErrors()
                 .forEach(e -> errors.put(e.getField(), e.getDefaultMessage()));
-        log.error("Validation failed at {}: {}", request.getRequestURI(), errors);
+        log.error("Validation failed at {}: {}", safePath(request), errors);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(HttpStatus.BAD_REQUEST.value(), "Validation failed", errors));
     }
@@ -48,7 +48,7 @@ public class GlobalExceptionHandler {
         Map<String, String> errors = new HashMap<>();
         ex.getConstraintViolations()
                 .forEach(v -> errors.put(v.getPropertyPath().toString(), v.getMessage()));
-        log.error("Constraint violation at {}: {}", request.getRequestURI(), errors);
+        log.error("Constraint violation at {}: {}", safePath(request), errors);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(HttpStatus.BAD_REQUEST.value(), "Validation failed", errors));
     }
@@ -57,7 +57,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleMail(MailException ex, HttpServletRequest request) {
         // Generic on purpose: never confirm whether the address exists, and
         // queue admission failures roll back the OTP transaction.
-        log.error("Mail delivery failed at {}: {}", request.getRequestURI(), ex.getMessage());
+        log.error("Mail delivery failed at {}: {}", safePath(request), ex.getMessage());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(ApiResponse.error(HttpStatus.SERVICE_UNAVAILABLE.value(),
                         "Email service temporarily unavailable"));
@@ -69,16 +69,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnreadableBody(
             HttpMessageNotReadableException ex, HttpServletRequest request) {
-        log.warn("Invalid JSON request body at {}", request.getRequestURI());
+        log.warn("Invalid JSON request body at {}", safePath(request));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(HttpStatus.BAD_REQUEST.value(), "Invalid request body"));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleFallback(Exception ex, HttpServletRequest request) {
-        log.error("Unhandled error at {}: {}", request.getRequestURI(), ex.getMessage(), ex);
+        log.error("Unhandled error at {}: {}", safePath(request), ex.getMessage(), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.error(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Internal server error"));
+    }
+
+    private String safePath(HttpServletRequest request) {
+        return request.getRequestURI().replaceFirst("(/api/v1/invitations/code/)[^/]+", "$1[redacted]");
     }
 }
 

@@ -47,6 +47,7 @@
 | 36 | invitation | InvitationController | GET | `/api/v1/invitations` | Có | JWT | query: clanId, status, page, size | `ApiResponse<PageResponse<InvitationResponse>>` |
 | 37 | invitation | InvitationController | POST | `/api/v1/invitations/code/{code}/accept` | Có | JWT | — | `ApiResponse<InvitationResponse>` |
 | 38 | invitation | InvitationController | POST | `/api/v1/invitations/code/{code}/decline` | Có | JWT | — | `ApiResponse<InvitationResponse>` |
+| 38a | invitation | InvitationController | GET | `/api/v1/invitations/me` | Có | Tài khoản nhận lời mời | query: status, page, size | `ApiResponse<PageResponse<InvitationResponse>>` |
 | 39 | storage | StorageController | POST | `/api/v1/storage/presigned-upload-url` | Có | JWT | `PresignedUploadRequest` | `ApiResponse<PresignedUploadResponse>` |
 | 40 | location | LocationController | GET | `/api/v1/clans/{clanId}/locations` | Có | JWT (member/owner) | query: page, size, type | `ApiResponse<PageResponse<LocationResponse>>` |
 | 41 | location | LocationController | GET | `/api/v1/clans/{clanId}/locations/{locationId}` | Có | JWT (member/owner) | — | `ApiResponse<LocationResponse>` |

@@ -41,7 +41,8 @@ public record FamilyGraphResponse(
             LocalDate earliestDeath,
             LocalDate latestDeath,
             boolean archived,
-            Long mergedIntoId) {}
+            Long mergedIntoId,
+            String avatarUrl) {}
 
     public record Bounds(
             GenealogyCalendar calendar,

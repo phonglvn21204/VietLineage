@@ -23,7 +23,7 @@
 | [`01-auth.md`](01-auth.md) | Đăng ký/đăng nhập/refresh/logout/quên mật khẩu/OTP | 12 |
 | [`02-user.md`](02-user.md) | Hồ sơ cá nhân, đổi mật khẩu, xác minh SĐT | 8 |
 | [`03-clan.md`](03-clan.md) | Clan, thành viên, vai trò, chuyển quyền sở hữu Clan | 12 |
-| [`04-invitation.md`](04-invitation.md) | Lời mời tham gia clan | 6 |
+| [`04-invitation.md`](04-invitation.md) | Lời mời tham gia clan | 7 |
 | [Subscription backend](../subscription-backend-2026-10-21.md) | Gói, đơn VNPay sandbox, IPN, quyền sử dụng, quota và đơn hàng clan | 9 |
 | [`05-familytree-integration-guide.md`](05-familytree-integration-guide.md) | Hướng dẫn tích hợp toàn module theo luồng màn hình | Tổng hợp hướng dẫn |
 | [`05-familytree-trees-members.md`](05-familytree-trees-members.md) | Cây gia phả, thành viên, tìm kiếm, quan hệ họ hàng, đồ thị | 16 |

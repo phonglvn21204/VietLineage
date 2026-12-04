@@ -1,5 +1,18 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-05 (Điều chỉnh Dockerfile cho Render: mặc định chạy profile `postgres` và bind vào cổng `PORT` do nền tảng cấp.)
+> Verify: Docker build PASS (Maven package trong builder stage, tests skipped theo Dockerfile); chạy app image với PostgreSQL 17 tạm trên `PORT=10000`, Flyway khởi tạo schema và `/actuator/health` trả `200 UP`. Mail health indicator tùy chọn được tắt để thiếu SMTP không làm health endpoint báo DOWN. Container kiểm tra đã dọn.
+
+> Cập nhật lần cuối: 2026-12-05 (Thêm gói mua lượt phục hồi ảnh do admin cấu hình; lượt cộng vào kỳ subscription đang hiệu lực và hết hạn theo kỳ đó. Thêm chạy lại yêu cầu phục hồi đã FAILED, với xác nhận giữ một lượt quota.)
+> Verify: FE typecheck, lint các file liên quan, Prettier và production build **PASS**. Full FE lint còn báo lỗi ở hai `tmp-*.cjs` có sẵn ngoài thay đổi. BE chưa build/test được do thiếu `mvn` và `mvnw.cmd`; không chạy test suite. Migration forward-only đã tạo cho cả 5 lineage, chưa apply database.
+
+> Cập nhật lần cuối: 2026-12-04 (Phả đồ API trả `avatarUrl` trong node để panel thành viên hiện đúng ảnh profile; hộp xuất phả đồ treo có 4 họa tiết rồng có sẵn và hỗ trợ tải/bỏ ảnh trang trí riêng. Runtime đã bật `app.event-reminders.enabled=true`; lời mời có hộp thư `/api/v1/invitations/me` và accept tạo vai trò `CLAN_MEMBER`.)
+> Verify: FE typecheck/lint/Prettier và production build **PASS**; lời mời + nhắc lịch BE focused **56/56 PASS** theo lần verify trước. Phần BE graph-photo chưa chạy `FamilyGraphMapperTest` vì môi trường hiện không có `mvn`/`mvnw.cmd`; cần chạy lại test focused khi có Maven. Test profile vẫn cố ý đặt scheduler `false`.
+
+
+> Cập nhật lần cuối: 2026-12-04 (Lời mời: thêm GET `/api/v1/invitations/me` chỉ trả lời mời đúng tài khoản, accept gán `CLAN_MEMBER`, lời mời quá hạn lưu `EXPIRED`, che mã mời khỏi log/lỗi. Bật `app.event-reminders.enabled=true` trong cấu hình chạy; test giữ scheduler tắt.)
+> Verify: BE focused `mvn -B -Dtest=InvitationServiceImplTest,InvitationIntegrationTest,NotificationReminderIntegrationTest,NotificationConcurrencyTest,NotificationSchedulerTest,DonationNotificationIntegrationTest -Dvietlineage.build.directory=target/invitation-reminder-fix-20261204 clean install` **56/56 PASS**, BUILD SUCCESS (JDK21/H2); `git diff --check` PASS. Chưa chạy full suite/PostgreSQL hoặc backend đang chạy, chưa commit/push.
+
 > Cập nhật lần cuối: 2026-12-03 (Owner và CLAN_MANAGER ACTIVE được nhận xem xét/ghi kết luận phản ánh, kể cả `concernsOwner`, phản ánh do chính mình gửi và lịch sử actor xung đột. Quyền sửa gia phả vẫn qua luồng chỉnh sửa và bằng chứng hành động; không tự sửa dữ liệu khi kết luận.)
 > Verify: BE focused `mvn clean install` **158/158 PASS**, BUILD SUCCESS; migration V32/V28/V29 cho 5 lineage đã thử trên PostgreSQL local trong `BEGIN`/`ROLLBACK` (ALTER TABLE + CREATE FUNCTION PASS). FE typecheck, lint, Vitest **1439/1439 PASS**, build/build:mock/check:api-build PASS; Chromium API fixture **4/4 PASS**. PostgreSQL local đã apply V32 thành công, hai phản ánh cũ còn dữ liệu; người dùng xác nhận luồng đang chạy ổn sau restart BE.
 
@@ -492,6 +505,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- **Lời mời và nhắc lịch 04/12:** API `/invitations/me` phân trang, lọc email + account ID, không trả lời mời `trustedIssuance=false`; accept lưu membership `CLAN_MEMBER`; accept/decline quá hạn lưu `EXPIRED`; mã không còn trong log nghiệp vụ/HTTP error và đường dẫn lỗi được che khi log. Scheduler Event mặc định bật trong main config, tắt trong test config; focused 56/56 PASS trên H2. Không gửi email lời mời, không thay DB/migration.
+
 - **Phản ánh xử lý 03/12 (thay thế trạng thái chỉ đọc bên dưới):** Owner và CLAN_MANAGER ACTIVE đọc/nhận xét/kết luận, kể cả phản ánh liên quan owner hoặc chính người xem xét. BE vẫn kiểm version, target còn hợp lệ, reviewer đã nhận, lịch sử/audit, và bằng chứng sửa dữ liệu cho RESOLVED. Migration mới V32 canonical/local, V28 fresh, V29 local-fresh cập nhật trigger/constraint; PostgreSQL local đã apply V32. Focused BE 158/158; FE 1439/1439 và Chromium 4/4 PASS.
 
 - **Phản ánh 03/12 (giai đoạn chỉ đọc, đã được thay thế):** Owner và CLAN_MANAGER ACTIVE được mở quyền đọc danh sách/chi tiết/lịch sử phản ánh. Nội dung còn hợp lệ không bị ẩn chỉ vì `INDEPENDENT_REVIEW_REQUIRED`. BE focused clean install 45/45 PASS; FE 1439 unit và 4 browser API fixture PASS.
@@ -829,6 +844,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
+- **Lời mời/nhắc lịch:** nối FE với `/api/v1/invitations/me`; kiểm scheduler và inbox trên backend/DB đang chạy sau restart có kiểm soát. Chưa verify PostgreSQL native hoặc toàn bộ BE suite cho thay đổi 04/12.
+
 - **Theme website:** triển khai migration đúng lineage sau kiểm tra/backup DB; cập nhật SPRING_FLYWAY_TARGET nếu env đang pin phiên bản cũ. FE tích hợp API danh mục/config là việc riêng chưa làm. Cần kiểm PostgreSQL16 và xử lý riêng lỗi baseline Committee/SePay trước khi tuyên bố full suite xanh.
 
 - 17/11 — User đã yêu cầu commit/push phần phân công giỗ BE main và FE codex/donation-sepay-refunds kèm fix donation snapshot. Kiểm secret 48 file không có finding; không đưa .env, backup DB, log hoặc credentials vào Git. Các kết quả test phía trên đã chạy trên source hiện tại; không chạy lại code không đổi.
@@ -920,6 +937,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 10. **Production hardening**: outbox lưu bền/tự retry nếu cần phục hồi mail sau restart; rate-limit dùng store chia sẻ (Redis). Gửi mail nền bằng queue RAM đã triển khai ngày 26/10 theo lựa chọn của người dùng.
 
 ## LỖI ĐÃ BIẾT / RỦI RO
+
+- **Lời mời 04/12:** email ngoài hệ thống vẫn không được gửi; tài khoản đã đăng nhập xem qua `/me`. Race giữa accept của hai mã khác nhau và add-member cùng user/clan chưa có test PostgreSQL native ở lượt này; DB có unique membership. Mã trong URL vẫn có thể xuất hiện ở access log của proxy ngoài app nếu proxy ghi URI thô.
 
 - **Verify 26/11:** full H2 source theme 2776/2779 PASS; Committee migration trailing blank mismatch và 2 SePay expected SP_* actual FREE. Baseline HEAD full cũng fail Committee + 1 SePay (2742/2744 PASS), chạy riêng SePay lại pass 19/19: chưa kết luận nguyên nhân/tính ổn định. Không đổi SQL cũ để làm xanh test.
 
@@ -1055,6 +1074,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
+
+- **04/12 theo yêu cầu user:** `app.event-reminders.enabled=true` trong cấu hình chính; test config đặt false để bộ test chủ động điều khiển worker. Không thay thông báo event thành email/push/SMS hoặc tự đưa lời mời vào bảng notification chung.
 
 - **Restoration model 26/11:** user yêu cầu bỏ kiểm tra chỉ cho phép 9B. Không hardcode allowlist tên model Cloudflare; giữ credential, HTTPS, revision/prompt và model không rỗng. Việc chấp nhận cấu hình không bảo đảm model hỗ trợ định dạng input/output của adapter; không tự đổi model hoặc bật worker trong .env.
 

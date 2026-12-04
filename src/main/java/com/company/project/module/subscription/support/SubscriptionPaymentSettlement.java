@@ -19,6 +19,19 @@ public class SubscriptionPaymentSettlement {
     /** Caller holds clan then order locks and has validated provider evidence. */
     @Transactional(propagation = Propagation.MANDATORY)
     public ClanSubscriptionPeriod apply(SubscriptionOrder order, Clan clan, String transactionNo) {
+        if (isRestorationPackage(order)) {
+            if (order.getRestorationPeriod() == null) {
+                return null;
+            }
+            var target = periods.current(clan.getId(), Instant.now())
+                    .filter(period -> period.getId().equals(order.getRestorationPeriod().getId()));
+            if (target.isEmpty()) {
+                return null;
+            }
+            order.setOrderState(SubscriptionOrderState.PAID);
+            order.setProviderTransactionNo(transactionNo);
+            return target.get();
+        }
         var last = periods.findFirstByClanIdOrderByEndsAtDesc(clan.getId());
         Instant now = Instant.now();
         if (last.isPresent() && last.get().getEndsAt().isAfter(now)
@@ -32,5 +45,11 @@ public class SubscriptionPaymentSettlement {
         order.setOrderState(SubscriptionOrderState.PAID);
         order.setProviderTransactionNo(transactionNo);
         return period;
+    }
+
+    private boolean isRestorationPackage(SubscriptionOrder order) {
+        return order.getMaxTreesSnapshot() != null && order.getMaxTreesSnapshot() == 0
+                && order.getMaxMembersSnapshot() != null && order.getMaxMembersSnapshot() == 0
+                && order.getMaxRetroRestorationsSnapshot() != null && order.getMaxRetroRestorationsSnapshot() > 0;
     }
 }

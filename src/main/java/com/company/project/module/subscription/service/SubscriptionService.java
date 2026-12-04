@@ -12,8 +12,11 @@ import java.util.Map;
 
 public interface SubscriptionService {
     List<SubscriptionPlanResponse> plans();
+    List<SubscriptionPlanResponse> restorationPackages();
     SubscriptionPlanResponse plan(String code);
     SubscriptionOrderResponse create(Long clanId, CreateSubscriptionOrderRequest request, String key, String clientIp);
+    SubscriptionOrderResponse createRestorationPackageOrder(Long clanId, CreateSubscriptionOrderRequest request,
+            String key, String clientIp);
     PageResponse<SubscriptionOrderResponse> orders(int page, int size, String clientIp);
     PageResponse<SubscriptionOrderResponse> clanOrders(Long clanId, int page, int size, String clientIp);
     SubscriptionOrderResponse order(Long orderId, String clientIp);

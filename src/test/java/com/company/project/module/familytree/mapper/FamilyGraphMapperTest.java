@@ -40,7 +40,8 @@ class FamilyGraphMapperTest {
                         null,
                         null,
                         false,
-                        null);
+                        null,
+                        "https://cdn.example/avatar.png");
         var bounds =
                 new FamilyGraphSnapshot.Bounds(
                         GenealogyCalendar.SOLAR,
@@ -94,8 +95,10 @@ class FamilyGraphMapperTest {
                         "earliestDeath",
                         "latestDeath",
                         "archived",
-                        "mergedIntoId");
+                        "mergedIntoId",
+                        "avatarUrl");
         assertThat(person.path("earliestBirth").asText()).isEqualTo("1900-01-02");
+        assertThat(person.path("avatarUrl").asText()).isEqualTo("https://cdn.example/avatar.png");
         var relationship = json.path("edges").get(0);
         assertThat(relationship.path("parent").asBoolean()).isTrue();
         assertThat(relationship.path("partnership").asBoolean(true)).isFalse();

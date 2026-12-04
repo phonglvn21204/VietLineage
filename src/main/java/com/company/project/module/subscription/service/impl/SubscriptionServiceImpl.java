@@ -86,18 +86,44 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
     @Override
     public List<SubscriptionPlanResponse> plans() {
         access.caller();
-        return plans.findBySaleEnabledTrueOrderByIdAsc().stream().map(this::planResponse).toList();
+        return plans.findBySaleEnabledTrueOrderByIdAsc().stream()
+                .filter(plan -> !catalog.isRestorationPackage(catalog.benefits(plan)))
+                .map(this::planResponse).toList();
+    }
+
+    @Override
+    public List<SubscriptionPlanResponse> restorationPackages() {
+        access.caller();
+        return plans.findBySaleEnabledTrueOrderByIdAsc().stream()
+                .filter(plan -> catalog.isRestorationPackage(catalog.benefits(plan)))
+                .map(this::planResponse).toList();
     }
 
     @Override
     public SubscriptionPlanResponse plan(String code) {
         access.caller();
-        return planResponse(plans.findByCodeAndSaleEnabledTrue(code).orElseThrow(SubscriptionException::unavailable));
+        Subscription plan = plans.findByCodeAndSaleEnabledTrue(code).orElseThrow(SubscriptionException::unavailable);
+        if (catalog.isRestorationPackage(catalog.benefits(plan))) {
+            throw SubscriptionException.unavailable();
+        }
+        return planResponse(plan);
     }
 
     @Override
     @Transactional
     public SubscriptionOrderResponse create(Long clanId, CreateSubscriptionOrderRequest request, String key, String clientIp) {
+        return createOrder(clanId, request, key, clientIp, false);
+    }
+
+    @Override
+    @Transactional
+    public SubscriptionOrderResponse createRestorationPackageOrder(Long clanId, CreateSubscriptionOrderRequest request,
+            String key, String clientIp) {
+        return createOrder(clanId, request, key, clientIp, true);
+    }
+
+    private SubscriptionOrderResponse createOrder(Long clanId, CreateSubscriptionOrderRequest request, String key,
+            String clientIp, boolean restorationPackageOrder) {
         if (request == null || request.planCode() == null || !request.planCode().matches("[A-Za-z0-9_-]{2,100}")
                 || request.planVersion() == null || request.planVersion() < 0
                 || key == null || !key.matches("[A-Za-z0-9_-]{8,64}")) {
@@ -105,7 +131,8 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
         }
         Clan clan = access.owner(clanId, true);
         User buyer = access.caller();
-        String digest = digest(clanId + ":" + request.planCode() + ":" + request.planVersion());
+        String digest = digest(clanId + ":" + (restorationPackageOrder ? "RESTORATION_PACKAGE:" : "")
+                + request.planCode() + ":" + request.planVersion());
         var existing = orders.findByBuyerIdAndIdempotencyKey(buyer.getId(), key);
         if (existing.isPresent()) {
             SubscriptionOrder order = existing.get();
@@ -144,16 +171,28 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
             throw SubscriptionException.version();
         }
         PlanBenefits benefits = catalog.benefits(plan);
-        var last = periods.findFirstByClanIdOrderByEndsAtDesc(clanId);
-        if (!settings.isRenewalsEnabled() && last.isPresent() && last.get().getEndsAt().isAfter(Instant.now())) {
-            throw SubscriptionException.state();
-        }
-        if (last.isPresent() && last.get().getEndsAt().isAfter(Instant.now())
-                && !plan.getCode().equals(last.get().getOrder().getPlanCodeSnapshot())) {
-            throw SubscriptionException.state();
+        boolean packageProduct = catalog.isRestorationPackage(benefits);
+        if (packageProduct != restorationPackageOrder) {
+            throw SubscriptionException.unavailable();
         }
         Instant checkoutCreatedAt = Instant.now();
+        ClanSubscriptionPeriod restorationPeriod = null;
+        if (restorationPackageOrder) {
+            restorationPeriod = periods.current(clanId, checkoutCreatedAt).orElseThrow(SubscriptionException::state);
+        } else {
+            var last = periods.findFirstByClanIdOrderByEndsAtDesc(clanId);
+            if (!settings.isRenewalsEnabled() && last.isPresent() && last.get().getEndsAt().isAfter(checkoutCreatedAt)) {
+                throw SubscriptionException.state();
+            }
+            if (last.isPresent() && last.get().getEndsAt().isAfter(checkoutCreatedAt)
+                    && !plan.getCode().equals(last.get().getOrder().getPlanCodeSnapshot())) {
+                throw SubscriptionException.state();
+            }
+        }
         Instant expires = checkoutCreatedAt.plusSeconds(settings.getCheckoutTtlMinutes() * 60L);
+        if (restorationPeriod != null && restorationPeriod.getEndsAt().isBefore(expires)) {
+            expires = restorationPeriod.getEndsAt();
+        }
         SubscriptionOrder order = SubscriptionOrder.builder()
                 .buyer(buyer).clan(clan).subscription(plan).orderCode(useSePay ? "VLS" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase(Locale.ROOT)
                         : "S" + UUID.randomUUID().toString().replace("-", ""))
@@ -163,7 +202,8 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
                 .maxTreesSnapshot(benefits.maxTrees()).maxMembersSnapshot(benefits.maxMembers())
                 .maxRetroRestorationsSnapshot(benefits.maxRetroRestorations()).planNameSnapshot(plan.getName())
                 .settingsVersion(settings.getVersion()).checkoutCreatedAt(checkoutCreatedAt)
-                .paymentExpiresAt(expires).paymentProvider(useSePay ? "SEPAY" : "VNPAY").build();
+                .paymentExpiresAt(expires).paymentProvider(useSePay ? "SEPAY" : "VNPAY")
+                .restorationPeriod(restorationPeriod).build();
         if (useSePay) {
             sepay.snapshot(order);
         }

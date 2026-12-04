@@ -21,6 +21,10 @@ public interface SubscriptionOrderRepository extends JpaRepository<SubscriptionO
     Optional<SubscriptionOrder> findByOrderCode(String orderCode);
     boolean existsByProviderTransactionNo(String transactionNo);
 
+    @Query("select coalesce(sum(o.maxRetroRestorationsSnapshot), 0) from SubscriptionOrder o "
+            + "where o.restorationPeriod.id = :periodId and o.orderState = :state")
+    Long sumRestorationCredits(@Param("periodId") Long periodId, @Param("state") SubscriptionOrderState state);
+
     @Query("select o.clan.id from SubscriptionOrder o where o.orderCode = :code and o.orderState is not null")
     Optional<Long> findModernClanIdByOrderCode(@Param("code") String orderCode);
 

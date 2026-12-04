@@ -258,6 +258,27 @@ public class RestorationServiceImpl implements RestorationService {
     }
 
     @Override
+    public RestorationResponse retry(Long clanId, Long requestId, String key) {
+        noTransaction();
+        RestorationInput.key(key);
+        long caller = access.caller();
+        RestorationCreateRequest input = tx(() -> {
+            access.owner(caller, clanId);
+            var failed = requestRow(clanId, requestId);
+            if (failed.getStatus() != RestorationStatus.FAILED
+                    || failed.getQuotaState() != RestorationQuotaState.RELEASED) {
+                throw RestorationException.conflict("RETRY_STATE");
+            }
+            var source = uploadRow(clanId, failed.getSourceUploadId(), caller);
+            if (source.getStatus() != RestorationUploadStatus.VERIFIED) {
+                throw RestorationException.conflict("RETRY_SOURCE");
+            }
+            return new RestorationCreateRequest(source.getId(), source.getVersion(), failed.getMode());
+        });
+        return create(clanId, input, key);
+    }
+
+    @Override
     public RestorationResponse detail(Long clanId, Long id) {
         return tx(() -> {
             access.owner(access.caller(), clanId);
