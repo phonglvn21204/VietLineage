@@ -1,41 +1,32 @@
 package com.company.project.common.service.mail.impl;
 
 import com.company.project.common.service.mail.MailService;
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
+import com.company.project.common.service.mail.MailDeliveryException;
+import com.company.project.common.service.mail.ResendEmailClient;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.MailSendException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 
 /**
- * Gmail-SMTP mail sender. Never logs recipients, codes, or credentials.
+ * Resend API mail sender. Never logs recipients, codes, or credentials.
  */
 @Service
 @Slf4j
 class MailServiceImpl implements MailService {
 
-    private final JavaMailSender mailSender;
+    private final ResendEmailClient resendEmailClient;
     private final Executor taskExecutor;
 
-    MailServiceImpl(JavaMailSender mailSender, @Qualifier("taskExecutor") Executor taskExecutor) {
-        this.mailSender = mailSender;
+    MailServiceImpl(ResendEmailClient resendEmailClient, @Qualifier("taskExecutor") Executor taskExecutor) {
+        this.resendEmailClient = resendEmailClient;
         this.taskExecutor = taskExecutor;
     }
-
-    @Value("${spring.mail.username:VietLineage}")
-    private String from;
 
     private static String verifyPlainBody(String otp) {
         return """
@@ -136,18 +127,12 @@ class MailServiceImpl implements MailService {
 
     private void deliverPasswordResetOtp(String toEmail, String otp) {
         try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true,
-                    StandardCharsets.UTF_8.name());
-            helper.setFrom(from);
-            helper.setTo(toEmail);
-            helper.setSubject("VietLineage - Password Reset Verification");
-            helper.setText(plainBody(otp), htmlBody(otp));
-            mailSender.send(message);
+            resendEmailClient.send(toEmail, "VietLineage - Password Reset Verification",
+                    plainBody(otp), htmlBody(otp));
             log.info("Password reset OTP sent");
-        } catch (MessagingException | MailException e) {
+        } catch (MailDeliveryException e) {
             log.error("Failed to send password reset OTP");
-            throw new MailSendException("Failed to deliver password reset email", e);
+            throw e;
         }
     }
 
@@ -158,18 +143,12 @@ class MailServiceImpl implements MailService {
 
     private void deliverEmailVerificationOtp(String toEmail, String otp) {
         try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true,
-                    StandardCharsets.UTF_8.name());
-            helper.setFrom(from);
-            helper.setTo(toEmail);
-            helper.setSubject("VietLineage - Verify Your Email");
-            helper.setText(verifyPlainBody(otp), verifyHtmlBody(otp));
-            mailSender.send(message);
+            resendEmailClient.send(toEmail, "VietLineage - Verify Your Email",
+                    verifyPlainBody(otp), verifyHtmlBody(otp));
             log.info("Email verification OTP sent");
-        } catch (MessagingException | MailException e) {
+        } catch (MailDeliveryException e) {
             log.error("Failed to send email verification OTP");
-            throw new MailSendException("Failed to deliver verification email", e);
+            throw e;
         }
     }
 
@@ -194,13 +173,13 @@ class MailServiceImpl implements MailService {
                 }
                 try {
                     delivery.run();
-                } catch (MailException e) {
-                    // SMTP details can contain the recipient; do not log the exception.
+                } catch (MailDeliveryException e) {
+                    // Provider details can contain the recipient; do not log the exception.
                     log.warn("OTP email delivery failed; request a new code to retry");
                 }
             });
         } catch (RejectedExecutionException e) {
-            throw new MailSendException("Email queue temporarily unavailable");
+            throw new MailDeliveryException("Email queue temporarily unavailable");
         }
         // shortcut: this queue is in memory; use a durable outbox if restart recovery is required.
     }

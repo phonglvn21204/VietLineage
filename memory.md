@@ -1,5 +1,12 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-05 (Chuyển gửi email xác minh/đặt lại mật khẩu từ SMTP sang Resend REST API; bỏ cấu hình và dependency Spring Mail, giữ hàng đợi sau commit và cách retry bằng yêu cầu mã mới.)
+> TRẠNG THÁI: Backend đọc `RESEND_API_KEY` và `RESEND_FROM_EMAIL`; sender phải thuộc domain xác minh trong Resend. API/provider errors được che khỏi log, queue rejection tiếp tục trả 503. Các script verify xóa Resend API key để tránh gửi email thật.
+> Verify: Docker build PASS; Maven `clean install` trong Docker với 5 lớp test mail/auth **80/80 PASS**, BUILD SUCCESS; `git diff --check` PASS. Chưa chạy full suite.
+
+> Cập nhật lần cuối: 2026-12-05 (Neon production: nạp 3 gói `FAMILY_30D`, `CLAN_30D`, `HERITAGE_30D` từ `docker/subscription-catalog-proposed.sql` theo xác nhận của chủ dự án; giữ nguyên hạn mức FREE và tạo nhánh backup `backup-before-subscription-catalog-20261205`.)
+> Verify: Neon production migration V33; trước khi nạp không có gói, sau script trả 3 gói với giá 49.000/149.000/399.000 VND, 30 ngày, quyền lợi 5/20/60 lượt phục chế và `sale_enabled=true`.
+
 > Cập nhật lần cuối: 2026-12-05 (Điều chỉnh Dockerfile cho Render: mặc định chạy profile `postgres` và bind vào cổng `PORT` do nền tảng cấp.)
 > Verify: Docker build PASS (Maven package trong builder stage, tests skipped theo Dockerfile); chạy app image với PostgreSQL 17 tạm trên `PORT=10000`, Flyway khởi tạo schema và `/actuator/health` trả `200 UP`. Mail health indicator tùy chọn được tắt để thiếu SMTP không làm health endpoint báo DOWN. Container kiểm tra đã dọn.
 

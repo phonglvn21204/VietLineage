@@ -42,7 +42,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.MailSendException;
+import com.company.project.common.service.mail.MailDeliveryException;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -575,13 +575,13 @@ class ForgotPasswordConcurrencyIntegrationTest {
         int rowsBefore = allOtps(userId).size();
 
         try {
-            doThrow(new MailSendException("simulated queue rejection"))
+            doThrow(new MailDeliveryException("simulated queue rejection"))
                     .when(mailService).sendPasswordResetOtp(anyString(), anyString());
 
             ForgotPasswordRequest req = new ForgotPasswordRequest();
             req.setEmail(email);
             assertThatThrownBy(() -> authService.forgotPassword(req))
-                    .isInstanceOf(MailSendException.class);
+                    .isInstanceOf(MailDeliveryException.class);
 
             // Rolled back: no successor row, seed still the only live code.
             assertThat(allOtps(userId)).hasSize(rowsBefore);

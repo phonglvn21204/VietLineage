@@ -5,3 +5,4 @@ target/
 .env
 .env.docker
 __pycache__/
+.neon

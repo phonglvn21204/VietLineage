@@ -2,6 +2,7 @@ package com.company.project.module.auth.service.impl;
 
 import com.company.project.common.exception.*;
 import com.company.project.common.security.JwtTokenProvider;
+import com.company.project.common.service.mail.MailDeliveryException;
 import com.company.project.common.service.mail.MailService;
 import com.company.project.module.auth.dto.request.*;
 import com.company.project.module.auth.dto.response.LoginResponse;
@@ -30,7 +31,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.mail.MailException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -102,12 +102,12 @@ class AuthServiceImpl implements AuthService {
             // ponytail: generic message so responses don't confirm which emails exist
             throw new DuplicateResourceException("Email already registered");
         }
-        // Queue admission happens inside the transaction; SMTP waits for commit.
-        // A full queue rolls back registration, but a later SMTP failure does not.
+        // Queue admission happens inside the transaction; Resend delivery waits for commit.
+        // A full queue rolls back registration, but a later provider failure does not.
         String otp = issueVerificationOtp(created.getId());
         try {
             mailService.sendEmailVerificationOtp(created.getEmail(), otp);
-        } catch (MailException e) {
+        } catch (MailDeliveryException e) {
             mailQueueOutageGuard.markDown();
             throw e;
         }
@@ -448,10 +448,10 @@ class AuthServiceImpl implements AuthService {
                 .expiresAt(moment.plusSeconds(
                         PasswordResetPolicy.OTP_EXPIRY_MINUTES * 60L))
                 .build());
-        // Queue rejection rolls back the OTP; SMTP failure after commit does not.
+        // Queue rejection rolls back the OTP; provider failure after commit does not.
         try {
             mailService.sendPasswordResetOtp(email, otp);
-        } catch (MailException e) {
+        } catch (MailDeliveryException e) {
             mailQueueOutageGuard.markDown();
             throw e;
         }
@@ -702,7 +702,7 @@ class AuthServiceImpl implements AuthService {
                 .build());
         try {
             mailService.sendEmailVerificationOtp(email, otp);
-        } catch (MailException e) {
+        } catch (MailDeliveryException e) {
             mailQueueOutageGuard.markDown();
             throw e;
         }

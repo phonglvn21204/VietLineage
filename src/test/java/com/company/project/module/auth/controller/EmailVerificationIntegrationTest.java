@@ -2,6 +2,7 @@ package com.company.project.module.auth.controller;
 
 import com.company.project.common.exception.UnauthorizedException;
 import com.company.project.common.service.mail.MailService;
+import com.company.project.common.service.mail.MailDeliveryException;
 import com.company.project.module.auth.dto.request.LoginRequest;
 import com.company.project.module.auth.dto.request.VerifyEmailRequest;
 import com.company.project.module.auth.dto.response.LoginResponse;
@@ -53,7 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Task 9: email verification & account activation through the real
- * SecurityFilterChain. No real Gmail is ever touched: {@link MailService}
+ * SecurityFilterChain. No real Resend API request is made: {@link MailService}
  * is mocked and OTPs are read back from the mock invocations.
  */
 @SpringBootTest
@@ -468,7 +469,7 @@ class EmailVerificationIntegrationTest {
     void tc21_registerQueueFailure_503AndRetryWorks() throws Exception {
         String email = uniqueEmail();
         try {
-            org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("simulated queue rejection"))
+            org.mockito.Mockito.doThrow(new MailDeliveryException("simulated queue rejection"))
                     .when(mailService).sendEmailVerificationOtp(anyString(), anyString());
 
             mockMvc.perform(post("/api/v1/auth/register")
@@ -537,7 +538,7 @@ class EmailVerificationIntegrationTest {
         String email = uniqueEmail();
         register(email);
         try {
-            org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("simulated queue rejection"))
+            org.mockito.Mockito.doThrow(new MailDeliveryException("simulated queue rejection"))
                     .when(mailService).sendEmailVerificationOtp(anyString(), anyString());
 
             // Force the guard down through a registered address...

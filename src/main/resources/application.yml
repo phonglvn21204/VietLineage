@@ -19,24 +19,6 @@ spring:
         format_sql: true
   flyway:
     enabled: false
-  # Gmail SMTP for password-reset OTP. Credentials come ONLY from env
-  # (MAIL_USERNAME / MAIL_PASSWORD); nothing secret lives in this file.
-  # Dev boots without them; background delivery then fails and logs an error.
-  mail:
-    host: ${MAIL_HOST:smtp.gmail.com}
-    port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:}
-    password: ${MAIL_PASSWORD:}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-            required: true
-          connectiontimeout: 5000
-          timeout: 5000
-          writetimeout: 5000
   h2:
     console:
       enabled: true
@@ -65,6 +47,10 @@ server:
   forward-headers-strategy: NONE
 
 app:
+  mail:
+    resend:
+      api-key: ${RESEND_API_KEY:}
+      from: ${RESEND_FROM_EMAIL:}
   event-reminders:
     enabled: true
   subscription:

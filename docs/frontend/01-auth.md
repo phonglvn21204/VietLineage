@@ -82,8 +82,8 @@ Nguồn: `PasswordResetPolicy.java`.
 
 ## 1. POST /api/v1/auth/register: Đăng ký tài khoản
 
-- Tạo user mới với `status=ACTIVE`, `emailVerified=false`, sinh OTP và nhận việc gửi vào hàng đợi trong bộ nhớ. SMTP chạy ở luồng nền **sau khi transaction commit**; HTTP 201 không chờ SMTP và không bảo đảm mail đã tới hộp thư.
-- Nếu hàng đợi đầy/đã dừng, API trả 503 và rollback user/OTP để FE thử đăng ký lại. Nếu SMTP lỗi sau khi nhận việc, user/OTP vẫn được lưu; FE hướng dẫn người dùng gửi lại OTP sau cooldown, không đăng ký lại. Mail đang chờ có thể mất khi server tắt đột ngột; chưa có tự retry hoặc lưu bền.
+- Tạo user mới với `status=ACTIVE`, `emailVerified=false`, sinh OTP và nhận việc gửi vào hàng đợi trong bộ nhớ. Resend API được gọi ở luồng nền **sau khi transaction commit**; HTTP 201 không chờ Resend và không bảo đảm mail đã tới hộp thư.
+- Nếu hàng đợi đầy/đã dừng, API trả 503 và rollback user/OTP để FE thử đăng ký lại. Nếu Resend lỗi sau khi nhận việc, user/OTP vẫn được lưu; FE hướng dẫn người dùng gửi lại OTP sau cooldown, không đăng ký lại. Mail đang chờ có thể mất khi server tắt đột ngột; chưa có tự retry hoặc lưu bền.
 - Xác thực/quyền: **Không cần đăng nhập** (`permitAll`).
 - Path params / Query params: không.
 - Request body (`CreateUserRequest`):
@@ -132,7 +132,7 @@ Ví dụ:
 |------|-----------|---------|
 | 400 | `VALIDATION_ERROR`? / — | Bean validation thất bại → `message="Validation failed"`, `data` là map field → message |
 | 409 | `DUPLICATE_RESOURCE` | Email đã tồn tại (message `Email already registered`) |
-| 503 | (không có errorCode) | Hàng đợi từ chối nhận mail (`MailException`) → user bị rollback |
+| 503 | (không có errorCode) | Hàng đợi từ chối nhận mail (`MailDeliveryException`) → user bị rollback |
 
 - Lưu ý cho FE:
   - Xử lý lỗi 400 theo `data` (map field → message).
@@ -338,7 +338,7 @@ Ví dụ:
 - Lưu ý cho FE:
   - Cooldown 60 giây và cap 5 lần/giờ được xử lý **âm thầm** (vẫn 200, không gửi mail) — không có 429 cho các giới hạn này.
   - Chỉ hiển thị thông báo chung, không khẳng định email có tồn tại.
-  - SMTP chạy nền sau commit. Lỗi SMTP không đổi response 200 hoặc rollback OTP; người dùng yêu cầu mã mới sau cooldown nếu không nhận được mail.
+  - Resend chạy nền sau commit. Lỗi Resend không đổi response 200 hoặc rollback OTP; người dùng yêu cầu mã mới sau cooldown nếu không nhận được mail.
 
 ---
 
@@ -492,7 +492,7 @@ Ví dụ:
 | 503 | — | Hàng đợi từ chối nhận mail; rollback thay đổi OTP trong request này |
 
 - Lưu ý: cooldown 60 giây / 5 lần mỗi giờ **không** trả lỗi, chỉ bỏ qua việc gửi.
-- SMTP gửi nền sau commit; response 200 không bảo đảm mail đã tới. Nếu SMTP lỗi, OTP mới vẫn thay thế OTP cũ; người dùng yêu cầu mã mới sau cooldown.
+- Resend API gửi nền sau commit; response 200 không bảo đảm mail đã tới. Nếu gửi lỗi, OTP mới vẫn thay thế OTP cũ; người dùng yêu cầu mã mới sau cooldown.
 
 ---
 

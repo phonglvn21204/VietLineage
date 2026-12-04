@@ -141,8 +141,8 @@ try {
     foreach ($file in $protectedFiles) { $beforeHashes[$file] = (Get-FileHash -LiteralPath $file).Hash }
     foreach ($name in @('PGHOST', 'PGPORT', 'PGDATABASE', 'PGUSER', 'PGPASSWORD', 'PGOPTIONS',
             'PGSERVICE', 'PGSERVICEFILE', 'PGPASSFILE', 'SPRING_APPLICATION_JSON', 'SPRING_CONFIG_IMPORT',
-            'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_VERIFY_SERVICE_SID', 'MAIL_USERNAME',
-            'MAIL_PASSWORD', 'GOOGLE_CLIENT_ID', 'GOONG_REST_API_KEY', 'STORAGE_ACCESS_KEY_ID',
+            'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_VERIFY_SERVICE_SID', 'RESEND_API_KEY',
+            'RESEND_FROM_EMAIL', 'GOOGLE_CLIENT_ID', 'GOONG_REST_API_KEY', 'STORAGE_ACCESS_KEY_ID',
             'STORAGE_SECRET_ACCESS_KEY', 'STORAGE_S3_ENDPOINT', 'STORAGE_S3_PRESIGNER_ENDPOINT',
             'STORAGE_PRIVATE_BUCKET', 'STORAGE_PUBLIC_BASE_URL')) {
         Set-RunEnvironment $name $null
@@ -151,7 +151,7 @@ try {
     Set-RunEnvironment 'SPRING_CONFIG_LOCATION' 'classpath:/application.yml'
     Set-RunEnvironment 'JWT_SECRET' (New-RunSecret)
     Set-RunEnvironment 'OTP_PEPPER' (New-RunSecret)
-    Set-RunEnvironment 'MAIL_HOST' '127.0.0.1'
+    Set-RunEnvironment 'RESEND_API_KEY' $null
     Set-RunEnvironment 'STORAGE_PRIVATE_BUCKET_CONFIRMED' 'false'
     Set-RunEnvironment 'EVENT_HTTP_E2E' 'true'
 

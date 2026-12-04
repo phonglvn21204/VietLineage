@@ -43,7 +43,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.MailSendException;
+import com.company.project.common.service.mail.MailDeliveryException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -64,7 +64,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Task 8: forgot-password / verify-otp / reset-password through the real
- * SecurityFilterChain. No real Gmail is ever touched: {@link MailService}
+ * SecurityFilterChain. No real Resend API request is made: {@link MailService}
  * is mocked and the OTP is read back from the mock invocation.
  */
 @SpringBootTest
@@ -687,7 +687,7 @@ class PasswordResetIntegrationTest {
         register(email, PASSWORD);
         Long userId = userRepository.findByEmail(email).orElseThrow().getId();
         try {
-            doThrow(new MailSendException("simulated queue rejection"))
+            doThrow(new MailDeliveryException("simulated queue rejection"))
                     .when(mailService).sendPasswordResetOtp(anyString(), anyString());
 
             // Registered address: outage, not success.

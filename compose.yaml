@@ -81,8 +81,6 @@ services:
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
       CLOUDFLARE_AI_ENDPOINT: ${CLOUDFLARE_AI_ENDPOINT:-https://api.cloudflare.com/client/v4/accounts/}
       SPRING_H2_CONSOLE_ENABLED: "false"
-      # Local stack has no SMTP account; its health must not depend on Gmail credentials.
-      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
       TZ: Asia/Ho_Chi_Minh
     ports:
       - "127.0.0.1:${LOCAL_API_PORT:-18080}:8080"
