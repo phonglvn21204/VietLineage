@@ -2,6 +2,7 @@
 
 > Ngày tạo: 2026-10-19. Cập nhật Donation/SePay và kiểm kê độ phủ ngày 2026-11-11.
 > Nguồn sự thật duy nhất: `src/main/java/com/company/project/**`.
+> Cập nhật 2026-12-05: các dòng API `genealogy-link-requests` và tham số `linkedClanId` bên dưới là lịch sử; BE đã gỡ cơ chế `ClanSharingGrant`. Dùng `tree-navigation-links` cho điều hướng cây.
 > Cập nhật 2026-11-14: gỡ 7 endpoint mã mời GLK (mục 226–232); dùng luồng `tree-navigation-links` cho điều hướng cây.
 > Cập nhật16/11 sau hợp nhất Git và Sandbox payment: bảng dưới có 259 dòng endpoint (đã gỡ 7 GLK); source có 307 annotation HTTP mapping, Donation51 và Event Finance22. Bảng chưa bao phủ đầy đủ các API mới của Git; không dùng số thứ tự dòng làm tổng endpoint.
 

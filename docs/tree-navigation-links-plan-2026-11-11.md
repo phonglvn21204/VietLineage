@@ -1,5 +1,7 @@
 # Kế hoạch liên kết để mở gia phả bên clan khác
 
+> Cập nhật 2026-12-05: đã gỡ API yêu cầu liên kết trực tiếp `genealogy-link-requests`, quyền `ClanSharingGrant` và tham số `linkedClanId` của tra cứu liên clan. Dữ liệu/bảng lịch sử và migration đã áp dụng được giữ nguyên; luồng `TREE_NAVIGATION_LINK` vẫn hoạt động. Các đoạn mô tả cơ chế cũ phía dưới là lịch sử.
+
 > Cập nhật 2026-11-14: đã xóa mã Java của luồng mời GLK (`genealogy-link-invitations`), gồm controller/service/repository/entity/DTO/enum. Phần mô tả GLK trong hiện trạng bên dưới là lịch sử trước thay đổi. Giữ migration V17 và dữ liệu cũ; TNL cùng mã mời tham gia clan vẫn được giữ.
 
 Ngày: 11/11/2026. Trạng thái: API backend và giao diện frontend trong checkout kế bên đã triển khai; xem tiến độ và giới hạn ở cuối tài liệu.

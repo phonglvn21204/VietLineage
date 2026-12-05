@@ -24,53 +24,13 @@ public record ClanKinshipResponse(
         List<FamilyGraphResponse.Edge> pathEdges,
         Map<Long, Long> memberTreeIds,
         Map<Long, TreeSource> pathTrees,
-        boolean limitReached,
-        Long linkedClanId) {
+        boolean limitReached) {
     public ClanKinshipResponse {
         relations = List.copyOf(relations);
         pathNodes = List.copyOf(pathNodes);
         pathEdges = List.copyOf(pathEdges);
         memberTreeIds = Map.copyOf(memberTreeIds);
         pathTrees = Map.copyOf(pathTrees);
-    }
-
-    public ClanKinshipResponse(
-            Long clanId,
-            Long settingsTreeId,
-            Long fromMemberId,
-            Long toMemberId,
-            String mode,
-            LocalDate asOf,
-            String status,
-            String message,
-            String ruleSetVersion,
-            KinshipVocabulary kinshipVocabulary,
-            KinshipJuniorAddress kinshipJuniorAddress,
-            List<KinshipResponse.Relation> relations,
-            List<FamilyGraphResponse.Node> pathNodes,
-            List<FamilyGraphResponse.Edge> pathEdges,
-            Map<Long, Long> memberTreeIds,
-            Map<Long, TreeSource> pathTrees,
-            boolean limitReached) {
-        this(
-                clanId,
-                settingsTreeId,
-                fromMemberId,
-                toMemberId,
-                mode,
-                asOf,
-                status,
-                message,
-                ruleSetVersion,
-                kinshipVocabulary,
-                kinshipJuniorAddress,
-                relations,
-                pathNodes,
-                pathEdges,
-                memberTreeIds,
-                pathTrees,
-                limitReached,
-                null);
     }
 
     public record TreeSource(String name, long version) {}

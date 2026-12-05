@@ -22,20 +22,6 @@ public interface KinshipService {
             KinshipVocabulary vocabulary,
             KinshipJuniorAddress juniorAddress);
 
-    ClanKinshipResponse kinshipInClan(
-            Long clanId,
-            Long settingsTreeId,
-            Long from,
-            Long to,
-            Long linkedClanId,
-            int maxDepth,
-            int maxPaths,
-            boolean includeArchived,
-            KinshipMode mode,
-            LocalDate asOf,
-            KinshipVocabulary vocabulary,
-            KinshipJuniorAddress juniorAddress);
-
     KinshipResponse kinship(
             Long treeId,
             Long from,

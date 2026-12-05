@@ -1,5 +1,7 @@
 # 05g — FamilyTree: Liên kết và tra cứu họ hàng liên Clan (Cross-Clan Kinship)
 
+> **2026-12-05 — Luồng cũ đã ngừng:** BE đã gỡ `genealogy-link-requests`, `linkedClanId` và quyền `ClanSharingGrant` ở runtime. Các bảng/migration lịch sử vẫn còn để đối soát. Nội dung bên dưới là tài liệu lịch sử; điều hướng cây hiện dùng `TREE_NAVIGATION_LINK`.
+
 > **2026-11-14 — Luồng mã GLK đã bị gỡ khỏi backend.** Toàn bộ endpoint `genealogy-link-invitations`, service, DTO, repository và entity tương ứng đã xóa. Các phần GLK bên dưới chỉ là tài liệu lịch sử, không dùng để tích hợp. Luồng điều hướng cây hiện tại dùng `TNL-…`, xem [liên kết điều hướng cây](../tree-navigation-links-plan-2026-11-11.md). Migration V17 và dữ liệu lịch sử được giữ; API yêu cầu liên kết trực tiếp `genealogy-link-requests` là luồng riêng, không bị xóa trong thay đổi này.
 
 > Nguồn: `GenealogyLinkInvitationController.java`, `GenealogyLinkController.java`, `ClanKinshipController.java`, `GenealogyLinkInvitation.java`, `GenealogyLinkRequest.java`, `ClanSharingGrant.java`.

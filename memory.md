@@ -1,5 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-05 (Gỡ runtime `ClanSharingGrant`/`GenealogyLinkRequest` và API liên họ cũ; `/clans/{clanId}/kinship` không còn nhận `linkedClanId`. Giữ `TREE_NAVIGATION_LINK` và dữ liệu/migration lịch sử.)
+> Verify: Maven `-Dtest=RetiredGenealogyLinkInvitationTest,KinshipQueryVocabularyIntegrationTest,TreeNavigationLinkIntegrationTest clean install` **40/40 PASS**, BUILD SUCCESS (JDK 22/H2); `git diff --check` PASS. `mvn clean install` toàn suite đã chạy nhưng dừng sau lỗi H2 lock timeout trong Donation concurrency ngoài phạm vi; chưa có kết quả full suite hoặc PostgreSQL native.
+
 > Cập nhật lần cuối: 2026-12-05 (Chuyển gửi email xác minh/đặt lại mật khẩu từ SMTP sang Resend REST API; bỏ cấu hình và dependency Spring Mail, giữ hàng đợi sau commit và cách retry bằng yêu cầu mã mới.)
 > TRẠNG THÁI: Backend đọc `RESEND_API_KEY` và `RESEND_FROM_EMAIL`; sender phải thuộc domain xác minh trong Resend. API/provider errors được che khỏi log, queue rejection tiếp tục trả 503. Các script verify xóa Resend API key để tránh gửi email thật.
 > Verify: Docker build PASS; Maven `clean install` trong Docker với 5 lớp test mail/auth **80/80 PASS**, BUILD SUCCESS; `git diff --check` PASS. Chưa chạy full suite.
@@ -512,6 +515,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## TRẠNG THÁI HIỆN TẠI (đã chạy thật)
 
+- **Liên kết liên họ 05/12:** Runtime/API `genealogy-link-requests`, `ClanSharingGrant` và truy vấn `linkedClanId` đã gỡ. Tra cứu kinship trong clan còn hoạt động; `TREE_NAVIGATION_LINK` vẫn dùng để mở graph của đúng cây đích. Focused build 40/40 PASS trên H2; dữ liệu lịch sử và migration V16 không xóa.
+
 - **Lời mời và nhắc lịch 04/12:** API `/invitations/me` phân trang, lọc email + account ID, không trả lời mời `trustedIssuance=false`; accept lưu membership `CLAN_MEMBER`; accept/decline quá hạn lưu `EXPIRED`; mã không còn trong log nghiệp vụ/HTTP error và đường dẫn lỗi được che khi log. Scheduler Event mặc định bật trong main config, tắt trong test config; focused 56/56 PASS trên H2. Không gửi email lời mời, không thay DB/migration.
 
 - **Phản ánh xử lý 03/12 (thay thế trạng thái chỉ đọc bên dưới):** Owner và CLAN_MANAGER ACTIVE đọc/nhận xét/kết luận, kể cả phản ánh liên quan owner hoặc chính người xem xét. BE vẫn kiểm version, target còn hợp lệ, reviewer đã nhận, lịch sử/audit, và bằng chứng sửa dữ liệu cho RESOLVED. Migration mới V32 canonical/local, V28 fresh, V29 local-fresh cập nhật trigger/constraint; PostgreSQL local đã apply V32. Focused BE 158/158; FE 1439/1439 và Chromium 4/4 PASS.
@@ -851,6 +856,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 ## VIỆC TIẾP THEO (ưu tiên từ cao xuống thấp)
 
+- **Liên kết liên họ:** nếu cần rollout, kiểm tra frontend/client khác không gọi route `genealogy-link-requests` hoặc `linkedClanId`; chạy full BE suite trong môi trường ổn định và PostgreSQL native. Không tự drop bảng lịch sử.
+
 - **Lời mời/nhắc lịch:** nối FE với `/api/v1/invitations/me`; kiểm scheduler và inbox trên backend/DB đang chạy sau restart có kiểm soát. Chưa verify PostgreSQL native hoặc toàn bộ BE suite cho thay đổi 04/12.
 
 - **Theme website:** triển khai migration đúng lineage sau kiểm tra/backup DB; cập nhật SPRING_FLYWAY_TARGET nếu env đang pin phiên bản cũ. FE tích hợp API danh mục/config là việc riêng chưa làm. Cần kiểm PostgreSQL16 và xử lý riêng lỗi baseline Committee/SePay trước khi tuyên bố full suite xanh.
@@ -944,6 +951,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 10. **Production hardening**: outbox lưu bền/tự retry nếu cần phục hồi mail sau restart; rate-limit dùng store chia sẻ (Redis). Gửi mail nền bằng queue RAM đã triển khai ngày 26/10 theo lựa chọn của người dùng.
 
 ## LỖI ĐÃ BIẾT / RỦI RO
+
+- **Gỡ liên kết liên họ 05/12:** Full BE suite đã thử nhưng dừng sau lỗi H2 lock timeout ở Donation concurrency; chưa có kết quả PostgreSQL native. Client còn dùng API cũ sẽ nhận lỗi. Bảng `genealogy_link_requests` và `clan_sharing_grants` vẫn tồn tại để giữ dữ liệu lịch sử, không còn JPA runtime đọc/ghi.
 
 - **Lời mời 04/12:** email ngoài hệ thống vẫn không được gửi; tài khoản đã đăng nhập xem qua `/me`. Race giữa accept của hai mã khác nhau và add-member cùng user/clan chưa có test PostgreSQL native ở lượt này; DB có unique membership. Mã trong URL vẫn có thể xuất hiện ở access log của proxy ngoài app nếu proxy ghi URI thô.
 
@@ -1081,6 +1090,8 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - ⚠️ Deploy prod cần 3 env mới ngoài JWT_SECRET: `MAIL_USERNAME` + `MAIL_PASSWORD` (App Password) + `OTP_PEPPER` (ngẫu nhiên dài, fail-fast nếu thiếu ở profile postgres)
 
 ## QUYẾT ĐỊNH ĐÃ CHỐT
+
+- **05/12 theo yêu cầu user:** ngừng cơ chế chia sẻ quyền toàn clan bằng `CLAN_SHARING_GRANT`; dùng `TREE_NAVIGATION_LINK` cho điều hướng đến cây đích. Không sửa/xóa migration đã áp hoặc phá hủy dữ liệu lịch sử; chưa đổi ERD do chủ dự án tự quản lý.
 
 - **04/12 theo yêu cầu user:** `app.event-reminders.enabled=true` trong cấu hình chính; test config đặt false để bộ test chủ động điều khiển worker. Không thay thông báo event thành email/push/SMS hoặc tự đưa lời mời vào bảng notification chung.
 
