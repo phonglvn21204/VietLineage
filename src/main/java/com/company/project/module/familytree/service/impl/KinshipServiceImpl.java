@@ -57,29 +57,7 @@ class KinshipServiceImpl implements KinshipService {
             Long clanId, Long settingsTreeId, Long from, Long to, int maxDepth, int maxPaths,
             boolean includeArchived, KinshipMode mode, LocalDate asOf,
             KinshipVocabulary vocabulary, KinshipJuniorAddress juniorAddress) {
-        return kinshipInClan(
-                clanId,
-                settingsTreeId,
-                from,
-                to,
-                null,
-                maxDepth,
-                maxPaths,
-                includeArchived,
-                mode,
-                asOf,
-                vocabulary,
-                juniorAddress);
-    }
-
-    @Override
-    public ClanKinshipResponse kinshipInClan(
-            Long clanId, Long settingsTreeId, Long from, Long to, Long linkedClanId, int maxDepth, int maxPaths,
-            boolean includeArchived, KinshipMode mode, LocalDate asOf,
-            KinshipVocabulary vocabulary, KinshipJuniorAddress juniorAddress) {
-        var graph = linkedClanId != null
-                ? graphs.crossClanSnapshot(clanId, linkedClanId, settingsTreeId, includeArchived, Set.copyOf(List.of(from, to)))
-                : graphs.clanSnapshot(clanId, settingsTreeId, includeArchived, Set.copyOf(List.of(from, to)));
+        var graph = graphs.clanSnapshot(clanId, settingsTreeId, includeArchived, Set.copyOf(List.of(from, to)));
         var result = calculate(graph, from, to, maxDepth, maxPaths, asOf, vocabulary, juniorAddress);
         var pathEdgeIds = new LinkedHashSet<Long>();
         result.relations().forEach(relation -> relation.paths().forEach(path -> pathEdgeIds.addAll(path.edgeIds())));
@@ -96,7 +74,7 @@ class KinshipServiceImpl implements KinshipService {
         return new ClanKinshipResponse(clanId, settingsTreeId, from, to, result.mode(), result.asOf(),
                 result.status(), result.message(), result.ruleSetVersion(), result.kinshipVocabulary(),
                 result.kinshipJuniorAddress(), result.relations(), result.pathNodes(), pathEdges, memberTrees,
-                pathTrees, result.limitReached(), linkedClanId);
+                pathTrees, result.limitReached());
     }
 
     private KinshipResponse calculate(

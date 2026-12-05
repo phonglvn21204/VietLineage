@@ -15,12 +15,13 @@ class RetiredGenealogyLinkInvitationTest {
     private RequestMappingHandlerMapping mappings;
 
     @Test
-    void legacyInvitationRoutesAreRemovedWhileSupportedInvitationsRemain() {
+    void legacyCrossClanRoutesAreRemovedWhileSupportedInvitationsRemain() {
         var paths = mappings.getHandlerMethods().keySet().stream()
                 .flatMap(mapping -> mapping.getPatternValues().stream())
                 .toList();
 
         assertThat(paths).noneMatch(path -> path.contains("genealogy-link-invitations"));
+        assertThat(paths).noneMatch(path -> path.contains("genealogy-link-requests"));
         assertThat(paths).contains(
                 "/api/v1/invitations",
                 "/api/v1/invitations/code/{code}/accept",
