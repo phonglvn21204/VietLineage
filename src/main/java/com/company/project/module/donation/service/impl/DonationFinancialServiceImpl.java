@@ -56,6 +56,8 @@ import com.company.project.module.donation.support.DonationPaymentEligibility;
 import com.company.project.module.donation.support.DonationPaymentEligibility.EligibleAccount;
 import com.company.project.module.donation.support.SePayBankHubProperties;
 import com.company.project.module.user.entity.User;
+import com.company.project.module.eventfinance.support.EventCollectionWindow;
+import com.company.project.module.eventfinance.exception.EventFinanceException;
 import com.company.project.module.eventfinance.support.EventFinanceGate;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
@@ -124,7 +126,12 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
             throw DonationException.versionConflict();
         }
         EligibleAccount paymentAccount = eligible(c, caller);
-        finance.contribution(c, paymentAccount == null ? "LIVE" : paymentAccount.environment());
+        LocalDateTime cutoff = finance.contribution(c,
+                paymentAccount == null ? "LIVE" : paymentAccount.environment());
+        LocalDateTime issuedAt = now().withNano(0);
+        if (EventCollectionWindow.due(cutoff, issuedAt)) {
+            throw EventFinanceException.collectionEnded();
+        }
         Donation d = donations.saveAndFlush(Donation.builder().donor(caller).clan(clan).campaign(c)
                 .event(c.getEvent()).fundAccountVersion(c.getFundAccountVersion()).recordOrigin(DonationRecordOrigin.MVP_RECORDED)
                 .amount(request.amount()).currency("VND").message(request.message()).status(DonationStatus.PENDING)
@@ -132,10 +139,9 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
                 .allocatedAmount(BigDecimal.ZERO).build());
         if (paymentAccount != null) {
             sePayProperties.validate();
-            LocalDateTime issuedAt = now().withNano(0);
             LocalDateTime expiresAt = issuedAt.plusMinutes(sePayProperties.getPaymentExpiryMinutes());
-            if (c.getClosesAt() != null && c.getClosesAt().isBefore(expiresAt)) {
-                expiresAt = c.getClosesAt();
+            if (cutoff != null && cutoff.isBefore(expiresAt)) {
+                expiresAt = cutoff;
             }
             paymentIntents.saveAndFlush(DonationPaymentIntent.builder().donation(d)
                     .fundAccountVersion(d.getFundAccountVersion()).environment(paymentAccount.environment())
@@ -202,6 +208,10 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
                     String fingerprint = fingerprint(d, r);
                     if (amount.compareTo(d.getAmount()) != 0) {
                         consent(d, r.id("mismatchConsentId"), amount, fingerprint);
+                    }
+                    LocalDateTime cutoff = finance.receiptCutoff(d.getCampaign());
+                    if (EventCollectionWindow.due(cutoff, r.bankTime())) {
+                        throw DonationException.stateConflict();
                     }
                     DonationBankTransaction bank = bank(d, caller, "IN", amount, r);
                     e.bankTransaction(bank).bankDirection("IN").proof(proof).proofPurpose(proof.getPurpose().name()).amount(amount);

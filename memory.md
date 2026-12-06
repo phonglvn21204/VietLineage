@@ -1,5 +1,18 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-06 (Sửa ràng buộc PostgreSQL khi bổ sung hạng mục vào dự toán đã duyệt.)
+> TRẠNG THÁI: Log PostgreSQL local xác nhận trigger V34 báo `Budget cannot be changed` khi API chèn dòng mới vào dự toán đã duyệt. Migration tiến V35 cho ba lịch sử legacy và V31/V32 cho hai lịch sử fresh tách quy tắc INSERT và yêu cầu nhật ký thay đổi trong cùng giao dịch. Ràng buộc sửa và xóa dòng cũ tiếp tục dùng trigger cũ.
+> Verify: PostgreSQL 16 cô lập, 19/19 test thu chi đạt và Maven `install` thành công, gồm thêm hạng mục qua API và từ chối chèn trực tiếp thiếu nhật ký. `MigrationLineagePostgresTest` 5/5 đạt, gồm nâng cấp cả năm lịch sử và kiểm tra dòng Flyway đã áp; `FreshPostgresUpgradeStrategyTest` 92/92 đạt.
+> VIỆC TIẾP THEO: DB local đang dùng là `postgres-donation-local` V34, `.env` ghim `SPRING_FLYWAY_TARGET=34`. Để nạp bản sửa, cần đổi đích lên 35 và khởi động lại BE. Chưa áp V35 lên DB đang dùng.
+
+> Cập nhật lần cuối: 2026-12-06 (Cho phép bổ sung hạng mục vào dự toán sự kiện đã duyệt.)
+> TRẠNG THÁI: `PATCH /finance/plan/budget` nhận thêm danh sách `newItems` tùy chọn. Trong giao dịch đang khóa kế hoạch, hạng mục mới có ID riêng, được nối vào cuối dự toán và xuất hiện trong báo cáo, lịch sử, danh sách hạng mục ghi chi. Các hạng mục cũ giữ ID và tiến độ. PostgreSQL dùng migration bổ sung nêu ở mục trên.
+> Verify: Maven `clean install` H2 cho `EventFinanceIntegrationTest,EventFinanceInputCoverageTest` 17/17 đạt. Ca thêm hạng mục kiểm tra quyền chủ dòng họ, gửi lại cùng idempotency key, tổng tiền, báo cáo, nhật ký và ghi khoản chi vào hạng mục mới. Smoke Chromium với BE H2 đã lưu và đọc lại hạng mục mới.
+
+> Cập nhật lần cuối: 2026-12-06 (Cho phép chủ dòng họ điều chỉnh dự toán đã duyệt, lưu chênh lệch theo hạng mục. Thêm hạn đóng thu và tự đóng thu theo giờ Việt Nam.)
+> TRẠNG THÁI: `PATCH /finance/plan/budget` giữ ID và tiến độ hạng mục, kiểm tra số đã chi ròng và số đã duyệt. `PATCH /finance/plan/collection-deadline` đặt hạn bằng hoặc trước giờ kết thúc sự kiện. Đến hạn chặn yêu cầu mới, tác vụ nền đóng kế hoạch và đợt đóng góp liên quan. Quyết toán vẫn cần chủ dòng họ xác nhận, có giờ kết thúc đã qua và đã xử lý các khoản đang chờ.
+> Verify: Maven `clean install` H2 nhóm thu chi sự kiện 16/16 đạt sau khi đồng bộ ràng buộc đóng tự động. Kiểm thử biên nhận SePay trên H2 9/9 đạt, gồm ca giao dịch trước hạn được đối soát sau khi đóng và giao dịch đúng hạn bị từ chối. PostgreSQL 16 cô lập đã áp V34, kiểm thử thu chi 17/17 đạt. Kiểm thử lịch sử migration 4/4 đạt.
+
 > Cập nhật lần cuối: 2026-12-05 (Gỡ runtime `ClanSharingGrant`/`GenealogyLinkRequest` và API liên họ cũ; `/clans/{clanId}/kinship` không còn nhận `linkedClanId`. Giữ `TREE_NAVIGATION_LINK` và dữ liệu/migration lịch sử.)
 > Verify: Maven `-Dtest=RetiredGenealogyLinkInvitationTest,KinshipQueryVocabularyIntegrationTest,TreeNavigationLinkIntegrationTest clean install` **40/40 PASS**, BUILD SUCCESS (JDK 22/H2); `git diff --check` PASS. `mvn clean install` toàn suite đã chạy nhưng dừng sau lỗi H2 lock timeout trong Donation concurrency ngoài phạm vi; chưa có kết quả full suite hoặc PostgreSQL native.
 

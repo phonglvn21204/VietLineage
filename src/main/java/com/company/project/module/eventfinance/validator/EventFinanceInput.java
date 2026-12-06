@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -67,20 +68,9 @@ public class EventFinanceInput {
         List<EventFinanceRequests.BudgetItem> items = new ArrayList<>();
         BigDecimal total = BigDecimal.ZERO;
         for (JsonNode row : rows) {
-            object(row, Set.of("name", "description", "quantity", "unitCost", "assigneeId"));
-            long qty = integer(row, "quantity");
-            BigDecimal unit = money(row, "unitCost", true);
-            if (qty < 1 || qty > 1000000) {
-                throw EventFinanceException.invalid();
-            }
-            total = total.add(unit.multiply(BigDecimal.valueOf(qty)));
-            items.add(
-                    new EventFinanceRequests.BudgetItem(
-                            text(row, "name", 255, true),
-                            text(row, "description", 2000, false),
-                            qty,
-                            unit,
-                            id(row, "assigneeId", false)));
+            var item = budgetItem(row);
+            total = total.add(item.unitCost().multiply(BigDecimal.valueOf(item.quantity())));
+            items.add(item);
         }
         if (total.signum() <= 0 || total.compareTo(MAX_AMOUNT) > 0) {
             throw EventFinanceException.invalid();
@@ -91,6 +81,58 @@ public class EventFinanceInput {
                 text(n, "purpose", 2000, true),
                 choice(n, "environment", Set.of("SANDBOX", "LIVE")),
                 List.copyOf(items));
+    }
+
+    public EventFinanceRequests.BudgetRevision budgetRevision(String raw) {
+        JsonNode n = read(raw, Set.of("expectedVersion", "reason", "items", "newItems"));
+        JsonNode rows = n.get("items");
+        if (rows == null || !rows.isArray() || rows.isEmpty() || rows.size() > 100) {
+            throw EventFinanceException.invalid();
+        }
+        var items = new ArrayList<EventFinanceRequests.BudgetRevisionItem>();
+        var ids = new HashSet<Long>();
+        for (JsonNode row : rows) {
+            object(row, Set.of("id", "quantity", "unitCost"));
+            long id = id(row, "id", true);
+            long quantity = integer(row, "quantity");
+            if (!ids.add(id) || quantity < 1 || quantity > 1_000_000) {
+                throw EventFinanceException.invalid();
+            }
+            items.add(new EventFinanceRequests.BudgetRevisionItem(
+                    id, quantity, money(row, "unitCost", true)));
+        }
+        var newItems = new ArrayList<EventFinanceRequests.BudgetItem>();
+        JsonNode additions = n.get("newItems");
+        if (additions != null) {
+            if (!additions.isArray() || rows.size() + additions.size() > 100) {
+                throw EventFinanceException.invalid();
+            }
+            for (JsonNode row : additions) {
+                newItems.add(budgetItem(row));
+            }
+        }
+        return new EventFinanceRequests.BudgetRevision(integer(n, "expectedVersion"),
+                text(n, "reason", 2000, true), List.copyOf(items), List.copyOf(newItems));
+    }
+
+    private EventFinanceRequests.BudgetItem budgetItem(JsonNode row) {
+        object(row, Set.of("name", "description", "quantity", "unitCost", "assigneeId"));
+        long quantity = integer(row, "quantity");
+        if (quantity < 1 || quantity > 1_000_000) {
+            throw EventFinanceException.invalid();
+        }
+        return new EventFinanceRequests.BudgetItem(
+                text(row, "name", 255, true), text(row, "description", 2000, false),
+                quantity, money(row, "unitCost", true), id(row, "assigneeId", false));
+    }
+
+    public EventFinanceRequests.CollectionDeadline collectionDeadline(String raw) {
+        JsonNode n = read(raw, Set.of("expectedVersion", "reason", "closesAt"));
+        if (!n.has("closesAt")) {
+            throw EventFinanceException.invalid();
+        }
+        return new EventFinanceRequests.CollectionDeadline(integer(n, "expectedVersion"),
+                text(n, "reason", 2000, true), n.get("closesAt").isNull() ? null : date(n, "closesAt"));
     }
 
     public EventFinanceRequests.Cash cash(String raw) {

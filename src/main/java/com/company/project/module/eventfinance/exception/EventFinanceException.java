@@ -44,6 +44,16 @@ public final class EventFinanceException extends BusinessException {
                 HttpStatus.CONFLICT);
     }
 
+    public static EventFinanceException eventEndRequired() {
+        return new EventFinanceException("EVENT_FINANCE_EVENT_END_REQUIRED",
+                "An event end time is required for settlement", HttpStatus.CONFLICT);
+    }
+
+    public static EventFinanceException collectionEnded() {
+        return new EventFinanceException("EVENT_FINANCE_COLLECTION_ENDED",
+                "The event collection deadline has passed", HttpStatus.CONFLICT);
+    }
+
     public static EventFinanceException budget() {
         return new EventFinanceException(
                 "EVENT_FINANCE_BUDGET_EXCEEDED",

@@ -13,6 +13,12 @@ public interface EventFinanceService {
     EventFinanceResponses.Command updatePlan(
             Long caller, Long clan, Long event, String key, EventFinanceRequests.Plan request);
 
+    EventFinanceResponses.Command reviseBudget(Long caller, Long clan, Long event, String key,
+            EventFinanceRequests.BudgetRevision request);
+
+    EventFinanceResponses.Command collectionDeadline(Long caller, Long clan, Long event, String key,
+            EventFinanceRequests.CollectionDeadline request);
+
     EventFinanceResponses.Command planAction(
             Long caller, Long clan, Long event, String key, EventFinanceRequests.Action request);
 

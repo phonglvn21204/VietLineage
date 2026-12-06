@@ -96,6 +96,13 @@ public class EventFinancePlan extends BaseEntity {
 
     @Column() private LocalDateTime settledAt;
 
+    private LocalDateTime collectionClosesAt;
+
+    private LocalDateTime collectionClosedAt;
+
+    @Column(length = 8)
+    private String collectionCloseMode;
+
     @Column(columnDefinition = "text")
     private String settlementJson;
 }

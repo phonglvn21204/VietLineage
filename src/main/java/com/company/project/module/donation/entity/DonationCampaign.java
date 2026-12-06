@@ -51,7 +51,9 @@ import java.time.LocalDateTime;
         @Check(name = "ck_donation_campaign_audit", constraints =
                 "((opened_at is null and opened_by_id is null) or (opened_at is not null and opened_by_id is not null)) "
                 + "and ((closed_at is null and closed_by_id is null) or "
-                + "(closed_at is not null and closed_by_id is not null and opened_at is not null)) "
+                + "(closed_at is not null and opened_at is not null and "
+                + "((closed_by_id is not null and auto_closed_cutoff is null) "
+                + "or (closed_by_id is null and auto_closed_cutoff is not null and auto_closed_cutoff <= closed_at)))) "
                 + "and ((status = 'DRAFT' and opened_at is null and closed_at is null "
                 + "and cancelled_at is null and cancelled_by_id is null and cancel_reason is null) "
                 + "or (status = 'OPEN' and opened_at is not null and closed_at is null "
@@ -59,7 +61,10 @@ import java.time.LocalDateTime;
                 + "or (status = 'CLOSED' and opened_at is not null and closed_at is not null "
                 + "and cancelled_at is null and cancelled_by_id is null and cancel_reason is null) "
                 + "or (status = 'CANCELLED' and cancelled_at is not null and cancelled_by_id is not null "
-                + "and cancel_reason is not null and length(trim(cancel_reason)) > 0))")
+                + "and cancel_reason is not null and length(trim(cancel_reason)) > 0))"),
+        @Check(name = "ck_campaign_auto_close_time", constraints = "auto_closed_cutoff is null or "
+                + "(closed_at is not null and auto_closed_cutoff <= closed_at "
+                + "and status in ('CLOSED','CANCELLED') and closed_by_id is null)")
 })
 @Getter
 @Setter
@@ -123,6 +128,9 @@ public class DonationCampaign extends BaseEntity {
 
     private LocalDateTime openedAt;
     private LocalDateTime closedAt;
+
+    /** Original cutoff used for processing late bank reports after an automatic closure. */
+    private LocalDateTime autoClosedCutoff;
     private LocalDateTime cancelledAt;
 
     @ManyToOne(fetch = FetchType.LAZY)

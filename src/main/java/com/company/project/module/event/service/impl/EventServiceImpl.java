@@ -23,6 +23,7 @@ import com.company.project.module.event.support.EventReferenceGuard;
 import com.company.project.module.event.support.EventValidation;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.eventfinance.repository.EventFinancePlanRepository;
+import com.company.project.module.eventfinance.support.EventCollectionWindow;
 import com.company.project.module.event.dto.response.EventResponsibleResponse;
 import com.company.project.module.event.repository.EventResponsibleRepository;
 import com.company.project.module.event.support.EventResponsibility;
@@ -35,6 +36,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -111,6 +113,17 @@ class EventServiceImpl implements EventService {
             throw EventException.stateConflict();
         }
         EventValues values = EventCandidateFactory.merge(mapper.toValues(event), request, event.getStatus());
+        if (!Objects.equals(event.getEndTime(), values.endTime())) {
+            financePlans.findByEventIdAndClanId(eventId, clanId).ifPresent(plan -> {
+                LocalDateTime now = EventCollectionWindow.now();
+                LocalDateTime newCutoff = EventCollectionWindow.earlier(values.endTime(), plan.getCollectionClosesAt());
+                if ("FUNDRAISING".equals(plan.getState())
+                        && EventCollectionWindow.due(EventCollectionWindow.cutoff(plan), now)
+                        && !EventCollectionWindow.due(newCutoff, now)) {
+                    throw EventException.stateConflict();
+                }
+            });
+        }
         EventReferences resolved = references.resolve(clanId, values,
                 event.getRelatedMember() == null ? null : event.getRelatedMember().getId(),
                 event.getStatus() == EventStatus.PUBLISHED);

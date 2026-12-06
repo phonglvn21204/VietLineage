@@ -44,7 +44,7 @@ class EventFinancePostgresIntegrationTest extends EventFinanceIntegrationTest {
                                 "select max(version::integer) from flyway_schema_history where"
                                     + " success",
                                 Integer.class))
-                .isEqualTo(24);
+                .isEqualTo(35);
         backendPids.clear();
     }
 
@@ -77,6 +77,20 @@ class EventFinancePostgresIntegrationTest extends EventFinanceIntegrationTest {
                 plan().path("id").asLong());
         assertThat(report().path("totalReceived").asInt()).isEqualTo(100000);
         assertThat(report().path("totalRefunded").asInt()).isZero();
+    }
+
+    @Test
+    void unauditedAppendCannotCommitEvenWhenTheBudgetTotalWouldStayTheSame() throws Exception {
+        startPlan("SANDBOX");
+        JsonNode plan = plan();
+        var sql = """
+                insert into event_budget_items
+                    (plan_id, sort_order, name, quantity, unit_cost, planned_amount, work_state,
+                     version, created_at, updated_at)
+                values (?, 2, 'Unlogged item', 1, 0, 0, 'TODO', 0, now(), now())
+                """;
+        rejected("23514", sql, plan.path("id").asLong());
+        assertThat(plan().path("items")).isEqualTo(plan.path("items"));
     }
 
     @Test

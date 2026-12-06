@@ -8,6 +8,8 @@ import static org.mockito.Mockito.when;
 
 import com.company.project.module.event.entity.Event;
 import com.company.project.module.event.enums.EventStatus;
+import com.company.project.module.eventfinance.support.EventCollectionScheduler;
+import com.company.project.module.eventfinance.support.EventCollectionWindow;
 import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.storage.support.PrivateFinancialObjects;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -15,15 +17,25 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+@TestPropertySource(properties = {
+    "app.event-finance.auto-close-enabled=true",
+    "app.event-finance.auto-close-delay-ms=3600000"
+})
 class EventFinanceIntegrationTest extends DonationFinancialFixture {
+    @Autowired private EventCollectionScheduler collectionScheduler;
     @MockBean protected PrivateFinancialObjects financialObjects;
     protected Event financeEvent;
     protected String fp;
@@ -86,7 +98,7 @@ class EventFinanceIntegrationTest extends DonationFinancialFixture {
                 event(
                         EventStatus.PUBLISHED,
                         LocalDateTime.of(2026, 1, 1, 9, 0),
-                        LocalDateTime.of(2026, 1, 1, 12, 0),
+                        EventCollectionWindow.now().plusDays(1).withNano(0),
                         null,
                         null);
         fp = base + "/" + financeEvent.getId() + "/finance";
@@ -275,6 +287,95 @@ class EventFinanceIntegrationTest extends DonationFinancialFixture {
     }
 
     @Test
+    void ownerCanReviseCommittedBudgetWithoutReplacingItems() throws Exception {
+        startPlan("SANDBOX");
+        confirmCash(cash(120000, "amend-income-" + UUID.randomUUID()));
+        JsonNode original = plan();
+        JsonNode item = original.path("items").get(0);
+        JsonNode expense = expenseAction(expense(70000, "CASH", 0), "SUBMIT");
+        api(owner, "POST", fp + "/expenses/" + expense.path("id").asLong() + "/actions",
+                action(expense, "APPROVE"), 409);
+        var amendment = Map.of("expectedVersion", plan().path("version").asLong(),
+                "reason", "Synthetic higher prices",
+                "items", List.of(Map.of("id", item.path("id").asLong(), "quantity", 1, "unitCost", 70000),
+                        Map.of("id", original.path("items").get(1).path("id").asLong(), "quantity", 1, "unitCost", 40000)));
+        api(reader, "PATCH", fp + "/plan/budget", amendment, 403);
+        String key = UUID.randomUUID().toString();
+        JsonNode revised = api(owner, "PATCH", fp + "/plan/budget", amendment, key, 200);
+        assertThat(api(owner, "PATCH", fp + "/plan/budget", amendment, key, 200)).isEqualTo(revised);
+        assertThat(plan().path("budgetTotal").asInt()).isEqualTo(110000);
+        assertThat(plan().path("items").get(0).path("id")).isEqualTo(item.path("id"));
+        expenseAction(expense, "APPROVE");
+        api(owner, "PATCH", fp + "/plan/budget", Map.of("expectedVersion", plan().path("version").asLong(),
+                "reason", "Synthetic below commitment",
+                "items", List.of(Map.of("id", item.path("id").asLong(), "quantity", 1, "unitCost", 69999),
+                        Map.of("id", original.path("items").get(1).path("id").asLong(), "quantity", 1, "unitCost", 40000))), 409);
+        JsonNode history = api(owner, "GET", fp + "/history", null, 200);
+        assertThat(history.path("content").findValues("newTotal")).contains(json.valueToTree(110000));
+        assertThat(plan().path("budgetRevision").asInt()).isEqualTo(original.path("budgetRevision").asInt() + 1);
+    }
+
+    @Test
+    void ownerCanAppendBudgetItemsInAnExistingPlan() throws Exception {
+        startPlan("SANDBOX");
+        JsonNode before = plan();
+        List<Map<String, Object>> existing = new ArrayList<>();
+        for (JsonNode item : before.path("items")) {
+            existing.add(Map.of("id", item.path("id").asLong(), "quantity", item.path("quantity").asInt(),
+                    "unitCost", item.path("unitCost").asInt()));
+        }
+        var revision = Map.of("expectedVersion", before.path("version").asLong(),
+                "reason", "Synthetic addition", "items", existing,
+                "newItems", List.of(Map.of("name", "Tea", "quantity", 2, "unitCost", 5000)));
+        api(reader, "PATCH", fp + "/plan/budget", revision, 403);
+        String key = UUID.randomUUID().toString();
+        JsonNode result = api(owner, "PATCH", fp + "/plan/budget", revision, key, 200);
+        assertThat(api(owner, "PATCH", fp + "/plan/budget", revision, key, 200)).isEqualTo(result);
+        JsonNode after = plan();
+        assertThat(after.path("items").size()).isEqualTo(3);
+        assertThat(after.path("items").get(0)).isEqualTo(before.path("items").get(0));
+        assertThat(after.path("items").get(1)).isEqualTo(before.path("items").get(1));
+        var item = after.path("items").get(2);
+        assertThat(item.path("name").asText()).isEqualTo("Tea");
+        assertThat(item.path("workState").asText()).isEqualTo("TODO");
+        assertThat(after.path("budgetTotal").asInt()).isEqualTo(before.path("budgetTotal").asInt() + 10000);
+        assertThat(report().path("budgetItems").findValues("id")).contains(item.path("id"));
+        var history = api(owner, "GET", fp + "/history", null, 200);
+        assertThat(history.path("content").findValues("oldQuantity")).contains(json.valueToTree(0));
+        assertThat(expense(5000, "CASH", 2).path("budgetItemId")).isEqualTo(item.path("id"));
+    }
+
+    @Test
+    void cutoffStopsNewCashBeforeWorkerAndAutoClosesOnceWithoutSettling() throws Exception {
+        startPlan("LIVE");
+        JsonNode campaign = campaign(account(), financeEvent.getId());
+        long campaignId = campaign.path("id").asLong();
+        JsonNode receipt = cash(10000, "pre-cutoff-" + UUID.randomUUID());
+        LocalDateTime cutoff = EventCollectionWindow.now().minusMinutes(1).withNano(0);
+        api(owner, "PATCH", fp + "/plan/collection-deadline", Map.of(
+                "expectedVersion", plan().path("version").asLong(), "closesAt", cutoff.format(
+                        DateTimeFormatter.ISO_LOCAL_DATE_TIME), "reason", "Synthetic early close"), 200);
+        api(owner, "POST", fp + "/cash-contributions", cashBody(10000, "post-cutoff-" + UUID.randomUUID()), 409);
+        api(reader, "POST", campaignsPath() + "/" + campaignId + "/donations", claim(campaign, 10000), 409);
+        collectionScheduler.processDue(cutoff.minusSeconds(1));
+        assertThat(plan().path("state").asText()).isEqualTo("FUNDRAISING");
+        collectionScheduler.processDue(cutoff);
+        collectionScheduler.processDue(cutoff);
+        assertThat(jdbc.queryForObject("select status from donation_campaigns where id=?",
+                String.class, campaignId)).isEqualTo("CLOSED");
+        assertThat(jdbc.queryForObject("select auto_closed_cutoff from donation_campaigns where id=?",
+                LocalDateTime.class, campaignId)).isEqualTo(cutoff);
+        assertThat(plan().path("state").asText()).isEqualTo("CLOSED");
+        assertThat(plan().path("collectionCloseMode").asText()).isEqualTo("AUTO");
+        assertThat(jdbc.queryForObject("select count(*) from event_finance_commands where plan_id=?"
+                + " and operation like 'PLAN_AUTO_CLOSE:%' and actor_id is null",
+                Long.class, plan().path("id").asLong())).isEqualTo(1);
+        confirmCash(receipt);
+        assertThat(report().path("totalReceived").asInt()).isEqualTo(10000);
+        planAction("SETTLE", 409);
+    }
+
+    @Test
     void idempotentReplayDoesNotCreateSecondCashReceiptAndChangedPayloadConflicts()
             throws Exception {
         startPlan("SANDBOX");
@@ -356,6 +457,10 @@ class EventFinanceIntegrationTest extends DonationFinancialFixture {
                 fp + "/cash-contributions/" + c.path("id").asLong() + "/actions",
                 action(c, "REJECT"),
                 200);
+        jdbc.update("update events set end_time=null where id=?", financeEvent.getId());
+        planAction("SETTLE", 409);
+        jdbc.update("update events set end_time=? where id=?",
+                EventCollectionWindow.now().minusMinutes(1), financeEvent.getId());
         ObjectNode body = action(plan(), "SETTLE");
         String key = UUID.randomUUID().toString();
         JsonNode result = api(owner, "POST", fp + "/plan/actions", body, key, 200);

@@ -36,6 +36,30 @@ class MigrationLineagePostgresTest {
     }
 
     @Test
+    void budgetAppendUpgradesEachHistoryWithoutChangingAppliedMigrations() {
+        verifyBudgetAppendMigration("migration", "34", "35");
+        verifyBudgetAppendMigration("local-donation-migration", "34", "35");
+        verifyBudgetAppendMigration("committee-local-migration", "34", "35");
+        verifyBudgetAppendMigration("fresh-upgrades", "30", "31");
+        verifyBudgetAppendMigration("local-donation-fresh-upgrades", "31", "32");
+    }
+
+    private void verifyBudgetAppendMigration(String location, String previous, String target) {
+        var source = database();
+        flyway(source, location, previous).migrate();
+        var before = history(source);
+        var jdbc = new JdbcTemplate(source);
+        assertThat(jdbc.queryForObject("select to_regprocedure('vl_event_budget_append_audit()')::text",
+                String.class)).isNull();
+        assertThat(flyway(source, location, target).migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(history(source).subList(0, before.size())).isEqualTo(before);
+        assertThat(jdbc.queryForObject("select tgdeferrable and tginitdeferred from pg_trigger "
+                + "where tgrelid='event_budget_items'::regclass and tgname='trg_finance_budget_append_audit'",
+                Boolean.class)).isTrue();
+        flyway(source, location, target).validate();
+    }
+
+    @Test
     void differentExistingLineagesCannotBeSwitchedByChangingLocations() {
         var local = database();
         flyway(local, "local-donation-migration", "20").migrate();

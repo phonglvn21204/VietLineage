@@ -21,6 +21,7 @@ import com.company.project.module.donation.repository.SePayBankEventRepository;
 import com.company.project.module.donation.service.DonationProviderReceiptService;
 import com.company.project.module.donation.support.DonationNoticeWriter;
 import com.company.project.module.eventfinance.support.EventFinanceGate;
+import com.company.project.module.eventfinance.support.EventCollectionWindow;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
@@ -63,7 +64,7 @@ class DonationProviderReceiptServiceImpl implements DonationProviderReceiptServi
         }
         Long clanId = (Long) scope.get(0)[0];
         Long campaignId = (Long) scope.get(0)[1];
-        Clan clan = em.find(Clan.class, clanId, LockModeType.PESSIMISTIC_READ);
+        Clan clan = em.find(Clan.class, clanId, LockModeType.PESSIMISTIC_WRITE);
         if (clan == null || campaigns.lockId(campaignId, clanId).isEmpty()) {
             return ProviderReceiptResult.DONATION_NOT_FOUND;
         }
@@ -122,8 +123,11 @@ class DonationProviderReceiptServiceImpl implements DonationProviderReceiptServi
         if (campaign.getStatus() == DonationCampaignStatus.CANCELLED) {
             return ProviderReceiptResult.CAMPAIGN_CANCELLED;
         }
-        if (campaign.getStatus() != DonationCampaignStatus.OPEN
-                || !new DonationWindow(campaign.getOpensAt(), campaign.getClosesAt()).contains(bankOccurredAt)) {
+        boolean autoClosed = campaign.getStatus() == DonationCampaignStatus.CLOSED
+                && campaign.getAutoClosedCutoff() != null;
+        if ((campaign.getStatus() != DonationCampaignStatus.OPEN && !autoClosed)
+                || !new DonationWindow(campaign.getOpensAt(), campaign.getClosesAt()).contains(bankOccurredAt)
+                || EventCollectionWindow.due(finance.receiptCutoff(campaign), bankOccurredAt)) {
             return ProviderReceiptResult.CAMPAIGN_CLOSED;
         }
         String namespace = "SEPAY_" + environment;
