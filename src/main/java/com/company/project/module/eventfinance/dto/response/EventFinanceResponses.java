@@ -41,7 +41,18 @@ public final class EventFinanceResponses {
             LocalDateTime approvedAt,
             Long settledById,
             LocalDateTime settledAt,
-            List<BudgetItem> items) {}
+            List<BudgetItem> items,
+            LocalDateTime collectionClosesAt,
+            LocalDateTime effectiveCollectionClosesAt,
+            LocalDateTime collectionClosedAt,
+            String collectionCloseMode) {}
+
+    public record BudgetItemChange(Long id, String name,
+            long oldQuantity, long newQuantity, BigDecimal oldUnitCost, BigDecimal newUnitCost,
+            BigDecimal oldPlannedAmount, BigDecimal newPlannedAmount) {}
+
+    public record BudgetChange(int oldRevision, int newRevision, BigDecimal oldTotal,
+            BigDecimal newTotal, List<BudgetItemChange> items) {}
 
     public record Cash(
             Long id,
@@ -125,7 +136,7 @@ public final class EventFinanceResponses {
             String operation,
             String reason,
             Command result,
-            LocalDateTime recordedAt) {}
+            LocalDateTime recordedAt, BudgetChange budgetChange) {}
 
     public record Contribution(
             String resourceType,

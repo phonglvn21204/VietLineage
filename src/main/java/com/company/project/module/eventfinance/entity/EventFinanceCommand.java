@@ -48,7 +48,7 @@ public class EventFinanceCommand extends BaseEntity {
     private Clan clan;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "actor_id", nullable = false)
+    @JoinColumn(name = "actor_id")
     private User actor;
 
     @Column(nullable = false, length = 128)
@@ -68,4 +68,7 @@ public class EventFinanceCommand extends BaseEntity {
 
     @Column(nullable = false, columnDefinition = "text")
     private String responseJson;
+
+    @Column(columnDefinition = "text")
+    private String budgetChangeJson;
 }

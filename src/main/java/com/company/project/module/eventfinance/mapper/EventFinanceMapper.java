@@ -8,6 +8,7 @@ import com.company.project.module.eventfinance.entity.EventFinanceEntry;
 import com.company.project.module.eventfinance.entity.EventFinancePlan;
 import com.company.project.module.eventfinance.entity.EventFinanceProofUpload;
 import com.company.project.module.eventfinance.repository.EventFinanceProofUploadRepository;
+import com.company.project.module.eventfinance.support.EventCollectionWindow;
 import com.company.project.module.user.entity.User;
 
 import lombok.RequiredArgsConstructor;
@@ -38,7 +39,11 @@ public class EventFinanceMapper {
                 p.getApprovedAt(),
                 id(p.getSettledBy()),
                 p.getSettledAt(),
-                items.stream().map(this::item).toList());
+                items.stream().map(this::item).toList(),
+                p.getCollectionClosesAt(),
+                EventCollectionWindow.cutoff(p),
+                p.getCollectionClosedAt(),
+                p.getCollectionCloseMode());
     }
 
     public EventFinanceResponses.BudgetItem item(EventBudgetItem i) {

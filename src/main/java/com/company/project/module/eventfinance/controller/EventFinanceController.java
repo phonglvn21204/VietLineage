@@ -116,6 +116,24 @@ public class EventFinanceController {
                         input.action(raw, Set.of("APPROVE", "OPEN", "CLOSE", "SETTLE"))));
     }
 
+    @PatchMapping(value = "/plan/budget", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ApiResponse<EventFinanceResponses.Command> reviseBudget(
+            @AuthenticationPrincipal Long caller, @PathVariable Long clanId, @PathVariable Long eventId,
+            @RequestHeader HttpHeaders headers, @RequestBody String raw,
+            @RequestParam MultiValueMap<String, String> query) {
+        return ApiResponse.success(service.reviseBudget(caller, clanId, eventId,
+                input.key(headers, query), input.budgetRevision(raw)));
+    }
+
+    @PatchMapping(value = "/plan/collection-deadline", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ApiResponse<EventFinanceResponses.Command> collectionDeadline(
+            @AuthenticationPrincipal Long caller, @PathVariable Long clanId, @PathVariable Long eventId,
+            @RequestHeader HttpHeaders headers, @RequestBody String raw,
+            @RequestParam MultiValueMap<String, String> query) {
+        return ApiResponse.success(service.collectionDeadline(caller, clanId, eventId,
+                input.key(headers, query), input.collectionDeadline(raw)));
+    }
+
     @PatchMapping(
             value = "/plan/items/{itemId}/progress",
             consumes = MediaType.APPLICATION_JSON_VALUE)

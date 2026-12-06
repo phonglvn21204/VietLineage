@@ -8,12 +8,14 @@ import com.company.project.module.eventfinance.exception.EventFinanceException;
 import com.company.project.module.eventfinance.repository.EventFinancePlanRepository;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.Set;
 
@@ -28,6 +30,9 @@ public class EventFinanceGate {
 
     public void beforeOpen(DonationCampaign c) {
         EventFinancePlan p = plan(c);
+        if (EventCollectionWindow.due(cutoff(c, p), EventCollectionWindow.now())) {
+            throw EventFinanceException.collectionEnded();
+        }
         if (p == null) {
             if (c.getEvent() != null && c.getEvent().isFinancePlanRequired()) {
                 throw EventFinanceException.conflict();
@@ -48,13 +53,37 @@ public class EventFinanceGate {
         p.setState("FUNDRAISING");
     }
 
-    public void contribution(DonationCampaign c, String environment) {
+    public LocalDateTime contribution(DonationCampaign c, String environment) {
+        if (c.getEvent() != null) {
+            em.refresh(c.getEvent(), LockModeType.PESSIMISTIC_READ);
+        }
         EventFinancePlan p = plan(c);
+        LocalDateTime cutoff = cutoff(c, p);
+        if (EventCollectionWindow.due(cutoff, EventCollectionWindow.now())) {
+            throw EventFinanceException.collectionEnded();
+        }
         if (p != null
                 && (!p.getState().equals("FUNDRAISING")
                         || !p.getEnvironment().equals(environment))) {
             throw EventFinanceException.conflict();
         }
+        return cutoff;
+    }
+
+    public LocalDateTime receiptCutoff(DonationCampaign c) {
+        if (c.getAutoClosedCutoff() != null) {
+            return c.getAutoClosedCutoff();
+        }
+        if (c.getEvent() != null) {
+            em.refresh(c.getEvent(), LockModeType.PESSIMISTIC_READ);
+        }
+        return cutoff(c, plan(c));
+    }
+
+    private LocalDateTime cutoff(DonationCampaign c, EventFinancePlan p) {
+        LocalDateTime eventCutoff = p != null ? EventCollectionWindow.cutoff(p)
+                : c.getEvent() == null ? null : c.getEvent().getEndTime();
+        return EventCollectionWindow.earlier(c.getClosesAt(), eventCutoff);
     }
 
     public void mutable(Donation d) {

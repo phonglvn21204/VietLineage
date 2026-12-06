@@ -50,14 +50,18 @@ public class EventFinanceAccess {
 
     public EventFinancePlan plan(User actor, Long clanId, Long eventId, boolean owner) {
         Clan clan = owner ? auth.owner(actor, clanId) : auth.reader(actor, clanId);
-        event(clan, eventId, auth.isOwner(actor, clan));
+        Event event = event(clan, eventId, auth.isOwner(actor, clan));
+        boolean writing = !TransactionSynchronizationManager.isCurrentTransactionReadOnly();
+        if (writing) {
+            em.refresh(event, LockModeType.PESSIMISTIC_READ);
+        }
         EventFinancePlan plan =
                 plans.findByEventIdAndClanId(eventId, clanId)
                         .orElseThrow(DonationAuthorization::notFound);
         if (!auth.isOwner(actor, clan) && plan.getState().equals("DRAFT")) {
             throw DonationAuthorization.notFound();
         }
-        if (!TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+        if (writing) {
             em.lock(plan, LockModeType.PESSIMISTIC_WRITE);
             em.refresh(plan);
         }

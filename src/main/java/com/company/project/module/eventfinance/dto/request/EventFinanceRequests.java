@@ -1,5 +1,6 @@
 package com.company.project.module.eventfinance.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -16,6 +17,16 @@ public final class EventFinanceRequests {
             String purpose,
             String environment,
             List<BudgetItem> items) {}
+
+    public record BudgetRevisionItem(Long id, long quantity, BigDecimal unitCost) {}
+
+    public record BudgetRevision(
+            long expectedVersion,
+            String reason,
+            List<BudgetRevisionItem> items,
+            @JsonInclude(JsonInclude.Include.NON_EMPTY) List<BudgetItem> newItems) {}
+
+    public record CollectionDeadline(long expectedVersion, String reason, LocalDateTime closesAt) {}
 
     public record Cash(
             long expectedVersion,

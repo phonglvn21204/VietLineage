@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -109,6 +110,23 @@ class DonationProviderReceiptIntegrationTest extends DonationFinancialFixture {
                 Long.class, entry.getId())).isEqualTo(1);
         assertThat(api(reader, "GET", campaignsPath() + "/" + d.path("campaignId").asLong() + "/summary", null, 200)
                 .path("basis").asText()).isEqualTo("RECORDED_RECEIPTS_NOT_BANK_BALANCE");
+    }
+
+    @Test
+    void autoClosedCampaignAcceptsOnlyReceiptsWithBankTimeBeforeItsCutoff() throws Exception {
+        JsonNode c = campaign();
+        JsonNode onTime = pending(reader, c, 100);
+        JsonNode late = pending(reader, c, 100);
+        LocalDateTime cutoff = LocalDateTime.now(DonationWindow.BUSINESS_ZONE).truncatedTo(ChronoUnit.MICROS);
+        jdbc.update("update donation_campaigns set status='CLOSED', closed_at=?, auto_closed_cutoff=?,"
+                + " version=version+1 where id=?", cutoff, cutoff, c.path("id").asLong());
+
+        SePayBankEvent beforeCutoff = event(onTime, BigDecimal.valueOf(100), cutoff.minus(1, ChronoUnit.MICROS));
+        SePayBankEvent atCutoff = event(late, BigDecimal.valueOf(100), cutoff);
+
+        assertThat(receive(onTime, beforeCutoff)).isEqualTo(ProviderReceiptResult.CONFIRMED);
+        assertThat(receive(late, atCutoff)).isEqualTo(ProviderReceiptResult.CAMPAIGN_CLOSED);
+        assertPending(late);
     }
 
     @Test

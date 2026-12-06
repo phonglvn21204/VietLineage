@@ -24,7 +24,9 @@ import com.company.project.module.eventfinance.repository.EventFinanceEntryRepos
 import com.company.project.module.eventfinance.repository.EventFinancePlanRepository;
 import com.company.project.module.eventfinance.repository.EventFinanceProofUploadRepository;
 import com.company.project.module.eventfinance.service.EventFinanceService;
+import com.company.project.module.eventfinance.support.EventCollectionWindow;
 import com.company.project.module.eventfinance.support.EventFinanceAccess;
+import com.company.project.module.eventfinance.validator.EventFinanceInput;
 import com.company.project.module.eventfinance.support.EventFinanceReportReader;
 import com.company.project.module.eventfinance.support.EventFinanceTotals;
 import com.company.project.module.user.entity.User;
@@ -47,6 +49,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
@@ -158,6 +162,107 @@ public class EventFinanceServiceImpl implements EventFinanceService {
 
     @Override
     @Transactional
+    public EventFinanceResponses.Command reviseBudget(Long caller, Long clan, Long event, String key,
+            EventFinanceRequests.BudgetRevision r) {
+        User actor = access.caller(caller);
+        EventFinancePlan p = access.plan(actor, clan, event, true);
+        String op = "PLAN_REVISE_BUDGET:" + p.getId();
+        var replay = replay(actor, key, op, r);
+        if (replay != null) {
+            return replay;
+        }
+        EventFinanceAccess.version(p.getVersion(), r.expectedVersion());
+        state(p.getState(), "APPROVED", "FUNDRAISING", "CLOSED");
+        if (p.getEvent().getStatus() == EventStatus.CANCELLED) {
+            throw EventFinanceException.conflict();
+        }
+        var current = items.findByPlanIdOrderByPosition(p.getId());
+        var requested = new HashMap<Long, EventFinanceRequests.BudgetRevisionItem>();
+        for (var row : r.items()) {
+            if (requested.putIfAbsent(row.id(), row) != null) {
+                throw EventFinanceException.invalid();
+            }
+        }
+        if (current.size() != requested.size()) {
+            throw EventFinanceException.invalid();
+        }
+        var changes = new ArrayList<EventFinanceResponses.BudgetItemChange>();
+        BigDecimal total = BigDecimal.ZERO;
+        for (var item : current) {
+            var row = requested.get(item.getId());
+            if (row == null) {
+                throw EventFinanceException.invalid();
+            }
+            BigDecimal amount = row.unitCost().multiply(BigDecimal.valueOf(row.quantity()));
+            if (amount.compareTo(totals.budgetUsed(item.getId())) < 0) {
+                throw EventFinanceException.budget();
+            }
+            total = total.add(amount);
+            if (row.quantity() != item.getQuantity() || row.unitCost().compareTo(item.getUnitCost()) != 0) {
+                changes.add(new EventFinanceResponses.BudgetItemChange(item.getId(), item.getName(),
+                        item.getQuantity(), row.quantity(), item.getUnitCost(), row.unitCost(),
+                        item.getPlannedAmount(), amount));
+                item.setQuantity(row.quantity());
+                item.setUnitCost(row.unitCost());
+                item.setPlannedAmount(amount);
+            }
+        }
+        total = total.add(total(r.newItems()));
+        if ((changes.isEmpty() && r.newItems().isEmpty())
+                || total.signum() <= 0 || total.compareTo(EventFinanceInput.MAX_AMOUNT) > 0) {
+            throw EventFinanceException.invalid();
+        }
+        int position = current.stream().mapToInt(EventBudgetItem::getPosition).max().orElse(-1) + 1;
+        for (var addition : r.newItems()) {
+            var item = appendBudgetItem(p, position++, addition);
+            changes.add(new EventFinanceResponses.BudgetItemChange(item.getId(), item.getName(),
+                    0, item.getQuantity(), BigDecimal.ZERO, item.getUnitCost(),
+                    BigDecimal.ZERO, item.getPlannedAmount()));
+        }
+        var change = new EventFinanceResponses.BudgetChange(p.getBudgetRevision(),
+                p.getBudgetRevision() + 1, p.getBudgetTotal(), total, List.copyOf(changes));
+        p.setBudgetRevision(change.newRevision());
+        p.setBudgetTotal(total);
+        touch(p);
+        em.flush();
+        var response = new EventFinanceResponses.Command("PLAN", p.getId(), p.getVersion(), p.getState());
+        commands.saveAndFlush(EventFinanceCommand.builder().plan(p).clan(p.getClan()).actor(actor)
+                .idempotencyKey(key).requestDigest(digest(op, r)).operation(op).resourceId(p.getId())
+                .reason(r.reason()).responseJson(write(response)).budgetChangeJson(write(change)).build());
+        return response;
+    }
+
+    @Override
+    @Transactional
+    public EventFinanceResponses.Command collectionDeadline(Long caller, Long clan, Long event, String key,
+            EventFinanceRequests.CollectionDeadline r) {
+        User actor = access.caller(caller);
+        EventFinancePlan p = access.plan(actor, clan, event, true);
+        String op = "PLAN_COLLECTION_DEADLINE:" + p.getId();
+        var replay = replay(actor, key, op, r);
+        if (replay != null) {
+            return replay;
+        }
+        EventFinanceAccess.version(p.getVersion(), r.expectedVersion());
+        state(p.getState(), "DRAFT", "APPROVED", "FUNDRAISING");
+        if (p.getEvent().getStatus() == EventStatus.CANCELLED) {
+            throw EventFinanceException.conflict();
+        }
+        if ("FUNDRAISING".equals(p.getState())) {
+            EventCollectionWindow.requireIntake(p, now());
+        }
+        LocalDateTime end = p.getEvent().getEndTime();
+        if (r.closesAt() != null && end != null && r.closesAt().isAfter(end)) {
+            throw EventFinanceException.invalid();
+        }
+        p.setCollectionClosesAt(r.closesAt());
+        touch(p);
+        em.flush();
+        return record(actor, p, key, op, r, "PLAN", p.getId(), p.getVersion(), p.getState(), r.reason(), null);
+    }
+
+    @Override
+    @Transactional
     public EventFinanceResponses.Command planAction(
             Long caller, Long clan, Long event, String key, EventFinanceRequests.Action r) {
         User actor = access.caller(caller);
@@ -184,6 +289,7 @@ public class EventFinanceServiceImpl implements EventFinanceService {
             case "OPEN" -> {
                 state(p.getState(), "APPROVED");
                 published(p);
+                EventCollectionWindow.requireIntake(p, now());
                 p.setState("FUNDRAISING");
             }
             case "CLOSE" -> {
@@ -196,6 +302,8 @@ public class EventFinanceServiceImpl implements EventFinanceService {
                     throw EventFinanceException.conflict();
                 }
                 p.setState("CLOSED");
+                p.setCollectionClosedAt(now());
+                p.setCollectionCloseMode("MANUAL");
             }
             case "SETTLE" -> settle(actor, p);
             default -> throw EventFinanceException.invalid();
@@ -274,6 +382,7 @@ public class EventFinanceServiceImpl implements EventFinanceService {
         EventFinanceAccess.version(p.getVersion(), r.expectedVersion());
         state(p.getState(), "FUNDRAISING");
         published(p);
+        EventCollectionWindow.requireIntake(p, now());
         occurred(r.receivedAt());
         User donor = access.member(r.donorId(), p.getClan());
         User collector = access.member(r.collectedById(), p.getClan());
@@ -666,14 +775,16 @@ public class EventFinanceServiceImpl implements EventFinanceService {
                                     try {
                                         return new EventFinanceResponses.Audit(
                                                 c.getId(),
-                                                c.getActor().getId(),
-                                                c.getActor().getFullName(),
+                                                c.getActor() == null ? null : c.getActor().getId(),
+                                                c.getActor() == null ? null : c.getActor().getFullName(),
                                                 c.getOperation(),
                                                 c.getReason(),
                                                 json.readValue(
                                                         c.getResponseJson(),
                                                         EventFinanceResponses.Command.class),
-                                                c.getCreatedAt());
+                                                c.getCreatedAt(),
+                                                c.getBudgetChangeJson() == null ? null : json.readValue(
+                                                        c.getBudgetChangeJson(), EventFinanceResponses.BudgetChange.class));
                                     } catch (JsonProcessingException failure) {
                                         throw EventFinanceException.conflict();
                                     }
@@ -692,12 +803,11 @@ public class EventFinanceServiceImpl implements EventFinanceService {
 
     private void settle(User actor, EventFinancePlan p) {
         state(p.getState(), "CLOSED");
-        LocalDateTime end =
-                p.getEvent().getEndTime() == null
-                        ? p.getEvent().getStartTime()
-                        : p.getEvent().getEndTime();
-        if (end == null
-                || end.isAfter(now())
+        LocalDateTime end = p.getEvent().getEndTime();
+        if (end == null) {
+            throw EventFinanceException.eventEndRequired();
+        }
+        if (end.isAfter(now())
                 || count(
                                 "select count(*) from event_cash_contributions where plan_id=:plan"
                                     + " and state='PENDING'",
@@ -916,22 +1026,25 @@ public class EventFinanceServiceImpl implements EventFinanceService {
     private void applyItems(EventFinancePlan p, List<EventFinanceRequests.BudgetItem> rows) {
         int position = 0;
         for (var r : rows) {
-            User assignee =
-                    r.assigneeId() == null ? null : access.member(r.assigneeId(), p.getClan());
-            items.save(
-                    EventBudgetItem.builder()
-                            .plan(p)
-                            .position(position++)
-                            .name(r.name())
-                            .description(r.description())
-                            .quantity(r.quantity())
-                            .unitCost(r.unitCost())
-                            .plannedAmount(r.unitCost().multiply(BigDecimal.valueOf(r.quantity())))
-                            .assignee(assignee)
-                            .workState("TODO")
-                            .build());
+            appendBudgetItem(p, position++, r);
         }
         items.flush();
+    }
+
+    private EventBudgetItem appendBudgetItem(EventFinancePlan plan, int position,
+            EventFinanceRequests.BudgetItem row) {
+        User assignee = row.assigneeId() == null ? null : access.member(row.assigneeId(), plan.getClan());
+        return items.save(EventBudgetItem.builder()
+                .plan(plan)
+                .position(position)
+                .name(row.name())
+                .description(row.description())
+                .quantity(row.quantity())
+                .unitCost(row.unitCost())
+                .plannedAmount(row.unitCost().multiply(BigDecimal.valueOf(row.quantity())))
+                .assignee(assignee)
+                .workState("TODO")
+                .build());
     }
 
     private void touch(EventFinancePlan p) {
