@@ -6,6 +6,7 @@ import com.company.project.common.exception.DuplicateResourceException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.exception.ValidationException;
 import com.company.project.common.response.PageResponse;
+import com.company.project.common.service.mail.MailService;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.clan.entity.ClanMembership;
 import com.company.project.module.clan.enums.ClanRoleType;
@@ -44,6 +45,7 @@ class InvitationServiceImpl implements InvitationService {
     private final ClanRoleRepository roleRepository;
     private final InvitationMapper invitationMapper;
     private final ClanAuthorization clanAuthorization;
+    private final MailService mailService;
 
     @Override
     @Transactional
@@ -71,7 +73,9 @@ class InvitationServiceImpl implements InvitationService {
         invitation.setInviteCode(generateUniqueCode());
         invitation.setStatus(InvitationStatus.PENDING);
         invitation.setExpiredAt(LocalDateTime.now().plusDays(7));
-        return invitationMapper.toResponse(invitationRepository.save(invitation));
+        Invitation saved = invitationRepository.save(invitation);
+        mailService.sendClanInvitation(saved.getInviteeEmail(), clan.getName(), saved.getInviteCode());
+        return invitationMapper.toResponse(saved);
     }
 
     @Override
