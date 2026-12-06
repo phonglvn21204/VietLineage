@@ -264,16 +264,19 @@ public class RestorationServiceImpl implements RestorationService {
         long caller = access.caller();
         RestorationCreateRequest input = tx(() -> {
             access.owner(caller, clanId);
-            var failed = requestRow(clanId, requestId);
-            if (failed.getStatus() != RestorationStatus.FAILED
-                    || failed.getQuotaState() != RestorationQuotaState.RELEASED) {
+            var target = requestRow(clanId, requestId);
+            boolean retryableFailed = target.getStatus() == RestorationStatus.FAILED
+                    && target.getQuotaState() == RestorationQuotaState.RELEASED;
+            boolean retryableDone = target.getStatus() == RestorationStatus.DONE
+                    && target.getQuotaState() == RestorationQuotaState.CONSUMED;
+            if (!retryableFailed && !retryableDone) {
                 throw RestorationException.conflict("RETRY_STATE");
             }
-            var source = uploadRow(clanId, failed.getSourceUploadId(), caller);
+            var source = uploadRow(clanId, target.getSourceUploadId(), caller);
             if (source.getStatus() != RestorationUploadStatus.VERIFIED) {
                 throw RestorationException.conflict("RETRY_SOURCE");
             }
-            return new RestorationCreateRequest(source.getId(), source.getVersion(), failed.getMode());
+            return new RestorationCreateRequest(source.getId(), source.getVersion(), target.getMode());
         });
         return create(clanId, input, key);
     }

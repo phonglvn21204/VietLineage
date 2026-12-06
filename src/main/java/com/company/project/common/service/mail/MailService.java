@@ -14,5 +14,10 @@ public interface MailService {
      * Accepted mail is held in memory and can be lost on an abrupt shutdown.
      */
     void sendEmailVerificationOtp(String toEmail, String otp);
+
+    /**
+     * Queues a clan invitation email with the invite code and join link.
+     */
+    void sendClanInvitation(String toEmail, String clanName, String inviteCode);
 }
 

@@ -152,6 +152,68 @@ class MailServiceImpl implements MailService {
         }
     }
 
+    @Override
+    public void sendClanInvitation(String toEmail, String clanName, String inviteCode) {
+        enqueueAfterCommit(() -> deliverClanInvitation(toEmail, clanName, inviteCode));
+    }
+
+    private void deliverClanInvitation(String toEmail, String clanName, String inviteCode) {
+        try {
+            resendEmailClient.send(toEmail, "VietLineage - Lời mời tham gia dòng họ",
+                    invitationPlainBody(clanName, inviteCode), invitationHtmlBody(clanName, inviteCode));
+            log.info("Clan invitation email sent");
+        } catch (MailDeliveryException e) {
+            log.error("Failed to send clan invitation email");
+            throw e;
+        }
+    }
+
+    private static String invitationPlainBody(String clanName, String inviteCode) {
+        String safeClan = clanName == null ? "dòng họ" : clanName;
+        String safeCode = inviteCode == null ? "" : inviteCode;
+        return """
+                VietLineage - Lời mời tham gia dòng họ
+                
+                Bạn được mời tham gia %s trên VietLineage.
+                Mã mời của bạn là: %s
+                
+                Truy cập liên kết sau để xác nhận tham gia (hiệu lực 7 ngày):
+                https://www.giaphaviet.site/join?code=%s
+                """.formatted(safeClan, safeCode, safeCode);
+    }
+
+    private static String invitationHtmlBody(String clanName, String inviteCode) {
+        String safeClan = escape(clanName == null ? "dòng họ" : clanName);
+        String safeCode = escape(inviteCode == null ? "" : inviteCode);
+        String joinUrl = "https://www.giaphaviet.site/join?code=" + safeCode;
+        return """
+                <!doctype html>
+                <html lang="vi">
+                <head><meta charset="utf-8"></head>
+                <body style="margin:0;padding:0;background-color:#f4f6f8;">
+                  <div style="max-width:520px;margin:0 auto;padding:24px;font-family:Arial,Helvetica,sans-serif;">
+                    <div style="background-color:#ffffff;border-radius:8px;padding:32px;text-align:center;">
+                      <h1 style="color:#1a6b3c;margin:0 0 8px;">VietLineage</h1>
+                      <p style="color:#555555;margin:0 0 24px;">Lời mời tham gia %s</p>
+                      <p style="color:#333333;margin:0 0 12px;">Mã mời của bạn là:</p>
+                      <div style="font-size:24px;letter-spacing:4px;font-weight:bold;color:#1a1a1a;
+                                  background-color:#f0f4f1;border-radius:6px;padding:14px 8px;margin:0 0 20px;">
+                        %s
+                      </div>
+                      <a href="%s" style="display:inline-block;background-color:#1a6b3c;color:#ffffff;
+                                          text-decoration:none;padding:12px 24px;border-radius:6px;font-weight:bold;">
+                        Tham gia dòng họ
+                      </a>
+                      <p style="color:#777777;font-size:13px;margin:20px 0 0;">
+                        Lời mời có hiệu lực trong 7 ngày.
+                      </p>
+                    </div>
+                  </div>
+                </body>
+                </html>
+                """.formatted(safeClan, safeCode, joinUrl);
+    }
+
     private void enqueueAfterCommit(Runnable delivery) {
         CompletableFuture<Boolean> committed = new CompletableFuture<>();
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
