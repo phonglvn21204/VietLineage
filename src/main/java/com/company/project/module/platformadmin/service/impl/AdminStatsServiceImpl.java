@@ -2,18 +2,27 @@ package com.company.project.module.platformadmin.service.impl;
 
 import com.company.project.common.security.PlatformAdminAccess;
 import com.company.project.module.platformadmin.dto.response.AdminStatsResponse;
+import com.company.project.module.platformadmin.entity.PlatformDailyStat;
+import com.company.project.module.platformadmin.repository.PlatformDailyStatRepository;
 import com.company.project.module.platformadmin.service.AdminStatsService;
+import com.company.project.module.platformadmin.support.PlatformDailyStatsJob;
+import com.company.project.module.restoration.enums.RestorationStatus;
+import com.company.project.module.subscription.enums.SubscriptionOrderState;
 import com.company.project.module.user.enums.PlatformRole;
 import com.company.project.module.user.enums.UserStatus;
 import jakarta.persistence.EntityManager;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -22,9 +31,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminStatsServiceImpl implements AdminStatsService {
     private final PlatformAdminAccess access;
     private final EntityManager em;
+    private final PlatformDailyStatRepository dailyStatRepository;
+    private final PlatformDailyStatsJob dailyStatsJob;
 
     private static final String[] ORDER_STATES = {"PENDING", "PAID", "CANCELLED", "EXPIRED", "PAYMENT_REVIEW"};
     private static final String[] REPORT_STATUSES = {"PENDING", "REVIEWING", "RESOLVED", "REJECTED"};
+    private static final int HISTORY_DAYS = 14;
 
     @Override
     public AdminStatsResponse overview() {
@@ -48,13 +60,53 @@ public class AdminStatsServiceImpl implements AdminStatsService {
                 Long.class).setParameter("now", now).getSingleResult();
         Map<String, Long> reports = counts(em.createQuery(
                 "select r.status, count(r) from Report r group by r.status", Object[].class).getResultList());
+
+        dailyStatsJob.ensureRecentHistory(HISTORY_DAYS);
+        List<PlatformDailyStat> history = dailyStatRepository.findTop30ByOrderByStatDateDesc().stream()
+                .sorted(Comparator.comparing(PlatformDailyStat::getStatDate))
+                .toList();
+
+        LocalDate today = LocalDate.now(PlatformDailyStatsJob.STATS_ZONE);
+        LocalDateTime monthStart = today.withDayOfMonth(1).atStartOfDay();
+        BigDecimal monthRevRaw = em.createQuery(
+                "select coalesce(sum(o.amount), 0) from SubscriptionOrder o where o.orderState = :paid and o.createdAt >= :start",
+                BigDecimal.class)
+                .setParameter("paid", SubscriptionOrderState.PAID)
+                .setParameter("start", monthStart)
+                .getSingleResult();
+        long monthRevenueVnd = monthRevRaw == null ? 0L : monthRevRaw.longValue();
+
+        PlatformDailyStat todayRow = history.isEmpty() ? null : history.get(history.size() - 1);
+        long totalRevenueVnd = todayRow != null ? todayRow.getTotalRevenueVnd() : 0L;
+        long todayRevenueVnd = todayRow != null && today.equals(todayRow.getStatDate())
+                ? todayRow.getDailyRevenueVnd()
+                : 0L;
+        long paidOrders = bucket(orders.get(SubscriptionOrderState.PAID.name()));
+
+        Map<String, Long> restorations = counts(em.createQuery(
+                "select r.status, count(r) from RestorationRequest r group by r.status", Object[].class)
+                .getResultList());
+        long totalRestorations = total(restorations);
+        long doneRestorations = bucket(restorations.get(RestorationStatus.DONE.name()));
+        long failedRestorations = bucket(restorations.get(RestorationStatus.FAILED.name()));
+
+        List<AdminStatsResponse.DailyPoint> dailyPoints = history.stream()
+                .map(s -> new AdminStatsResponse.DailyPoint(
+                        s.getStatDate(), s.getTotalUsers(), s.getNewUsers(), s.getTotalClans(), s.getNewClans(),
+                        s.getDailyRevenueVnd(), s.getTotalRevenueVnd(), s.getDailyPaidOrders(),
+                        s.getDailyRestorations()))
+                .toList();
+
         return new AdminStatsResponse(LocalDateTime.now(),
                 new AdminStatsResponse.Users(total(users), bucket(users.get(UserStatus.ACTIVE.name())),
                         bucket(users.get(UserStatus.INACTIVE.name())), bucket(users.get(UserStatus.PENDING.name())),
                         bucket(users.get(UserStatus.BANNED.name())), userAdmins),
                 new AdminStatsResponse.Content(clans, trees, members, events),
                 new AdminStatsResponse.Subscription(total(orders), states(orders), periods),
-                new AdminStatsResponse.Report(total(reports), statuses(reports)));
+                new AdminStatsResponse.Report(total(reports), statuses(reports)),
+                new AdminStatsResponse.Revenue(totalRevenueVnd, todayRevenueVnd, monthRevenueVnd, paidOrders),
+                new AdminStatsResponse.Restoration(totalRestorations, doneRestorations, failedRestorations),
+                dailyPoints);
     }
 
     private Map<String, Long> counts(List<Object[]> rows) {
