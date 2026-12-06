@@ -55,6 +55,35 @@ VALUES (900001, now(), now(), 'VL-DEMO', 'Họ Trần — dữ liệu giả lậ
         'Gia đình hoàn toàn hư cấu để kiểm thử local.', 900001)
 ON CONFLICT (id) DO NOTHING;
 
+
+-- One restoration credit for the local demo only. A trial fixture has no payment.
+WITH demo_restoration_trial AS (
+    INSERT INTO subscription_orders (
+        created_at, updated_at, amount, currency, order_code, status,
+        buyer_id, subscription_id, clan_id, plan_version, plan_code_snapshot,
+        plan_name_snapshot, duration_days_snapshot, max_trees_snapshot,
+        max_members_snapshot, max_retro_restorations_snapshot
+    )
+    SELECT now(), now(), 0, 'VND', 'LOCAL-DEMO-RESTORATION-TRIAL', 'TRIAL',
+           c.owner_id, s.id, c.id, s.version, s.code, 'Local restoration trial',
+           30, 200, 200000, 1
+    FROM clans c
+    JOIN subscriptions s ON s.code = 'SANDBOX_30D'
+    JOIN users u ON u.id = c.owner_id AND u.email = 'owner@vietlineage.test'
+    WHERE c.id = 900001 AND c.code = 'VL-DEMO'
+      AND NOT EXISTS (
+          SELECT 1 FROM clan_subscription_periods p
+          WHERE p.clan_id = c.id AND p.ends_at > now()
+      )
+    ON CONFLICT (order_code) DO NOTHING
+    RETURNING id, clan_id
+)
+INSERT INTO clan_subscription_periods (
+    created_at, updated_at, clan_id, order_id, starts_at, ends_at
+)
+SELECT now(), now(), clan_id, id, now(), now() + interval '30 days'
+FROM demo_restoration_trial;
+
 INSERT INTO clan_roles (id, created_at, updated_at, clan_id, code, name)
 VALUES (900001, now(), now(), 900001, 'CLAN_ADMINISTRATOR', 'Clan Administrator'),
        (900002, now(), now(), 900001, 'CLAN_MEMBER', 'Clan Member')

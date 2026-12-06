@@ -1258,3 +1258,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - Chỉ commit/push khi được yêu cầu rõ
 
 - **Xác nhận user 14/11:** user trả lời “5173 đã hiện tài khoản” sau F5. Đã xác nhận UI danh sách ngân hàng khớp BE8080; fundId2 đã enabled trong BE. Chưa có xác nhận thao tác chọn tài khoản/lưu chiến dịch hoặc nhận giao dịch donation từ provider.
+
+## Local AI restoration trial — 2026-12-06
+- docker/seed.sql adds a one-time, 30-day local trial for VL-DEMO / owner@vietlineage.test with one restoration credit. It skips clans with a current or scheduled period and creates no payment event.
+- Applied to vietlineage_local using Docker Compose. Repeated seed kept one trial period. Owner GET /api/v1/clans/900001/restoration-usage returned limit=1, remaining=1, consumed=0, reserved=0. Intake enabled. The running backend has no AI worker or Gemini key/model configured. No restoration request was submitted.
