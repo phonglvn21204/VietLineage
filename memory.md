@@ -1,5 +1,9 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-07 (Sửa lỗi khởi động PostgreSQL local thiếu bảng `platform_daily_stats` sau khi pull main.)
+> TRẠNG THÁI: Bổ sung cùng DDL của canonical V36 vào V38 cho `local-donation-migration` và `committee-local-migration`, V34 cho `fresh-upgrades`, V35 cho `local-donation-fresh-upgrades`. Profile và guard fresh nhận đúng thứ tự migration thông báo đóng góp rồi thống kê. `.env` local nâng `SPRING_FLYWAY_TARGET` từ 37 lên 38.
+> Verify: Maven `install` trên JDK17/UTC đạt 110/110 trong `FreshPostgresUpgradeStrategyTest` và `MigrationLineagePostgresTest`, gồm 6 ca PostgreSQL 16 cô lập. Đã tạo và kiểm tra danh mục bản sao lưu trước khi khởi động. Flyway áp đúng một migration trên DB local, checksum lịch sử đến V37 và số dòng 301 người dùng, 37 sự kiện, 22 khoản đóng góp giữ nguyên. Backend local cổng 8080 trả HTTP 200 `UP`. Chưa chạy toàn bộ suite.
+
 > Cập nhật lần cuối: 2026-12-07 (Mở rộng tùy chỉnh xưng hô từ 16 lên 65 quan hệ phổ biến, đồng bộ UI 9 nhóm.)
 > TRẠNG THÁI: API settings nhận tối đa 65 mã; resolver v6 áp tên riêng vào vai vế đã xác định, giữ mô tả quan hệ và quyền/version. Migration tiến: main V37, committee/local-donation V36, fresh V32, local-donation-fresh V33; không sửa migration đã áp. Đích profile cập nhật tương ứng.
 > Verify: Maven clean install nhóm VietnameseKinship*, FamilyKinship*, KinshipVocabularySettingsIntegrationTest, KinshipQueryVocabularyIntegrationTest, FreshPostgresUpgradeStrategyTest trên H2: 534/534 đạt. Kiểm tra tĩnh 5 migration giống nhau và đủ 65 mã enum đạt. Chromium với BE H2 riêng 18083/FE 5210 xác minh lưu UI, đọc lại API và reload giữ FATHER. Không kiểm PostgreSQL native hoặc áp migration production trong lượt này.

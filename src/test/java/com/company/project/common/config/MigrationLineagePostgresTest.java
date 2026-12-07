@@ -44,6 +44,27 @@ class MigrationLineagePostgresTest {
         verifyBudgetAppendMigration("local-donation-fresh-upgrades", "31", "32");
     }
 
+    @Test
+    void missingPlatformStatsTableIsAddedToExistingNonCanonicalHistories() {
+        verifyPlatformStatsMigration("local-donation-migration", "37", "38");
+        verifyPlatformStatsMigration("committee-local-migration", "37", "38");
+        verifyPlatformStatsMigration("fresh-upgrades", "33", "34");
+        verifyPlatformStatsMigration("local-donation-fresh-upgrades", "34", "35");
+    }
+
+    private void verifyPlatformStatsMigration(String location, String previous, String target) {
+        var source = database();
+        flyway(source, location, previous).migrate();
+        var before = history(source);
+        var jdbc = new JdbcTemplate(source);
+        assertThat(jdbc.queryForObject("select to_regclass('public.platform_daily_stats')::text", String.class)).isNull();
+        assertThat(flyway(source, location, target).migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(history(source).subList(0, before.size())).isEqualTo(before);
+        jdbc.update("insert into public.platform_daily_stats (stat_date) values (current_date)");
+        assertThat(jdbc.queryForObject("select total_users from public.platform_daily_stats", Long.class)).isZero();
+        flyway(source, location, target).validate();
+    }
+
     private void verifyBudgetAppendMigration(String location, String previous, String target) {
         var source = database();
         flyway(source, location, previous).migrate();
