@@ -1,5 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-07 (fix/donation-notice-render-oom: chuyển truy vấn đọc thông báo từ HQL phức tạp sang SQL native qua repository fragment; giữ ACL, phân trang, khóa read và API. Không đổi migration V39 hay dữ liệu.)
+> Verify: đang cần kiểm Maven H2/PostgreSQL và chạy Docker 512 MB; chưa xác nhận Render thật. Không sửa cấu hình production.
+
 > Cập nhật lần cuối: 2026-12-07 (Nhánh feat/sepay-sandbox-payment-simplification: senderAccountNumber tùy chọn, migration tiến V39/V35/V36 cho năm lịch sử, giữ replay legacy và IPN.)
 > Verify: GitHub Actions 47765411216 trên e33042d PASS: Maven JDK17/UTC (SandboxPaymentIntegrationTest, DonationValidatorTest, FreshPostgresUpgradeStrategyTest), PostgreSQL16 cô lập MigrationLineagePostgresTest#senderOptionalUpgradesEveryHistoryWithoutChangingAppliedRows. Đủ 5 lineage, không đổi lịch sử đã áp, trigger giữ nguyên. Chưa chạy toàn bộ Maven suite, chưa nghiệm thu provider thật/áp DB local. Không sửa dữ liệu production.
 
