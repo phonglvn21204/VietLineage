@@ -60,7 +60,7 @@ class DonationNoticeReadRepositoryImpl implements DonationNoticeReadRepository {
                       and cm.direct_identifiers_removed = false and cm.archived = false
                       and cm.merged_into_id is null and cm.visibility = 'MEMBERS_ONLY'))
                     and (loc.id is null or (
-                      lc.id = cc.id and loc.visibility in ('PUBLIC', 'MEMBERS_ONLY'))))))
+                      lc.id = cc.id and loc.visibility in ('PUBLIC', 'MEMBERS_ONLY')))))))
             """;
     private static final String SCOPE = FROM + VISIBLE;
     private static final String BY_NOTIFICATION = " and nt.id = :id";

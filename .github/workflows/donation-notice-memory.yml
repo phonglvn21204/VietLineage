@@ -1,0 +1,98 @@
+name: Donation notice memory regression
+on:
+  push:
+    branches: ['fix/donation-notice-render-oom']
+  pull_request:
+    paths:
+      - 'src/main/java/com/company/project/module/donation/**'
+      - 'src/test/java/com/company/project/module/donation/**'
+      - 'src/main/resources/db/**'
+      - 'src/main/resources/application*.yml'
+      - 'Dockerfile'
+      - '.github/workflows/donation-notice-memory.yml'
+permissions:
+  contents: read
+jobs:
+  h2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Notification ACL, payment and refund regressions
+        run: mvn -B -Duser.timezone=UTC -Dtest=DonationNotificationIntegrationTest,SandboxPaymentIntegrationTest test
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Native PostgreSQL notification regression
+        run: |
+          docker run -d --name notice-pg --network host -e POSTGRES_USER=sepay_test -e POSTGRES_DB=event_finance_native -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16 -c port=15458 -c listen_addresses=127.0.0.1
+          for i in $(seq 1 60); do
+            if docker exec notice-pg pg_isready -p 15458 -U sepay_test; then break; fi
+            sleep 1
+          done
+          export SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://127.0.0.1:15458/event_finance_native DB_USER=sepay_test DB_PASS=
+          export JWT_SECRET="$(openssl rand -hex 32)" OTP_PEPPER="$(openssl rand -hex 32)"
+          mvn -B -Duser.timezone=UTC -Dtest=DonationNotificationIntegrationTest,DonationNotificationConcurrencyTest,DonationNotificationSchemaTest test
+      - if: always()
+        run: docker rm -f notice-pg || true
+  render-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build production Dockerfile
+        run: docker build -t vietlineage-notice-smoke .
+      - name: Boot canonical PostgreSQL and enforce 512 MiB memory cap
+        run: |
+          docker run -d --name notice-pg --network host -e POSTGRES_USER=sepay_test -e POSTGRES_DB=event_finance_native -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16 -c port=15458 -c listen_addresses=127.0.0.1
+          for i in $(seq 1 60); do
+            if docker exec notice-pg pg_isready -p 15458 -U sepay_test; then break; fi
+            sleep 1
+          done
+          export JWT_SECRET="$(openssl rand -hex 32)" OTP_PEPPER="$(openssl rand -hex 32)"
+          docker run -d --name notice-be --network host --memory=512m --memory-swap=512m --cpus=1 \
+            -e PORT=10000 -e SPRING_PROFILES_ACTIVE=postgres \
+            -e DB_URL=jdbc:postgresql://127.0.0.1:15458/event_finance_native -e DB_USER=sepay_test -e DB_PASS= \
+            -e JWT_SECRET -e OTP_PEPPER -e APP_EVENT_REMINDERS_ENABLED=false \
+            -e JAVA_TOOL_OPTIONS="-Xms64m -Xmx256m -XX:+UseSerialGC -XX:ActiveProcessorCount=1" \
+            -e SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE=4 -e SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE=1 \
+            vietlineage-notice-smoke
+          healthy=false
+          for i in $(seq 1 150); do
+            if curl -fsS --max-time 3 http://127.0.0.1:10000/api/v1/health >/tmp/notice-health.json 2>/dev/null && grep -q '"UP"' /tmp/notice-health.json; then
+              healthy=true
+              break
+            fi
+            if [ "$(docker inspect --format '{{.State.Running}}' notice-be)" != true ]; then break; fi
+            sleep 2
+          done
+          cat /tmp/notice-health.json || true
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.MemPerc}}' notice-be || true
+          docker exec notice-be sh -c 'cat /sys/fs/cgroup/memory.peak 2>/dev/null || cat /sys/fs/cgroup/memory/memory.max_usage_in_bytes 2>/dev/null || true' || true
+          docker inspect --format 'memory={{.HostConfig.Memory}} oom={{.State.OOMKilled}} status={{.State.Status}}' notice-be
+          test "$healthy" = true
+          test "$(docker inspect --format '{{.State.OOMKilled}}' notice-be)" = false
+          docker logs notice-be 2>&1 | grep -q 'Started VietLineageApplication'
+      - if: always()
+        name: Show smoke logs and remove isolated containers
+        run: |
+          docker logs notice-be || true
+          docker rm -f notice-be notice-pg || true
