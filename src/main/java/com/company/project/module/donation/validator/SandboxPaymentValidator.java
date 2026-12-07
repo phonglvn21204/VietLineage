@@ -9,8 +9,8 @@ public final class SandboxPaymentValidator {
     private SandboxPaymentValidator() {}
 
     public static SandboxPaymentRequest read(JsonNode body) {
-        String account = DonationJsonInput.text(body, "senderAccountNumber", 32, true);
-        if (!account.matches("[0-9]{6,32}")) {
+        String account = DonationJsonInput.text(body, "senderAccountNumber", 32, false);
+        if (account != null && !account.matches("[0-9]{6,32}")) {
             throw DonationException.invalidRequest();
         }
         return new SandboxPaymentRequest(DonationJsonInput.version(body, "expectedVersion"), account);

@@ -1,8 +1,8 @@
 # Chuyển khoản thử từ màn QR
 
-Người đóng góp nhập **Tài khoản gửi giả lập**, bấm **Chuyển khoản thử** và chờ trạng thái donation được xác nhận bằng IPN hoặc đối soát SePay thông thường. Chỉ hỗ trợ Bank Hub Sandbox với tài khoản nhận chính; giao dịch vào tài khoản ảo VA không được mô phỏng vì API tạo giao dịch không có trường chọn VA.
+Người đóng góp bấm **Mô phỏng giao dịch** (không nhập tài khoản gửi) và chờ trạng thái donation được xác nhận bằng IPN hoặc đối soát SePay thông thường. Chỉ hỗ trợ Bank Hub Sandbox với tài khoản nhận chính; giao dịch vào tài khoản ảo VA không được mô phỏng vì API tạo giao dịch không có trường chọn VA.
 
-Số tài khoản gửi gồm 6–32 chữ số, giữ số 0 ở đầu, chỉ lưu trong lần thử. [API giả lập chính thức của SePay](https://developer.sepay.vn/vi/bankhub/api/api-giao-dich/gia-lap-giao-dich) nhận tài khoản nhận, chiều giao dịch, số tiền và nội dung; không xác minh hay trừ tiền tài khoản gửi. FE không gửi credentials hoặc gọi provider trực tiếp.
+Client mới không gửi số tài khoản nguồn. Trường legacy tùy chọn gồm 6–32 chữ số vẫn được chấp nhận và giữ nguyên trong lịch sử/idempotency của client cũ. [API giả lập chính thức của SePay](https://developer.sepay.vn/vi/bankhub/api/api-giao-dich/gia-lap-giao-dich) nhận tài khoản nhận, chiều giao dịch, số tiền và nội dung; không xác minh hay trừ tiền tài khoản gửi. FE không gửi credentials hoặc gọi provider trực tiếp.
 
 ## API
 
@@ -13,9 +13,9 @@ JWT, `Cache-Control: no-store`, chỉ donor của donation được đọc/tạo
 | GET | `/api/v1/donations/{donationId}/sandbox-payments` | `ApiResponse<{enabled,environment,attempt}>` |
 | POST | Cùng path | `ApiResponse<SandboxPaymentResponse>`, HTTP 200; bắt buộc `Idempotency-Key` và JSON |
 
-POST chỉ nhận `{"expectedVersion":0,"senderAccountNumber":"0000123456"}`. Không nhận số tiền, ngân hàng, tài khoản nhận, mã donation hoặc môi trường từ client. BE đọc các giá trị đó từ payment intent và kiểm tra lại tài khoản liên kết, quyền thành viên, version, trạng thái, hạn hiệu lực dưới khóa tài chính. LIVE hoặc provider bị tắt trả 503, không gọi SePay.
+POST mới nhận `{"expectedVersion":0}`; `senderAccountNumber` tùy chọn cho client cũ. Không nhận số tiền, ngân hàng, tài khoản nhận, mã donation hoặc môi trường từ client. BE đọc các giá trị đó từ payment intent và kiểm tra lại tài khoản liên kết, quyền thành viên, version, trạng thái, hạn hiệu lực dưới khóa tài chính. LIVE hoặc provider bị tắt trả 503, không gọi SePay.
 
-Response attempt gồm `id,status,senderAccountNumber,amount,issuedAt`; thời gian nghiệp vụ ở UTC+7 như payment intent. GET trả `attempt:null` khi chưa thử.
+Response attempt gồm `id,status,senderAccountNumber,amount,issuedAt`; sender có thể null/vắng nếu không được nhập; thời gian nghiệp vụ ở UTC+7 như payment intent. GET trả `attempt:null` khi chưa thử.
 
 ## Chống trùng và đối soát
 
@@ -26,6 +26,8 @@ Mỗi donation tối đa một attempt, ghi bền vững `SUBMITTING` trước k
 Không có đường ghi receipt mới: IPN/worker/reconciliation và các guard receipt hiện tại tiếp tục quyết định `SUCCESS`, journal và tổng thu. Bấm nút, quét QR hoặc nhận HTTP 200 từ simulator đều chưa xác nhận đóng góp.
 
 ## Migration và chạy thử
+
+Bản đơn giản hóa: thêm migration nullable sender (canonical/local/committee V39, fresh V35, local fresh V36), giữ nguyên bản ghi cũ và trigger. Cập nhật target đúng lịch sử đang dùng sau backup/rehearsal; không chuyển lineage.
 
 Bốn bản SQL mới byte-identical: canonical legacy V24, local legacy V24, canonical fresh V20, local fresh V21. Không sửa migration đã áp. Target source local legacy là 24; target `.env` của DB đang chạy chỉ đổi khi rollout được duyệt. Cần backup/restore rehearsal trước khi áp DB hiện tại.
 

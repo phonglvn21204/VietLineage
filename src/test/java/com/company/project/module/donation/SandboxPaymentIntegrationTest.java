@@ -57,11 +57,12 @@ class SandboxPaymentIntegrationTest extends DonationFinancialFixture {
             return "credit-synthetic";
         });
         ObjectNode body = body(d);
+        body.remove("senderAccountNumber");
         String key = UUID.randomUUID().toString();
         assertThat(api(reader,"GET",path(d),null,200).path("enabled").asBoolean()).isTrue();
         JsonNode attempt = api(reader,"POST",path(d),body,key,200);
         assertThat(attempt.path("status").asText()).isEqualTo("SUBMITTED");
-        assertThat(attempt.path("senderAccountNumber").asText()).isEqualTo("0000123456");
+        assertThat(attempt.hasNonNull("senderAccountNumber")).isFalse();
         assertThat(current(d).path("status").asText()).isEqualTo("PENDING");
         api(reader,"POST",path(d),body,key,200);
         api(reader,"POST",path(d),body,409);

@@ -52,6 +52,32 @@ class MigrationLineagePostgresTest {
         verifyPlatformStatsMigration("local-donation-fresh-upgrades", "34", "35");
     }
 
+    @Test
+    void senderOptionalUpgradesEveryHistoryWithoutChangingAppliedRows() {
+        verifyOptionalSenderMigration("migration", "38", "39");
+        verifyOptionalSenderMigration("local-donation-migration", "38", "39");
+        verifyOptionalSenderMigration("committee-local-migration", "38", "39");
+        verifyOptionalSenderMigration("fresh-upgrades", "34", "35");
+        verifyOptionalSenderMigration("local-donation-fresh-upgrades", "35", "36");
+    }
+
+    private void verifyOptionalSenderMigration(String location, String previous, String target) {
+        var source = database();
+        flyway(source, location, previous).migrate();
+        var before = history(source);
+        var jdbc = new JdbcTemplate(source);
+        String nullable = "select is_nullable from information_schema.columns where table_schema='public' "
+                + "and table_name='donation_sandbox_payments' and column_name='sender_account_number'";
+        assertThat(jdbc.queryForObject(nullable, String.class)).isEqualTo("NO");
+        assertThat(flyway(source, location, target).migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(history(source).subList(0, before.size())).isEqualTo(before);
+        assertThat(jdbc.queryForObject(nullable, String.class)).isEqualTo("YES");
+        assertThat(jdbc.queryForObject("select count(*) from pg_trigger where tgrelid="
+                + "'public.donation_sandbox_payments'::regclass and tgname='trg_donation_sandbox_payment_guard'",
+                Long.class)).isEqualTo(1);
+        flyway(source, location, target).validate();
+    }
+
     private void verifyPlatformStatsMigration(String location, String previous, String target) {
         var source = database();
         flyway(source, location, previous).migrate();
