@@ -48,10 +48,10 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String SELECTION_SCRIPT = "V26__website_selection.sql";
     public static final String POST_MEDIA_SCRIPT = "V27__website_post_media.sql";
     public static final String REVIEW_SCRIPT = "V28__report_owner_manager_review.sql";
-    public static final String TARGET = "31";
+    public static final String TARGET = "32";
     public static final String LOCAL_PROFILE = "postgres-donation-local";
     public static final String LOCAL_UPGRADE_LOCATION = "classpath:db/local-donation-fresh-upgrades";
-    public static final String LOCAL_TARGET = "32";
+    public static final String LOCAL_TARGET = "33";
     private final Environment environment;
 
     @Override
@@ -99,7 +99,7 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                             "V23__committee_term_lifecycle.sql", "V24__subscription_sepay.sql", "V25__website_themes.sql", "V26__profile_shares.sql",
                             "V27__website_selection.sql", "V28__website_post_media.sql",
                             "V29__report_owner_manager_review.sql", "V30__restoration_package_orders.sql",
-                            "V31__event_budget_and_collection_close.sql", "V32__event_budget_append_items.sql"));
+                            "V31__event_budget_and_collection_close.sql", "V32__event_budget_append_items.sql", "V33__expanded_kinship_terms.sql"));
                 } else {
                     orderedScripts.addAll(List.of(TREE_NAVIGATION_SCRIPT, SUBSCRIPTION_CANCELLATION_SCRIPT,
                             COMMITTEE_SCRIPT, DONATION_BANK_HUB_SCRIPT, SANDBOX_REFUND_SCRIPT,
@@ -107,7 +107,7 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                             COMMITTEE_LIFECYCLE_SCRIPT, SUBSCRIPTION_SEPAY_SCRIPT, THEME_SCRIPT, PROFILE_SHARE_SCRIPT,
                             SELECTION_SCRIPT, POST_MEDIA_SCRIPT, REVIEW_SCRIPT,
                             "V29__restoration_package_orders.sql", "V30__event_budget_and_collection_close.sql",
-                            "V31__event_budget_append_items.sql"));
+                            "V31__event_budget_append_items.sql", "V32__expanded_kinship_terms.sql"));
                 }
                 int index = 0;
                 while (rows.next()) {

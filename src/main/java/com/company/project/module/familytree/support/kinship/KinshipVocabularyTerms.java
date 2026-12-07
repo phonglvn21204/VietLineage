@@ -186,6 +186,8 @@ final class KinshipVocabularyTerms {
     }
 
     static String juniorAddress(FamilyGraphSnapshot graph) {
+        String custom = KinshipCustomTerms.word(graph, KinshipTerm.NIECE_NEPHEW, null);
+        if (custom != null) return custom;
         if (graph.policy() != KinshipPolicy.DESCRIPTIVE
                 && graph.juniorAddress() == KinshipJuniorAddress.CON) {
             return "con";
@@ -225,6 +227,7 @@ final class KinshipVocabularyTerms {
                     KinshipTerm.MATERNAL_OLDER_SISTER_SPOUSE;
             case MATERNAL_YOUNGER_SISTER, MATERNAL_YOUNGER_SISTER_SPOUSE ->
                     KinshipTerm.MATERNAL_YOUNGER_SISTER_SPOUSE;
+            default -> throw new IllegalArgumentException("Not a parent-sibling term");
         };
     }
 
@@ -249,6 +252,7 @@ final class KinshipVocabularyTerms {
                 case MATERNAL_YOUNGER_SISTER -> "dì";
                 case PATERNAL_YOUNGER_BROTHER_SPOUSE -> "thím";
                 case MATERNAL_YOUNGER_BROTHER_SPOUSE -> "mợ";
+                default -> throw new IllegalArgumentException("Not a parent-sibling term");
             };
         }
         return switch (term) {
@@ -265,6 +269,7 @@ final class KinshipVocabularyTerms {
                             MATERNAL_OLDER_SISTER_SPOUSE,
                             MATERNAL_YOUNGER_SISTER_SPOUSE ->
                     vocabulary == KinshipVocabulary.SOUTHERN ? "dượng" : null;
+            default -> throw new IllegalArgumentException("Not a parent-sibling term");
         };
     }
 }

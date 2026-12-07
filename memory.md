@@ -1,5 +1,10 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-07 (Mở rộng tùy chỉnh xưng hô từ 16 lên 65 quan hệ phổ biến, đồng bộ UI 9 nhóm.)
+> TRẠNG THÁI: API settings nhận tối đa 65 mã; resolver v6 áp tên riêng vào vai vế đã xác định, giữ mô tả quan hệ và quyền/version. Migration tiến: main V37, committee/local-donation V36, fresh V32, local-donation-fresh V33; không sửa migration đã áp. Đích profile cập nhật tương ứng.
+> Verify: Maven clean install nhóm VietnameseKinship*, FamilyKinship*, KinshipVocabularySettingsIntegrationTest, KinshipQueryVocabularyIntegrationTest, FreshPostgresUpgradeStrategyTest trên H2: 534/534 đạt. Kiểm tra tĩnh 5 migration giống nhau và đủ 65 mã enum đạt. Chromium với BE H2 riêng 18083/FE 5210 xác minh lưu UI, đọc lại API và reload giữ FATHER. Không kiểm PostgreSQL native hoặc áp migration production trong lượt này.
+> VIỆC TIẾP THEO: FE còn lỗi tràn ngang 390px (2/3 browser fixture đạt; desktop và save/error/permission chạy đúng). Full lint/format FE còn lỗi ngoài phạm vi. Chưa commit/push/deploy. Khi triển khai phải áp đúng migration của lịch sử DB trước FE; kiểm tra SPRING_FLYWAY_TARGET đang ghim, không tự đổi lịch sử migration.
+
 > Cập nhật lần cuối: 2026-12-06 (Sửa ràng buộc PostgreSQL khi bổ sung hạng mục vào dự toán đã duyệt.)
 > TRẠNG THÁI: Log PostgreSQL local xác nhận trigger V34 báo `Budget cannot be changed` khi API chèn dòng mới vào dự toán đã duyệt. Migration tiến V35 cho ba lịch sử legacy và V31/V32 cho hai lịch sử fresh tách quy tắc INSERT và yêu cầu nhật ký thay đổi trong cùng giao dịch. Ràng buộc sửa và xóa dòng cũ tiếp tục dùng trigger cũ.
 > Verify: PostgreSQL 16 cô lập, 19/19 test thu chi đạt và Maven `install` thành công, gồm thêm hạng mục qua API và từ chối chèn trực tiếp thiếu nhật ký. `MigrationLineagePostgresTest` 5/5 đạt, gồm nâng cấp cả năm lịch sử và kiểm tra dòng Flyway đã áp; `FreshPostgresUpgradeStrategyTest` 92/92 đạt.

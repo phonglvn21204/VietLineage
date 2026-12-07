@@ -787,6 +787,70 @@ class VietnameseKinshipVocabularyTest {
                 graph, from, to, blood.calculate(graph, from, to, 20, 20).relations().get(0));
     }
 
+    @Test
+    void expandedDirectLineAndPeerOverridesKeepStructuralDescriptions() {
+        node(1, Gender.MALE); node(2, Gender.MALE); node(3, Gender.MALE); node(4, Gender.FEMALE);
+        edges.add(parentEdge(1, 1, 2, ParentRole.FATHER, ParentageKind.BIOLOGICAL));
+        edges.add(parentEdge(2, 2, 3, ParentRole.FATHER, ParentageKind.BIOLOGICAL));
+        edges.add(parentEdge(3, 3, 4, ParentRole.FATHER, ParentageKind.BIOLOGICAL));
+        overrides = Map.of(KinshipTerm.FATHER, "ba", KinshipTerm.PATERNAL_GRANDFATHER, "ông nội yêu",
+                KinshipTerm.GREAT_GRANDFATHER, "cố", KinshipTerm.DAUGHTER, "con gái",
+                KinshipTerm.GRANDCHILD, "cháu yêu", KinshipTerm.GREAT_GRANDCHILD, "chắt yêu");
+        assertThat(resolveBlood(4, 3).fromCallsTo()).isEqualTo("ba");
+        assertThat(resolveBlood(4, 3).toCallsFrom()).isEqualTo("con gái");
+        assertThat(resolveBlood(4, 2).fromCallsTo()).isEqualTo("ông nội yêu");
+        assertThat(resolveBlood(4, 2).toCallsFrom()).isEqualTo("cháu yêu");
+        assertThat(resolveBlood(4, 1).fromCallsTo()).isEqualTo("cố nội");
+        assertThat(resolveBlood(4, 1).toCallsFrom()).isEqualTo("chắt yêu");
+        assertThat(resolveBlood(4, 3).fromToDescription()).isEqualTo("cha");
+        assertThat(resolveBlood(1, 4).fromCallsTo()).isEqualTo("chắt yêu");
+    }
+
+    @Test
+    void siblingAndCousinOverridesRequireProvenOrder() {
+        uncleFamily(ParentRole.FATHER, Gender.MALE, ParentageKind.BIOLOGICAL);
+        node(6, Gender.MALE);
+        edges.add(parentEdge(4, 4, 6, ParentRole.FATHER, ParentageKind.BIOLOGICAL));
+        overrides = Map.of(KinshipTerm.OLDER_BROTHER, "anh Hai",
+                KinshipTerm.YOUNGER_BROTHER, "em Út", KinshipTerm.COUSIN_OLDER_BROTHER, "anh họ Hai",
+                KinshipTerm.COUSIN_YOUNGER_SISTER, "em họ Út");
+        assertThat(resolveBlood(3, 4).fromCallsTo()).doesNotContain("anh Hai", "em Út");
+        statedOrder(true);
+        assertThat(resolveBlood(3, 4).fromCallsTo()).startsWith("anh Hai");
+        assertThat(resolveBlood(4, 3).fromCallsTo()).startsWith("em Út");
+        assertThat(resolveBlood(5, 6).fromCallsTo()).isEqualTo("anh họ Hai");
+        assertThat(resolveBlood(6, 5).fromCallsTo()).isEqualTo("em họ Út");
+        policy = KinshipPolicy.DESCRIPTIVE;
+        assertThat(resolveBlood(5, 6).fromCallsTo()).doesNotContain("anh họ Hai");
+    }
+
+    @Test
+    void marriageAndSiblingInLawOverridesKeepOriginalDescriptions() {
+        uncleFamily(ParentRole.FATHER, Gender.MALE, ParentageKind.BIOLOGICAL);
+        node(6, Gender.FEMALE);
+        partnership(4, 6, RelationshipType.SPOUSE);
+        statedOrder(true);
+        overrides = Map.of(KinshipTerm.WIFE, "mình", KinshipTerm.HUSBAND, "ông xã",
+                KinshipTerm.OLDER_BROTHER_WIFE, "chị dâu Hai", KinshipTerm.HUSBAND_YOUNGER_BROTHER, "chú Út");
+        FamilyGraphSnapshot graph = snapshot();
+        Relation married = family.calculate(graph, 4L, 6L, null, 20, 20).relations().stream()
+                .filter(r -> r.type().equals("PARTNERSHIP")).findFirst().orElseThrow();
+        Relation result = resolver.resolve(graph, 4L, 6L, married);
+        assertThat(result.fromCallsTo()).isEqualTo("mình");
+        assertThat(result.toCallsFrom()).isEqualTo("ông xã");
+        assertThat(result.fromToDescription()).isEqualTo("vợ");
+        Relation inlaw = family.calculate(graph, 3L, 6L, null, 20, 20).relations().stream()
+                .filter(r -> r.type().equals("AFFINITY")).findFirst().orElseThrow();
+        assertThat(inlaw.fromCallsTo()).isEqualTo("chị dâu Hai");
+        assertThat(inlaw.toCallsFrom()).isEqualTo("chú Út");
+        assertThat(inlaw.fromToDescription()).isEqualTo("vợ của anh");
+        Relation reversed = family.calculate(graph, 6L, 3L, null, 20, 20).relations().stream()
+                .filter(r -> r.type().equals("AFFINITY")).findFirst().orElseThrow();
+        assertThat(reversed.fromCallsTo()).isEqualTo(inlaw.toCallsFrom());
+        assertThat(reversed.toCallsFrom()).isEqualTo(inlaw.fromCallsTo());
+    }
+
+
     private FamilyGraphSnapshot snapshot() {
         return new FamilyGraphSnapshot(
                 1L, 0, policy, vocabulary, juniorAddress, overrides, nodes, edges, orders, false);

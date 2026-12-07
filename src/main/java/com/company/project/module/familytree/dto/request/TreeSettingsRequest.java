@@ -41,7 +41,7 @@ public class TreeSettingsRequest {
     private KinshipJuniorAddress kinshipJuniorAddress;
 
     @Setter(AccessLevel.NONE)
-    @Size(max = 16)
+    @Size(max = 65)
     private Map<KinshipTerm, @NotBlank @Size(max = 40) @Pattern(regexp = "[^\\p{Cc}<>]*") String>
             kinshipTermOverrides;
 

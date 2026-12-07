@@ -13,6 +13,7 @@ import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyRelationship;
 import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.familytree.enums.Gender;
+import com.company.project.module.familytree.enums.KinshipTerm;
 import com.company.project.module.familytree.enums.ParentRole;
 import com.company.project.module.familytree.enums.ParentageKind;
 import com.company.project.module.familytree.enums.RelationshipStatus;
@@ -217,7 +218,7 @@ class KinshipVocabularySettingsIntegrationTest extends GenealogyTestFixture {
                 .andExpect(jsonPath("$.data.status").value("RESOLVED"))
                 .andExpect(jsonPath("$.data.graphVersion").value(1))
                 .andExpect(
-                        jsonPath("$.data.ruleSetVersion").value("vn-parent_order-southern-con-v5"))
+                        jsonPath("$.data.ruleSetVersion").value("vn-parent_order-southern-con-v6"))
                 .andExpect(jsonPath("$.data.kinshipVocabulary").value("SOUTHERN"))
                 .andExpect(jsonPath("$.data.kinshipJuniorAddress").value("CON"))
                 .andExpect(jsonPath("$.data.relations[0].basis").value("BIOLOGICAL"))
@@ -236,6 +237,44 @@ class KinshipVocabularySettingsIntegrationTest extends GenealogyTestFixture {
                 .andExpect(jsonPath("$.data.relations[0].fromToDescription").value("cháu"))
                 .andExpect(jsonPath("$.data.relations[0].toFromDescription").value("anh của mẹ"));
     }
+
+    @Test
+    void allExpandedTermsPersistAndCanBeCleared() throws Exception {
+        var terms = new java.util.LinkedHashMap<String, String>();
+        for (KinshipTerm term : KinshipTerm.values()) terms.put(term.name(), "Cách gọi riêng");
+        assertThat(terms).hasSize(65);
+        update(owner, json.writeValueAsString(Map.of("expectedVersion", 0, "kinshipTermOverrides", terms)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.kinshipTermOverrides.FATHER").value("Cách gọi riêng"));
+        assertThat(overrideCount()).isEqualTo(65);
+        read(owner).andExpect(jsonPath("$.data.kinshipTermOverrides.WIFE_YOUNGER_SISTER").value("Cách gọi riêng"));
+        update(owner, "{\"expectedVersion\":1,\"kinshipTermOverrides\":{}}").andExpect(status().isOk());
+        assertThat(overrideCount()).isZero();
+    }
+
+    @Test
+    void parentAndChildCustomWordsReachBothQueryDirectionsWithoutChangingProof() throws Exception {
+        var father = newMember(tree, "Father");
+        father.setGender(Gender.MALE);
+        members.saveAndFlush(father);
+        member.setGender(Gender.FEMALE);
+        members.saveAndFlush(member);
+        parent(father, member, ParentRole.FATHER);
+        update(owner, json.writeValueAsString(Map.of("expectedVersion", 0,
+                "kinshipTermOverrides", Map.of("FATHER", "ba", "DAUGHTER", "con gái yêu"))))
+                .andExpect(status().isOk());
+        kinship(member, father).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.relations[0].fromCallsTo").value("ba"))
+                .andExpect(jsonPath("$.data.relations[0].toCallsFrom").value("con gái yêu"))
+                .andExpect(jsonPath("$.data.relations[0].fromToDescription").value("cha"));
+        kinship(father, member).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.relations[0].fromCallsTo").value("con gái yêu"))
+                .andExpect(jsonPath("$.data.relations[0].toCallsFrom").value("ba"));
+        update(reader, "{\"expectedVersion\":1,\"kinshipTermOverrides\":{\"FATHER\":\"khác\"}}")
+                .andExpect(status().isForbidden());
+        update(owner, "{\"expectedVersion\":0,\"kinshipTermOverrides\":{}}").andExpect(status().isConflict());
+    }
+
 
     private static Stream<String> invalidChanges() {
         return Stream.of(

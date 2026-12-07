@@ -139,7 +139,7 @@ class KinshipQueryVocabularyIntegrationTest extends GenealogyTestFixture {
         assertThat(selected.path("kinshipVocabulary").asText()).isEqualTo(vocabulary);
         assertThat(selected.path("kinshipJuniorAddress").asText()).isEqualTo("CON");
         assertThat(selected.path("ruleSetVersion").asText())
-                .isEqualTo("vn-parent_order-" + vocabulary.toLowerCase(Locale.ROOT) + "-con-v5");
+                .isEqualTo("vn-parent_order-" + vocabulary.toLowerCase(Locale.ROOT) + "-con-v6");
         assertThat(selected.path("relations").get(0).path("fromCallsTo").asText())
                 .isEqualTo(title + " (chị của mẹ)");
         assertThat(selected.path("relations").get(0).path("toCallsFrom").asText()).isEqualTo("con");
