@@ -21,9 +21,11 @@ versions and lifecycle remain intact. Event reminders/inbox are unchanged.
 JWT principal must be ACTIVE. Unknown/repeated query parameters, invalid paging,
 or a read body are rejected. Maximum page size is 100. All responses use no-store.
 Hidden, foreign, Event-only or unknown notification IDs return 404 on read.
-An inbox row contains only notification ID, private donation ID, journal kind,
-generic title, SENT/READ status and timestamp. There is no account/amount/reason/
-message/proof/key/link to Event/member/location or other user's identity.
+An inbox row contains notification ID, kind, generic title, SENT/READ status and timestamp.
+Financial notices have donationId, clanId and optional journal-derived refundRequestId
+or issueId. CAMPAIGN_OPENED has clanId and campaignId, without donationId.
+There is no account/amount/reason/message/proof/key/link to Event/member/location
+or other user's identity. Client navigation must re-read the target using the current JWT.
 Opening donation history still requires that endpoint's current authorization.
 
 ## Creation and Audience
@@ -41,7 +43,11 @@ Opening donation history still requires that endpoint's current authorization.
 - Campaign cancellation creates one notice per distinct MVP donor, including
   pending/rejected declarations. It is informative, not automatic refund or
   consent to another purpose. Multiple contributions do not duplicate this notice.
-  CLOSED/OPEN/DRAFT configuration changes do not broadcast notifications.
+  DRAFT and CLOSED do not broadcast notifications. The new OPEN transition sends
+  a CAMPAIGN_OPENED in-app notice to active clan members who can see the campaign.
+  Campaign notices carry clanId/campaignId instead of donationId; financial notices
+  retain donationId and may carry refundRequestId or issueId, derived from the journal.
+  Current campaign visibility is rechecked in inbox/count/read; financial history ACLs remain.
 - Source operations call DonationNoticeWriter with MANDATORY propagation. The
   Notification, IN_APP Delivery and immutable provenance binding commit in the
   same transaction as the journal/command or campaign cancellation. Any failure

@@ -29,6 +29,29 @@ class DonationNotificationIntegrationTest extends DonationFinancialFixture {
     @SpyBean private DonationNoticeRepository notices;
 
     @Test
+    void publicationNotifiesActiveMemberOnceAndRevokesAccessAfterLeaving() throws Exception {
+        JsonNode c = campaign();
+        JsonNode row = notice(reader, "CAMPAIGN_OPENED");
+        assertThat(row.path("campaignId").asLong()).isEqualTo(c.path("id").asLong());
+        assertThat(row.path("clanId").asLong()).isEqualTo(clan.getId());
+        assertThat(row.hasNonNull("donationId")).isFalse();
+        assertThat(unread(reader)).isEqualTo(1);
+        assertThat(unread(owner)).isZero();
+        assertThat(unread(newUser())).isZero();
+        api(owner, "POST", campaignsPath() + "/" + c.path("id").asLong() + "/open",
+                Map.of("expectedVersion", c.path("version").asLong()), 409);
+        assertThat(kinds(reader)).containsExactly("CAMPAIGN_OPENED");
+        long noticeId = row.path("id").asLong();
+        read(reader, noticeId, 204);
+        assertThat(unread(reader)).isZero();
+        tx(() -> em.createQuery("update ClanMembership m set m.status=:status where m.user.id=:user and m.clan.id=:clan")
+                .setParameter("status", MembershipStatus.REMOVED).setParameter("user", reader.getId())
+                .setParameter("clan", clan.getId()).executeUpdate());
+        assertThat(kinds(reader)).isEmpty();
+        read(reader, noticeId, 404);
+    }
+
+    @Test
     void claimNotifiesOnlyOwnerAndIdenticalReplayDoesNotResend() throws Exception {
         JsonNode c = campaign();
         String path = campaignsPath() + "/" + c.path("id").asLong() + "/donations";
@@ -39,7 +62,7 @@ class DonationNotificationIntegrationTest extends DonationFinancialFixture {
         assertThat(page.path("totalElements").asInt()).isEqualTo(1);
         assertThat(page.at("/content/0/donationId").asLong()).isEqualTo(first.at("/donation/id").asLong());
         assertThat(page.at("/content/0/kind").asText()).isEqualTo("CREATE_DONATION");
-        assertThat(inbox(reader).path("totalElements").asInt()).isZero();
+        assertThat(kinds(reader)).containsExactly("CAMPAIGN_OPENED");
         assertThat(unread(owner)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select count(*) from notification_deliveries nd join donation_notices dn "
                 + "on nd.notification_id=dn.notification_id where dn.donation_id=? and nd.channel='IN_APP' and nd.status='SENT'",
@@ -57,7 +80,7 @@ class DonationNotificationIntegrationTest extends DonationFinancialFixture {
     void rejectionNotifiesDonorAndIsNotARefund() throws Exception {
         JsonNode d = pending(reader, campaign(), 100);
         api(owner, "POST", dp(d) + "/reviews", command(d).put("decision", "REJECT_CLAIM"), 200);
-        assertThat(kinds(reader)).containsExactly("REJECT_CLAIM");
+        assertThat(kinds(reader)).containsExactly("REJECT_CLAIM", "CAMPAIGN_OPENED");
         assertThat(saved(d).getRefundedAmount()).isZero();
     }
 
@@ -68,7 +91,9 @@ class DonationNotificationIntegrationTest extends DonationFinancialFixture {
         Long id = r.at("/entry/refundRequestId").asLong();
         d = approve(r.path("donation"), id, 80).path("donation");
         assertThat(kinds(owner)).contains("CREATE_DONATION", "REQUEST_REFUND");
+        assertThat(notice(owner, "REQUEST_REFUND").path("refundRequestId").asLong()).isEqualTo(id);
         assertThat(kinds(reader)).contains("CONFIRM_RECEIPT", "APPROVE_REFUND");
+        assertThat(notice(reader, "APPROVE_REFUND").path("refundRequestId").asLong()).isEqualTo(id);
         JsonNode p = proof(d, "REFUND_TRANSFER", id);
         d = api(owner, "POST", dp(d) + "/refund-requests/" + id + "/transfers", bankBody(d, 30, p, UUID.randomUUID().toString())
                 .put("expectedRequestVersion", 1), 200).path("donation");
@@ -86,9 +111,11 @@ class DonationNotificationIntegrationTest extends DonationFinancialFixture {
         JsonNode result = api(reader, "POST", dp(d) + "/issues", command(d), 200);
         Long issue = result.at("/entry/id").asLong();
         assertThat(kinds(owner)).contains("OPEN_ISSUE");
+        assertThat(notice(owner, "OPEN_ISSUE").path("issueId").asLong()).isEqualTo(issue);
         d = api(owner, "POST", dp(d) + "/issues/" + issue + "/review",
                 command(result.path("donation")).put("state", "UNDER_REVIEW"), 200).path("donation");
         assertThat(kinds(reader)).contains("REVIEW_ISSUE");
+        assertThat(notice(reader, "REVIEW_ISSUE").path("issueId").asLong()).isEqualTo(issue);
         api(owner, "POST", dp(d) + "/issues", command(d), 200);
         assertThat(kinds(reader)).contains("OPEN_ISSUE");
     }
@@ -121,7 +148,7 @@ class DonationNotificationIntegrationTest extends DonationFinancialFixture {
         read(newUser(), id, 404);
         read(reader, id, 204);
         read(reader, id, 204);
-        assertThat(unread(reader)).isZero();
+        assertThat(unread(reader)).isEqualTo(1); // The publication notice is still unread.
         assertThat(inbox(reader).at("/content/0/status").asText()).isEqualTo("READ");
         assertThat(saved(d).getVersion()).isEqualTo(version);
         assertThat(saved(d).getConfirmedAmount()).isEqualByComparingTo("100");
@@ -242,10 +269,22 @@ class DonationNotificationIntegrationTest extends DonationFinancialFixture {
         api(owner, "GET", INBOX, null, 401);
     }
 
+    private JsonNode notice(User user, String kind) throws Exception {
+        for (JsonNode row : inbox(user).path("content")) {
+            if (kind.equals(row.path("kind").asText())) return row;
+        }
+        throw new AssertionError("Missing notice: " + kind);
+    }
+
     private JsonNode inbox(User user) throws Exception {
         JsonNode result = api(user, "GET", INBOX, null, 200);
         assertThat(result.toString()).doesNotContain(PRIVATE_MARKER, "amount", "bank", "accountNumber", "email", "phone",
-                "eventId", "campaignId", "memberId", "location", "reason", "message", "proof", "sourceKey", "recipientId");
+                "eventId", "memberId", "location", "reason", "message", "proof", "sourceKey", "recipientId");
+        result.path("content").forEach(row -> {
+            if (!"CAMPAIGN_OPENED".equals(row.path("kind").asText())) {
+                assertThat(row.has("campaignId")).isFalse();
+            }
+        });
         return result;
     }
 

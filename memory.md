@@ -1294,3 +1294,7 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 - Chỉ commit/push khi được yêu cầu rõ
 
 - **Xác nhận user 14/11:** user trả lời “5173 đã hiện tài khoản” sau F5. Đã xác nhận UI danh sách ngân hàng khớp BE8080; fundId2 đã enabled trong BE. Chưa có xác nhận thao tác chọn tài khoản/lưu chiến dịch hoặc nhận giao dịch donation từ provider.
+
+
+## Donation notification targets — 2026-12-07
+- Branch feat/donation-notification-deep-links: add campaign opening notices and journal-derived refund/issue targets; migration appended to each active migration lineage. No existing migration modified. No live deployment or test execution in this connector-only session. Added targeted publication, refund/issue identity and membership-revocation regression assertions, and updated notification integration counts. Before PR, run Maven/H2/PostgreSQL regression. Verify all migration profiles, ACL parity, rollback, and large-clan load.

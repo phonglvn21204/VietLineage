@@ -27,9 +27,19 @@ class DonationNotificationServiceImpl implements DonationNotificationService {
     public PageResponse<DonationNoticeResponse> inbox(Long callerId, DonationListRequest p) {
         auth.caller(callerId);
         var page = notices.inbox(callerId, PageRequest.of(p.page(), p.size()));
-        return PageResponse.from(page, page.stream().map(n -> new DonationNoticeResponse(n.getNotification().getId(),
-                n.getDonation().getId(), n.getKind(), "Donation update", n.getNotification().getStatus(),
-                n.getNotification().getCreatedAt())).toList());
+        return PageResponse.from(page, page.stream().map(n -> {
+            var donation = n.getDonation();
+            var campaign = n.getCampaign();
+            var entry = n.getEntry();
+            Long refundId = entry == null || entry.getRefundRequest() == null ? null : entry.getRefundRequest().getId();
+            Long issueId = entry == null ? null : "OPEN_ISSUE".equals(entry.getKind()) ? entry.getId()
+                    : "REVIEW_ISSUE".equals(entry.getKind()) ? entry.getParentEntryId() : null;
+            return new DonationNoticeResponse(n.getNotification().getId(),
+                    donation == null ? null : donation.getId(), n.getKind(), n.getNotification().getTitle(),
+                    n.getNotification().getStatus(), n.getNotification().getCreatedAt(),
+                    donation == null ? campaign.getClan().getId() : donation.getClan().getId(),
+                    campaign == null ? null : campaign.getId(), refundId, issueId);
+        }).toList());
     }
 
     @Override
@@ -41,13 +51,16 @@ class DonationNotificationServiceImpl implements DonationNotificationService {
     @Override
     @Transactional
     public void read(Long callerId, Long notificationId) {
-        auth.caller(callerId);
+        var caller = auth.caller(callerId);
         DonationAuthorization.requireId(notificationId);
         Long clanId = notices.visibleClan(callerId, notificationId).orElseThrow(DonationAuthorization::notFound);
         auth.scope(clanId);
         em.createNativeQuery("select id from notifications where id=:id for update")
                 .setParameter("id", notificationId).getResultList();
         var notice = notices.visible(callerId, notificationId).orElseThrow(DonationAuthorization::notFound);
+        if (notice.getCampaign() != null) {
+            auth.reader(caller, clanId);
+        }
         em.refresh(notice.getNotification());
         notice.getNotification().setStatus(NotificationStatus.READ);
         em.flush();
