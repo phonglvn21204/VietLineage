@@ -6,6 +6,9 @@ import com.company.project.module.donation.entity.DonationFinancialEntry;
 import com.company.project.module.donation.entity.DonationNotice;
 import com.company.project.module.donation.enums.DonationRecordOrigin;
 import com.company.project.module.donation.repository.DonationNoticeRepository;
+import com.company.project.module.donation.repository.DonationCampaignRepository;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.notification.entity.Notification;
 import com.company.project.module.notification.entity.NotificationDelivery;
 import com.company.project.module.notification.enums.NotificationChannel;
@@ -34,6 +37,30 @@ public class DonationNoticeWriter {
     private final NotificationDeliveryRepository deliveries;
     private final DonationNoticeRepository notices;
     private final EntityManager em;
+    private final DonationCampaignRepository campaigns;
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void opened(DonationCampaign campaign) {
+        Long clanId = campaign.getClan().getId();
+        if (campaigns.findVisibleById(clanId, campaign.getId(), false).isEmpty()) {
+            return;
+        }
+        var recipients = em.createQuery("select m.user.id from ClanMembership m where m.clan.id=:clan "
+                + "and m.status=:membership and m.user.status=:active and m.user.id<>:owner order by m.user.id", Long.class)
+                .setParameter("clan", clanId).setParameter("membership", MembershipStatus.ACTIVE)
+                .setParameter("active", UserStatus.ACTIVE).setParameter("owner", campaign.getClan().getOwner().getId())
+                .getResultList();
+        for (Long id : recipients) {
+            User recipient = em.getReference(User.class, id);
+            Notification notification = notifications.saveAndFlush(Notification.builder().user(recipient)
+                    .type("DONATION_UPDATE").title("New donation campaign")
+                    .content("A donation campaign has been published.").status(NotificationStatus.SENT).build());
+            deliveries.saveAndFlush(NotificationDelivery.builder().notification(notification).channel(NotificationChannel.IN_APP)
+                    .status(NotificationStatus.SENT).sentAt(LocalDateTime.now(ZoneOffset.UTC)).build());
+            notices.saveAndFlush(DonationNotice.builder().campaign(campaign).recipient(recipient).notification(notification)
+                    .sourceKey("OPEN:" + campaign.getId()).kind("CAMPAIGN_OPENED").ownerOnly(false).build());
+        }
+    }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void financial(DonationFinancialEntry entry) {

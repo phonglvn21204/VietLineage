@@ -40,8 +40,12 @@ public class DonationNotice extends BaseEntity {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "donation_id", nullable = false, foreignKey = @ForeignKey(name = "fk_donation_notice_donation"))
+    @JoinColumn(name = "donation_id", foreignKey = @ForeignKey(name = "fk_donation_notice_donation"))
     private Donation donation;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "campaign_id", foreignKey = @ForeignKey(name = "fk_donation_notice_campaign"))
+    private DonationCampaign campaign;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "entry_id", foreignKey = @ForeignKey(name = "fk_donation_notice_entry"))

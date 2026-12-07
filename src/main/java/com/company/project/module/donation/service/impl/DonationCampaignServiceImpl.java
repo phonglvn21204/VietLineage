@@ -133,7 +133,9 @@ class DonationCampaignServiceImpl implements DonationCampaignService {
         }
         c.setStatus(target);
         campaigns.flush();
-        if (target == DonationCampaignStatus.CANCELLED) {
+        if (target == DonationCampaignStatus.OPEN) {
+            noticeWriter.opened(c);
+        } else if (target == DonationCampaignStatus.CANCELLED) {
             noticeWriter.cancelled(c);
         }
         return stopping ? mapper.stopped(c) : mapper.campaign(c);

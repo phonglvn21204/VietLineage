@@ -41,7 +41,11 @@ Opening donation history still requires that endpoint's current authorization.
 - Campaign cancellation creates one notice per distinct MVP donor, including
   pending/rejected declarations. It is informative, not automatic refund or
   consent to another purpose. Multiple contributions do not duplicate this notice.
-  CLOSED/OPEN/DRAFT configuration changes do not broadcast notifications.
+  DRAFT and CLOSED do not broadcast notifications. The new OPEN transition sends
+  a CAMPAIGN_OPENED in-app notice to active clan members who can see the campaign.
+  Campaign notices carry clanId/campaignId instead of donationId; financial notices
+  retain donationId and may carry refundRequestId or issueId, derived from the journal.
+  Current campaign visibility is rechecked in inbox/count/read; financial history ACLs remain.
 - Source operations call DonationNoticeWriter with MANDATORY propagation. The
   Notification, IN_APP Delivery and immutable provenance binding commit in the
   same transaction as the journal/command or campaign cancellation. Any failure
