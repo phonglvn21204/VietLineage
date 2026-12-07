@@ -59,6 +59,20 @@ class WebsiteIntegrationTest extends EventIntegrationFixture {
                 "description", "Synthetic website description"), 201);
     }
 
+    @Test
+    void managerReadsPostContextButCannotChangeWebsiteSettings() throws Exception {
+        var site = create();
+        var membership = memberships.findByUserIdAndClanId(reader.getId(), clan.getId()).orElseThrow();
+        membership.setRole(roles.saveAndFlush(ClanRole.builder().clan(clan)
+                .code(ClanRoleType.CLAN_MANAGER).name("Manager").build()));
+        memberships.saveAndFlush(membership);
+        assertThat(call(reader, "GET", "", null, 200).path("id").asLong()).isEqualTo(site.path("id").asLong());
+        call(reader, "PATCH", "", Map.of("version", site.path("version").asLong(), "title", "Not allowed"), 403);
+        membership.setRole(null);
+        memberships.saveAndFlush(membership);
+        call(reader, "GET", "", null, 403);
+    }
+
     private JsonNode publish(JsonNode website) throws Exception {
         return call(owner, "POST", "/publish", Map.of("version", website.path("version").longValue(),
                 "acknowledgeAudienceDisclosure", true), 200);

@@ -74,7 +74,7 @@ class WebsiteServiceImpl implements WebsiteService {
 
     @Override
     public WebsiteManagementResponse detail(Long userId, Long clanId) {
-        authority.owner(userId, clanId, false);
+        authority.contentManager(userId, clanId, false);
         return mapper.management(websites.findByClanId(clanId).orElseThrow(WebsiteAuthorization::notFound));
     }
 

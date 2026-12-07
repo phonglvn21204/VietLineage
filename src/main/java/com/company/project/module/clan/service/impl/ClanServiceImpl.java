@@ -89,7 +89,16 @@ class ClanServiceImpl implements ClanService {
                 && !membershipRepository.existsByUserIdAndClanIdAndStatus(userId, id, MembershipStatus.ACTIVE)) {
             throw new ResourceNotFoundException("Clan", id);
         }
-        return clanMapper.toResponse(clan);
+        ClanResponse response = clanMapper.toResponse(clan);
+        boolean owner = clan.getOwner() != null && userId.equals(clan.getOwner().getId());
+        boolean manager = membershipRepository.findByUserIdAndClanId(userId, id)
+                .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
+                .map(m -> m.getRole() != null && m.getRole().getCode() == ClanRoleType.CLAN_MANAGER)
+                .orElse(false);
+        response.setCanManageMemberProfiles(owner || manager);
+        response.setCanManageEvents(owner || manager);
+        response.setCanManagePosts(owner || manager);
+        return response;
     }
 
     @Override
@@ -142,6 +151,10 @@ class ClanServiceImpl implements ClanService {
                     .orElseThrow(() -> new ResourceNotFoundException("ClanRole", request.getRoleId()));
             if (!role.getClan().getId().equals(clanId)) {
                 throw new ValidationException("Role " + request.getRoleId() + " does not belong to clan " + clanId);
+            }
+            if (role.getCode() == ClanRoleType.CLAN_ADMINISTRATOR) {
+                throw new BusinessException("CLAN_OWNER_ROLE_RESERVED",
+                        "Transfer ownership to grant the administrator role", HttpStatus.CONFLICT);
             }
         }
         ClanMembership m = ClanMembership.builder().clan(c).user(u).role(role)
@@ -233,6 +246,11 @@ class ClanServiceImpl implements ClanService {
         if (!role.getClan().getId().equals(clanId)) {
             throw new ValidationException("Role " + req.getRoleId() + " does not belong to clan " + clanId);
         }
+        if (role.getCode() == ClanRoleType.CLAN_ADMINISTRATOR || clan.getOwner() != null
+                && userId.equals(clan.getOwner().getId())) {
+            throw new BusinessException("CLAN_OWNER_ROLE_RESERVED",
+                    "Only ownership transfer may change the administrator role", HttpStatus.CONFLICT);
+        }
         m.setRole(role);
         return clanMapper.toMembershipResponse(membershipRepository.save(m));
     }
@@ -264,6 +282,10 @@ class ClanServiceImpl implements ClanService {
         Clan clan = clanRepository.findById(request.getClanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", request.getClanId()));
         clanAuthorization.requireOwner(clan);
+        if (request.getCode() == ClanRoleType.CLAN_ADMINISTRATOR) {
+            throw new BusinessException("CLAN_OWNER_ROLE_RESERVED",
+                    "The administrator role is reserved for the current clan owner", HttpStatus.CONFLICT);
+        }
         if (roleRepository.existsByClanIdAndCode(request.getClanId(), request.getCode())) {
             throw new DuplicateResourceException("Role " + request.getCode() + " already exists in clan " + request.getClanId());
         }
@@ -312,13 +334,16 @@ class ClanServiceImpl implements ClanService {
         newOwnerMembership.setRole(adminRole);
         membershipRepository.save(newOwnerMembership);
 
+        ClanRole memberRole = roleRepository.findByClanIdAndCode(id, ClanRoleType.CLAN_MEMBER)
+                .orElseGet(() -> roleRepository.save(ClanRole.builder()
+                        .clan(clan).code(ClanRoleType.CLAN_MEMBER).name("Clan Member").build()));
         membershipRepository.findByUserIdAndClanId(currentOwner.getId(), id)
                 .ifPresentOrElse(m -> {
-                    m.setRole(adminRole);
+                    m.setRole(memberRole);
                     membershipRepository.save(m);
                 }, () -> {
                     membershipRepository.save(ClanMembership.builder()
-                            .clan(clan).user(currentOwner).role(adminRole)
+                            .clan(clan).user(currentOwner).role(memberRole)
                             .status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
                 });
 
