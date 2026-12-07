@@ -29,7 +29,7 @@ import org.hibernate.annotations.Check;
 @Table(name = "donation_proof_uploads", uniqueConstraints = {
     @UniqueConstraint(name = "uk_donation_pending_key", columnNames = {"pending_key"})
 })
-@Check(name = "ck_donation_proof_upload", constraints = "version >= 0 and expected_donation_version >= 0 and size_bytes between 1 and 5242880 and mime in ('image/jpeg','image/png','image/webp') and state in ('PENDING','VERIFYING','VERIFIED','FAILED') and ((purpose = 'REFUND_TRANSFER' and refund_request_id is not null) or (purpose in ('DONOR_RECEIPT','REVIEW','ADJUSTMENT') and refund_request_id is null))")
+@Check(name = "ck_donation_proof_upload", constraints = "version >= 0 and expected_donation_version >= 0 and size_bytes between 1 and 5242880 and mime in ('image/jpeg','image/png','image/webp') and state in ('PENDING','VERIFYING','VERIFIED','FAILED') and ((purpose = 'REFUND_TRANSFER' and refund_request_id is not null and transfer_entry_id is null) or (purpose in ('DONOR_RECEIPT','REVIEW','ADJUSTMENT') and refund_request_id is null and transfer_entry_id is null) or (purpose = 'REFUND_DISPUTE' and refund_request_id is null and transfer_entry_id is not null))")
 @Getter
 @Setter
 @Builder
@@ -55,6 +55,9 @@ public class DonationProofUpload extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "refund_request_id", nullable = true, foreignKey = @ForeignKey(name = "fk_upload_refund"))
     private DonationRefundRequest refundRequest;
+
+    @Column(name = "transfer_entry_id", updatable = false)
+    private Long transferEntryId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)

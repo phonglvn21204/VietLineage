@@ -7,7 +7,18 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Set;
 
 public record DonationProofRequest(long expectedVersion, DonationProofPurpose purpose, Long refundRequestId,
-        String mime, long sizeBytes) {
+        String mime, long sizeBytes, Long transferEntryId) {
+    public DonationProofRequest(long expectedVersion, DonationProofPurpose purpose, Long refundRequestId,
+            String mime, long sizeBytes) {
+        this(expectedVersion, purpose, refundRequestId, mime, sizeBytes, null);
+    }
+
+    public static DonationProofRequest dispute(JsonNode body, Long transferEntryId) {
+        var input = read(body, false);
+        return new DonationProofRequest(input.expectedVersion(), DonationProofPurpose.REFUND_DISPUTE,
+                null, input.mime(), input.sizeBytes(), transferEntryId);
+    }
+
     public static DonationProofRequest read(JsonNode body, boolean owner) {
         long version = DonationJsonInput.version(body, "expectedVersion");
         String mime = DonationJsonInput.text(body, "mime", 32, true);
@@ -19,7 +30,7 @@ public record DonationProofRequest(long expectedVersion, DonationProofPurpose pu
             } catch (IllegalArgumentException ex) {
                 throw DonationException.invalidRequest();
             }
-            if (purpose == DonationProofPurpose.DONOR_RECEIPT) {
+            if (purpose == DonationProofPurpose.DONOR_RECEIPT || purpose == DonationProofPurpose.REFUND_DISPUTE) {
                 throw DonationException.invalidRequest();
             }
         }

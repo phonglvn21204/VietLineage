@@ -32,6 +32,9 @@ class DonationNotificationServiceImpl implements DonationNotificationService {
             var campaign = n.getCampaign();
             var entry = n.getEntry();
             Long refundId = entry == null || entry.getRefundRequest() == null ? null : entry.getRefundRequest().getId();
+            if (refundId == null && n.getSourceKey().matches("REFUND_RECEIPT:[0-9]+:[0-9]+")) {
+                refundId = Long.valueOf(n.getSourceKey().split(":")[2]);
+            }
             Long issueId = entry == null ? null : "OPEN_ISSUE".equals(entry.getKind()) ? entry.getId()
                     : "REVIEW_ISSUE".equals(entry.getKind()) ? entry.getParentEntryId() : null;
             return new DonationNoticeResponse(n.getNotification().getId(),

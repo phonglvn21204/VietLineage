@@ -79,6 +79,17 @@ public class DonationNoticeWriter {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    public void refundReceipt(DonationFinancialEntry transfer, Long eventId, String state, boolean donorAction) {
+        Donation d = transfer.getDonation();
+        User recipient = donorAction ? d.getClan().getOwner() : d.getDonor();
+        if (recipient == null) {
+            return;
+        }
+        boolean ownerOnly = donorAction && !recipient.getId().equals(d.getDonor().getId());
+        write(d, null, recipient, ownerOnly, "REFUND_RECEIPT:" + eventId + ":" + transfer.getRefundRequest().getId(), "REFUND_" + state, true);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     public void cancelled(DonationCampaign campaign) {
         // One notice per donor, even if they declared several contributions in this campaign.
         var ids = em.createQuery("select min(d.id) from Donation d where d.campaign.id=:campaign "

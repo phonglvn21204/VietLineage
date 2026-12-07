@@ -29,7 +29,7 @@ import org.hibernate.annotations.Immutable;
     @UniqueConstraint(name = "uk_donation_sealed_key", columnNames = {"sealed_key"})
 })
 @Immutable
-@Check(name = "ck_donation_proof", constraints = "size_bytes between 1 and 5242880 and mime in ('image/jpeg','image/png','image/webp') and ((purpose = 'REFUND_TRANSFER' and refund_request_id is not null) or (purpose in ('DONOR_RECEIPT','REVIEW','ADJUSTMENT') and refund_request_id is null))")
+@Check(name = "ck_donation_proof", constraints = "size_bytes between 1 and 5242880 and mime in ('image/jpeg','image/png','image/webp') and ((purpose = 'REFUND_TRANSFER' and refund_request_id is not null and transfer_entry_id is null) or (purpose in ('DONOR_RECEIPT','REVIEW','ADJUSTMENT') and refund_request_id is null and transfer_entry_id is null) or (purpose = 'REFUND_DISPUTE' and refund_request_id is null and transfer_entry_id is not null))")
 @Getter
 @Builder
 @NoArgsConstructor
@@ -50,6 +50,9 @@ public class DonationProof extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "refund_request_id", nullable = true, foreignKey = @ForeignKey(name = "fk_proof_refund"))
     private DonationRefundRequest refundRequest;
+
+    @Column(name = "transfer_entry_id", updatable = false)
+    private Long transferEntryId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)

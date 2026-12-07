@@ -13,6 +13,10 @@ import com.company.project.module.donation.enums.DonationStatus;
 import com.company.project.module.donation.enums.RefundRequestStatus;
 import com.company.project.module.donation.exception.DonationException;
 import com.company.project.module.donation.repository.DonationProofRepository;
+import com.company.project.module.donation.repository.DonationFinancialEntryRepository;
+import com.company.project.module.donation.repository.DonationRefundReceiptEventRepository;
+import com.company.project.module.donation.model.RefundReceiptState;
+import java.util.Set;
 import com.company.project.module.donation.repository.DonationProofUploadRepository;
 import com.company.project.module.donation.repository.DonationRefundRequestRepository;
 import com.company.project.module.donation.service.DonationProofService;
@@ -43,18 +47,23 @@ class DonationProofServiceImpl implements DonationProofService {
     private final DonationProofUploadRepository uploads;
     private final DonationRefundRequestRepository refunds;
     private final DonationProofStore store;
+    private final DonationFinancialEntryRepository entries;
+    private final DonationRefundReceiptEventRepository receiptEvents;
     private final EntityManager em;
     private final TransactionTemplate tx;
 
     DonationProofServiceImpl(DonationAuthorization auth, DonationFinancialAccess access, DonationProofRepository proofs,
             DonationProofUploadRepository uploads, DonationRefundRequestRepository refunds, DonationProofStore store,
-            EntityManager em, PlatformTransactionManager transactions) {
+            EntityManager em, PlatformTransactionManager transactions, DonationFinancialEntryRepository entries,
+            DonationRefundReceiptEventRepository receiptEvents) {
         this.auth = auth;
         this.access = access;
         this.proofs = proofs;
         this.uploads = uploads;
         this.refunds = refunds;
         this.store = store;
+        this.entries = entries;
+        this.receiptEvents = receiptEvents;
         this.em = em;
         this.tx = new TransactionTemplate(transactions);
         this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -69,7 +78,8 @@ class DonationProofServiceImpl implements DonationProofService {
 
     @Override
     public DonationProofTicketResponse reserve(Long caller, Long id, DonationProofRequest r) {
-        boolean owner = r.purpose() != DonationProofPurpose.DONOR_RECEIPT;
+        boolean owner = r.purpose() != DonationProofPurpose.DONOR_RECEIPT
+                && r.purpose() != DonationProofPurpose.REFUND_DISPUTE;
         Job job = fresh(() -> {
             User actor = auth.caller(caller);
             Donation d = access.lockProof(id, actor, owner);
@@ -79,8 +89,9 @@ class DonationProofServiceImpl implements DonationProofService {
             }
             DonationRefundRequest request = boundRequest(d, r.purpose(), r.refundRequestId());
             state(d, r.purpose());
+            disputeState(d, r.purpose(), r.transferEntryId());
             DonationProofUpload ticket = uploads.saveAndFlush(DonationProofUpload.builder().donation(d).actor(actor)
-                    .purpose(r.purpose()).refundRequest(request).expectedDonationVersion(d.getVersion())
+                    .purpose(r.purpose()).refundRequest(request).transferEntryId(r.transferEntryId()).expectedDonationVersion(d.getVersion())
                     .mime(r.mime()).sizeBytes(r.sizeBytes()).state("PENDING")
                     .pendingKey("private/donation/pending/" + id + "/" + UUID.randomUUID())
                     .expiresAt(Instant.now().plusSeconds(300)).build());
@@ -89,7 +100,7 @@ class DonationProofServiceImpl implements DonationProofService {
         try {
             PrivateMediaFileResponse url = store.upload(job.pending(), job.mime(), job.size());
             fresh(() -> {
-                DonationProofUpload t = locked(caller, id, job.id(), owner, r.expectedVersion());
+                DonationProofUpload t = locked(caller, id, job.id(), owner, r.expectedVersion(), r.transferEntryId());
                 if (!"PENDING".equals(t.getState()) || Instant.now().isAfter(t.getExpiresAt())) {
                     throw DonationException.stateConflict();
                 }
@@ -104,8 +115,19 @@ class DonationProofServiceImpl implements DonationProofService {
 
     @Override
     public DonationProofResponse finalizeUpload(Long caller, Long id, Long ticketId, long version, boolean owner) {
+        return finalizeBound(caller, id, ticketId, version, owner, null);
+    }
+
+    @Override
+    public DonationProofResponse finalizeDispute(Long caller, Long id, Long transfer, Long ticketId, long version) {
+        DonationAuthorization.requireId(transfer);
+        return finalizeBound(caller, id, ticketId, version, false, transfer);
+    }
+
+    private DonationProofResponse finalizeBound(Long caller, Long id, Long ticketId, long version, boolean owner,
+            Long transfer) {
         Claim claim = fresh(() -> {
-            DonationProofUpload t = locked(caller, id, ticketId, owner, version);
+            DonationProofUpload t = locked(caller, id, ticketId, owner, version, transfer);
             if ("VERIFIED".equals(t.getState())) {
                 return new Claim(job(t), null, response(proofs.findByIdAndDonationId(t.getProofId(), id)
                         .orElseThrow(DonationException::stateConflict)));
@@ -119,6 +141,7 @@ class DonationProofServiceImpl implements DonationProofService {
                 throw DonationException.stateConflict();
             }
             state(t.getDonation(), t.getPurpose());
+            disputeState(t.getDonation(), t.getPurpose(), t.getTransferEntryId());
             boundRequest(t.getDonation(), t.getPurpose(), t.getRefundRequest() == null ? null : t.getRefundRequest().getId());
             String token = UUID.randomUUID().toString();
             t.setState("VERIFYING");
@@ -138,15 +161,16 @@ class DonationProofServiceImpl implements DonationProofService {
                 throw DonationException.invalidReference();
             }
             return fresh(() -> {
-                DonationProofUpload t = locked(caller, id, ticketId, owner, version);
+                DonationProofUpload t = locked(caller, id, ticketId, owner, version, transfer);
                 if (!"VERIFYING".equals(t.getState()) || !claim.token().equals(t.getClaimToken())
                         || !Instant.now().isBefore(t.getLeaseUntil())) {
                     throw DonationException.stateConflict();
                 }
                 state(t.getDonation(), t.getPurpose());
+            disputeState(t.getDonation(), t.getPurpose(), t.getTransferEntryId());
                 boundRequest(t.getDonation(), t.getPurpose(), t.getRefundRequest() == null ? null : t.getRefundRequest().getId());
                 DonationProof p = proofs.saveAndFlush(DonationProof.builder().donation(t.getDonation()).actor(t.getActor())
-                        .refundRequest(t.getRefundRequest()).purpose(t.getPurpose()).mime(t.getMime()).sizeBytes(t.getSizeBytes())
+                        .refundRequest(t.getRefundRequest()).transferEntryId(t.getTransferEntryId()).purpose(t.getPurpose()).mime(t.getMime()).sizeBytes(t.getSizeBytes())
                         .sealedKey(t.getSealedKey()).uploadId(t.getId()).build());
                 t.setProofId(p.getId());
                 t.setState("VERIFIED");
@@ -159,12 +183,15 @@ class DonationProofServiceImpl implements DonationProofService {
         }
     }
 
-    private DonationProofUpload locked(Long caller, Long id, Long ticketId, boolean owner, long version) {
+    private DonationProofUpload locked(Long caller, Long id, Long ticketId, boolean owner, long version, Long transfer) {
         Donation d = access.lockProof(id, auth.caller(caller), owner);
         uploads.lockId(ticketId, id).orElseThrow(DonationAuthorization::notFound);
         DonationProofUpload t = uploads.findById(ticketId).orElseThrow(DonationAuthorization::notFound);
         em.refresh(t);
-        if (!t.getActor().getId().equals(caller) || owner != (t.getPurpose() != DonationProofPurpose.DONOR_RECEIPT)) {
+        if (!t.getActor().getId().equals(caller) || !Objects.equals(transfer, t.getTransferEntryId())
+                || (transfer != null && t.getPurpose() != DonationProofPurpose.REFUND_DISPUTE)
+                || (transfer == null && (t.getPurpose() == DonationProofPurpose.REFUND_DISPUTE
+                        || owner != (t.getPurpose() != DonationProofPurpose.DONOR_RECEIPT)))) {
             throw denied();
         }
         // Verified replay remains accessible; a new claim/completion must use the original Donation version.
@@ -211,13 +238,62 @@ class DonationProofServiceImpl implements DonationProofService {
             access.requireOwner(d, actor);
         }
         DonationProof p = proofs.findByIdAndDonationId(proofId, id).orElseThrow(DonationAuthorization::notFound);
-        if (owner != (p.getPurpose() != DonationProofPurpose.DONOR_RECEIPT)) {
+        if (p.getPurpose() == DonationProofPurpose.REFUND_DISPUTE
+                || owner != (p.getPurpose() != DonationProofPurpose.DONOR_RECEIPT)) {
             throw DonationAuthorization.notFound();
         }
         if (!store.available()) {
             throw DonationException.proofUnavailable();
         }
         return p.getSealedKey();
+    }
+
+    @Override
+    public DonationProofTicketResponse downloadDispute(Long caller, Long id, Long transfer, Long proofId) {
+        String key = fresh(() -> disputeKey(caller, id, transfer, proofId));
+        PrivateMediaFileResponse url = store.download(key);
+        fresh(() -> disputeKey(caller, id, transfer, proofId));
+        return ticket(proofId, url, Instant.now().plusSeconds(60));
+    }
+
+    private String disputeKey(Long caller, Long id, Long transfer, Long proofId) {
+        User actor = auth.caller(caller);
+        Donation d = access.visible(id, actor);
+        if (!actor.getId().equals(d.getDonor().getId())) {
+            access.requireOwner(d, actor);
+        }
+        DonationProof p = proofs.findByIdAndDonationId(proofId, id).orElseThrow(DonationAuthorization::notFound);
+        if (p.getPurpose() != DonationProofPurpose.REFUND_DISPUTE
+                || !Objects.equals(transfer, p.getTransferEntryId())
+                || !receiptEvents.existsByTransferEntryIdAndProofId(transfer, proofId)) {
+            throw DonationAuthorization.notFound();
+        }
+        if (!store.available()) {
+            throw DonationException.proofUnavailable();
+        }
+        return p.getSealedKey();
+    }
+
+    private void disputeState(Donation donation, DonationProofPurpose purpose, Long transfer) {
+        if (purpose != DonationProofPurpose.REFUND_DISPUTE) {
+            if (transfer != null) {
+                throw DonationException.invalidRequest();
+            }
+            return;
+        }
+        DonationAuthorization.requireId(transfer);
+        var entry = entries.findByIdAndDonationId(transfer, donation.getId())
+                .orElseThrow(DonationAuthorization::notFound);
+        if (!Set.of("REFUND_TRANSFER", "SANDBOX_REFUND").contains(entry.getKind())
+                || entry.getRefundRequest() == null) {
+            throw DonationException.invalidReference();
+        }
+        var state = receiptEvents.findFirstByTransferEntryIdOrderByIdDesc(transfer)
+                .map(e -> RefundReceiptState.valueOf(e.getState()))
+                .orElse(RefundReceiptState.AWAITING_CONFIRMATION);
+        if (!state.allows(RefundReceiptState.NOT_RECEIVED, true, false)) {
+            throw DonationException.stateConflict();
+        }
     }
 
     private DonationRefundRequest boundRequest(Donation d, DonationProofPurpose purpose, Long id) {

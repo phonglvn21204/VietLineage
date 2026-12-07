@@ -35,6 +35,16 @@ class DonationConstraintViolationTest {
         assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"uk_refund_receipt_command", "uk_refund_receipt_previous"})
+    void refundReceiptUniqueConflictsAreCommandConflicts(String name) {
+        DataIntegrityViolationException error = violation(name, "23505");
+        assertThat(DonationConstraintViolation.financialConflict(error)).isTrue();
+        var response = new DonationExceptionHandler().integrity(error);
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+        assertThat(response.getBody().getMessage()).isEqualTo("Command conflicts with a recorded operation");
+    }
+
     @Test
     void messageAloneAndMissingNameDoNotChangeErrorClassification() {
         assertThat(DonationConstraintViolation.identityConflict(new SQLException("uk_fund_account_identity", "23505"))).isFalse();
