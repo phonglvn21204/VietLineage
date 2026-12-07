@@ -1,5 +1,7 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-07 (feat/refund-recipient-confirmation: draft API ghi xác nhận người nhận theo từng journal transfer, độc lập số tiền; trạng thái, replay, notice, migration tiến 5 lineage, unit test state). Chưa chạy Maven, PostgreSQL, CI hoặc deploy. Chưa có proof ảnh từ donor, queue, deep link riêng hoặc nghiệm thu FE/MB. Xem docs/refund-recipient-confirmation.md.
+
 > Cập nhật lần cuối: 2026-12-07 (Quy định CLAN_ADMINISTRATOR chỉ dành cho chủ clan; chuyển chủ hạ chủ cũ về CLAN_MEMBER, thêm migration dọn quyền cũ cho 5 lineage.)
 > TRẠNG THÁI HIỆN TẠI: Không tạo role CLAN_OWNER mới; CLAN_ADMINISTRATOR hiện có chính là vai trò chủ clan duy nhất. Chặn tự tạo/gán role Administrator, role này chỉ đổi qua chuyển quyền sở hữu; sau chuyển, chủ cũ thành CLAN_MEMBER. Migration tiến cấp ở cả 5 lineage chuyển Administrator không phải chủ thành CLAN_MEMBER và bảo đảm membership chủ hiện tại mang role Administrator.
 > Verify: BE Maven `clean install` **143/143 PASS**, BUILD SUCCESS (JDK22/H2), gồm migration regression, chuyển chủ, role authorization, media và FreshPostgresUpgradeStrategy; native PostgreSQL migration chưa chạy. FE typecheck, lint, Prettier, 3/3 role unit và production build PASS. Người dùng yêu cầu pull/push hai branch; không deploy trong lượt này.
