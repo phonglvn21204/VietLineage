@@ -144,6 +144,24 @@ class RestorationIntegrationTest extends GenealogyTestFixture {
         verify(provider, times(1)).restore(any(), any(), any());
     }
 
+    @Test
+    void standalonePurchasedCreditsWorkWithoutActiveSubscription() throws Exception {
+        period.setEndsAt(Instant.now().minusSeconds(1));
+        periods.saveAndFlush(period);
+        var original = period.getOrder();
+        orders.saveAndFlush(SubscriptionOrder.builder().buyer(owner).clan(period.getClan())
+                .subscription(original.getSubscription()).orderCode("R" + UUID.randomUUID())
+                .amount(new BigDecimal("12000")).currency("VND")
+                .orderState(SubscriptionOrderState.PAID).idempotencyKey(UUID.randomUUID().toString())
+                .requestDigest("standalone").planVersion(0L).planCodeSnapshot("AI_CREDITS")
+                .durationDaysSnapshot(30).maxTreesSnapshot(0).maxMembersSnapshot(0)
+                .maxRetroRestorationsSnapshot(2).paymentExpiresAt(Instant.now().plusSeconds(900)).build());
+        assertThat(usage().path("remaining").asLong()).isEqualTo(2);
+        long first = create(source(), "standalone-first", 202).path("requestId").asLong();
+        assertThat(requests.findById(first).orElseThrow().getSubscriptionPeriodId()).isNull();
+        assertThat(usage().path("remaining").asLong()).isEqualTo(1);
+    }
+
 
     @Test
     void lastSlotIdempotencyAndDisabledReplay() throws Exception {

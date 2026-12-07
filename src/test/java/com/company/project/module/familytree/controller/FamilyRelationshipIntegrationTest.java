@@ -172,6 +172,20 @@ class FamilyRelationshipIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
+    void parentMustBeBornBeforeChildForBiologicalAndAdoptiveEdges() throws Exception {
+        a.setDateOfBirth(LocalDate.of(1950, 1, 1));
+        b.setDateOfBirth(LocalDate.of(1950, 1, 1));
+        members.saveAndFlush(a);
+        members.saveAndFlush(b);
+        postEdge(parent(a, b, "BIOLOGICAL", "FATHER"), 409);
+        postEdge(parent(a, b, "ADOPTIVE", "MOTHER"), 409);
+        b = members.findById(b.getId()).orElseThrow();
+        b.setDateOfBirth(LocalDate.of(1951, 1, 1));
+        b = members.saveAndFlush(b);
+        postEdge(parent(a, b, "ADOPTIVE", "MOTHER"), 201);
+    }
+
+    @Test
     void readersCannotWriteOrSeePrivateEdgeAndHiddenEndpoints() throws Exception {
         mvc.perform(
                         post(route())

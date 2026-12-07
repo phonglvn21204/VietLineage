@@ -97,8 +97,7 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
                 throw new BadRequestException("Parentage kind and role are required");
             }
             if (edge.getStatus() == RelationshipStatus.ACCEPTED) {
-                validateBiologicalBirthOrder(
-                        edge.getFromMember(), edge.getToMember(), edge.getParentageKind());
+                validateParentBirthOrder(edge.getFromMember(), edge.getToMember());
             }
         } else if (edge.getParentRole() != null) {
             throw new BadRequestException("Parent role applies to parent-child relationships");
@@ -257,22 +256,16 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
             }
             if (edge.getFromMember().getId().equals(member.getId())
                     || edge.getToMember().getId().equals(member.getId())) {
-                validateBiologicalBirthOrder(
-                        edge.getFromMember(), edge.getToMember(), edge.getParentageKind());
+                validateParentBirthOrder(edge.getFromMember(), edge.getToMember());
             }
         }
     }
 
     /**
-     * Chặn quan hệ cha/mẹ ruột khi dữ liệu chắc chắn cho thấy cha/mẹ sinh cùng hoặc sau con.
-     * So sánh khoảng ngày để chấp nhận thông tin chưa đầy đủ; bỏ qua quan hệ không phải ruột
-     * hoặc khi không đủ mốc ngày để kết luận.
+     * Khi có đủ mốc ngày, mọi quan hệ cha/mẹ–con phải chứng minh cha/mẹ sinh trước con.
+     * Không đoán tuổi từ ngày âm lịch, ngày gần đúng hoặc mốc chưa biết.
      */
-    private void validateBiologicalBirthOrder(
-            FamilyMember parent, FamilyMember child, ParentageKind kind) {
-        if (kind != ParentageKind.BIOLOGICAL) {
-            return;
-        }
+    private void validateParentBirthOrder(FamilyMember parent, FamilyMember child) {
         GenealogyDate parentBirth =
                 parent.getBirthDate() == null
                         ? GenealogyDate.exact(parent.getDateOfBirth())
@@ -281,14 +274,13 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
                 child.getBirthDate() == null
                         ? GenealogyDate.exact(child.getDateOfBirth())
                         : child.getBirthDate();
-        // Chỉ bác bỏ khi cả ngày sinh sớm nhất của cha/mẹ cũng không trước ngày muộn nhất của con.
-        // Thiếu ngày hoặc hai khoảng còn có thể hợp lý thì không suy đoán để chặn.
+        // Khoảng ngày giao nhau chưa chứng minh được cha/mẹ lớn tuổi hơn con.
         if (parentBirth != null
                 && childBirth != null
-                && parentBirth.earliest() != null
-                && childBirth.latest() != null
-                && !parentBirth.earliest().isBefore(childBirth.latest())) {
-            conflict("PARENT_DATE_CONFLICT", "Biological parent is born on or after child");
+                && parentBirth.latest() != null
+                && childBirth.earliest() != null
+                && !parentBirth.latest().isBefore(childBirth.earliest())) {
+            conflict("PARENT_DATE_CONFLICT", "Parent must be older than child");
         }
     }
 

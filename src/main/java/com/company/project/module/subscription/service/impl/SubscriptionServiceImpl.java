@@ -177,9 +177,7 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
         }
         Instant checkoutCreatedAt = Instant.now();
         ClanSubscriptionPeriod restorationPeriod = null;
-        if (restorationPackageOrder) {
-            restorationPeriod = periods.current(clanId, checkoutCreatedAt).orElseThrow(SubscriptionException::state);
-        } else {
+        if (!restorationPackageOrder) {
             var last = periods.findFirstByClanIdOrderByEndsAtDesc(clanId);
             if (!settings.isRenewalsEnabled() && last.isPresent() && last.get().getEndsAt().isAfter(checkoutCreatedAt)) {
                 throw SubscriptionException.state();
@@ -396,7 +394,7 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
             review(order, receipt, "LATE_OR_DUPLICATE_PAYMENT");
         } else {
             appliedPeriod = settlement.apply(order, clan, notice.transactionNo());
-            if (appliedPeriod == null) {
+            if (appliedPeriod == null && order.getOrderState() != SubscriptionOrderState.PAID) {
                 review(order, receipt, "PLAN_CHANGE");
             } else {
                 receipt.setResult(PaymentEventResult.APPLIED);

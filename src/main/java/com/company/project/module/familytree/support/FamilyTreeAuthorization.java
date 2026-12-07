@@ -74,6 +74,16 @@ public class FamilyTreeAuthorization {
         return tree;
     }
 
+    /** Manager access is limited to the member profile create/update use cases. */
+    public FamilyTree lockTreeForMemberWrite(Long id) {
+        trees.lockClanByTreeId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", id));
+        FamilyTree tree = trees.findOneById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", id));
+        clanAuthorization.requireOwnerOrManager(tree.getClan());
+        return tree;
+    }
+
     public void requireMemberRead(FamilyMember member) {
         requireRead(member.getFamilyTree().getClan());
         if (member.getVisibility() != GenealogyVisibility.MEMBERS_ONLY

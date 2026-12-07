@@ -8,6 +8,11 @@ import static org.mockito.Mockito.when;
 import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.common.exception.UnauthorizedException;
 import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.entity.ClanRole;
+import com.company.project.module.clan.enums.ClanRoleType;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.user.repository.UserRepository;
@@ -19,7 +24,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 class ClanAuthorizationTest {
     private final UserRepository users = mock(UserRepository.class);
-    private final ClanAuthorization authorization = new ClanAuthorization(users);
+    private final ClanMembershipRepository memberships = mock(ClanMembershipRepository.class);
+    private final ClanAuthorization authorization = new ClanAuthorization(users, memberships);
 
     @AfterEach
     void clearSecurityContext() {
@@ -46,6 +52,24 @@ class ClanAuthorizationTest {
         assertThatThrownBy(() -> authorization.requireOwner(Clan.builder().owner(null).build()))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> authorization.requireOwner(Clan.builder().owner(User.builder().id(8L).build()).build()))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void allowsOnlyActiveClanManagerForDelegatedClanWrites() {
+        authenticate(7L);
+        Clan clan = Clan.builder().id(9L).owner(User.builder().id(8L).build()).build();
+        ClanMembership manager = ClanMembership.builder()
+                .status(MembershipStatus.ACTIVE)
+                .role(ClanRole.builder().code(ClanRoleType.CLAN_MANAGER).build())
+                .build();
+        when(memberships.findByUserIdAndClanId(7L, 9L)).thenReturn(Optional.of(manager));
+        authorization.requireOwnerOrManager(clan);
+
+        when(memberships.findByUserIdAndClanId(7L, 9L)).thenReturn(Optional.of(
+                ClanMembership.builder().status(MembershipStatus.INACTIVE)
+                        .role(ClanRole.builder().code(ClanRoleType.CLAN_MANAGER).build()).build()));
+        assertThatThrownBy(() -> authorization.requireOwnerOrManager(clan))
                 .isInstanceOf(AccessDeniedException.class);
     }
 

@@ -7,6 +7,7 @@ import com.company.project.module.restoration.entity.RestorationTransition;
 import com.company.project.module.restoration.repository.RestorationRequestRepository;
 import com.company.project.module.restoration.repository.RestorationTransitionRepository;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -32,8 +33,13 @@ public class RestorationJournal {
         transition.setReasonCode(reason);
         transition.setRecordedAt(Instant.now());
         transitions.saveAndFlush(transition);
-        audit.append(new AuditEntry(actor, "RESTORATION_" + reason, "RESTORATION_REQUEST", row.getId(),
-                Map.of("version", row.getVersion(), "state", row.getStatus().name(),
-                        "quota", row.getQuotaState().name(), "periodId", row.getSubscriptionPeriodId())));
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("version", row.getVersion());
+        metadata.put("state", row.getStatus().name());
+        metadata.put("quota", row.getQuotaState().name());
+        if (row.getSubscriptionPeriodId() != null) {
+            metadata.put("periodId", row.getSubscriptionPeriodId());
+        }
+        audit.append(new AuditEntry(actor, "RESTORATION_" + reason, "RESTORATION_REQUEST", row.getId(), metadata));
     }
 }

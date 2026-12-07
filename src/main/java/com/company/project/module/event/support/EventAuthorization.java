@@ -4,6 +4,7 @@ import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.enums.ClanRoleType;
 import com.company.project.module.clan.repository.ClanMembershipRepository;
 import com.company.project.module.clan.repository.ClanRepository;
 import com.company.project.module.clan.service.ClanAuthorization;
@@ -36,6 +37,14 @@ public class EventAuthorization {
         return clan.getOwner() != null && user.getId().equals(clan.getOwner().getId());
     }
 
+    public boolean canManageEvents(User user, Clan clan) {
+        if (isOwner(user, clan)) return true;
+        return memberships.findByUserIdAndClanId(user.getId(), clan.getId())
+                .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
+                .map(m -> m.getRole() != null && m.getRole().getCode() == ClanRoleType.CLAN_MANAGER)
+                .orElse(false);
+    }
+
     public void requireRead(User user, Clan clan) {
         if (clan.getOwner() == null || !isOwner(user, clan)
                 && !memberships.existsByUserIdAndClanIdAndStatus(user.getId(), clan.getId(), MembershipStatus.ACTIVE)) {
@@ -44,8 +53,8 @@ public class EventAuthorization {
     }
 
     public void requireWrite(User user, Clan clan) {
-        if (!isOwner(user, clan)) {
-            throw new AccessDeniedException("Only the verified clan owner may manage events");
+        if (!canManageEvents(user, clan)) {
+            throw new AccessDeniedException("Only the verified clan owner or active manager may manage events");
         }
     }
 

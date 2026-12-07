@@ -114,6 +114,30 @@ class SubscriptionIntegrationTest extends EventIntegrationFixture {
     }
 
     @Test
+    void restorationCreditsCanBeBoughtWithoutSubscription() throws Exception {
+        var credits = plans.saveAndFlush(Subscription.builder().code("AI_" + UUID.randomUUID())
+                .name("AI credits").price(new BigDecimal("12000"))
+                .currency("VND").durationDays(30).saleEnabled(true).build());
+        for (var entry : Map.of("MAX_TREES", "0", "MAX_MEMBERS", "0", "MAX_RETRO_RESTORATIONS", "2").entrySet()) {
+            properties.saveAndFlush(SubscriptionProperty.builder().subscription(credits)
+                    .propertyKey(entry.getKey()).propertyValue(entry.getValue()).build());
+        }
+        var result = mvc.perform(request(HttpMethod.POST,
+                        "/api/v1/clans/" + clan.getId() + "/restoration-package-orders")
+                .header("Authorization", bearer(owner)).header("Idempotency-Key", "standalone-ai-credits")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("planCode", credits.getCode(),
+                        "planVersion", credits.getVersion())))).andReturn().getResponse();
+        assertThat(result.getStatus()).isEqualTo(201);
+        JsonNode created = json.readTree(result.getContentAsString()).path("data");
+        assertThat(ipn(notification(created.path("orderCode").asText(), "818181818", "1200000", "00", "00")))
+                .isEqualTo("00");
+        assertThat(periods.count()).isEqualTo(periodBaseline);
+        assertThat(subscriptionOrders.findById(created.path("id").asLong()).orElseThrow().getOrderState().name())
+                .isEqualTo("PAID");
+    }
+
+    @Test
     void invalidSignatureAndCancelledLatePaymentNeverGrantEntitlement() throws Exception {
         JsonNode created = create("cancel-key-12345", 201);
         String ipn = notification(created.path("orderCode").asText(), "987654321", "1200000", "00", "00");

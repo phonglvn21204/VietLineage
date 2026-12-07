@@ -158,7 +158,8 @@ class SubscriptionSePayServiceImpl implements SubscriptionSePayService {
             return;
         }
         String transactionKey = "SEPAY:" + e.getId();
-        if (reason == null && settlement.apply(order, clan, transactionKey) == null) {
+        if (reason == null && settlement.apply(order, clan, transactionKey) == null
+                && order.getOrderState() != SubscriptionOrderState.PAID) {
             reason = "PLAN_CHANGE";
         }
         if (reason != null && order.isSePay() && order.getOrderState() == SubscriptionOrderState.PENDING) {

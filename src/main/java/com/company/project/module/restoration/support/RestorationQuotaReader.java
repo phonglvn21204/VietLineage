@@ -24,8 +24,15 @@ public class RestorationQuotaReader {
         if (periodId != null && period.isEmpty()) {
             throw RestorationException.missing();
         }
+        Long standalone = periodId == null
+                ? orders.sumStandaloneRestorationCredits(clanId, SubscriptionOrderState.PAID) : 0L;
+        long standaloneCredits = standalone == null ? 0 : standalone;
+        long standaloneReserved = periodId == null
+                ? requests.countByClanIdAndSubscriptionPeriodIdIsNullAndQuotaState(clanId, RestorationQuotaState.RESERVED) : 0;
+        long standaloneConsumed = periodId == null
+                ? requests.countByClanIdAndSubscriptionPeriodIdIsNullAndQuotaState(clanId, RestorationQuotaState.CONSUMED) : 0;
         if (period.isEmpty()) {
-            return new RestorationUsageResponse(null, 0, 0, 0, 0, null, null);
+            return usage(null, standaloneCredits, standaloneConsumed, standaloneReserved, null, null);
         }
         var p = period.get();
         Integer baseLimit = p.getOrder().getMaxRetroRestorationsSnapshot();
@@ -34,14 +41,31 @@ public class RestorationQuotaReader {
         }
         Long purchased = orders.sumRestorationCredits(p.getId(), SubscriptionOrderState.PAID);
         long addonCredits = purchased == null ? 0 : purchased;
-        long totalLimit = (long) baseLimit + addonCredits;
-        if (addonCredits < 0 || totalLimit > 1_000_000) {
-            throw RestorationException.unavailable();
-        }
-        int limit = (int) totalLimit;
         long reserved = requests.countByClanIdAndSubscriptionPeriodIdAndQuotaState(clanId, p.getId(), RestorationQuotaState.RESERVED);
         long consumed = requests.countByClanIdAndSubscriptionPeriodIdAndQuotaState(clanId, p.getId(), RestorationQuotaState.CONSUMED);
-        return new RestorationUsageResponse(p.getId(), limit, consumed, reserved, Math.max(0, limit - consumed - reserved),
-                p.getStartsAt(), p.getEndsAt());
+        return usage(p.getId(), (long) baseLimit + addonCredits + standaloneCredits,
+                consumed + standaloneConsumed, reserved + standaloneReserved, p.getStartsAt(), p.getEndsAt());
+    }
+
+    public Long admissionPeriodId(Long clanId) {
+        var period = periods.current(clanId, Instant.now());
+        if (period.isEmpty()) {
+            return null;
+        }
+        var p = period.get();
+        Long purchased = orders.sumRestorationCredits(p.getId(), SubscriptionOrderState.PAID);
+        long limit = (long) p.getOrder().getMaxRetroRestorationsSnapshot() + (purchased == null ? 0 : purchased);
+        long used = requests.countByClanIdAndSubscriptionPeriodIdAndQuotaState(clanId, p.getId(), RestorationQuotaState.RESERVED)
+                + requests.countByClanIdAndSubscriptionPeriodIdAndQuotaState(clanId, p.getId(), RestorationQuotaState.CONSUMED);
+        return used < limit ? p.getId() : null;
+    }
+
+    private RestorationUsageResponse usage(Long periodId, long limit, long consumed, long reserved,
+            Instant startsAt, Instant endsAt) {
+        if (limit < 0 || limit > 1_000_000) {
+            throw RestorationException.unavailable();
+        }
+        return new RestorationUsageResponse(periodId, (int) limit, consumed, reserved,
+                Math.max(0, limit - consumed - reserved), startsAt, endsAt);
     }
 }

@@ -14,7 +14,7 @@ spring:
     schemas: public
     default-schema: public
     table: flyway_schema_history
-    target: "35"
+    target: "36"
     baseline-on-migrate: false
     validate-on-migrate: true
     clean-disabled: true

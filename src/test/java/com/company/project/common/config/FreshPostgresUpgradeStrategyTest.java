@@ -251,7 +251,8 @@ class FreshPostgresUpgradeStrategyTest {
             FreshPostgresUpgradeStrategy.REVIEW_SCRIPT, "V29__restoration_package_orders.sql",
             "V30__event_budget_and_collection_close.sql", "V31__event_budget_append_items.sql",
             "V32__expanded_kinship_terms.sql", "V33__donation_campaign_notices.sql",
-            "V34__platform_daily_stats.sql", "V35__sandbox_payment_optional_sender.sql"};
+            "V34__platform_daily_stats.sql", "V35__sandbox_payment_optional_sender.sql",
+            "V36__standalone_restoration_quota.sql"};
         if (Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE)) {
             scripts = new String[]{FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
                 FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
@@ -269,7 +270,8 @@ class FreshPostgresUpgradeStrategyTest {
                 "V29__report_owner_manager_review.sql", "V30__restoration_package_orders.sql",
                 "V31__event_budget_and_collection_close.sql", "V32__event_budget_append_items.sql",
                 "V33__expanded_kinship_terms.sql", "V34__donation_campaign_notices.sql",
-                "V35__platform_daily_stats.sql", "V36__sandbox_payment_optional_sender.sql"};
+                "V35__platform_daily_stats.sql", "V36__sandbox_payment_optional_sender.sql",
+                "V37__standalone_restoration_quota.sql"};
         }
         final String[] expectedScripts = scripts;
         int[] position = {-1};

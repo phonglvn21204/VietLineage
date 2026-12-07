@@ -67,7 +67,7 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
         Long clanId = familyMemberRepository.findTreeClanId(request.getFamilyTreeId())
                 .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", request.getFamilyTreeId()));
         entitlements.requireMemberSlot(clanId);
-        FamilyTree tree = authorization.lockTreeForWrite(request.getFamilyTreeId());
+        FamilyTree tree = authorization.lockTreeForMemberWrite(request.getFamilyTreeId());
         MemberRequestValidator.requireNoAccountLink(request.getUserId());
         profileValidator.validate(request);
         FamilyMember member = familyMemberMapper.toEntity(request);
@@ -156,7 +156,7 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
                 familyMemberRepository
                         .findTreeId(id)
                         .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", id));
-        FamilyTree tree = authorization.lockTreeForWrite(treeId);
+        FamilyTree tree = authorization.lockTreeForMemberWrite(treeId);
         FamilyMember member =
                 familyMemberRepository
                         .findById(id)

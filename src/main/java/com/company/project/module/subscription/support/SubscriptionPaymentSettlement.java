@@ -21,6 +21,8 @@ public class SubscriptionPaymentSettlement {
     public ClanSubscriptionPeriod apply(SubscriptionOrder order, Clan clan, String transactionNo) {
         if (isRestorationPackage(order)) {
             if (order.getRestorationPeriod() == null) {
+                order.setOrderState(SubscriptionOrderState.PAID);
+                order.setProviderTransactionNo(transactionNo);
                 return null;
             }
             var target = periods.current(clan.getId(), Instant.now())

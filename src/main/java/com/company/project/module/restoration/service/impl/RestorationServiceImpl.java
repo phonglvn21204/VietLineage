@@ -237,7 +237,7 @@ public class RestorationServiceImpl implements RestorationService {
             var row = RestorationRequest.builder().originalMedia(em.getReference(MediaAsset.class, source.getMediaAssetId()))
                     .requester(em.getReference(User.class, caller)).status(RestorationStatus.PENDING).build();
             row.setClanId(clanId);
-            row.setSubscriptionPeriodId(available.periodId());
+            row.setSubscriptionPeriodId(quota.admissionPeriodId(clanId));
             row.setSourceUploadId(source.getId());
             row.setQuotaState(RestorationQuotaState.RESERVED);
             row.setMode(input.mode());

@@ -201,7 +201,7 @@ class PostServiceImpl implements PostService {
     }
 
     private ClanWebsite website(Long userId, Long clanId, boolean write) {
-        authority.owner(userId, clanId, write);
+        authority.contentManager(userId, clanId, write);
         if (!write) {
             return websites.findByClanId(clanId).orElseThrow(WebsiteAuthorization::notFound);
         }

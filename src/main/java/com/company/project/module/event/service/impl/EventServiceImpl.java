@@ -85,7 +85,7 @@ class EventServiceImpl implements EventService {
         if (request == null) {
             throw EventException.invalidRequest();
         }
-        var page = events.findVisible(clanId, auth.isOwner(caller, clan), request);
+        var page = events.findVisible(clanId, auth.canManageEvents(caller, clan), request);
         return PageResponse.from(page, page.getContent().stream().map(mapper::toSummary).toList());
     }
 
@@ -96,7 +96,7 @@ class EventServiceImpl implements EventService {
         Clan clan = auth.clan(clanId);
         auth.requireRead(caller, clan);
         EventAuthorization.requireId(eventId);
-        return mapper.toResponse(events.findVisibleById(clanId, eventId, auth.isOwner(caller, clan))
+        return mapper.toResponse(events.findVisibleById(clanId, eventId, auth.canManageEvents(caller, clan))
                 .orElseThrow(EventAuthorization::notFound));
     }
 

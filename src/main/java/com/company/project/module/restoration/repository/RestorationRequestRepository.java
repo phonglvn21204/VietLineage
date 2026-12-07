@@ -17,6 +17,7 @@ public interface RestorationRequestRepository extends JpaRepository<RestorationR
         JpaSpecificationExecutor<RestorationRequest> {
     Optional<RestorationRequest> findByClanIdAndRequesterIdAndIdempotencyKey(Long clanId, Long requesterId, String key);
     long countByClanIdAndSubscriptionPeriodIdAndQuotaState(Long clanId, Long periodId, RestorationQuotaState state);
+    long countByClanIdAndSubscriptionPeriodIdIsNullAndQuotaState(Long clanId, RestorationQuotaState state);
     boolean existsByClanIdAndStatusInAndQuotaState(Long clanId, Collection<RestorationStatus> states, RestorationQuotaState quota);
     @Query("select r.id from RestorationRequest r where r.clanId is not null and r.status=:status "
             + "and (r.nextAttemptAt is null or r.nextAttemptAt<=:at) "

@@ -48,10 +48,10 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String SELECTION_SCRIPT = "V26__website_selection.sql";
     public static final String POST_MEDIA_SCRIPT = "V27__website_post_media.sql";
     public static final String REVIEW_SCRIPT = "V28__report_owner_manager_review.sql";
-    public static final String TARGET = "35";
+    public static final String TARGET = "36";
     public static final String LOCAL_PROFILE = "postgres-donation-local";
     public static final String LOCAL_UPGRADE_LOCATION = "classpath:db/local-donation-fresh-upgrades";
-    public static final String LOCAL_TARGET = "36";
+    public static final String LOCAL_TARGET = "37";
     private final Environment environment;
 
     @Override
@@ -101,7 +101,8 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                             "V29__report_owner_manager_review.sql", "V30__restoration_package_orders.sql",
                             "V31__event_budget_and_collection_close.sql", "V32__event_budget_append_items.sql",
                             "V33__expanded_kinship_terms.sql", "V34__donation_campaign_notices.sql",
-                            "V35__platform_daily_stats.sql", "V36__sandbox_payment_optional_sender.sql"));
+                            "V35__platform_daily_stats.sql", "V36__sandbox_payment_optional_sender.sql",
+                            "V37__standalone_restoration_quota.sql"));
                 } else {
                     orderedScripts.addAll(List.of(TREE_NAVIGATION_SCRIPT, SUBSCRIPTION_CANCELLATION_SCRIPT,
                             COMMITTEE_SCRIPT, DONATION_BANK_HUB_SCRIPT, SANDBOX_REFUND_SCRIPT,
@@ -110,7 +111,8 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                             SELECTION_SCRIPT, POST_MEDIA_SCRIPT, REVIEW_SCRIPT,
                             "V29__restoration_package_orders.sql", "V30__event_budget_and_collection_close.sql",
                             "V31__event_budget_append_items.sql", "V32__expanded_kinship_terms.sql",
-                            "V33__donation_campaign_notices.sql", "V34__platform_daily_stats.sql", "V35__sandbox_payment_optional_sender.sql"));
+                            "V33__donation_campaign_notices.sql", "V34__platform_daily_stats.sql",
+                            "V35__sandbox_payment_optional_sender.sql", "V36__standalone_restoration_quota.sql"));
                 }
                 int index = 0;
                 while (rows.next()) {
