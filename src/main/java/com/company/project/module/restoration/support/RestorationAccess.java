@@ -1,6 +1,8 @@
 package com.company.project.module.restoration.support;
 
 import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
 import com.company.project.module.restoration.exception.RestorationException;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class RestorationAccess {
     private final EntityManager em;
+    private final ClanMembershipRepository memberships;
 
     public long caller() {
         var auth = SecurityContextHolder.getContext().getAuthentication();
@@ -23,7 +26,7 @@ public class RestorationAccess {
         return id;
     }
 
-    public Clan owner(Long userId, Long clanId) {
+    public Clan member(Long userId, Long clanId) {
         if (clanId == null || clanId <= 0 || userId == null) {
             throw RestorationException.missing();
         }
@@ -36,7 +39,11 @@ public class RestorationAccess {
             em.refresh(clan, LockModeType.PESSIMISTIC_WRITE);
         }
         if (user == null || user.getStatus() != UserStatus.ACTIVE || !user.isEmailVerified()
-                || clan == null || clan.getOwner() == null || !userId.equals(clan.getOwner().getId())) {
+                || clan == null) {
+            throw RestorationException.forbidden();
+        }
+        boolean owner = clan.getOwner() != null && userId.equals(clan.getOwner().getId());
+        if (!owner && !memberships.existsByUserIdAndClanIdAndStatus(userId, clanId, MembershipStatus.ACTIVE)) {
             throw RestorationException.forbidden();
         }
         return clan;

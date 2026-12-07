@@ -48,10 +48,10 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String SELECTION_SCRIPT = "V26__website_selection.sql";
     public static final String POST_MEDIA_SCRIPT = "V27__website_post_media.sql";
     public static final String REVIEW_SCRIPT = "V28__report_owner_manager_review.sql";
-    public static final String TARGET = "36";
+    public static final String TARGET = "37";
     public static final String LOCAL_PROFILE = "postgres-donation-local";
     public static final String LOCAL_UPGRADE_LOCATION = "classpath:db/local-donation-fresh-upgrades";
-    public static final String LOCAL_TARGET = "37";
+    public static final String LOCAL_TARGET = "38";
     private final Environment environment;
 
     @Override

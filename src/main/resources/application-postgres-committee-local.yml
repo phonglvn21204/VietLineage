@@ -3,7 +3,7 @@
 spring:
   flyway:
     locations: classpath:db/committee-local-migration
-    target: "40"
+    target: "41"
     baseline-on-migrate: false
     validate-on-migrate: true
     clean-disabled: true

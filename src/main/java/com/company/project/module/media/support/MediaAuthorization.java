@@ -70,7 +70,7 @@ public class MediaAuthorization {
 
         if (membership.getRole() != null) {
             ClanRoleType roleCode = membership.getRole().getCode();
-            if (roleCode == ClanRoleType.CLAN_ADMINISTRATOR || roleCode == ClanRoleType.CLAN_MANAGER) {
+            if (roleCode == ClanRoleType.CLAN_MANAGER) {
                 return clan;
             }
         }
@@ -90,17 +90,6 @@ public class MediaAuthorization {
             return;
         }
 
-        ClanMembership membership = clanMembershipRepository.findByUserIdAndClanId(currentUserId, clanId)
-                .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
-                .orElse(null);
-
-        if (membership != null && membership.getRole() != null) {
-            ClanRoleType roleCode = membership.getRole().getCode();
-            if (roleCode == ClanRoleType.CLAN_ADMINISTRATOR) {
-                return;
-            }
-        }
-
-        throw new AccessDeniedException("Only the uploader or clan administrator can modify or delete this media asset");
+        throw new AccessDeniedException("Only the uploader or clan owner can modify or delete this media asset");
     }
 }

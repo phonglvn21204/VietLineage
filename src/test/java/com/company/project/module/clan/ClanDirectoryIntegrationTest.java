@@ -1,12 +1,38 @@
 package com.company.project.module.clan;
 
 import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.enums.ClanRoleType;
+import com.company.project.module.clan.entity.ClanRole;
+import com.company.project.module.clan.repository.ClanRoleRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.util.List;
 import com.company.project.module.event.EventIntegrationFixture;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ClanDirectoryIntegrationTest extends EventIntegrationFixture {
+    @Autowired
+    private ClanRoleRepository roles;
+
+    @Test
+    void detailReportsOnlyCurrentScopedManagerCapabilities() throws Exception {
+        String url = "/api/v1/clans/" + clan.getId();
+        assertThat(send(owner, "GET", url, null, 200).at("/data/canManageEvents").asBoolean()).isTrue();
+        assertThat(send(reader, "GET", url, null, 200).at("/data/canManageEvents").asBoolean()).isFalse();
+        var membership = memberships.findByUserIdAndClanId(reader.getId(), clan.getId()).orElseThrow();
+        membership.setRole(roles.saveAndFlush(ClanRole.builder()
+                .clan(clan).code(ClanRoleType.CLAN_MANAGER).name("Manager").build()));
+        memberships.saveAndFlush(membership);
+        var response = send(reader, "GET", url, null, 200).path("data");
+        for (String key : List.of("canManageEvents", "canManageMemberProfiles", "canManagePosts")) {
+            assertThat(response.path(key).asBoolean()).isTrue();
+        }
+        send(reader, "GET", url + "/members", null, 403);
+        membership.setStatus(MembershipStatus.INACTIVE);
+        memberships.saveAndFlush(membership);
+        send(reader, "GET", url, null, 404);
+    }
     @Test
     void directoryAndDetailsOnlyExposeOwnedOrActiveClans() throws Exception {
         var stranger = newUser();
