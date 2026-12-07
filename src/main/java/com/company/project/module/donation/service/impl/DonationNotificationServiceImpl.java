@@ -51,13 +51,16 @@ class DonationNotificationServiceImpl implements DonationNotificationService {
     @Override
     @Transactional
     public void read(Long callerId, Long notificationId) {
-        auth.caller(callerId);
+        var caller = auth.caller(callerId);
         DonationAuthorization.requireId(notificationId);
         Long clanId = notices.visibleClan(callerId, notificationId).orElseThrow(DonationAuthorization::notFound);
         auth.scope(clanId);
         em.createNativeQuery("select id from notifications where id=:id for update")
                 .setParameter("id", notificationId).getResultList();
         var notice = notices.visible(callerId, notificationId).orElseThrow(DonationAuthorization::notFound);
+        if (notice.getCampaign() != null) {
+            auth.reader(caller, clanId);
+        }
         em.refresh(notice.getNotification());
         notice.getNotification().setStatus(NotificationStatus.READ);
         em.flush();

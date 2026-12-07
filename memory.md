@@ -1297,4 +1297,4 @@ Style chi tiết: `.agent/rules/code-style-guide.md`. Hiện trạng full: `docs
 
 
 ## Donation notification targets — 2026-12-07
-- Branch feat/donation-notification-deep-links: add campaign opening notices and journal-derived refund/issue targets; migration appended to each active migration lineage. No existing migration modified. No live deployment or test execution in this connector-only session. Before PR, run Maven/H2/PostgreSQL regression and revise legacy inbox-count fixtures for the new broadcast. Verify all migration profiles, ACL parity, rollback, and large-clan load.
+- Branch feat/donation-notification-deep-links: add campaign opening notices and journal-derived refund/issue targets; migration appended to each active migration lineage. No existing migration modified. No live deployment or test execution in this connector-only session. Added targeted publication, refund/issue identity and membership-revocation regression assertions, and updated notification integration counts. Before PR, run Maven/H2/PostgreSQL regression. Verify all migration profiles, ACL parity, rollback, and large-clan load.

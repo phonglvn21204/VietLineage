@@ -21,9 +21,11 @@ versions and lifecycle remain intact. Event reminders/inbox are unchanged.
 JWT principal must be ACTIVE. Unknown/repeated query parameters, invalid paging,
 or a read body are rejected. Maximum page size is 100. All responses use no-store.
 Hidden, foreign, Event-only or unknown notification IDs return 404 on read.
-An inbox row contains only notification ID, private donation ID, journal kind,
-generic title, SENT/READ status and timestamp. There is no account/amount/reason/
-message/proof/key/link to Event/member/location or other user's identity.
+An inbox row contains notification ID, kind, generic title, SENT/READ status and timestamp.
+Financial notices have donationId, clanId and optional journal-derived refundRequestId
+or issueId. CAMPAIGN_OPENED has clanId and campaignId, without donationId.
+There is no account/amount/reason/message/proof/key/link to Event/member/location
+or other user's identity. Client navigation must re-read the target using the current JWT.
 Opening donation history still requires that endpoint's current authorization.
 
 ## Creation and Audience

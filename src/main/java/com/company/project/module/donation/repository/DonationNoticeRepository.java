@@ -11,7 +11,7 @@ import java.util.Optional;
 public interface DonationNoticeRepository extends JpaRepository<DonationNotice, Long> {
     String FINANCIAL_VISIBLE = "d.recordOrigin=com.company.project.module.donation.enums.DonationRecordOrigin.MVP_RECORDED "
             + "and ((n.ownerOnly=true and o.id=:caller) "
-            + "or (n.ownerOnly=false and d.donor.id=:caller))";
+            + "or (n.ownerOnly=false and dd.id=:caller))";
     // Match the member-facing campaign read policy, including current event privacy.
     String CAMPAIGN_VISIBLE = "cp.id is not null and co.id is not null "
             + "and cp.status in (com.company.project.module.donation.enums.DonationCampaignStatus.OPEN,"
@@ -31,7 +31,7 @@ public interface DonationNoticeRepository extends JpaRepository<DonationNotice, 
             + "com.company.project.module.location.enums.LocationVisibility.MEMBERS_ONLY)))))";
     String VISIBLE = "n.recipient.id=:caller and n.notification.user.id=:caller "
             + "and ((" + FINANCIAL_VISIBLE + ") or (" + CAMPAIGN_VISIBLE + "))";
-    String SCOPE = " left join n.donation d left join d.clan c left join c.owner o "
+    String SCOPE = " left join n.donation d left join d.donor dd left join d.clan c left join c.owner o "
             + "left join n.campaign cp left join cp.clan cc left join cc.owner co "
             + "left join cp.event ce left join ce.clan ec left join ce.relatedMember cm "
             + "left join cm.familyTree ct left join ct.clan tc left join ce.location loc left join loc.clan lc ";
