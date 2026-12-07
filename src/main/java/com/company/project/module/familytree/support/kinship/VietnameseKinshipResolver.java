@@ -44,13 +44,22 @@ public class VietnameseKinshipResolver {
     public String version(FamilyGraphSnapshot graph) {
         return String.join("-", "vn", graph.policy().name().toLowerCase(Locale.ROOT),
                 graph.vocabulary().name().toLowerCase(Locale.ROOT),
-                graph.juniorAddress().name().toLowerCase(Locale.ROOT), "v5");
+                graph.juniorAddress().name().toLowerCase(Locale.ROOT), "v6");
     }
 
     public Relation resolve(FamilyGraphSnapshot graph, Long from, Long to, Relation relation) {
         relation = withDescriptions(relation);
         if (relation.paths().isEmpty()) {
             return relation;
+        }
+        if ("PARTNERSHIP".equals(relation.type())) {
+            String suffix = familySuffix(relation.basis(), relation.temporalState());
+            boolean unmarried = "PARTNER".equals(relation.basis());
+            String toWord = KinshipCustomTerms.partner(graph, graph.nodes().get(to).gender(), unmarried, null);
+            String fromWord = KinshipCustomTerms.partner(graph, graph.nodes().get(from).gender(), unmarried, null);
+            return relation.toBuilder()
+                    .fromCallsTo(toWord == null ? relation.fromCallsTo() : toWord + suffix)
+                    .toCallsFrom(fromWord == null ? relation.toCallsFrom() : fromWord + suffix).build();
         }
         if (isAffinalRelation(relation)) {
             return resolveAffinalRelation(graph, from, to, relation);
@@ -80,11 +89,11 @@ public class VietnameseKinshipResolver {
 
     private boolean isExtendedDirectLine(Relation relation) {
         if (relation.fromUp() == null || relation.toUp() == null
-                || !("ANCESTOR".equals(relation.type()) || "DESCENDANT".equals(relation.type()))) {
+                || !Set.of("ANCESTOR", "DESCENDANT", "PARENT", "CHILD").contains(relation.type())) {
             return false;
         }
         int generations = Math.max(relation.fromUp(), relation.toUp());
-        return Math.min(relation.fromUp(), relation.toUp()) == 0 && generations >= 3 && generations <= 5;
+        return Math.min(relation.fromUp(), relation.toUp()) == 0 && generations >= 1 && generations <= 5;
     }
 
     private Relation resolveDirectLine(
@@ -95,9 +104,17 @@ public class VietnameseKinshipResolver {
         }
         String suffix = familySuffix(relation.basis(), relation.temporalState());
         int generations = Math.max(relation.fromUp(), relation.toUp());
-        String elder = ancestorTitle(graph.vocabulary(), generations, roles.get()) + suffix;
-        String younger = descendantTitle(generations) + suffix;
         boolean fromIsAncestor = relation.fromUp() == 0;
+        // Keep the existing parent/grandparent wording (including adoptive/legal qualifiers).
+        String elderDefault = generations < 3 ? (fromIsAncestor ? relation.toCallsFrom() : relation.fromCallsTo())
+                : ancestorTitle(graph.vocabulary(), generations, roles.get()) + suffix;
+        String youngerDefault = generations < 3 ? (fromIsAncestor ? relation.fromCallsTo() : relation.toCallsFrom())
+                : descendantTitle(generations) + suffix;
+        String elderCustom = KinshipCustomTerms.ancestor(graph, generations, roles.get(), null);
+        String youngerCustom = KinshipCustomTerms.descendant(graph, generations,
+                graph.nodes().get(fromIsAncestor ? to : from).gender(), null);
+        String elder = elderCustom == null ? elderDefault : elderCustom + suffix;
+        String younger = youngerCustom == null ? youngerDefault : youngerCustom + suffix;
         return relation.toBuilder()
                 .fromCallsTo(fromIsAncestor ? younger : elder)
                 .toCallsFrom(fromIsAncestor ? elder : younger)
@@ -185,9 +202,10 @@ public class VietnameseKinshipResolver {
         }
         var context = proof.get();
         String suffix = familySuffix(relation.basis(), relation.temporalState());
-        String parentTitle =
-                parentInLawTitle(graph.vocabulary(), context.parentGender(), context.spouseGender()) + suffix;
-        String childTitle = childInLawTitle(context.childInLawGender()) + suffix;
+        String parentTitle = KinshipCustomTerms.parentInLaw(graph, context.parentGender(), context.spouseGender(),
+                parentInLawTitle(graph.vocabulary(), context.parentGender(), context.spouseGender())) + suffix;
+        String childTitle = KinshipCustomTerms.childInLaw(graph, context.childInLawGender(), false,
+                childInLawTitle(context.childInLawGender())) + suffix;
         boolean fromIsChildInLaw = context.childInLawId().equals(from);
         return relation.toBuilder()
                 .fromCallsTo(fromIsChildInLaw ? parentTitle : childTitle)
@@ -208,14 +226,14 @@ public class VietnameseKinshipResolver {
         if (orderBetweenBranches == RelativeOrder.UNKNOWN) {
             return relation;
         }
-        String qualifier = peerQualifier(relation);
+        String qualifier = cousins ? "" : peerQualifier(relation);
         String suffix = familySuffix(relation.basis(), relation.temporalState());
         String fromCallsTo =
-                peerWord(graph.nodes().get(to).gender(), orderBetweenBranches.reverse())
+                KinshipCustomTerms.peer(graph, graph.nodes().get(to).gender(), orderBetweenBranches.reverse(), cousins)
                         + qualifier
                         + suffix;
         String toCallsFrom =
-                peerWord(graph.nodes().get(from).gender(), orderBetweenBranches)
+                KinshipCustomTerms.peer(graph, graph.nodes().get(from).gender(), orderBetweenBranches, cousins)
                         + qualifier
                         + suffix;
         var missing = new LinkedHashSet<>(relation.missingFacts());

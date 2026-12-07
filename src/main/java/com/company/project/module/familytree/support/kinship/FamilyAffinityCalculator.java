@@ -8,6 +8,7 @@ import static com.company.project.module.familytree.support.kinship.Relationship
 import com.company.project.module.familytree.dto.response.KinshipResponse.Path;
 import com.company.project.module.familytree.dto.response.KinshipResponse.Relation;
 import com.company.project.module.familytree.enums.Gender;
+import com.company.project.module.familytree.enums.KinshipTerm;
 import com.company.project.module.familytree.enums.ParentRole;
 import com.company.project.module.familytree.enums.ParentageKind;
 import com.company.project.module.familytree.enums.RelationshipType;
@@ -110,6 +111,8 @@ final class FamilyAffinityCalculator {
         return Relation.builder().type("AFFINITY").basis("FAMILY_PATH")
                 .fromCallsTo(labels.fromCallsTo() + suffix)
                 .toCallsFrom(labels.toCallsFrom() + suffix)
+                .fromToDescription(labels.fromDescription() + suffix)
+                .toFromDescription(labels.toDescription() + suffix)
                 .temporalState(state.name()).paths(List.of(explanation)).build();
     }
 
@@ -151,22 +154,28 @@ final class FamilyAffinityCalculator {
                     partner(path, graph, 0, 0) + " của " + parentWord(path.edges().get(1)));
         }
         if (directions.equals(List.of(Direction.TO_PARENT, Direction.TO_CHILD, Direction.TO_PARTNER))) {
-            return new DirectionalLabels(partner(path, graph, 2, 3) + " của " + sibling(path, graph, 0, 2, 1),
-                    sibling(path, graph, 2, 0, 1) + " của " + partner(path, graph, 2, 2));
+            String forward = partner(path, graph, 2, 3) + " của " + sibling(path, graph, 0, 2, 1);
+            String reverse = sibling(path, graph, 2, 0, 1) + " của " + partner(path, graph, 2, 2);
+            return new DirectionalLabels(siblingSpouse(path, graph, 0, 2, 1, 3, 2, forward),
+                    spouseSibling(path, graph, 2, 0, 1, 2, reverse), forward, reverse);
         }
         if (directions.equals(List.of(Direction.TO_PARTNER, Direction.TO_PARENT, Direction.TO_CHILD))) {
-            return new DirectionalLabels(sibling(path, graph, 1, 3, 2) + " của " + partner(path, graph, 0, 1),
-                    partner(path, graph, 0, 0) + " của " + sibling(path, graph, 3, 1, 2));
+            String forward = sibling(path, graph, 1, 3, 2) + " của " + partner(path, graph, 0, 1);
+            String reverse = partner(path, graph, 0, 0) + " của " + sibling(path, graph, 3, 1, 2);
+            return new DirectionalLabels(spouseSibling(path, graph, 1, 3, 2, 0, forward),
+                    siblingSpouse(path, graph, 3, 1, 2, 0, 0, reverse), forward, reverse);
         }
         if (directions.equals(List.of(Direction.TO_CHILD, Direction.TO_CHILD, Direction.TO_PARTNER))
                 && biological(path, 0, 1)) {
-            return new DirectionalLabels(grandchildInLaw(path, graph, 2, 3),
-                    grandparent(path.edges().get(0), path.edges().get(1)) + " của " + partner(path, graph, 2, 2));
+            String forward = grandchildInLaw(path, graph, 2, 3);
+            String reverse = grandparent(path.edges().get(0), path.edges().get(1)) + " của " + partner(path, graph, 2, 2);
+            return new DirectionalLabels(customGrandchild(path, graph, 2, 3, forward), reverse, forward, reverse);
         }
         if (directions.equals(List.of(Direction.TO_PARTNER, Direction.TO_PARENT, Direction.TO_PARENT))
                 && biological(path, 1, 2)) {
-            return new DirectionalLabels(grandparent(path.edges().get(2), path.edges().get(1)) + " của "
-                    + partner(path, graph, 0, 1), grandchildInLaw(path, graph, 0, 0));
+            String forward = grandparent(path.edges().get(2), path.edges().get(1)) + " của " + partner(path, graph, 0, 1);
+            String reverse = grandchildInLaw(path, graph, 0, 0);
+            return new DirectionalLabels(forward, customGrandchild(path, graph, 0, 0, reverse), forward, reverse);
         }
         String fromCallsTo = "";
         String toCallsFrom = "";
@@ -243,9 +252,42 @@ final class FamilyAffinityCalculator {
                         : spouse.gender() == Gender.MALE ? "chồng" : "phối ngẫu");
     }
 
+    private String siblingSpouse(Walk path, FamilyGraphSnapshot graph, int self, int sibling, int parent,
+            int spouse, int partnership, String fallback) {
+        if (path.edges().get(partnership).type() != RelationshipType.SPOUSE) return fallback;
+        Gender siblingGender = graph.nodes().get(path.members().get(sibling)).gender();
+        Gender spouseGender = graph.nodes().get(path.members().get(spouse)).gender();
+        if (!(siblingGender == Gender.MALE && spouseGender == Gender.FEMALE
+                || siblingGender == Gender.FEMALE && spouseGender == Gender.MALE)) return fallback;
+        RelativeOrder position = order.resolve(graph, path.members().get(parent), path.members().get(sibling), path.members().get(self));
+        KinshipTerm term = KinshipCustomTerms.peerTerm(siblingGender, position, "");
+        return term == null ? fallback : KinshipCustomTerms.word(graph,
+                KinshipTerm.valueOf(term.name() + (spouseGender == Gender.FEMALE ? "_WIFE" : "_HUSBAND")), fallback);
+    }
+
+    private String spouseSibling(Walk path, FamilyGraphSnapshot graph, int spouse, int sibling, int parent,
+            int partnership, String fallback) {
+        if (path.edges().get(partnership).type() != RelationshipType.SPOUSE) return fallback;
+        Gender spouseGender = graph.nodes().get(path.members().get(spouse)).gender();
+        if (spouseGender != Gender.MALE && spouseGender != Gender.FEMALE) return fallback;
+        RelativeOrder position = order.resolve(graph, path.members().get(parent), path.members().get(sibling), path.members().get(spouse));
+        return KinshipCustomTerms.word(graph, KinshipCustomTerms.peerTerm(
+                graph.nodes().get(path.members().get(sibling)).gender(), position,
+                spouseGender == Gender.MALE ? "HUSBAND_" : "WIFE_"), fallback);
+    }
+
+    private String customGrandchild(Walk path, FamilyGraphSnapshot graph, int partnership, int person, String fallback) {
+        return path.edges().get(partnership).type() != RelationshipType.SPOUSE ? fallback
+                : KinshipCustomTerms.childInLaw(graph, graph.nodes().get(path.members().get(person)).gender(), true, fallback);
+    }
+
     private enum Direction { TO_PARENT, TO_CHILD, TO_PARTNER }
 
-    private record DirectionalLabels(String fromCallsTo, String toCallsFrom) {}
+    private record DirectionalLabels(String fromCallsTo, String toCallsFrom, String fromDescription, String toDescription) {
+        DirectionalLabels(String fromCallsTo, String toCallsFrom) {
+            this(fromCallsTo, toCallsFrom, fromCallsTo, toCallsFrom);
+        }
+    }
 
     private record AffinityKey(List<Long> memberIds, TemporalState temporalState) {
         private AffinityKey {
