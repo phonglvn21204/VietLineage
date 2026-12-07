@@ -52,6 +52,35 @@ class DonationNotificationIntegrationTest extends DonationFinancialFixture {
     }
 
     @Test
+    void mixedNoticePagesAndCountsUseTheSameLiveAuthorization() throws Exception {
+        JsonNode d = received(100);
+        long financial = notice(reader, "CONFIRM_RECEIPT").path("id").asLong();
+        long publication = notice(reader, "CAMPAIGN_OPENED").path("id").asLong();
+        JsonNode first = api(reader, "GET", INBOX + "?page=0&size=1", null, 200);
+        JsonNode second = api(reader, "GET", INBOX + "?page=1&size=1", null, 200);
+        assertThat(first.path("totalElements").asLong()).isEqualTo(2);
+        assertThat(second.path("totalElements").asLong()).isEqualTo(2);
+        assertThat(first.at("/content/0/id").asLong()).isEqualTo(financial);
+        assertThat(second.at("/content/0/id").asLong()).isEqualTo(publication);
+        assertThat(unread(reader)).isEqualTo(2);
+        assertThat(api(newUser(), "GET", INBOX + "?page=0&size=1", null, 200)
+                .path("totalElements").asLong()).isZero();
+
+        tx(() -> em.createQuery("update ClanMembership m set m.status=:status where m.user.id=:user and m.clan.id=:clan")
+                .setParameter("status", MembershipStatus.REMOVED).setParameter("user", reader.getId())
+                .setParameter("clan", clan.getId()).executeUpdate());
+        assertThat(api(reader, "GET", INBOX + "?page=0&size=1", null, 200)
+                .path("totalElements").asLong()).isEqualTo(1);
+        assertThat(api(reader, "GET", INBOX + "?page=1&size=1", null, 200)
+                .path("content").isEmpty()).isTrue();
+        assertThat(unread(reader)).isEqualTo(1);
+        read(reader, publication, 404);
+        read(reader, financial, 204);
+        assertThat(unread(reader)).isZero();
+        assertThat(saved(d).getConfirmedAmount()).isEqualByComparingTo("100");
+    }
+
+    @Test
     void claimNotifiesOnlyOwnerAndIdenticalReplayDoesNotResend() throws Exception {
         JsonNode c = campaign();
         String path = campaignsPath() + "/" + c.path("id").asLong() + "/donations";
