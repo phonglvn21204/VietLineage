@@ -14,5 +14,8 @@ public class ClanResponse {
     private String description;
     private String avatarUrl;
     private String coverUrl;
+    private boolean canManageMemberProfiles;
+    private boolean canManageEvents;
+    private boolean canManagePosts;
 }
 

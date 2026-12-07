@@ -181,9 +181,23 @@ class ClanPrivilegeEscalationAuditTest {
         mvc.perform(put("/api/v1/clans/{id}/members/{uid}/role",id,newcomer.getId())
                 .header("Authorization",jwt(owner)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"roleId\":"+administratorRoleId+"}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CLAN_OWNER_ROLE_RESERVED"));
         assertThat(memberships.findByUserIdAndClanId(newcomer.getId(),id).orElseThrow()
-                .getRole().getId()).isEqualTo(administratorRoleId);
+                .getRole().getId()).isEqualTo(memberRoleId);
+        mvc.perform(put("/api/v1/clans/{id}/members/{uid}/role",id,owner.getId())
+                .header("Authorization",jwt(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"roleId\":"+memberRoleId+"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/clans/{id}/members",id)
+                .header("Authorization",jwt(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("userId", user().getId(), "roleId", administratorRoleId))))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/clans/{id}/roles", id)
+                .header("Authorization", jwt(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("clanId", id, "code", "CLAN_ADMINISTRATOR"))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CLAN_OWNER_ROLE_RESERVED"));
     }
     @Test void ownerCanAddMemberWithExplicitRole() throws Exception {
         User owner=user(), newcomer=user(); long id=create(owner);

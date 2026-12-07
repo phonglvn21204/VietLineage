@@ -216,7 +216,7 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
             return null;
         }
         if (!authorized) {
-            release(row, "OWNER_ACCESS_CHANGED");
+            release(row, "MEMBER_ACCESS_CHANGED");
             return null;
         }
         if (requests.existsByClanIdAndStatusInAndQuotaState(row.getClanId(), IN_FLIGHT, RestorationQuotaState.RESERVED)) {
@@ -244,7 +244,7 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
             return false;
         }
         if (!authorized) {
-            release(row, "OWNER_ACCESS_CHANGED");
+            release(row, "MEMBER_ACCESS_CHANGED");
             return false;
         }
         if (requests.existsByClanIdAndStatusInAndQuotaState(row.getClanId(), IN_FLIGHT, RestorationQuotaState.RESERVED)) {
@@ -261,7 +261,7 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
 
     private boolean authorize(RestorationRequest row) {
         try {
-            access.owner(row.getRequester().getId(), row.getClanId());
+            access.member(row.getRequester().getId(), row.getClanId());
             return true;
         } catch (RestorationException ex) {
             // Access takes user then clan locks even on denial; settlement never takes user after clan.

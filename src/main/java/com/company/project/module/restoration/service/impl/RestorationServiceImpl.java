@@ -97,7 +97,7 @@ public class RestorationServiceImpl implements RestorationService {
         }
         long caller = access.caller();
         var ticket = tx(() -> {
-            access.owner(caller, clanId);
+            access.member(caller, clanId);
             storage.requireReady();
             if (uploads.countByClanIdAndUploaderIdAndStatusInAndExpiresAtAfter(clanId, caller,
                     List.of(RestorationUploadStatus.PENDING, RestorationUploadStatus.VERIFYING), Instant.now()) >= 3) {
@@ -119,7 +119,7 @@ public class RestorationServiceImpl implements RestorationService {
         });
         var file = storage.upload(ticket.getSourceKey(), ticket.getContentType(), ticket.getFileSize());
         return tx(() -> {
-            access.owner(caller, clanId);
+            access.member(caller, clanId);
             return RestorationMapper.upload(uploadRow(clanId, ticket.getId(), caller), file);
         });
     }
@@ -128,7 +128,7 @@ public class RestorationServiceImpl implements RestorationService {
     public RestorationUploadResponse uploadStatus(Long clanId, Long uploadId) {
         return tx(() -> {
             long caller = access.caller();
-            access.owner(caller, clanId);
+            access.member(caller, clanId);
             return RestorationMapper.upload(uploadRow(clanId, uploadId, caller), null);
         });
     }
@@ -138,7 +138,7 @@ public class RestorationServiceImpl implements RestorationService {
         noTransaction();
         long caller = access.caller();
         RestorationUpload claim = tx(() -> {
-            access.owner(caller, clanId);
+            access.member(caller, clanId);
             var row = uploadRow(clanId, uploadId, caller);
             if (row.getStatus() == RestorationUploadStatus.VERIFIED) {
                 return row;
@@ -165,7 +165,7 @@ public class RestorationServiceImpl implements RestorationService {
             storage.write(claim.getNormalizedKey(), normalized, "image/png");
             String checksum = RestorationImages.checksum(normalized);
             return tx(() -> {
-                access.owner(caller, clanId);
+                access.member(caller, clanId);
                 var row = uploadRow(clanId, uploadId, caller);
                 if (row.getStatus() != RestorationUploadStatus.VERIFYING
                         || !Objects.equals(row.getClaimToken(), claim.getClaimToken())) {
@@ -189,7 +189,7 @@ public class RestorationServiceImpl implements RestorationService {
             log.warn("Restoration upload verification failed uploadId={} clanId={} errorType={} message={}",
                     uploadId, clanId, ex.getClass().getSimpleName(), ex.getMessage(), ex);
             tx(() -> {
-                access.owner(caller, clanId);
+                access.member(caller, clanId);
                 var row = uploadRow(clanId, uploadId, caller);
                 if (Objects.equals(row.getClaimToken(), claim.getClaimToken())) {
                     row.setStatus(RestorationUploadStatus.PENDING);
@@ -211,7 +211,7 @@ public class RestorationServiceImpl implements RestorationService {
         }
         long caller = access.caller();
         return tx(() -> {
-            access.owner(caller, clanId);
+            access.member(caller, clanId);
             var source = uploadRow(clanId, input.uploadId(), caller);
             String digest = RestorationImages.checksum((input.uploadId() + ":" + input.uploadVersion() + ":"
                     + source.getChecksum() + ":" + input.mode() + ":V1").getBytes(StandardCharsets.UTF_8));
@@ -263,7 +263,7 @@ public class RestorationServiceImpl implements RestorationService {
         RestorationInput.key(key);
         long caller = access.caller();
         RestorationCreateRequest input = tx(() -> {
-            access.owner(caller, clanId);
+            access.member(caller, clanId);
             var target = requestRow(clanId, requestId);
             boolean retryableFailed = target.getStatus() == RestorationStatus.FAILED
                     && target.getQuotaState() == RestorationQuotaState.RELEASED;
@@ -284,7 +284,7 @@ public class RestorationServiceImpl implements RestorationService {
     @Override
     public RestorationResponse detail(Long clanId, Long id) {
         return tx(() -> {
-            access.owner(access.caller(), clanId);
+            access.member(access.caller(), clanId);
             return RestorationMapper.response(requestRow(clanId, id));
         });
     }
@@ -293,7 +293,7 @@ public class RestorationServiceImpl implements RestorationService {
     public RestorationResponse cancel(Long clanId, Long id, long version) {
         return tx(() -> {
             long caller = access.caller();
-            access.owner(caller, clanId);
+            access.member(caller, clanId);
             var row = requestRow(clanId, id);
             if (row.getVersion() != version) {
                 throw RestorationException.conflict("VERSION");
@@ -314,8 +314,8 @@ public class RestorationServiceImpl implements RestorationService {
     @Override
     public PageResponse<RestorationResponse> list(Long clanId, RestorationStatus status, int page, int size) {
         return tx(() -> {
-            access.owner(access.caller(), clanId);
-            return page(clanId, null, status, null, null, null, page, size);
+            access.member(access.caller(), clanId);
+            return page(clanId, access.caller(), null, status, null, null, null, page, size);
         });
     }
 
@@ -336,7 +336,7 @@ public class RestorationServiceImpl implements RestorationService {
     @Override
     public RestorationUsageResponse usage(Long clanId, Long periodId) {
         return tx(() -> {
-            access.owner(access.caller(), clanId);
+            access.member(access.caller(), clanId);
             return quota.read(clanId, periodId);
         });
     }
@@ -346,7 +346,7 @@ public class RestorationServiceImpl implements RestorationService {
             RestorationQuotaState quotaState, Instant from, Instant to, int page, int size) {
         return tx(() -> {
             admin.require();
-            return page(clanId, periodId, status, quotaState, from, to, page, size);
+            return page(clanId, null, periodId, status, quotaState, from, to, page, size);
         });
     }
 
@@ -362,7 +362,7 @@ public class RestorationServiceImpl implements RestorationService {
     }
 
     private String downloadKey(long caller, Long clanId, Long id, boolean original) {
-        access.owner(caller, clanId);
+        access.member(caller, clanId);
         var row = requestRow(clanId, id);
         if (!original && row.getStatus() != RestorationStatus.DONE) {
             throw RestorationException.conflict("RESULT_NOT_READY");
@@ -371,7 +371,7 @@ public class RestorationServiceImpl implements RestorationService {
                 : row.getResultKey();
     }
 
-    private PageResponse<RestorationResponse> page(Long clanId, Long periodId, RestorationStatus status,
+    private PageResponse<RestorationResponse> page(Long clanId, Long requesterId, Long periodId, RestorationStatus status,
             RestorationQuotaState quotaState, Instant from, Instant to, int page, int size) {
         RestorationInput.page(page, size);
         if (clanId != null && clanId <= 0 || periodId != null && periodId <= 0
@@ -379,6 +379,9 @@ public class RestorationServiceImpl implements RestorationService {
             throw RestorationException.invalid();
         }
         Specification<RestorationRequest> query = (r, q, cb) -> cb.isNotNull(r.get("clanId"));
+        if (requesterId != null) {
+            query = query.and((r, q, cb) -> cb.equal(r.get("requester").get("id"), requesterId));
+        }
         if (clanId != null) {
             query = query.and((r, q, cb) -> cb.equal(r.get("clanId"), clanId));
         }
@@ -404,7 +407,7 @@ public class RestorationServiceImpl implements RestorationService {
     private RestorationRequest requestRow(Long clanId, Long id) {
         var row = requests.findById(id).orElseThrow(RestorationException::missing);
         em.refresh(row, LockModeType.PESSIMISTIC_WRITE);
-        if (!clanId.equals(row.getClanId())) {
+        if (!clanId.equals(row.getClanId()) || !Objects.equals(access.caller(), row.getRequester().getId())) {
             throw RestorationException.missing();
         }
         return row;

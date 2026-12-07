@@ -77,9 +77,9 @@ class ClanOwnershipTransferIntegrationTest extends GenealogyTestFixture {
         Clan updated = clanRepository.findById(clan.getId()).orElseThrow();
         assertThat(updated.getOwner().getId()).isEqualTo(member.getId());
 
-        // Verify former owner is assigned CLAN_ADMINISTRATOR role
+        // Ownership transfer leaves exactly the new owner as administrator.
         var formerOwnerMembership = membershipRepository.findByUserIdAndClanId(owner.getId(), clan.getId()).orElseThrow();
-        assertThat(formerOwnerMembership.getRole().getCode()).isEqualTo(ClanRoleType.CLAN_ADMINISTRATOR);
+        assertThat(formerOwnerMembership.getRole().getCode()).isEqualTo(ClanRoleType.CLAN_MEMBER);
 
         // Verify new owner is also assigned CLAN_ADMINISTRATOR role
         var newOwnerMembership = membershipRepository.findByUserIdAndClanId(member.getId(), clan.getId()).orElseThrow();

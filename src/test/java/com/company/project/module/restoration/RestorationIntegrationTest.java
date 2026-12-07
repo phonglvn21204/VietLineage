@@ -1,6 +1,7 @@
 package com.company.project.module.restoration;
 
 import com.company.project.module.audit.repository.AuditLogRepository;
+import com.company.project.module.clan.enums.MembershipStatus;
 import com.company.project.module.familytree.GenealogyTestFixture;
 import com.company.project.module.restoration.entity.RestorationRequest;
 import com.company.project.module.restoration.enums.RestorationQuotaState;
@@ -54,6 +55,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
@@ -252,11 +254,13 @@ class RestorationIntegrationTest extends GenealogyTestFixture {
     @Test
     void twoConcurrentRequestsCannotSpendLastSlotTwice() throws Exception {
         var source = source();
+        User member = activeMember();
+        var memberSource = source(member);
         var start = new CountDownLatch(1);
         var pool = Executors.newFixedThreadPool(2);
         try {
             var a = pool.submit(() -> { start.await(); return rawStatus(source, "concurrent-restoration-a"); });
-            var b = pool.submit(() -> { start.await(); return rawStatus(source, "concurrent-restoration-b"); });
+            var b = pool.submit(() -> { start.await(); return rawStatus(member, memberSource, "concurrent-restoration-b"); });
             start.countDown();
             assertThat(List.of(a.get(15, TimeUnit.SECONDS), b.get(15, TimeUnit.SECONDS)))
                     .containsExactlyInAnyOrder(202, 409);
@@ -345,16 +349,95 @@ class RestorationIntegrationTest extends GenealogyTestFixture {
                 "{\"contentType\":\"image/png\",\"fileSize\":" + png.length + "}", null, 429);
     }
 
+    @Test
+    void activeMemberCanRestoreOwnPhotosUsingSharedClanCredits() throws Exception {
+        User member = activeMember();
+        var source = source(member);
+        long id = send(member, "POST", root + "/restoration-requests", body(source), "member-first", 202)
+                .path("requestId").asLong();
+        assertThat(usage().path("reserved").asLong()).isEqualTo(1);
+        assertThat(send(member, "GET", root + "/restoration-requests", null, null, 200)
+                .path("totalElements").asLong()).isEqualTo(1);
+        assertThat(send(owner, "GET", root + "/restoration-requests", null, null, 200)
+                .path("totalElements").asLong()).isZero();
+        User other = activeMember();
+        for (User viewer : List.of(owner, other)) {
+            send(viewer, "GET", root + "/restoration-requests/" + id, null, null, 404);
+            send(viewer, "GET", root + "/restoration-requests/" + id + "/original", null, null, 404);
+            send(viewer, "POST", root + "/restoration-requests/" + id + "/cancel", "{\"expectedVersion\":0}", null, 404);
+            send(viewer, "POST", root + "/restoration-requests/" + id + "/retry", null, "private-retry", 404);
+            send(viewer, "POST", root + "/restoration-requests", body(source), "private-source", 404);
+        }
+        create(source(), "owner-shared-limit", 409);
+        send(member, "POST", root + "/restoration-requests/" + id + "/cancel", "{\"expectedVersion\":0}", null, 200);
+        long next = send(member, "POST", root + "/restoration-requests", body(source), "member-next", 202)
+                .path("requestId").asLong();
+        when(provider.restore(any(), any(), any())).thenThrow(new RestorationProviderException("PROVIDER_NO_IMAGE", true));
+        worker.process(next);
+        long retried = send(member, "POST", root + "/restoration-requests/" + next + "/retry", null, "member-retry", 202)
+                .path("requestId").asLong();
+        doReturn(png).when(provider).restore(any(), any(), any());
+        worker.process(retried);
+        assertThat(send(member, "GET", root + "/restoration-requests/" + retried, null, null, 200)
+                .path("status").asText()).isEqualTo("DONE");
+        send(member, "GET", root + "/restoration-requests/" + retried + "/result", null, null, 200);
+        send(member, "GET", root + "/restoration-requests/" + retried + "/original", null, null, 200);
+        send(other, "GET", root + "/restoration-requests/" + retried + "/result", null, null, 404);
+        assertThat(usage().path("consumed").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void membershipIsRequiredAtAdmissionAndAgainBeforeDispatch() throws Exception {
+        User member = activeMember();
+        var source = source(member);
+        long id = send(member, "POST", root + "/restoration-requests", body(source), "member-revoked", 202)
+                .path("requestId").asLong();
+        var membership = memberships.findByUserIdAndClanId(member.getId(), clanId).orElseThrow();
+        membership.setStatus(MembershipStatus.INACTIVE);
+        memberships.saveAndFlush(membership);
+        send(member, "GET", root + "/restoration-usage", null, null, 403);
+        send(member, "GET", root + "/restoration-requests/" + id + "/original", null, null, 403);
+        send(member, "POST", root + "/restoration-uploads", "{\"contentType\":\"image/png\",\"fileSize\":100}", null, 403);
+        worker.process(id);
+        assertThat(requests.findById(id).orElseThrow().getQuotaState()).isEqualTo(RestorationQuotaState.RELEASED);
+        verify(provider, times(0)).restore(any(), any(), any());
+        User outsider = newUser();
+        outsider.setEmailVerified(true);
+        users.saveAndFlush(outsider);
+        send(outsider, "GET", root + "/restoration-usage", null, null, 403);
+        member.setEmailVerified(false);
+        users.saveAndFlush(member);
+        membership.setStatus(MembershipStatus.ACTIVE);
+        memberships.saveAndFlush(membership);
+        send(member, "GET", root + "/restoration-usage", null, null, 403);
+    }
+
+    private User activeMember() {
+        User member = newUser();
+        member.setEmailVerified(true);
+        users.saveAndFlush(member);
+        membership(member, clans.findById(clanId).orElseThrow(), MembershipStatus.ACTIVE);
+        return member;
+    }
+
     private int rawStatus(JsonNode source, String key) throws Exception {
-        return mvc.perform(request(HttpMethod.POST, root + "/restoration-requests").header("Authorization", bearer(owner))
+        return rawStatus(owner, source, key);
+    }
+
+    private int rawStatus(User caller, JsonNode source, String key) throws Exception {
+        return mvc.perform(request(HttpMethod.POST, root + "/restoration-requests").header("Authorization", bearer(caller))
                 .header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON).content(body(source)))
                 .andReturn().getResponse().getStatus();
     }
 
     private JsonNode source() throws Exception {
-        var ticket = send(owner, "POST", root + "/restoration-uploads",
+        return source(owner);
+    }
+
+    private JsonNode source(User caller) throws Exception {
+        var ticket = send(caller, "POST", root + "/restoration-uploads",
                 "{\"contentType\":\"image/png\",\"fileSize\":" + png.length + "}", null, 201);
-        return send(owner, "POST", root + "/restoration-uploads/" + ticket.path("uploadId").asLong() + "/finalize",
+        return send(caller, "POST", root + "/restoration-uploads/" + ticket.path("uploadId").asLong() + "/finalize",
                 "{\"expectedVersion\":" + ticket.path("version").asLong() + "}", null, 200);
     }
 
