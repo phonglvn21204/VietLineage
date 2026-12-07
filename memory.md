@@ -1,7 +1,7 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
 > Cập nhật lần cuối: 2026-12-07 (Nhánh feat/sepay-sandbox-payment-simplification: senderAccountNumber tùy chọn, migration tiến V39/V35/V36 cho năm lịch sử, giữ replay legacy và IPN.)
-> Verify: chưa chạy Maven hoặc PostgreSQL; cần nghiệm thu trước khi áp DB. Không sửa dữ liệu production.
+> Verify: GitHub Actions 47765411216 trên e33042d PASS: Maven JDK17/UTC (SandboxPaymentIntegrationTest, DonationValidatorTest, FreshPostgresUpgradeStrategyTest), PostgreSQL16 cô lập MigrationLineagePostgresTest#senderOptionalUpgradesEveryHistoryWithoutChangingAppliedRows. Đủ 5 lineage, không đổi lịch sử đã áp, trigger giữ nguyên. Chưa chạy toàn bộ Maven suite, chưa nghiệm thu provider thật/áp DB local. Không sửa dữ liệu production.
 
 > Cập nhật lần cuối: 2026-12-07 (Sửa lỗi khởi động PostgreSQL local thiếu bảng `platform_daily_stats` sau khi pull main.)
 > TRẠNG THÁI: Bổ sung cùng DDL của canonical V36 vào V38 cho `local-donation-migration` và `committee-local-migration`, V34 cho `fresh-upgrades`, V35 cho `local-donation-fresh-upgrades`. Profile và guard fresh nhận đúng thứ tự migration thông báo đóng góp rồi thống kê. `.env` local nâng `SPRING_FLYWAY_TARGET` từ 37 lên 38.
