@@ -186,7 +186,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28})
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34})
     void onlyExactOrderedFreshPrefixesThroughCurrentTargetAreAccepted(int prefix) throws Exception {
         history(prefix, false);
         strategy().migrate(flyway);
@@ -202,7 +202,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29})
+    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35})
     void localHistoryRequiresExplicitProfileAndExactPrefixes(int prefix) throws Exception {
         environment.setActiveProfiles("postgres", "postgres-fresh-upgrade", FreshPostgresUpgradeStrategy.LOCAL_PROFILE);
         when(config.getLocations()).thenReturn(new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
@@ -248,7 +248,10 @@ class FreshPostgresUpgradeStrategyTest {
             FreshPostgresUpgradeStrategy.SANDBOX_PAYMENT_SCRIPT, FreshPostgresUpgradeStrategy.RESPONSIBILITY_SCRIPT,
             FreshPostgresUpgradeStrategy.COMMITTEE_LIFECYCLE_SCRIPT, FreshPostgresUpgradeStrategy.SUBSCRIPTION_SEPAY_SCRIPT, FreshPostgresUpgradeStrategy.THEME_SCRIPT, FreshPostgresUpgradeStrategy.PROFILE_SHARE_SCRIPT,
             FreshPostgresUpgradeStrategy.SELECTION_SCRIPT, FreshPostgresUpgradeStrategy.POST_MEDIA_SCRIPT,
-            FreshPostgresUpgradeStrategy.REVIEW_SCRIPT};
+            FreshPostgresUpgradeStrategy.REVIEW_SCRIPT, "V29__restoration_package_orders.sql",
+            "V30__event_budget_and_collection_close.sql", "V31__event_budget_append_items.sql",
+            "V32__expanded_kinship_terms.sql", "V33__donation_campaign_notices.sql",
+            "V34__platform_daily_stats.sql"};
         if (Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE)) {
             scripts = new String[]{FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
                 FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
@@ -263,7 +266,10 @@ class FreshPostgresUpgradeStrategyTest {
                 "V22__event_responsible_user.sql", "V23__committee_term_lifecycle.sql",
                 "V24__subscription_sepay.sql", "V25__website_themes.sql", "V26__profile_shares.sql",
                 "V27__website_selection.sql", "V28__website_post_media.sql",
-                "V29__report_owner_manager_review.sql"};
+                "V29__report_owner_manager_review.sql", "V30__restoration_package_orders.sql",
+                "V31__event_budget_and_collection_close.sql", "V32__event_budget_append_items.sql",
+                "V33__expanded_kinship_terms.sql", "V34__donation_campaign_notices.sql",
+                "V35__platform_daily_stats.sql"};
         }
         final String[] expectedScripts = scripts;
         int[] position = {-1};
