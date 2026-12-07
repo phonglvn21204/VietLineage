@@ -44,6 +44,9 @@ public class DonationRefundReceiptEvent {
     @Column(nullable = false, length = 32, updatable = false)
     private String state;
 
+    @Column(unique = true, updatable = false)
+    private Long proofId;
+
     @Column(length = 2000, updatable = false)
     private String reason;
 

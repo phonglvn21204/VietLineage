@@ -5,6 +5,8 @@ import com.company.project.module.donation.dto.response.RefundReceiptResponse;
 import com.company.project.module.donation.entity.DonationFinancialEntry;
 import com.company.project.module.donation.entity.DonationRefundReceiptEvent;
 import com.company.project.module.donation.enums.DonationRecordOrigin;
+import com.company.project.module.donation.enums.DonationProofPurpose;
+import com.company.project.module.donation.repository.DonationProofRepository;
 import com.company.project.module.donation.exception.DonationException;
 import com.company.project.module.donation.model.RefundReceiptState;
 import com.company.project.module.donation.repository.DonationFinancialEntryRepository;
@@ -32,6 +34,7 @@ class DonationRefundReceiptServiceImpl implements DonationRefundReceiptService {
     private final DonationFinancialEntryRepository entries;
     private final DonationRefundReceiptEventRepository events;
     private final DonationNoticeWriter notices;
+    private final DonationProofRepository proofs;
 
     @Override
     public RefundReceiptResponse detail(Long callerId, Long donationId, Long transferId) {
@@ -59,7 +62,8 @@ class DonationRefundReceiptServiceImpl implements DonationRefundReceiptService {
             var event = replay.get();
             if (event.getPreviousVersion() != request.expectedVersion()
                     || !event.getState().equals(request.state().name())
-                    || !Objects.equals(event.getReason(), request.reason())) {
+                    || !Objects.equals(event.getReason(), request.reason())
+                    || !Objects.equals(event.getProofId(), request.proofId())) {
                 throw DonationException.commandConflict();
             }
             return response(entry, donor, owner);
@@ -74,9 +78,19 @@ class DonationRefundReceiptServiceImpl implements DonationRefundReceiptService {
         if (!state.allows(request.state(), donor, owner)) {
             throw DonationException.stateConflict();
         }
+        if (request.proofId() != null) {
+            var proof = proofs.findByIdAndDonationId(request.proofId(), donationId)
+                    .orElseThrow(DonationException::invalidReference);
+            if (proof.getPurpose() != DonationProofPurpose.REFUND_DISPUTE
+                    || !Objects.equals(proof.getTransferEntryId(), transferId)
+                    || !proof.getActor().getId().equals(callerId)
+                    || events.existsByProofId(request.proofId())) {
+                throw DonationException.invalidReference();
+            }
+        }
         var event = events.saveAndFlush(DonationRefundReceiptEvent.builder()
                 .transferEntryId(transferId).actorId(callerId).previousVersion(version)
-                .commandKey(key).state(request.state().name()).reason(request.reason())
+                .commandKey(key).state(request.state().name()).reason(request.reason()).proofId(request.proofId())
                 .recordedAt(LocalDateTime.now(ZoneOffset.UTC)).build());
         notices.refundReceipt(entry, event.getId(), request.state().name(), donorAction);
         return response(entry, donor, owner);
@@ -106,6 +120,6 @@ class DonationRefundReceiptServiceImpl implements DonationRefundReceiptService {
                 Arrays.stream(RefundReceiptState.values()).filter(next -> state.allows(next, donor, owner))
                         .map(Enum::name).toList(),
                 history.stream().map(e -> new RefundReceiptResponse.Event(e.getId(), e.getActorId(),
-                        e.getState(), e.getReason(), e.getRecordedAt())).toList());
+                        e.getState(), e.getReason(), e.getRecordedAt(), e.getProofId())).toList());
     }
 }

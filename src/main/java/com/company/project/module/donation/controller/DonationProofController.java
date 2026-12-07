@@ -31,6 +31,34 @@ public class DonationProofController {
     private final DonationJsonInput json;
     private final DonationHttpInput http;
 
+    @PostMapping("/refund-transfers/{transferId}/receipt/proof-uploads")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<DonationProofTicketResponse> disputeUpload(@AuthenticationPrincipal Long userId,
+            @PathVariable Long id, @PathVariable Long transferId, @RequestHeader HttpHeaders headers,
+            @RequestParam MultiValueMap<String, String> query, @RequestBody String raw) {
+        http.mutation(headers, query);
+        return ApiResponse.created(service.reserve(userId, id,
+                DonationProofRequest.dispute(json.read(raw, Set.of("expectedVersion", "mime", "sizeBytes")), transferId)));
+    }
+
+    @PostMapping("/refund-transfers/{transferId}/receipt/proof-uploads/{ticket}/finalize")
+    public ApiResponse<DonationProofResponse> disputeFinalize(@AuthenticationPrincipal Long userId,
+            @PathVariable Long id, @PathVariable Long transferId, @PathVariable Long ticket,
+            @RequestHeader HttpHeaders headers, @RequestParam MultiValueMap<String, String> query,
+            @RequestBody String raw) {
+        http.mutation(headers, query);
+        return ApiResponse.success(service.finalizeDispute(userId, id, transferId, ticket,
+                DonationJsonInput.version(json.read(raw, Set.of("expectedVersion")), "expectedVersion")));
+    }
+
+    @GetMapping("/refund-transfers/{transferId}/receipt/proofs/{proof}/download")
+    public ApiResponse<DonationProofTicketResponse> disputeDownload(@AuthenticationPrincipal Long userId,
+            @PathVariable Long id, @PathVariable Long transferId, @PathVariable Long proof,
+            @RequestParam MultiValueMap<String, String> query) {
+        http.noQuery(query);
+        return ApiResponse.success(service.downloadDispute(userId, id, transferId, proof));
+    }
+
     @PostMapping("/receipt-uploads")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<DonationProofTicketResponse> receiptUpload(@AuthenticationPrincipal Long userId, @PathVariable Long id,

@@ -9,5 +9,7 @@ public interface DonationRefundReceiptEventRepository extends JpaRepository<Dona
     Optional<DonationRefundReceiptEvent> findFirstByTransferEntryIdOrderByIdDesc(Long transferEntryId);
     Optional<DonationRefundReceiptEvent> findByTransferEntryIdAndActorIdAndCommandKey(
             Long transferEntryId, Long actorId, String commandKey);
+    boolean existsByProofId(Long proofId);
+    boolean existsByTransferEntryIdAndProofId(Long transferEntryId, Long proofId);
     List<DonationRefundReceiptEvent> findTop50ByTransferEntryIdOrderByIdDesc(Long transferEntryId);
 }

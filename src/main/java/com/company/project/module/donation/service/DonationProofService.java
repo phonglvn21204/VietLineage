@@ -7,5 +7,7 @@ import com.company.project.module.donation.dto.response.DonationProofTicketRespo
 public interface DonationProofService {
     DonationProofTicketResponse reserve(Long caller, Long donation, DonationProofRequest request);
     DonationProofResponse finalizeUpload(Long caller, Long donation, Long ticket, long expectedVersion, boolean owner);
+    DonationProofResponse finalizeDispute(Long caller, Long donation, Long transfer, Long ticket, long expectedVersion);
+    DonationProofTicketResponse downloadDispute(Long caller, Long donation, Long transfer, Long proof);
     DonationProofTicketResponse download(Long caller, Long donation, Long proof, boolean owner);
 }

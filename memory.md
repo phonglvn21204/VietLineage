@@ -1,5 +1,7 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Draft continuation: reuse private DonationProofStore for optional REFUND_DISPUTE image bound to journal transfer, single-use proof in receipt event, exact request notification link. New draft migration expanded before any rollout. No build/test or live storage verification; no deployment.
+
 > Cập nhật lần cuối: 2026-12-07 (feat/refund-recipient-confirmation: draft API ghi xác nhận người nhận theo từng journal transfer, độc lập số tiền; trạng thái, replay, notice, migration tiến 5 lineage, unit test state). Chưa chạy Maven, PostgreSQL, CI hoặc deploy. Chưa có proof ảnh từ donor, queue, deep link riêng hoặc nghiệm thu FE/MB. Xem docs/refund-recipient-confirmation.md.
 
 > Cập nhật lần cuối: 2026-12-07 (Quy định CLAN_ADMINISTRATOR chỉ dành cho chủ clan; chuyển chủ hạ chủ cũ về CLAN_MEMBER, thêm migration dọn quyền cũ cho 5 lineage.)

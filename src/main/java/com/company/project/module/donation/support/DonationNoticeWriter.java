@@ -86,7 +86,7 @@ public class DonationNoticeWriter {
             return;
         }
         boolean ownerOnly = donorAction && !recipient.getId().equals(d.getDonor().getId());
-        write(d, null, recipient, ownerOnly, "REFUND_RECEIPT:" + eventId, "REFUND_" + state, true);
+        write(d, null, recipient, ownerOnly, "REFUND_RECEIPT:" + eventId + ":" + transfer.getRefundRequest().getId(), "REFUND_" + state, true);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

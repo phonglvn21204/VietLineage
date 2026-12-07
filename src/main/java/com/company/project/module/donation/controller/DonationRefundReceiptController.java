@@ -42,6 +42,6 @@ public class DonationRefundReceiptController {
             @RequestParam MultiValueMap<String, String> query, @RequestBody String raw) {
         http.mutation(headers, query);
         return ApiResponse.success(service.update(userId, id, transferId, http.key(headers),
-                RefundReceiptRequest.fromJson(json.read(raw, Set.of("expectedVersion", "state", "reason")))));
+                RefundReceiptRequest.fromJson(json.read(raw, Set.of("expectedVersion", "state", "reason", "proofId")))));
     }
 }
