@@ -2,7 +2,7 @@ package com.company.project.module.donation;
 
 import com.company.project.module.donation.enums.DonationFinancialAction;
 import com.company.project.module.donation.repository.DonationNoticeRepository;
-import com.company.project.module.donation.support.DonationConfigurationLocks;
+import com.company.project.module.donation.support.DonationAuthorization;
 import com.company.project.module.donation.support.DonationFinancialAccess;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Tag;
@@ -22,14 +22,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockingDetails;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 @Tag("postgres-concurrency")
 class DonationNotificationConcurrencyTest extends DonationFinancialFixture {
-    @SpyBean private DonationConfigurationLocks locks;
+    @SpyBean private DonationAuthorization authorization;
     @SpyBean private DonationFinancialAccess access;
     @SpyBean private DonationNoticeRepository notices;
     private final Set<Integer> connections = ConcurrentHashMap.newKeySet();
@@ -42,8 +41,11 @@ class DonationNotificationConcurrencyTest extends DonationFinancialFixture {
         String key = UUID.randomUUID().toString();
         String path = campaignsPath() + "/" + c.path("id").asLong() + "/donations";
         barrier = new CyclicBarrier(2);
-        doAnswer(call -> { meet(); return delegate(call); }).when(locks)
-                .campaign(anyLong(), anyLong(), anyLong(), nullable(Long.class), nullable(Long.class));
+        // The service now takes an exclusive clan lock inside reader(), before
+        // campaign(). Synchronize both requests before that lock, not after it:
+        // otherwise the first holds the clan lock while waiting for the second.
+        doAnswer(call -> { meet(); return delegate(call); }).when(authorization)
+                .reader(any(), eq(clan.getId()));
         var results = race(() -> finance(reader, "POST", path, body, key).status(),
                 () -> finance(reader, "POST", path, body, key).status());
         assertThat(results).containsExactly(201, 201);
