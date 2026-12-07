@@ -41,7 +41,7 @@ public class DonationSandboxPayment extends BaseEntity {
     @Column(nullable = false, length = 128, updatable = false) private String idempotencyKey;
     @Column(nullable = false, length = 64, updatable = false) private String requestDigest;
     @Column(nullable = false, length = 16, updatable = false) private String environment;
-    @Column(nullable = false, length = 32, updatable = false) private String senderAccountNumber;
+    @Column(length = 32, updatable = false) private String senderAccountNumber;
     @Column(nullable = false, length = 128, updatable = false) private String bankAccountXid;
     @Column(nullable = false, length = 128, updatable = false) private String accountNumber;
     @Column(nullable = false, length = 18, updatable = false) private String paymentCode;
