@@ -5,7 +5,7 @@ import com.company.project.module.donation.repository.DonationCampaignRepository
 import com.company.project.module.donation.repository.FundAccountIdentityRepository;
 import com.company.project.module.donation.repository.FundAccountRepository;
 import com.company.project.module.donation.repository.FundAccountVersionRepository;
-import com.company.project.module.donation.support.DonationConfigurationLocks;
+import com.company.project.module.donation.support.DonationAuthorization;
 import com.company.project.module.event.EventIntegrationFixture;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.hibernate.Session;
@@ -26,15 +26,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockingDetails;
 
 @Tag("postgres-concurrency")
 class DonationConfigurationConcurrencyTest extends EventIntegrationFixture {
-    @SpyBean private DonationConfigurationLocks locks;
+    @SpyBean private DonationAuthorization authorization;
     @SpyBean private FundAccountIdentityRepository identities;
     @Autowired private FundAccountRepository accounts;
     @Autowired private FundAccountVersionRepository snapshots;
@@ -67,8 +67,7 @@ class DonationConfigurationConcurrencyTest extends EventIntegrationFixture {
     void twoAccountPatchesAppendOnlyOneSnapshotAndConsumeOneVersion() throws Exception {
         JsonNode a = account();
         String path = funds(clan.getId()) + "/" + a.path("id").longValue();
-        barrier = new CyclicBarrier(2);
-        doAnswer(this::beforeLock).when(locks).account(anyLong(), anyLong());
+        beforeClanLock();
         List<HttpResult> results = race(() -> http(owner, "PATCH", path, Map.of("expectedVersion", 0, "holderName", "First")),
                 () -> http(owner, "PATCH", path, Map.of("expectedVersion", 0, "holderName", "Second")));
         oneWinner(results);
@@ -83,7 +82,7 @@ class DonationConfigurationConcurrencyTest extends EventIntegrationFixture {
     void twoCampaignPatchesKeepExactlyTheWinningUpdate() throws Exception {
         JsonNode c = campaign();
         String path = campaignBase() + "/" + c.path("id").longValue();
-        campaignGate();
+        beforeClanLock();
         List<HttpResult> results = race(() -> http(owner, "PATCH", path, Map.of("expectedVersion", 0, "name", "First")),
                 () -> http(owner, "PATCH", path, Map.of("expectedVersion", 0, "name", "Second")));
         oneWinner(results);
@@ -96,7 +95,7 @@ class DonationConfigurationConcurrencyTest extends EventIntegrationFixture {
     void openAndCancelCannotBothApplyAtTheSameVersion() throws Exception {
         JsonNode c = campaign();
         String path = campaignBase() + "/" + c.path("id").longValue();
-        campaignGate();
+        beforeClanLock();
         List<HttpResult> results = race(() -> http(owner, "POST", path + "/open", Map.of("expectedVersion", 0)),
                 () -> http(owner, "POST", path + "/cancel", Map.of("expectedVersion", 0, "reason", "Synthetic cancellation")));
         oneWinner(results);
@@ -127,15 +126,12 @@ class DonationConfigurationConcurrencyTest extends EventIntegrationFixture {
         });
     }
 
-    private void campaignGate() {
+    private void beforeClanLock() {
         barrier = new CyclicBarrier(2);
-        doAnswer(this::beforeLock).when(locks).campaign(anyLong(), anyLong(), anyLong(), nullable(Long.class), nullable(Long.class));
-        doAnswer(this::beforeLock).when(locks).stopCampaign(anyLong(), anyLong(), anyLong());
-    }
-
-    private Object beforeLock(InvocationOnMock invocation) throws Throwable {
-        meet();
-        return delegate(invocation);
+        doAnswer(invocation -> {
+            meet();
+            return delegate(invocation);
+        }).when(authorization).owner(any(), anyLong());
     }
 
     private Object delegate(InvocationOnMock invocation) throws Throwable {

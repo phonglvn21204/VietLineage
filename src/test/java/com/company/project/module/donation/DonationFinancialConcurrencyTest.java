@@ -1,9 +1,8 @@
 package com.company.project.module.donation;
 
 import com.company.project.module.donation.enums.DonationFinancialAction;
-import com.company.project.module.donation.repository.DonationBankTransactionRepository;
+import com.company.project.module.donation.support.DonationAuthorization;
 import com.company.project.module.donation.support.DonationFinancialAccess;
-import com.company.project.module.donation.support.DonationConfigurationLocks;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Tag;
@@ -30,15 +29,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockingDetails;
 
 @Tag("postgres-concurrency")
 class DonationFinancialConcurrencyTest extends DonationFinancialFixture {
     @SpyBean private DonationFinancialAccess access;
-    @SpyBean private DonationConfigurationLocks locks;
-    @SpyBean private DonationBankTransactionRepository registry;
+    @SpyBean private DonationAuthorization authorization;
     private CyclicBarrier barrier;
     private final Set<Integer> connections = ConcurrentHashMap.newKeySet();
 
@@ -80,13 +77,7 @@ class DonationFinancialConcurrencyTest extends DonationFinancialFixture {
         JsonNode pa = proof(a, "REVIEW", null);
         JsonNode pb = proof(b, "REVIEW", null);
         String reference = "000" + UUID.randomUUID();
-        barrier = new CyclicBarrier(2);
-        doAnswer(call -> {
-            Object result = delegate(call);
-            meet();
-            return result;
-        }).when(registry).existsByAccountIdentityIdAndDirectionAndReferenceNamespaceAndReferenceScopeAndReferenceValue(
-                anyLong(), anyString(), anyString(), anyString(), eq(reference));
+        gate(DonationFinancialAction.REVIEW);
         var results = race(() -> finance(owner, "POST", dp(a) + "/reviews",
                         bankBody(a, 100, pa, reference).put("decision", "CONFIRM_RECEIPT"), UUID.randomUUID().toString()),
                 () -> finance(owner, "POST", dp(b) + "/reviews",
@@ -107,7 +98,7 @@ class DonationFinancialConcurrencyTest extends DonationFinancialFixture {
         doAnswer(call -> {
             meet();
             return delegate(call);
-        }).when(locks).campaign(anyLong(), anyLong(), anyLong(), nullable(Long.class), nullable(Long.class));
+        }).when(authorization).caller(eq(reader.getId()));
         var results = race(() -> finance(reader, "POST", path, body, key), () -> finance(reader, "POST", path, body, key));
         assertThat(results.stream().map(FinanceResult::status).toList()).containsExactly(201, 201);
         assertThat(results.get(0).body().at("/data/donation/id")).isEqualTo(results.get(1).body().at("/data/donation/id"));

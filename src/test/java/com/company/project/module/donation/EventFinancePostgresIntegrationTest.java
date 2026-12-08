@@ -44,7 +44,7 @@ class EventFinancePostgresIntegrationTest extends EventFinanceIntegrationTest {
                                 "select max(version::integer) from flyway_schema_history where"
                                     + " success",
                                 Integer.class))
-                .isEqualTo(35);
+                .isEqualTo(42);
         backendPids.clear();
     }
 

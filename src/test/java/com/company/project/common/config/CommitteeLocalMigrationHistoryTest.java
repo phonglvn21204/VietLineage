@@ -3,6 +3,7 @@ package com.company.project.common.config;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.zip.CRC32;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -49,20 +50,19 @@ class CommitteeLocalMigrationHistoryTest {
             String name = file.getFilename();
             int version = Integer.parseInt(name.substring(1, name.indexOf("__")));
             assertThat(versions.add(version)).isTrue();
+            String payload = sql("committee-local-migration/" + name).stripTrailing();
             if (version <= 20) {
-                assertThat(sql("committee-local-migration/" + name)).isEqualTo(sql("migration/" + name));
+                assertThat(payload).as(name).isEqualTo(sql("migration/" + name).stripTrailing());
             } else if (version >= 22 && version <= 25) {
-                assertThat(sql("committee-local-migration/" + name))
-                        .isEqualTo(sql("migration/V" + (version - 1) + name.substring(name.indexOf("__"))));
+                assertThat(payload).as(name).isEqualTo(
+                        sql("migration/V" + (version - 1) + name.substring(name.indexOf("__"))).stripTrailing());
             } else if (version == 26) {
-                assertThat(sql("committee-local-migration/" + name))
-                        .isEqualTo(sql("migration/V27__subscription_sepay.sql"));
+                assertThat(payload).as(name).isEqualTo(sql("migration/V27__subscription_sepay.sql").stripTrailing());
             } else if (version == 27) {
-                assertThat(sql("committee-local-migration/" + name))
-                        .isEqualTo(sql("migration/V25__event_responsible_user.sql"));
+                assertThat(payload).as(name).isEqualTo(sql("migration/V25__event_responsible_user.sql").stripTrailing());
             }
         }
-        assertThat(versions).hasSize(29).contains(1, 21, 26, 27, 28, 29);
+        assertThat(versions).containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, 42).boxed().toList());
     }
 
     private String sql(String path) throws Exception {

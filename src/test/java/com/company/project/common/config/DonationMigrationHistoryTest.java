@@ -6,7 +6,9 @@ import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
@@ -72,14 +74,19 @@ class DonationMigrationHistoryTest {
     @Test
     void selectableHistoriesHaveExactlyOneScriptPerVersion() throws Exception {
         var resolver = new PathMatchingResourcePatternResolver();
-        for (String folder : new String[]{"migration", "fresh-upgrades", "local-donation-migration", "local-donation-fresh-upgrades"}) {
+        var latest = Map.of("migration", 42, "fresh-upgrades", 38,
+                "local-donation-migration", 42, "local-donation-fresh-upgrades", 39);
+        for (var lineage : latest.entrySet()) {
+            String folder = lineage.getKey();
             Set<Integer> versions = new HashSet<>();
             for (var script : resolver.getResources("classpath*:db/" + folder + "/V*.sql")) {
                 String name = script.getFilename();
                 assertThat(versions.add(Integer.parseInt(name.substring(1, name.indexOf("__")))))
                         .as(folder + "/" + name).isTrue();
             }
-            assertThat(versions).hasSize(folder.contains("fresh") ? (folder.startsWith("local") ? 25 : 24) : 29);
+            int first = folder.contains("fresh") ? 2 : 1;
+            assertThat(versions).as(folder).containsExactlyInAnyOrderElementsOf(
+                    IntStream.rangeClosed(first, lineage.getValue()).boxed().toList());
         }
     }
 
