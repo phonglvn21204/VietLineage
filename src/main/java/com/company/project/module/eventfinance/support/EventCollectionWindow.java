@@ -1,6 +1,7 @@
 package com.company.project.module.eventfinance.support;
 
-import com.company.project.module.donation.model.DonationWindow;
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.module.eventfinance.entity.EventFinancePlan;
 import com.company.project.module.eventfinance.exception.EventFinanceException;
 
@@ -10,7 +11,7 @@ public final class EventCollectionWindow {
     private EventCollectionWindow() {}
 
     public static LocalDateTime now() {
-        return LocalDateTime.now(DonationWindow.BUSINESS_ZONE);
+        return BusinessTime.nowVietnam();
     }
 
     public static LocalDateTime earlier(LocalDateTime first, LocalDateTime second) {

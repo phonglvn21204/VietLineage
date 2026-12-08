@@ -1,5 +1,7 @@
 package com.company.project.module.donation.service.impl;
 
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.donation.dto.request.DonationFinancialRequest;
 import com.company.project.module.donation.dto.request.SandboxRefundRequest;
@@ -15,7 +17,6 @@ import com.company.project.module.donation.enums.DonationFinancialAction;
 import com.company.project.module.donation.enums.DonationStatus;
 import com.company.project.module.donation.exception.DonationException;
 import com.company.project.module.donation.model.DonationAmounts;
-import com.company.project.module.donation.model.DonationWindow;
 import com.company.project.module.donation.model.RefundProcessingResult;
 import com.company.project.module.donation.model.RefundReservation;
 import com.company.project.module.donation.repository.DonationBankTransactionRepository;
@@ -44,9 +45,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -339,7 +338,7 @@ public class DonationSandboxRefundServiceImpl implements DonationSandboxRefundSe
                 money.refundState().name().equals("FULL")
                         ? DonationStatus.REFUNDED
                         : DonationStatus.SUCCESS);
-        LocalDateTime touch = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime touch = BusinessTime.nowUtc();
         d.setUpdatedAt(Objects.equals(touch, d.getUpdatedAt()) ? touch.plusNanos(1000) : touch);
         donations.flush();
         DonationFinancialEntry entry =
@@ -387,7 +386,7 @@ public class DonationSandboxRefundServiceImpl implements DonationSandboxRefundSe
     }
 
     private LocalDateTime now() {
-        return LocalDateTime.ofInstant(Instant.now(), DonationWindow.BUSINESS_ZONE);
+        return BusinessTime.nowVietnam();
     }
 
     private record Prepared(Long id, boolean created, String account, String code) {}

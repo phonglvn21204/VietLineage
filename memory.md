@@ -1,5 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-08 (fix/web-session-time-transaction-status: chuẩn hóa đồng hồ nghiệp vụ và audit UTC trong Donation/EventFinance; Docker JVM UTC. Giữ DTO, schema, trạng thái và phân quyền; không migration/DB production.)
+> Verify: thêm BusinessTimeTest, chưa chạy Maven/PG/CI hoặc deploy vì phiên connector không có Maven checkout. Hợp đồng thời gian và cấu hình cookie ở docs/vietnam-time-and-web-session.md; dữ liệu lịch sử nguồn giờ chưa rõ cần xác minh. Web/Mobile sửa hiển thị riêng.
+
 > Draft continuation: reuse private DonationProofStore for optional REFUND_DISPUTE image bound to journal transfer, single-use proof in receipt event, exact request notification link. New draft migration expanded before any rollout. No build/test or live storage verification; no deployment.
 
 > Cập nhật lần cuối: 2026-12-07 (feat/refund-recipient-confirmation: draft API ghi xác nhận người nhận theo từng journal transfer, độc lập số tiền; trạng thái, replay, notice, migration tiến 5 lineage, unit test state). Chưa chạy Maven, PostgreSQL, CI hoặc deploy. Chưa có proof ảnh từ donor, queue, deep link riêng hoặc nghiệm thu FE/MB. Xem docs/refund-recipient-confirmation.md.

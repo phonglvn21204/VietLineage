@@ -1,5 +1,7 @@
 package com.company.project.module.donation.service.impl;
 
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.donation.entity.Donation;
 import com.company.project.module.donation.entity.DonationBankTransaction;
@@ -25,9 +27,7 @@ import com.company.project.module.eventfinance.support.EventCollectionWindow;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -107,7 +107,7 @@ class DonationProviderReceiptServiceImpl implements DonationProviderReceiptServi
                 || !("RECEIVED".equals(event.getStatus()) || "REVIEW_REQUIRED".equals(event.getStatus()))) {
             return ProviderReceiptResult.NOT_PENDING;
         }
-        LocalDateTime now = LocalDateTime.ofInstant(Instant.now(), DonationWindow.BUSINESS_ZONE);
+        LocalDateTime now = BusinessTime.nowVietnam();
         if (bankOccurredAt == null || bankOccurredAt.isAfter(now)
                 || bankOccurredAt.isBefore(intent.getIssuedAt())) {
             return ProviderReceiptResult.INVALID_BANK_TIME;
@@ -147,7 +147,7 @@ class DonationProviderReceiptServiceImpl implements DonationProviderReceiptServi
         d.setConfirmedAmount(amount);
         d.setStatus(DonationStatus.SUCCESS);
         d.setDonatedAt(bankOccurredAt);
-        LocalDateTime touch = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime touch = BusinessTime.nowUtc();
         d.setUpdatedAt(Objects.equals(touch, d.getUpdatedAt()) ? touch.plusNanos(1000) : touch);
         donations.flush();
         intent.setStatus("PAID");

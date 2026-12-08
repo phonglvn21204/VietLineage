@@ -1,5 +1,7 @@
 package com.company.project.module.donation.service.impl;
 
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.module.donation.dto.request.RefundReceiptRequest;
 import com.company.project.module.donation.dto.response.RefundReceiptResponse;
 import com.company.project.module.donation.entity.DonationFinancialEntry;
@@ -17,7 +19,6 @@ import com.company.project.module.donation.support.DonationFinancialAccess;
 import com.company.project.module.donation.support.DonationNoticeWriter;
 import com.company.project.module.user.entity.User;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.Set;
@@ -91,7 +92,7 @@ class DonationRefundReceiptServiceImpl implements DonationRefundReceiptService {
         var event = events.saveAndFlush(DonationRefundReceiptEvent.builder()
                 .transferEntryId(transferId).actorId(callerId).previousVersion(version)
                 .commandKey(key).state(request.state().name()).reason(request.reason()).proofId(request.proofId())
-                .recordedAt(LocalDateTime.now(ZoneOffset.UTC)).build());
+                .recordedAt(BusinessTime.nowUtc()).build());
         notices.refundReceipt(entry, event.getId(), request.state().name(), donorAction);
         return response(entry, donor, owner);
     }

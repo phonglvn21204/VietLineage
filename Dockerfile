@@ -11,4 +11,4 @@ COPY --from=build /workspace/target/project-0.0.1-SNAPSHOT.jar app.jar
 USER app
 ENV SPRING_PROFILES_ACTIVE=postgres
 EXPOSE 8080
-ENTRYPOINT ["sh", "-c", "exec java -jar app.jar --server.port=${PORT:-8080}"]
+ENTRYPOINT ["sh", "-c", "exec java -Duser.timezone=UTC -jar app.jar --server.port=${PORT:-8080}"]

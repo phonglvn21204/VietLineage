@@ -1,5 +1,7 @@
 package com.company.project.module.donation.service.impl;
 
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.common.integration.sepay.SePayQr;
 
 import com.company.project.common.exception.AccessDeniedException;
@@ -70,9 +72,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.Locale;
 import java.util.Set;
@@ -183,7 +183,7 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
         }
         DonationFinancialEntryBuilder entry = execute(caller, d, child, action, r, pair);
         // All native queries/provider decisions precede the first dirty entity; flush once before the journal.
-        LocalDateTime touch = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime touch = BusinessTime.nowUtc();
         d.setUpdatedAt(Objects.equals(touch, d.getUpdatedAt()) ? touch.plusNanos(1000) : touch);
         donations.flush();
         return record(caller, d, action, key, digest, entry);
@@ -500,7 +500,7 @@ class DonationFinancialServiceImpl implements DonationFinancialService {
     }
 
     private LocalDateTime now() {
-        return LocalDateTime.ofInstant(Instant.now(), DonationWindow.BUSINESS_ZONE);
+        return BusinessTime.nowVietnam();
     }
 
     private Pageable page(DonationListRequest p) {

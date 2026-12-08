@@ -1,5 +1,7 @@
 package com.company.project.module.donation.service.impl;
 
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.donation.dto.request.CampaignCommandRequest;
@@ -13,7 +15,6 @@ import com.company.project.module.donation.enums.DonationCampaignStatus;
 import com.company.project.module.donation.exception.DonationException;
 import com.company.project.module.donation.mapper.DonationConfigurationMapper;
 import com.company.project.module.donation.model.CampaignValues;
-import com.company.project.module.donation.model.DonationWindow;
 import com.company.project.module.donation.repository.DonationCampaignRepository;
 import com.company.project.module.donation.repository.FundAccountVersionRepository;
 import com.company.project.module.donation.service.DonationCampaignService;
@@ -29,9 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Set;
 
 @Service
@@ -99,7 +98,7 @@ class DonationCampaignServiceImpl implements DonationCampaignService {
         DonationCampaign c = stopping ? locks.stopCampaign(clanId, id, r.expectedVersion())
                 : locks.campaign(clanId, id, r.expectedVersion(), null, null);
         DonationCampaignLifecycle.transition(c.getStatus(), target);
-        LocalDateTime now = LocalDateTime.ofInstant(Instant.now(), DonationWindow.BUSINESS_ZONE);
+        LocalDateTime now = BusinessTime.nowVietnam();
         if (target == DonationCampaignStatus.OPEN) {
             new CampaignValues(c.getName(), c.getPurpose(), c.getCancellationRules(), c.getSupportContact(),
                     c.getTargetAmount(), c.getOpensAt(), c.getClosesAt()).requireOpen();
@@ -170,7 +169,7 @@ class DonationCampaignServiceImpl implements DonationCampaignService {
     }
 
     private void touch(DonationCampaign c) {
-        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime now = BusinessTime.nowUtc();
         c.setUpdatedAt(now.equals(c.getUpdatedAt()) ? now.plusNanos(1000) : now);
     }
 

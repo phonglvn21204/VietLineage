@@ -1,8 +1,9 @@
 package com.company.project.module.eventfinance.service.impl;
 
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.clan.entity.Clan;
-import com.company.project.module.donation.model.DonationWindow;
 import com.company.project.module.donation.support.DonationAuthorization;
 import com.company.project.module.event.enums.EventStatus;
 import com.company.project.module.eventfinance.dto.request.EventFinanceRequests;
@@ -48,7 +49,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -1048,7 +1048,7 @@ public class EventFinanceServiceImpl implements EventFinanceService {
     }
 
     private void touch(EventFinancePlan p) {
-        LocalDateTime time = LocalDateTime.now(ZoneOffset.UTC);
+        LocalDateTime time = BusinessTime.nowUtc();
         p.setUpdatedAt(time.equals(p.getUpdatedAt()) ? time.plusNanos(1000) : time);
     }
 
@@ -1071,7 +1071,7 @@ public class EventFinanceServiceImpl implements EventFinanceService {
     }
 
     private LocalDateTime now() {
-        return LocalDateTime.now(DonationWindow.BUSINESS_ZONE);
+        return BusinessTime.nowVietnam();
     }
 
     private record EntrySpec(
