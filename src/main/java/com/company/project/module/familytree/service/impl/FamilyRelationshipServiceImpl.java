@@ -106,6 +106,8 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     }
 
     private FamilyRelationshipResponse updateEdge(FamilyRelationship edge, JsonNode body, Long clanId) {
+        edge.getFromMember().requireEditableGenealogy();
+        edge.getToMember().requireEditableGenealogy();
         FamilyTree tree = edge.getFamilyTree();
         Long id = edge.getId();
         requestValidator.requirePatchShape(body);

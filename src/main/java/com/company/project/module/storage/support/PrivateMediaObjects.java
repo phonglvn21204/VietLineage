@@ -44,9 +44,16 @@ public class PrivateMediaObjects {
     }
 
     public PrivateMediaFileResponse upload(String key, String mime, long size) {
-        ready(key, true);
-        ImageUploadPolicy.extension(mime);
-        ImageUploadPolicy.size(size);
+        return upload(key, mime, size, false);
+    }
+
+    public PrivateMediaFileResponse uploadSuccession(String key, String mime, long size) {
+        return upload(key, mime, size, true);
+    }
+
+    private PrivateMediaFileResponse upload(String key, String mime, long size, boolean proof) {
+        ready(key, true, proof);
+        policy(mime, size, proof);
         try {
             var signed = signer.presignPutObject(PutObjectPresignRequest.builder()
                     .signatureDuration(Duration.ofMinutes(5))
@@ -66,10 +73,17 @@ public class PrivateMediaObjects {
     }
 
     public String seal(String source, String target, String mime, long size) {
-        ready(source, true);
-        ready(target, false);
-        ImageUploadPolicy.extension(mime);
-        ImageUploadPolicy.size(size);
+        return seal(source, target, mime, size, false);
+    }
+
+    public String sealSuccession(String source, String target, String mime, long size) {
+        return seal(source, target, mime, size, true);
+    }
+
+    private String seal(String source, String target, String mime, long size, boolean proof) {
+        ready(source, true, proof);
+        ready(target, false, proof);
+        policy(mime, size, proof);
         if (!source.split("/")[1].equals(target.split("/")[1])) {
             throw new BadRequestException("Invalid media object scope");
         }
@@ -96,7 +110,15 @@ public class PrivateMediaObjects {
     }
 
     public PrivateMediaFileResponse download(String key) {
-        ready(key, false);
+        return download(key, false);
+    }
+
+    public PrivateMediaFileResponse downloadSuccession(String key) {
+        return download(key, true);
+    }
+
+    private PrivateMediaFileResponse download(String key, boolean proof) {
+        ready(key, false, proof);
         try {
             var signed = signer.presignGetObject(GetObjectPresignRequest.builder()
                     .signatureDuration(Duration.ofSeconds(60))
@@ -112,14 +134,26 @@ public class PrivateMediaObjects {
         return head.contentLength() != null && head.contentLength() == size && mime.equals(head.contentType());
     }
 
-    private void ready(String key, boolean pending) {
+    private void ready(String key, boolean pending, boolean proof) {
         if (!configured) {
             throw unavailable();
         }
-        String prefix = pending ? "event-media-pending/" : "event-media/";
+        String prefix = proof ? (pending ? "succession-pending/" : "succession-evidence/")
+                : (pending ? "event-media-pending/" : "event-media/");
+        String extensions = proof ? "(jpg|png|pdf)" : "(jpg|png|webp|gif)";
         if (key == null || !key.matches(prefix + "[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-"
-                + "[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp|gif)")) {
+                + "[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\." + extensions)) {
             throw new BadRequestException("Invalid private media object key");
+        }
+    }
+
+    private void policy(String mime, long size, boolean proof) {
+        if (proof) {
+            SuccessionProofPolicy.extension(mime);
+            SuccessionProofPolicy.size(size);
+        } else {
+            ImageUploadPolicy.extension(mime);
+            ImageUploadPolicy.size(size);
         }
     }
 

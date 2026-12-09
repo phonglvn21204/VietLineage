@@ -339,6 +339,11 @@ class SubscriptionServiceImpl implements SubscriptionService, SubscriptionEntitl
     }
 
     @Override
+    public int memberLimitForImport(Long clanId) {
+        return effective(clanId).maxMembers();
+    }
+
+    @Override
     @Transactional
     public VnpayIpnResponse ipn(Map<String, String> fields) {
         try {

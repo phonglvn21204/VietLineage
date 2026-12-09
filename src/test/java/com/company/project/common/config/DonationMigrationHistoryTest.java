@@ -74,10 +74,11 @@ class DonationMigrationHistoryTest {
     @Test
     void selectableHistoriesHaveExactlyOneScriptPerVersion() throws Exception {
         var resolver = new PathMatchingResourcePatternResolver();
-        var latest = Map.of("migration", 42, "fresh-upgrades", 38,
-                "local-donation-migration", 42, "local-donation-fresh-upgrades", 39);
-        for (var lineage : latest.entrySet()) {
-            String folder = lineage.getKey();
+        Map<String, Integer> targets = Map.of("migration", 46, "committee-local-migration", 46,
+                "fresh-upgrades", Integer.parseInt(FreshPostgresUpgradeStrategy.TARGET),
+                "local-donation-migration", 46,
+                "local-donation-fresh-upgrades", Integer.parseInt(FreshPostgresUpgradeStrategy.LOCAL_TARGET));
+        for (String folder : targets.keySet()) {
             Set<Integer> versions = new HashSet<>();
             for (var script : resolver.getResources("classpath*:db/" + folder + "/V*.sql")) {
                 String name = script.getFilename();
@@ -86,7 +87,7 @@ class DonationMigrationHistoryTest {
             }
             int first = folder.contains("fresh") ? 2 : 1;
             assertThat(versions).as(folder).containsExactlyInAnyOrderElementsOf(
-                    IntStream.rangeClosed(first, lineage.getValue()).boxed().toList());
+                    IntStream.rangeClosed(first, targets.get(folder)).boxed().toList());
         }
     }
 

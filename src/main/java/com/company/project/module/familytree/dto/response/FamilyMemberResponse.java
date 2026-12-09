@@ -21,6 +21,7 @@ import java.util.List;
 @AllArgsConstructor
 public class FamilyMemberResponse {
     private Long id;
+    private Long importedToTreeId;
     private long version;
     private GenealogyDate birthDate;
     private GenealogyDate deathDate;

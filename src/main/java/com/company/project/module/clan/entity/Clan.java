@@ -38,6 +38,9 @@ public class Clan extends BaseEntity {
 
     private String coverUrl;
 
+    @Column(nullable = false)
+    private long ownershipVersion;
+
     /**
      * Trusted owner issued ONLY by createClan. Null for all pre-hardening clans.
      */

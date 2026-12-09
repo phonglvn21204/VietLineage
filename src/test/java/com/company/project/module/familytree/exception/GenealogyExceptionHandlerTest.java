@@ -16,6 +16,20 @@ class GenealogyExceptionHandlerTest {
     private final GenealogyExceptionHandler handler = new GenealogyExceptionHandler();
 
     @Test
+    void rawJpaFlushConflictDoesNotLogSqlOrPrivateValues(CapturedOutput output) {
+        var response =
+                handler.persistenceFailure(
+                        new jakarta.persistence.PersistenceException(
+                                "private SQL wrapper",
+                                new SQLException(
+                                        "Failing row: Tên kín, private document URL", "23514")));
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+        assertThat(response.getBody().getErrorCode()).isEqualTo("GENEALOGY_CONFLICT");
+        assertThat(output.getAll())
+                .doesNotContain("Tên kín", "private document URL", "private SQL wrapper");
+    }
+
+    @Test
     void moduleBusinessFailureRetainsStatusAndCodeWithoutLoggingItsMessage(CapturedOutput output) {
         var response =
                 handler.business(

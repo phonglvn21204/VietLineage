@@ -11,6 +11,8 @@ import com.company.project.module.clan.dto.response.ClanResponse;
 import com.company.project.module.clan.dto.response.ClanRoleResponse;
 import com.company.project.module.clan.dto.response.MembershipResponse;
 import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.entity.ClanHeritageProfile;
+import com.company.project.module.clan.repository.ClanHeritageProfileRepository;
 import com.company.project.module.clan.entity.ClanMembership;
 import com.company.project.module.clan.entity.ClanRole;
 import com.company.project.module.clan.enums.ClanRoleType;
@@ -20,6 +22,7 @@ import com.company.project.module.clan.repository.ClanMembershipRepository;
 import com.company.project.module.clan.repository.ClanRepository;
 import com.company.project.module.clan.repository.ClanRoleRepository;
 import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.clan.support.ClanOwnershipWriter;
 import com.company.project.module.clan.service.ClanService;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.repository.UserRepository;
@@ -51,6 +54,8 @@ class ClanServiceImpl implements ClanService {
     private static final String UNIQUE_VIOLATION_SQL_STATE = "23505";
 
     private final ClanRepository clanRepository;
+    private final ClanOwnershipWriter ownershipWriter;
+    private final ClanHeritageProfileRepository heritageProfiles;
     private final ClanMembershipRepository membershipRepository;
     private final ClanRoleRepository roleRepository;
     private final UserRepository userRepository;
@@ -70,6 +75,9 @@ class ClanServiceImpl implements ClanService {
         Clan clan = clanMapper.toEntity(request);
         clan.setOwner(creator);
         Clan savedClan = clanRepository.saveAndFlush(clan);
+        ClanHeritageProfile heritage = new ClanHeritageProfile();
+        heritage.setClan(savedClan);
+        heritageProfiles.save(heritage);
         ClanRole administrator = roleRepository.save(ClanRole.builder()
                 .clan(savedClan).code(ClanRoleType.CLAN_ADMINISTRATOR).name("Clan Administrator").build());
         roleRepository.save(ClanRole.builder()
@@ -111,6 +119,7 @@ class ClanServiceImpl implements ClanService {
     @Transactional
     public ClanResponse updateClan(Long id, UpdateClanRequest r) {
         Clan c = clanRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Clan", id));
+        em.refresh(c, LockModeType.PESSIMISTIC_WRITE);
         clanAuthorization.requireOwner(c);
         if (r.getName() != null) c.setName(r.getName());
         if (r.getDescription() != null) c.setDescription(r.getDescription());
@@ -135,6 +144,7 @@ class ClanServiceImpl implements ClanService {
     @Transactional
     public MembershipResponse addMember(Long clanId, AddClanMemberRequest request) {
         Clan c = clanRepository.findById(clanId).orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        em.refresh(c, LockModeType.PESSIMISTIC_WRITE);
         clanAuthorization.requireOwner(c);
         Long userId = request.getUserId();
         User u = userRepository.findById(userId).orElseThrow(() -> new ResourceNotFoundException("User", userId));
@@ -238,6 +248,7 @@ class ClanServiceImpl implements ClanService {
     public MembershipResponse assignRole(Long clanId, Long userId, AssignRoleRequest req) {
         Clan clan = clanRepository.findById(clanId)
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        em.refresh(clan, LockModeType.PESSIMISTIC_WRITE);
         clanAuthorization.requireOwner(clan);
         ClanMembership m = membershipRepository.findByUserIdAndClanId(userId, clanId)
                 .orElseThrow(() -> new ResourceNotFoundException("Membership user " + userId + " clan " + clanId));
@@ -281,6 +292,7 @@ class ClanServiceImpl implements ClanService {
     public ClanRoleResponse createRole(CreateClanRoleRequest request) {
         Clan clan = clanRepository.findById(request.getClanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", request.getClanId()));
+        em.refresh(clan, LockModeType.PESSIMISTIC_WRITE);
         clanAuthorization.requireOwner(clan);
         if (request.getCode() == ClanRoleType.CLAN_ADMINISTRATOR) {
             throw new BusinessException("CLAN_OWNER_ROLE_RESERVED",
@@ -307,50 +319,8 @@ class ClanServiceImpl implements ClanService {
                 .orElseThrow(() -> new ResourceNotFoundException("Clan", id));
         em.refresh(clan, LockModeType.PESSIMISTIC_WRITE);
         clanAuthorization.requireOwner(clan);
-        User currentOwner = clan.getOwner();
-        Long newOwnerId = request.getNewOwnerUserId();
-
-        if (currentOwner.getId().equals(newOwnerId)) {
-            throw new BusinessException("CLAN_OWNER_SAME_USER",
-                    "Cannot transfer clan ownership to the current owner", HttpStatus.BAD_REQUEST);
-        }
-
-        User newOwner = userRepository.findById(newOwnerId)
-                .orElseThrow(() -> new ResourceNotFoundException("User", newOwnerId));
-        if (newOwner.getStatus() != com.company.project.module.user.enums.UserStatus.ACTIVE) {
-            throw new BusinessException("NEW_OWNER_NOT_ACTIVE",
-                    "New owner must be an active user", HttpStatus.BAD_REQUEST);
-        }
-
-        ClanMembership newOwnerMembership = membershipRepository.findByUserIdAndClanId(newOwnerId, id)
-                .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
-                .orElseThrow(() -> new BusinessException("NEW_OWNER_NOT_CLAN_MEMBER",
-                        "New owner must be an active member of this clan", HttpStatus.BAD_REQUEST));
-
-        ClanRole adminRole = roleRepository.findByClanIdAndCode(id, ClanRoleType.CLAN_ADMINISTRATOR)
-                .orElseGet(() -> roleRepository.save(ClanRole.builder()
-                        .clan(clan).code(ClanRoleType.CLAN_ADMINISTRATOR).name("Clan Administrator").build()));
-
-        newOwnerMembership.setRole(adminRole);
-        membershipRepository.save(newOwnerMembership);
-
-        ClanRole memberRole = roleRepository.findByClanIdAndCode(id, ClanRoleType.CLAN_MEMBER)
-                .orElseGet(() -> roleRepository.save(ClanRole.builder()
-                        .clan(clan).code(ClanRoleType.CLAN_MEMBER).name("Clan Member").build()));
-        membershipRepository.findByUserIdAndClanId(currentOwner.getId(), id)
-                .ifPresentOrElse(m -> {
-                    m.setRole(memberRole);
-                    membershipRepository.save(m);
-                }, () -> {
-                    membershipRepository.save(ClanMembership.builder()
-                            .clan(clan).user(currentOwner).role(memberRole)
-                            .status(MembershipStatus.ACTIVE).joinedAt(LocalDateTime.now()).build());
-                });
-
-        clan.setOwner(newOwner);
-        Clan savedClan = clanRepository.save(clan);
-        log.info("Clan {} ownership transferred from user {} to user {}", id, currentOwner.getId(), newOwnerId);
-        return clanMapper.toResponse(savedClan);
+        ownershipWriter.transfer(clan, request.getNewOwnerUserId(), clanAuthorization.callerId(), null);
+        return clanMapper.toResponse(clan);
     }
 
     private record CandidateEmail(@NotBlank @Email @Size(max = 255) String value) {

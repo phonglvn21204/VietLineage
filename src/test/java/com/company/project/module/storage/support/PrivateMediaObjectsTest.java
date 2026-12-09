@@ -65,6 +65,23 @@ class PrivateMediaObjectsTest {
     }
 
     @Test
+    void successionUsesSeparateNamespaceAndAllowsPdfWithConditionalSealing() {
+        String pending = SOURCE.replace("event-media-pending/", "succession-pending/").replace(".png", ".pdf");
+        String sealed = TARGET.replace("event-media/", "succession-evidence/").replace(".png", ".pdf");
+        assertThat(storage.uploadSuccession(pending, "application/pdf", 12).url()).contains("X-Amz-Expires=300", "private-test");
+        when(client.headObject(any(HeadObjectRequest.class))).thenReturn(head(12, "application/pdf", "proof-etag"));
+        assertThat(storage.sealSuccession(pending, sealed, "application/pdf", 12)).isEqualTo(sealed);
+        var copy = ArgumentCaptor.forClass(CopyObjectRequest.class);
+        verify(client).copyObject(copy.capture());
+        assertThat(copy.getValue().copySourceIfMatch()).isEqualTo("proof-etag");
+        assertThat(storage.downloadSuccession(sealed).url()).contains("X-Amz-Expires=60", "response-content-disposition=attachment");
+        assertThatThrownBy(() -> storage.upload(pending, "application/pdf", 12)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> storage.uploadSuccession(SOURCE, "image/png", 12)).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> storage.sealSuccession(pending, sealed.replace("/1/", "/2/"), "application/pdf", 12))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
     void downloadSignsOnlySealedKeyWithAttachmentForSixtySeconds() {
         var result = storage.download(TARGET);
         assertThat(result.httpMethod()).isEqualTo("GET");

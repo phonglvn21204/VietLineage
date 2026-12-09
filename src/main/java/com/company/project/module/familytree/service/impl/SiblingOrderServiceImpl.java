@@ -176,6 +176,9 @@ class SiblingOrderServiceImpl implements SiblingOrderService {
         if (order.getVersion() != version) {
             conflict("VERSION_CONFLICT");
         }
+        order.getParent().requireEditableGenealogy();
+        order.getOlderMember().requireEditableGenealogy();
+        order.getYoungerMember().requireEditableGenealogy();
         orders.delete(order);
         tree.setUpdatedAt(LocalDateTime.now());
         orders.flush();

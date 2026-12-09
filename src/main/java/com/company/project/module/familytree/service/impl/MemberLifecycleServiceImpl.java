@@ -4,6 +4,7 @@ import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.exception.BusinessException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.clan.repository.ClanHeritageProfileRepository;
 import com.company.project.module.familytree.dto.request.CreateFamilyMemberRequest;
 import com.company.project.module.familytree.dto.request.MemberMergeRequest;
 import com.company.project.module.familytree.dto.response.FamilyMemberResponse;
@@ -28,6 +29,7 @@ import com.company.project.module.familytree.mapper.FamilyRelationshipMapper;
 import com.company.project.module.familytree.model.FamilyGraphSnapshot;
 import com.company.project.module.familytree.repository.ChangeProposalRepository;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
+import com.company.project.module.familytree.repository.FamilyBranchRepository;
 import com.company.project.module.familytree.repository.FamilyRelationshipRepository;
 import com.company.project.module.familytree.repository.MemberAccountLinkRepository;
 import com.company.project.module.familytree.repository.MemberMergeRecordRepository;
@@ -72,6 +74,8 @@ import java.util.Set;
 class MemberLifecycleServiceImpl implements MemberLifecycleService {
     private final FamilyTreeAuthorization auth;
     private final ClanAuthorization caller;
+    private final ClanHeritageProfileRepository heritageProfiles;
+    private final FamilyBranchRepository branches;
     private final FamilyMemberRepository members;
     private final FamilyRelationshipRepository edges;
     private final SiblingOrderAssertionRepository orders;
@@ -98,6 +102,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
     public FamilyMemberResponse archive(Long treeId, Long id, long version, boolean archived) {
         var tree = auth.lockTreeForWrite(treeId);
         var m = member(treeId, id);
+        m.requireEditableGenealogy();
         if (m.getVersion() != version) {
             conflict("VERSION_CONFLICT");
         }
@@ -152,6 +157,12 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
         }
         data.setVisibility(restrict(source.getVisibility(), target.getVisibility()));
         var failures = new ArrayList<String>();
+        if (branches.existsByRootMemberId(sourceId) || branches.existsByRootMemberId(targetId)) {
+            failures.add("BRANCH_ROOT_IN_USE");
+        }
+        if (heritageProfiles.existsByFounderMemberId(sourceId)) {
+            failures.add("HERITAGE_FOUNDER_IN_USE");
+        }
         try {
             profileValidator.validate(data);
         } catch (BadRequestException ex) {
