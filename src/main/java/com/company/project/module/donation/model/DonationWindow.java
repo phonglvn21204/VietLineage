@@ -1,12 +1,14 @@
 package com.company.project.module.donation.model;
 
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.module.donation.exception.DonationException;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 public record DonationWindow(LocalDateTime opensAt, LocalDateTime closesAt) {
-    public static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    public static final ZoneId BUSINESS_ZONE = BusinessTime.VIETNAM_ZONE;
 
     public DonationWindow {
         validateTime(opensAt);

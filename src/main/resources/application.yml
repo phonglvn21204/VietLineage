@@ -52,7 +52,7 @@ app:
       api-key: ${RESEND_API_KEY:}
       from: ${RESEND_FROM_EMAIL:}
   event-finance:
-    auto-close-enabled: \${EVENT_FINANCE_AUTO_CLOSE_ENABLED:true}
+    auto-close-enabled: ${EVENT_FINANCE_AUTO_CLOSE_ENABLED:true}
   event-reminders:
     enabled: true
   subscription:

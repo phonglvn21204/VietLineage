@@ -41,11 +41,9 @@ class DonationNotificationConcurrencyTest extends DonationFinancialFixture {
         String key = UUID.randomUUID().toString();
         String path = campaignsPath() + "/" + c.path("id").asLong() + "/donations";
         barrier = new CyclicBarrier(2);
-        // The service now takes an exclusive clan lock inside reader(), before
-        // campaign(). Synchronize both requests before that lock, not after it:
-        // otherwise the first holds the clan lock while waiting for the second.
+        // Each request calls caller once. Creation also checks reader again while holding the clan lock.
         doAnswer(call -> { meet(); return delegate(call); }).when(authorization)
-                .reader(any(), eq(clan.getId()));
+                .caller(eq(reader.getId()));
         var results = race(() -> finance(reader, "POST", path, body, key).status(),
                 () -> finance(reader, "POST", path, body, key).status());
         assertThat(results).containsExactly(201, 201);

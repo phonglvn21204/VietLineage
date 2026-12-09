@@ -182,7 +182,7 @@ class SePayPostgresIntegrationTest extends DonationFinancialFixture {
         var result = Flyway.configure().dataSource(freshSource).schemas("public").defaultSchema("public")
                 .locations("classpath:db/fresh-baseline", "classpath:db/fresh-upgrades")
                 .baselineOnMigrate(false).load().migrate();
-        assertThat(result.migrationsExecuted).isEqualTo(20);
+        assertThat(result.migrationsExecuted).isEqualTo(38);
         assertThat(freshJdbc.queryForObject("select count(*) from flyway_schema_history where version='17' and success",
                 Long.class)).isEqualTo(1);
         assertThat(freshJdbc.queryForObject("select count(*) from pg_constraint c join pg_namespace n on n.oid=c.connamespace "

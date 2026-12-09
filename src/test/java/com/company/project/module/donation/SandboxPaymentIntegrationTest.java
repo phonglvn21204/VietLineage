@@ -3,11 +3,14 @@ package com.company.project.module.donation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.company.project.common.time.BusinessTime;
 import com.company.project.module.donation.entity.BankHubAccount;
 import com.company.project.module.donation.entity.BankHubConnection;
 import com.company.project.module.donation.entity.DonationPaymentIntent;
@@ -21,7 +24,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import org.junit.jupiter.api.Tag;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -137,12 +139,13 @@ class SandboxPaymentIntegrationTest extends DonationFinancialFixture {
     }
 
     @Test
-    @Tag("h2-only")
     void expiredIntentCannotSubmit() throws Exception {
-        // Native PG retains immutable intent dates; H2 alone allows this synthetic expiry fixture.
         JsonNode d = ready();
-        jdbc.update("update donation_payment_intents set expires_at=? where donation_id=?", LocalDateTime.of(2000,1,1,0,0),d.path("id").asLong());
-        api(reader,"POST",path(d),body(d),409);
+        var intent = intents.findByDonationId(d.path("id").asLong()).orElseThrow();
+        try (var time = mockStatic(BusinessTime.class, CALLS_REAL_METHODS)) {
+            time.when(BusinessTime::nowVietnam).thenReturn(intent.getExpiresAt().plusSeconds(1));
+            api(reader, "POST", path(d), body(d), 409);
+        }
         verify(client,times(0)).simulateSandboxCredit(anyString(),any(),anyString());
     }
 

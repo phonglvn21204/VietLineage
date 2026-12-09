@@ -1,5 +1,7 @@
 package com.company.project.module.donation.support;
 
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.module.donation.entity.Donation;
 import com.company.project.module.donation.entity.DonationCampaign;
 import com.company.project.module.donation.entity.DonationFinancialEntry;
@@ -22,7 +24,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -56,7 +57,7 @@ public class DonationNoticeWriter {
                     .type("DONATION_UPDATE").title("New donation campaign")
                     .content("A donation campaign has been published.").status(NotificationStatus.SENT).build());
             deliveries.saveAndFlush(NotificationDelivery.builder().notification(notification).channel(NotificationChannel.IN_APP)
-                    .status(NotificationStatus.SENT).sentAt(LocalDateTime.now(ZoneOffset.UTC)).build());
+                    .status(NotificationStatus.SENT).sentAt(BusinessTime.nowUtc()).build());
             notices.saveAndFlush(DonationNotice.builder().campaign(campaign).recipient(recipient).notification(notification)
                     .sourceKey("OPEN:" + campaign.getId()).kind("CAMPAIGN_OPENED").ownerOnly(false).build());
         }
@@ -129,7 +130,7 @@ public class DonationNoticeWriter {
                 .content("Review the recorded update in your private donation history.").status(NotificationStatus.SENT).build();
         notification = flushImmediately ? notifications.saveAndFlush(notification) : notifications.save(notification);
         NotificationDelivery delivery = NotificationDelivery.builder().notification(notification).channel(NotificationChannel.IN_APP)
-                .status(NotificationStatus.SENT).sentAt(LocalDateTime.now(ZoneOffset.UTC)).build();
+                .status(NotificationStatus.SENT).sentAt(BusinessTime.nowUtc()).build();
         delivery = flushImmediately ? deliveries.saveAndFlush(delivery) : deliveries.save(delivery);
         DonationNotice binding = DonationNotice.builder().donation(d).entry(entry).recipient(recipient).notification(notification)
                 .sourceKey(source).kind(kind).ownerOnly(ownerOnly).build();

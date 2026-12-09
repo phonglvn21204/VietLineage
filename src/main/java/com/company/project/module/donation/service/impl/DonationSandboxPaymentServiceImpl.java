@@ -1,5 +1,7 @@
 package com.company.project.module.donation.service.impl;
 
+import com.company.project.common.time.BusinessTime;
+
 import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.module.donation.dto.request.DonationFinancialRequest;
 import com.company.project.module.donation.dto.request.SandboxPaymentRequest;
@@ -26,8 +28,6 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.Instant;
-import com.company.project.module.donation.model.DonationWindow;
 import java.time.temporal.ChronoUnit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -140,7 +140,7 @@ public class DonationSandboxPaymentServiceImpl implements DonationSandboxPayment
         DonationFinancialAccess.version(d, body.expectedVersion());
         var intent = intents.findByDonationId(donationId).orElseThrow(DonationException::stateConflict);
         em.refresh(intent);
-        LocalDateTime issued = LocalDateTime.ofInstant(Instant.now(), DonationWindow.BUSINESS_ZONE).truncatedTo(ChronoUnit.MICROS);
+        LocalDateTime issued = BusinessTime.nowVietnam().truncatedTo(ChronoUnit.MICROS);
         if (d.getRecordOrigin() != DonationRecordOrigin.MVP_RECORDED || d.getStatus() != DonationStatus.PENDING
                 || !"PENDING".equals(intent.getStatus()) || !"SANDBOX".equals(intent.getEnvironment())
                 || !issued.isBefore(intent.getExpiresAt())
