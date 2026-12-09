@@ -19,8 +19,11 @@ import com.company.project.module.clan.enums.MembershipStatus;
 import com.company.project.module.clan.mapper.ClanMapper;
 import com.company.project.module.clan.repository.ClanMembershipRepository;
 import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.repository.ClanHeritageProfileRepository;
 import com.company.project.module.clan.repository.ClanRoleRepository;
 import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.clan.support.ClanOwnershipWriter;
+import jakarta.persistence.EntityManager;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.repository.UserRepository;
 import jakarta.validation.Validator;
@@ -49,11 +52,14 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ClanServiceImplTest {
     @Mock ClanRepository clanRepository;
+    @Mock ClanHeritageProfileRepository heritageProfiles;
     @Mock ClanMembershipRepository membershipRepository;
     @Mock ClanRoleRepository roleRepository;
     @Mock UserRepository userRepository;
     @Mock ClanMapper clanMapper;
     @Mock ClanAuthorization clanAuthorization;
+    @Mock ClanOwnershipWriter ownershipWriter;
+    @Mock EntityManager em;
     @Mock Validator validator;
     @InjectMocks ClanServiceImpl service;
 

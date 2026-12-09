@@ -62,12 +62,13 @@ class CommitteeLocalMigrationHistoryTest {
                 assertThat(payload).as(name).isEqualTo(sql("migration/V25__event_responsible_user.sql").stripTrailing());
             }
         }
-        assertThat(versions).containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, 42).boxed().toList());
+        assertThat(versions).containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, 46).boxed().toList());
     }
 
     private String sql(String path) throws Exception {
         try (var in = new ClassPathResource("db/" + path).getInputStream()) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
+            // Applied histories retain different blank lines at EOF; preserve their SQL files.
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n").stripTrailing();
         }
     }
 }

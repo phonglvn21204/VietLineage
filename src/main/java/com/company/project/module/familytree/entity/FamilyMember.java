@@ -5,6 +5,7 @@ import com.company.project.module.event.entity.Event;
 import com.company.project.module.familytree.enums.Gender;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
 import com.company.project.module.familytree.enums.LifeStatus;
+import com.company.project.module.familytree.exception.GenealogyException;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
 import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.user.entity.User;
@@ -26,9 +27,12 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.PostLoad;
 import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreRemove;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 
@@ -40,6 +44,7 @@ import lombok.Setter;
 
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.OptimisticLock;
+import org.springframework.http.HttpStatus;
 
 import java.text.Normalizer;
 import java.time.LocalDate;
@@ -65,6 +70,30 @@ import java.util.Locale;
 @NoArgsConstructor
 @AllArgsConstructor
 public class FamilyMember extends BaseEntity {
+    /** Canonical genealogy continues in this tree after an approved cross-clan import. */
+    private Long importedToTreeId;
+
+    @Transient
+    private Long importedTreeAtLoad;
+
+    @PostLoad
+    private void rememberImport() {
+        importedTreeAtLoad = importedToTreeId;
+    }
+
+    @PreRemove
+    private void retainImportedHistory() {
+        if (importedToTreeId != null) {
+            throw new GenealogyException(
+                    "IMPORTED_HISTORY_READ_ONLY",
+                    "Imported source genealogy is retained as history", HttpStatus.CONFLICT);
+        }
+    }
+
+    public void requireEditableGenealogy() {
+        retainImportedHistory();
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -227,6 +256,9 @@ public class FamilyMember extends BaseEntity {
     @PrePersist
     @PreUpdate
     private void updateSearchValues() {
+        if (importedTreeAtLoad != null && !erasurePending && !directIdentifiersRemoved) {
+            retainImportedHistory();
+        }
         normalizedName = VietnameseNameNormalizer.search(fullName);
         foldedName =
                 fullName == null

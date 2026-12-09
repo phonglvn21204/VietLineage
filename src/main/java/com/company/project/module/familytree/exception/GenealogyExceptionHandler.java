@@ -1,7 +1,10 @@
 package com.company.project.module.familytree.exception;
 
+import com.company.project.common.exception.BusinessException;
 import com.company.project.common.response.ApiResponse;
 import com.company.project.module.familytree.support.DuplicateReviewConstraints;
+
+import jakarta.persistence.PersistenceException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -54,7 +57,8 @@ public class GenealogyExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> constraint(DataIntegrityViolationException ex) {
         if (DuplicateReviewConstraints.recognized(ex)) {
-            ApiResponse<Void> body = ApiResponse.error(409, "Duplicate review conflicts with current data");
+            ApiResponse<Void> body =
+                    ApiResponse.error(409, "Duplicate review conflicts with current data");
             body.setErrorCode("GENEALOGY_CONFLICT");
             return ResponseEntity.status(409).body(body);
         }
@@ -89,8 +93,36 @@ public class GenealogyExceptionHandler {
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ApiResponse<Void>> databaseFailure(DataAccessException ex) {
-        Throwable cause = ex.getMostSpecificCause();
+        return sanitizedDatabaseFailure(ex);
+    }
+
+    @ExceptionHandler(PersistenceException.class)
+    public ResponseEntity<ApiResponse<Void>> persistenceFailure(PersistenceException ex) {
+        return sanitizedDatabaseFailure(ex);
+    }
+
+    private ResponseEntity<ApiResponse<Void>> sanitizedDatabaseFailure(Exception ex) {
+        Throwable cause = ex;
+        while (cause.getCause() != null && cause.getCause() != cause) {
+            if (cause instanceof BusinessException business) {
+                var body =
+                        ApiResponse.<Void>error(
+                                business.getHttpStatus().value(), business.getMessage());
+                body.setErrorCode(business.getErrorCode());
+                return ResponseEntity.status(business.getHttpStatus()).body(body);
+            }
+            cause = cause.getCause();
+        }
+        if (cause instanceof GenealogyException business) {
+            return business(business);
+        }
         String state = cause instanceof SQLException sql ? sql.getSQLState() : "unavailable";
+        if (List.of("23505", "23514", "40001", "40P01", "55P03").contains(state)) {
+            var body =
+                    ApiResponse.<Void>error(409, "Genealogy operation conflicts with current data");
+            body.setErrorCode("GENEALOGY_CONFLICT");
+            return ResponseEntity.status(409).body(body);
+        }
         // SQL exception text/stack traces may include the failing private name, note, URL or
         // document key.
         log.error(

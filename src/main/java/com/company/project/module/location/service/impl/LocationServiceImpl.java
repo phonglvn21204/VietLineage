@@ -6,6 +6,7 @@ import com.company.project.common.exception.BusinessException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.repository.ClanHeritageLocationRepository;
 import com.company.project.module.clan.enums.MembershipStatus;
 import com.company.project.module.clan.repository.ClanMembershipRepository;
 import com.company.project.module.clan.repository.ClanRepository;
@@ -49,6 +50,7 @@ class LocationServiceImpl implements LocationService {
     private final ClanRepository clanRepository;
     private final ClanMembershipRepository membershipRepository;
     private final EventRepository eventRepository;
+    private final ClanHeritageLocationRepository heritageLocations;
     private final ClanAuthorization clanAuthorization;
 
     @Override
@@ -165,7 +167,7 @@ class LocationServiceImpl implements LocationService {
         requireOwner(caller, clan);
         Location location = locationRepository.findByIdAndClanId(locationId, clanId)
                 .orElseThrow(() -> new ResourceNotFoundException("Location", locationId));
-        if (eventRepository.existsByLocationId(locationId)) {
+        if (eventRepository.existsByLocationId(locationId) || heritageLocations.existsByLocationId(locationId)) {
             throw locationInUse();
         }
         try {
@@ -182,7 +184,7 @@ class LocationServiceImpl implements LocationService {
 
     private BusinessException locationInUse() {
         return new BusinessException("LOCATION_IN_USE",
-                "Location is referenced by an event and cannot be deleted", HttpStatus.CONFLICT);
+                "Location is referenced and cannot be deleted", HttpStatus.CONFLICT);
     }
 
     private User authenticatedCaller(Long userIdFromController) {

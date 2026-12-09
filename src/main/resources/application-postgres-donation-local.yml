@@ -4,7 +4,7 @@
 spring:
   flyway:
     locations: classpath:db/local-donation-migration
-    target: "42"
+    target: "46"
     baseline-on-migrate: false
     validate-on-migrate: true
     clean-disabled: true
@@ -18,4 +18,4 @@ spring:
     locations:
       - classpath:db/fresh-baseline
       - classpath:db/local-donation-fresh-upgrades
-    target: "39"
+    target: "43"

@@ -29,13 +29,13 @@ public final class LocationConstraintViolation {
         if (name == null) {
             return false;
         }
-        if (EVENT_LOCATION_FK.equals(name.toLowerCase(Locale.ROOT))) {
+        if ((EVENT_LOCATION_FK.equals(name.toLowerCase(Locale.ROOT)) || "fk_heritage_location".equals(name.toLowerCase(Locale.ROOT)))) {
             return true;
         }
         if (constraint.getSQLException().getClass().getName()
                 .equals("org.h2.jdbc.JdbcSQLIntegrityConstraintViolationException")) {
             Matcher match = H2_CONSTRAINT.matcher(name);
-            return match.find() && EVENT_LOCATION_FK.equals(match.group(1).toLowerCase(Locale.ROOT));
+            return match.find() && (EVENT_LOCATION_FK.equals(match.group(1).toLowerCase(Locale.ROOT)) || "fk_heritage_location".equals(match.group(1).toLowerCase(Locale.ROOT)));
         }
         return false;
     }
