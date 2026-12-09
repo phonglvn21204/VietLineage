@@ -1,5 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-09 (fix/web-session-time-transaction-status: bỏ DateTimeProvider audit toàn cục vì làm hỏng fixture legacy mock `LocalDateTime`; giữ `@EnableJpaAuditing` mặc định, các luồng nghiệp vụ tiếp tục dùng `BusinessTime` rõ ràng.)
+> Verify: nhóm H2 auth/time/migration **51/51 PASS** sau khi bỏ provider. PostgreSQL focused logs trên DB Docker cô lập: Event/Sandbox **33/33 PASS**, DonationFinancial **5/5 PASS**, DonationNotification **3/3 PASS**, DonationConfiguration **4/4 PASS**, migration guard **8/8 PASS**. Không dùng DB production, chưa deploy/merge/PR.
+
 > Cập nhật lần cuối: 2026-12-08 (fix/web-session-time-transaction-status: chuẩn hóa đồng hồ nghiệp vụ và audit UTC trong Donation/EventFinance; Docker JVM UTC. Giữ DTO, schema, trạng thái và phân quyền; không migration/DB production.)
 > Verify: thêm BusinessTimeTest, chưa chạy Maven/PG/CI hoặc deploy vì phiên connector không có Maven checkout. Hợp đồng thời gian và cấu hình cookie ở docs/vietnam-time-and-web-session.md; dữ liệu lịch sử nguồn giờ chưa rõ cần xác minh. Web/Mobile sửa hiển thị riêng.
 
