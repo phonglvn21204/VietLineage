@@ -1,5 +1,7 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-10 (QA baseline test alignment: EventApi kiểm ACTIVE CLAN_MANAGER có quyền Event, CLAN_ADMINISTRATOR vẫn bị từ chối; mock tạo member dùng lockTreeForMemberWrite và xác minh quota/audit; OpenAPI kiểm các route branch/succession đã tồn tại). Cả ba test cũ và hai test đếm PlatformAdmin/Subscription giống nguyên blob tại main dc75955. Chỉ sửa test có hợp đồng đã đối chiếu mã nguồn, không sửa quyền/nghiệp vụ production. PlatformAdminEndpointsIntegrationTest:277 và SubscriptionIntegrationTest:475 còn cần log expected/actual và tái hiện suite; giữ nguyên assertions. Chưa chạy lại Maven. Không sửa migration, không merge/deploy.
+
 > Cập nhật lần cuối: 2026-12-10 (QA fix Excel runtime: quản lý commons-io 2.16.1 và commons-compress 1.26.2 tương ứng POI 5.3.0; regression export→preview→confirm sang clan test khác; sửa cách gửi query encoded trong test ngày giỗ và kiểm cả URI lẫn servlet param).
 > QA do người dùng báo tại BE 4c64c03 / FE 40ebfef: compile PASS, H2 3066/3076 PASS, PostgreSQL 13/13 PASS (5 lineage); lỗi Excel NoSuchMethodError BoundedInputStream.builder với commons-io 2.14.0. Không đổi migration hoặc ACL. Bản sửa này chưa chạy Maven; cần retest dependency tree, Excel và ngày giỗ. Các lỗi H2 khác cần báo cáo chi tiết; chưa xác minh baseline. Không deploy/merge.
 

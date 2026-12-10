@@ -177,7 +177,16 @@ class GenealogyApiFlowIntegrationTest extends GenealogyTestFixture {
                     .as(suffix)
                     .isTrue();
         }
-        assertThat(paths.toString()).doesNotContain("/branches", "/branch-heads");
+        // The branch graph and succession modules are implemented, not placeholders.
+        var branches = paths.path("/api/v1/family-trees/{treeId}/branches");
+        assertThat(branches.has("get")).isTrue();
+        assertThat(branches.has("post")).isTrue();
+        assertThat(paths.path("/api/v1/family-trees/{treeId}/branches/{branchId}").has("patch")).isTrue();
+        assertThat(paths.path("/api/v1/family-trees/{treeId}/branch-graph").has("get")).isTrue();
+        assertThat(paths.path("/api/v1/family-trees/{treeId}/branch-graph/members/{memberId}/expand")
+                .has("get")).isTrue();
+        assertThat(paths.path("/api/v1/clans/{clanId}/succession/branch-heads/{branchId}").has("put"))
+                .isTrue();
     }
 
     @Test

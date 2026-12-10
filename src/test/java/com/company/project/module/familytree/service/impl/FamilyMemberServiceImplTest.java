@@ -3,6 +3,8 @@ package com.company.project.module.familytree.service.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 
 import com.company.project.module.familytree.dto.request.CreateFamilyMemberRequest;
 import com.company.project.module.familytree.dto.response.FamilyMemberResponse;
@@ -48,7 +50,7 @@ class FamilyMemberServiceImplTest {
         FamilyMember entity = FamilyMember.builder().fullName("Nguyen Van A").build();
         FamilyMember saved =
                 FamilyMember.builder().id(1L).fullName("Nguyen Van A").familyTree(tree).build();
-        when(authorization.lockTreeForWrite(1L)).thenReturn(tree);
+        when(authorization.lockTreeForMemberWrite(1L)).thenReturn(tree);
         when(familyMemberMapper.toEntity(request)).thenReturn(entity);
         when(familyMemberRepository.save(any(FamilyMember.class))).thenReturn(saved);
         when(familyMemberMapper.toResponse(saved))
@@ -62,5 +64,9 @@ class FamilyMemberServiceImplTest {
         FamilyMemberResponse result = familyMemberService.createMember(request);
 
         assertThat(result.getFullName()).isEqualTo("Nguyen Van A");
+        verify(entitlements).requireMemberSlot(1L);
+        verify(authorization).lockTreeForMemberWrite(1L);
+        verify(authorization, never()).lockTreeForWrite(1L);
+        verify(audit).record(tree, "CREATE", "MEMBER", 1L, null, saved.getVersion());
     }
 }
