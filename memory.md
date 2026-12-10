@@ -1,5 +1,7 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-10 (thêm API nghiệp vụ lịch lặp cơ bản, tính slot và test nguồn; chưa chạy Maven). Xem docs/event-recurrence-api.md. Chưa hỗ trợ sửa cả chuỗi tương lai, scheduler, retry tạo chuỗi, template reference lifecycle và Excel; không deploy/merge main.
+
 > Cập nhật lần cuối: 2026-12-10 (Đồng bộ main dc75955 vào feat/event-recurrence-anniversaries, giữ WIP 410b0c1.)
 > TRẠNG THÁI HIỆN TẠI: Bảo toàn toàn bộ code quản lý chi mới của main, tối ưu danh sách ngày giỗ và schema Event recurrence/Excel của WIP. Migration mới của nhánh được chuyển sang canonical/committee/donation V48, fresh V44, local-donation-fresh V45 để đặt sau branch_graph_scope_indexes; payload WIP không đổi, không sửa SQL của main. Guard/target và test history được đồng bộ. Chưa có service/controller recurrence và Excel.
 > VERIFY: Chỉ kiểm tra tĩnh Git tree, lịch sử commit và migration, chưa chạy Maven/H2/PostgreSQL. Không sửa database, không deploy, không force-push. Chưa xác minh WIP migration cũ đã apply vào DB local hay chưa: KHÔNG khởi động nhánh mới với DB từng apply event_recurrence_and_excel số cũ; kiểm tra flyway_schema_history trước, dùng DB test mới nếu cần; không repair, clean, sửa history hoặc xóa DB chứa dữ liệu. Giữ commit 410b0c1 để phục hồi/đối chiếu. Chi tiết docs/event-recurrence-migration-handoff.md.
