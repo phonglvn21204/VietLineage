@@ -63,11 +63,11 @@ class MigrationLineagePostgresTest {
 
     @Test
     void eventRecurrenceAndExcelUpgradesEveryHistoryWithoutChangingAppliedRows() {
-        verifyRecurrenceAndExcelMigration("migration", "46", "47");
-        verifyRecurrenceAndExcelMigration("local-donation-migration", "46", "47");
-        verifyRecurrenceAndExcelMigration("committee-local-migration", "46", "47");
-        verifyRecurrenceAndExcelMigration("fresh-upgrades", "42", "43");
-        verifyRecurrenceAndExcelMigration("local-donation-fresh-upgrades", "43", "44");
+        verifyRecurrenceAndExcelMigration("migration", "47", "48");
+        verifyRecurrenceAndExcelMigration("local-donation-migration", "47", "48");
+        verifyRecurrenceAndExcelMigration("committee-local-migration", "47", "48");
+        verifyRecurrenceAndExcelMigration("fresh-upgrades", "43", "44");
+        verifyRecurrenceAndExcelMigration("local-donation-fresh-upgrades", "44", "45");
     }
 
     private void verifyRecurrenceAndExcelMigration(String location, String previous, String target) {

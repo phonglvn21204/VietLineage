@@ -1,6 +1,7 @@
 package com.company.project.module.familytree.service.impl;
 
 import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.audit.model.AuditEntry;
 import com.company.project.module.audit.service.AuditLogService;
@@ -12,6 +13,7 @@ import com.company.project.module.familytree.entity.FamilyBranch;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.familytree.enums.BranchStatus;
+import com.company.project.module.familytree.enums.BranchExpansionKind;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
 import com.company.project.module.familytree.exception.GenealogyException;
 import com.company.project.module.familytree.mapper.FamilyBranchMapper;
@@ -20,7 +22,7 @@ import com.company.project.module.familytree.repository.FamilyBranchRepository;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.service.FamilyBranchService;
 import com.company.project.module.familytree.service.FamilyGraphService;
-import com.company.project.module.familytree.support.BranchGraphProjector;
+import com.company.project.module.familytree.support.BranchGraphReader;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import jakarta.persistence.criteria.JoinType;
 import lombok.RequiredArgsConstructor;
@@ -54,7 +56,7 @@ class FamilyBranchServiceImpl implements FamilyBranchService {
     private final ClanAuthorization caller;
     private final FamilyGraphService graphs;
     private final FamilyBranchMapper mapper;
-    private final BranchGraphProjector projector;
+    private final BranchGraphReader graphReader;
     private final AuditLogService audit;
 
     @Override
@@ -224,9 +226,14 @@ class FamilyBranchServiceImpl implements FamilyBranchService {
     }
 
     @Override
-    public BranchGraphResponse graph(Long treeId, Long branchId, Long focusId, int depth, int maxNodes, int maxEdges) {
+    public BranchGraphResponse graph(Long treeId, Long branchId, Long focusId, int depth, int maxNodes, int maxEdges,
+            Long expectedVersion, long afterRootId) {
         caller.caller();
-        authorization.readTree(treeId);
+        FamilyTree tree = authorization.readTree(treeId);
+        if (afterRootId > 0 && (expectedVersion == null || focusId != null || branchId != null)) {
+            throw new BadRequestException("Root continuation requires expectedVersion and no focus or branch");
+        }
+        checkVersion(tree, expectedVersion);
         FamilyBranch expanded = branchId == null ? null : find(treeId, branchId);
         if (expanded != null) {
             if (!authorization.isOwner(expanded.getTree().getClan()) && !readable(expanded)) {
@@ -237,11 +244,24 @@ class FamilyBranchServiceImpl implements FamilyBranchService {
             }
             focusId = expanded.getRootMember().getId();
         }
-        FamilyGraphSnapshot source = snapshot(treeId, focusId == null ? Set.of() : Set.of(focusId));
-        if (focusId != null && !source.nodes().containsKey(focusId)) {
-            throw new ResourceNotFoundException("FamilyMember", focusId);
+        return graphReader.graph(tree, authorization.isOwner(tree.getClan()), all(treeId), expanded,
+                focusId, depth, maxNodes, maxEdges, afterRootId);
+    }
+
+    @Override
+    public BranchGraphResponse expandMember(Long treeId, Long memberId, BranchExpansionKind kind,
+            long expectedVersion, long afterRelationshipId, int limit) {
+        caller.caller();
+        FamilyTree tree = authorization.readTree(treeId);
+        checkVersion(tree, expectedVersion);
+        return graphReader.expand(tree, authorization.isOwner(tree.getClan()), all(treeId),
+                memberId, kind, afterRelationshipId, limit);
+    }
+
+    private void checkVersion(FamilyTree tree, Long expectedVersion) {
+        if (expectedVersion != null && tree.getVersion() != expectedVersion) {
+            conflict("VERSION_CONFLICT");
         }
-        return projector.project(source, all(treeId), expanded, focusId, depth, maxNodes, maxEdges);
     }
 
     private FamilyGraphSnapshot snapshot(Long treeId) {
