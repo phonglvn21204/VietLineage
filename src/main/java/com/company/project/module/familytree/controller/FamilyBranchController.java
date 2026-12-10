@@ -5,6 +5,7 @@ import com.company.project.common.response.PageResponse;
 import com.company.project.module.familytree.dto.response.BranchGraphResponse;
 import com.company.project.module.familytree.dto.response.FamilyBranchResponse;
 import com.company.project.module.familytree.enums.BranchStatus;
+import com.company.project.module.familytree.enums.BranchExpansionKind;
 import com.company.project.module.familytree.service.FamilyBranchService;
 import com.company.project.module.familytree.validator.BranchInput;
 import com.company.project.module.familytree.validator.RequestParameterAllowlist;
@@ -70,10 +71,12 @@ public class FamilyBranchController {
             @RequestParam(defaultValue = "3") @Min(0) @Max(20) int depth,
             @RequestParam(defaultValue = "500") @Min(1) @Max(1000) int maxNodes,
             @RequestParam(defaultValue = "1000") @Min(1) @Max(4000) int maxEdges,
+            @RequestParam(required = false) @Min(0) Long expectedVersion,
+            @RequestParam(defaultValue = "0") @Min(0) long afterRootId,
             @RequestParam Map<String, String> parameters) {
-        RequestParameterAllowlist.allow(parameters, Set.of("focusMemberId", "depth", "maxNodes", "maxEdges"),
+        RequestParameterAllowlist.allow(parameters, Set.of("focusMemberId", "depth", "maxNodes", "maxEdges", "expectedVersion", "afterRootId"),
                 "Unsupported branch graph parameter");
-        return ApiResponse.success(service.graph(treeId, null, focusMemberId, depth, maxNodes, maxEdges));
+        return ApiResponse.success(service.graph(treeId, null, focusMemberId, depth, maxNodes, maxEdges, expectedVersion, afterRootId));
     }
 
     @GetMapping("/branches/{branchId}/graph")
@@ -81,9 +84,22 @@ public class FamilyBranchController {
             @RequestParam(defaultValue = "2") @Min(0) @Max(20) int depth,
             @RequestParam(defaultValue = "500") @Min(1) @Max(1000) int maxNodes,
             @RequestParam(defaultValue = "1000") @Min(1) @Max(4000) int maxEdges,
+            @RequestParam(required = false) @Min(0) Long expectedVersion,
             @RequestParam Map<String, String> parameters) {
-        RequestParameterAllowlist.allow(parameters, Set.of("depth", "maxNodes", "maxEdges"),
+        RequestParameterAllowlist.allow(parameters, Set.of("depth", "maxNodes", "maxEdges", "expectedVersion"),
                 "Unsupported branch graph parameter");
-        return ApiResponse.success(service.graph(treeId, branchId, null, depth, maxNodes, maxEdges));
+        return ApiResponse.success(service.graph(treeId, branchId, null, depth, maxNodes, maxEdges, expectedVersion, 0));
+    }
+
+    @GetMapping("/branch-graph/members/{memberId}/expand")
+    public ApiResponse<BranchGraphResponse> expandMember(@PathVariable Long treeId, @PathVariable Long memberId,
+            @RequestParam(defaultValue = "CHILDREN") BranchExpansionKind kind,
+            @RequestParam @Min(0) long expectedVersion,
+            @RequestParam(defaultValue = "0") @Min(0) long afterRelationshipId,
+            @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limit,
+            @RequestParam Map<String, String> parameters) {
+        RequestParameterAllowlist.allow(parameters, Set.of("kind", "expectedVersion", "afterRelationshipId", "limit"),
+                "Unsupported member expansion parameter");
+        return ApiResponse.success(service.expandMember(treeId, memberId, kind, expectedVersion, afterRelationshipId, limit));
     }
 }

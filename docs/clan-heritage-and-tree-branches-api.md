@@ -128,8 +128,8 @@ Ví dụ minh họa shape, không phải dữ liệu thật. graph dùng DTO nod
 - Chỉ dùng node/cạnh được phép đọc, cạnh ACCEPTED và cùng cây. Hồ sơ merged/archive/đang xóa hoặc đã xóa định danh không làm cầu nối.
 - depth 0..20; maxNodes 1..1000 (mặc định 500), maxEdges 1..4000 (mặc định 1000). Tổng quan depth mặc định 3; mở chi mặc định 2. Các tham số ngoài allowlist bị từ chối.
 - hasMore bao gồm giới hạn độ sâu, các chi đang thu gọn hoặc chạm giới hạn. limitReached báo giới hạn tài nguyên; không coi kết quả đó là toàn bộ cây.
-- Nguồn graph dùng giới hạn hiện có: 10.000 người, 40.000 cạnh và 10.000 assertion thứ bậc. Kiểm phân cấp chi từ chối nếu nguồn bị cắt, thay vì duyệt cấu trúc trên graph thiếu.
-- Có thể tiếp tục tại một người đã tải bằng branch-graph?focusMemberId=...; endpoint này vẫn áp dụng các điểm thu gọn chi.
+- Kiểm phân cấp khi ghi chi vẫn dùng snapshot giới hạn 10.000 người, 40.000 cạnh và 10.000 assertion thứ bậc; từ chối nếu nguồn bị cắt. Từ 10/12, luồng **xem** branch-graph/graph chi đọc theo phạm vi và ngân sách từng request, không tải snapshot toàn cây.
+- Có thể đổi điểm xem bằng branch-graph?focusMemberId=...; endpoint này vẫn áp dụng điểm thu gọn chi. Tải tiếp trực tiếp dùng GET /branch-graph/members/{memberId}/expand với kind CHILDREN/PARTNERS, expectedVersion và cursor afterRelationshipId. Response bổ sung continuations, expansion và nextRootAfterId; hợp đồng chi tiết ở [tài liệu FE mục 5](family-branches-fe-api.md#5-canvas-tổng-quan-và-mở-rộng).
 - FE sau này nối theo ID ổn định, không nhân bản người/cạnh. So sánh graph.version với tổng quan đang hiển thị; khác version thì tải lại tổng quan trước khi ghép. Thay đổi chi cũng tăng version của cây. Trạng thái mở/đóng là trạng thái xem, không ghi vào branch.
 - API graph cũ không đổi contract hoặc tự thu gọn. Chưa mở các API mới cho khách website hay liên clan.
 
