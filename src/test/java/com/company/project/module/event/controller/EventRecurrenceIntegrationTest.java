@@ -34,8 +34,14 @@ class EventRecurrenceIntegrationTest extends EventIntegrationFixture {
         assertThat(extended.at("/series/generatedCount").intValue()).isEqualTo(4);
         send(owner, "POST", path + "/" + id + "/generate",
                 Map.of("expectedVersion", version, "through", start.plusWeeks(5).toString()), 409);
+        var edited = send(owner, "POST", path + "/" + id + "/edit-future",
+                Map.of("expectedVersion", extended.at("/series/version").longValue(),
+                        "name", "Synthetic edited weekly", "time", "09:00:00", "durationMinutes", 60), 200).path("data");
+        assertThat(edited.path("updatedDrafts").intValue()).isEqualTo(4);
+        assertThat(events.findById(firstId).orElseThrow().getName()).isEqualTo("Synthetic edited weekly");
+        assertThat(events.findById(firstId).orElseThrow().getStartTime().getHour()).isEqualTo(9);
         var stopped = send(owner, "POST", path + "/" + id + "/stop",
-                Map.of("expectedVersion", extended.at("/series/version").longValue()), 200).path("data");
+                Map.of("expectedVersion", edited.at("/series/version").longValue()), 200).path("data");
         assertThat(stopped.path("status").asText()).isEqualTo("STOPPED");
         send(owner, "POST", path + "/" + id + "/generate",
                 Map.of("expectedVersion", stopped.path("version").longValue(),

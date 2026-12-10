@@ -46,6 +46,29 @@ public class EventRecurrenceController {
                 RecurrenceRequest.date(body, "through")));
     }
 
+    @PostMapping("/{id}/edit-future")
+    public ApiResponse<RecurrenceResponse.FutureEdit> editFuture(@AuthenticationPrincipal Long callerId,
+            @PathVariable Long clanId, @PathVariable Long id, @RequestBody JsonNode body) {
+        EventJsonInput.object(body, Set.of("expectedVersion", "name", "description", "time", "durationMinutes"), 4);
+        String text = EventJsonInput.text(body, "time");
+        if (text == null || !text.matches("[0-9]{2}:[0-9]{2}:[0-9]{2}")) {
+            throw com.company.project.module.event.exception.EventException.invalidRequest();
+        }
+        java.time.LocalTime time;
+        try {
+            time = java.time.LocalTime.parse(text);
+        } catch (java.time.DateTimeException ex) {
+            throw com.company.project.module.event.exception.EventException.invalidRequest();
+        }
+        JsonNode duration = body.get("durationMinutes");
+        if (duration != null && !duration.isNull() && (!duration.isIntegralNumber() || !duration.canConvertToInt())) {
+            throw com.company.project.module.event.exception.EventException.invalidRequest();
+        }
+        return ApiResponse.success(service.editFuture(callerId, clanId, id, EventJsonInput.version(body),
+                EventJsonInput.text(body, "name"), EventJsonInput.text(body, "description"), time,
+                duration == null || duration.isNull() ? null : duration.intValue()));
+    }
+
     @PostMapping("/{id}/stop")
     public ApiResponse<RecurrenceResponse> stop(@AuthenticationPrincipal Long callerId,
             @PathVariable Long clanId, @PathVariable Long id, @RequestBody JsonNode body) {

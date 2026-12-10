@@ -34,6 +34,7 @@ class EventRecurrenceServiceImpl implements EventRecurrenceService {
     private final EventAuthorization auth;
     private final EventRecurrenceSeriesRepository series;
     private final EventRepository events;
+    private final com.company.project.module.eventfinance.repository.EventFinancePlanRepository financePlans;
 
     @Override
     public RecurrenceSchedule.Batch preview(Long callerId, Long clanId, RecurrenceRequest request) {
@@ -85,6 +86,71 @@ class EventRecurrenceServiceImpl implements EventRecurrenceService {
                 entity.getLeapPolicy(), entity.getDay30Policy());
         // Never silently recreate deleted occurrences or advance the cursor past an uncreated slot.
         return persistBatch(entity, caller, schedule.next(entity.getGeneratedCount(), through));
+    }
+
+    @Override
+    @Transactional
+    public RecurrenceResponse.FutureEdit editFuture(Long callerId, Long clanId, Long id, long version,
+            String name, String description, java.time.LocalTime time, Integer durationMinutes) {
+        authorize(callerId, clanId);
+        var entity = locked(clanId, id, version);
+        if (entity.getStatus() != RecurrenceSeriesStatus.ACTIVE) throw EventException.stateConflict();
+        name = EventValidation.name(name);
+        description = EventValidation.description(description);
+        if (time == null || time.getNano() != 0
+                || durationMinutes != null && (durationMinutes < 1 || durationMinutes > 43200)) {
+            throw EventException.invalidRequest();
+        }
+        var now = BusinessTime.nowVietnam();
+        var schedule = new RecurrenceSchedule(entity.getStartDate(), entity.getPattern(), entity.getIntervalCount(),
+                entity.getEndCondition(), entity.getUntilDate(), entity.getMaxOccurrences(),
+                entity.getLeapPolicy(), entity.getDay30Policy());
+        var futureIds = events.futureRecurrenceIds(clanId, id, now, PageRequest.of(0, 501));
+        if (futureIds.size() > 500) throw EventException.stateConflict();
+        int updated = 0, preserved = 0;
+        // Lock each event before checking its current status/references/dependencies. Never
+        // touch historical, published, individually edited or finance-bearing occurrences.
+        for (Long eventId : futureIds) {
+            var row = events.findOneByIdAndClanId(eventId, clanId).orElse(null);
+            if (row == null || row.getStartTime() == null || !row.getStartTime().isAfter(now)
+                    || row.getStatus() != EventStatus.DRAFT || row.getRecurrenceIndex() == null
+                    || row.getRelatedMember() != null || row.getLocation() != null || row.getResponsibleUser() != null
+                    || !java.util.Objects.equals(row.getName(), entity.getName())
+                    || !java.util.Objects.equals(row.getDescription(), entity.getDescription())
+                    || row.getType() != entity.getEventType()) {
+                preserved++;
+                continue;
+            }
+            var slots = schedule.next(row.getRecurrenceIndex(), RecurrenceSchedule.LAST_DATE).slots();
+            if (slots.isEmpty() || slots.get(0).index() != row.getRecurrenceIndex()) {
+                preserved++;
+                continue;
+            }
+            var oldStart = slots.get(0).date().atTime(entity.getStartTimeOfDay());
+            var oldEnd = entity.getDurationMinutes() == null ? null : oldStart.plusMinutes(entity.getDurationMinutes());
+            var newStart = slots.get(0).date().atTime(time);
+            if (!oldStart.equals(row.getStartTime()) || !java.util.Objects.equals(oldEnd, row.getEndTime())
+                    || !newStart.isAfter(now) || events.countDonations(eventId) != 0
+                    || events.countNotificationRules(eventId) != 0 || events.countMedia(eventId) != 0
+                    || financePlans.existsByEventId(eventId)) {
+                preserved++;
+                continue;
+            }
+            row.setName(name);
+            row.setDescription(description);
+            row.setStartTime(newStart);
+            row.setEndTime(durationMinutes == null ? null : newStart.plusMinutes(durationMinutes));
+            row.setUpdatedAt(BusinessTime.nowUtc());
+            updated++;
+        }
+        entity.setName(name);
+        entity.setDescription(description);
+        entity.setStartTimeOfDay(time);
+        entity.setDurationMinutes(durationMinutes);
+        entity.setUpdatedAt(BusinessTime.nowUtc());
+        events.flush();
+        series.saveAndFlush(entity);
+        return new RecurrenceResponse.FutureEdit(RecurrenceResponse.from(entity), updated, preserved);
     }
 
     @Override

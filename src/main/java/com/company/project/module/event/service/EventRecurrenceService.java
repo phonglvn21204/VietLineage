@@ -11,5 +11,7 @@ public interface EventRecurrenceService {
     RecurrenceResponse.Generation create(Long callerId, Long clanId, RecurrenceRequest request);
     PageResponse<RecurrenceResponse> list(Long callerId, Long clanId, int page, int size);
     RecurrenceResponse.Generation generate(Long callerId, Long clanId, Long id, long version, LocalDate through);
+    RecurrenceResponse.FutureEdit editFuture(Long callerId, Long clanId, Long id, long version,
+            String name, String description, java.time.LocalTime time, Integer durationMinutes);
     RecurrenceResponse stop(Long callerId, Long clanId, Long id, long version);
 }

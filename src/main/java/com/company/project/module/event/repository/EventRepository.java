@@ -39,6 +39,11 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventReadRe
             @Param("keys") Collection<String> keys,
             @Param("memberIds") Collection<Long> memberIds);
 
+    @Query("select e.id from Event e where e.clan.id = :clanId and e.recurrenceSeries.id = :seriesId "
+            + "and e.startTime > :now order by e.id")
+    List<Long> futureRecurrenceIds(@Param("clanId") Long clanId, @Param("seriesId") Long seriesId,
+            @Param("now") java.time.LocalDateTime now, org.springframework.data.domain.Pageable page);
+
     Optional<Event> findByIdAndClanId(Long id, Long clanId);
 
     boolean existsByIdAndClanId(Long id, Long clanId);
