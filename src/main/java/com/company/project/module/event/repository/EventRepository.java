@@ -7,8 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Restricts location deletion while events reference the location.
@@ -24,6 +25,19 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventReadRe
             + "order by e.id")
     List<Long> findOccurrenceIds(@Param("key") String key, @Param("memberId") Long memberId,
             @Param("year") int year, @Param("leap") boolean leap);
+
+    @Query("select e from Event e "
+            + "left join fetch e.relatedMember m "
+            + "left join fetch m.familyTree t "
+            + "left join fetch t.clan tc "
+            + "left join fetch e.location l "
+            + "left join fetch l.clan lc "
+            + "where e.clan.id = :clanId "
+            + "and (e.occurrenceKey in :keys or (e.relatedMember.id in :memberIds and e.occurrenceYear is not null)) "
+            + "order by e.id")
+    List<Event> findOccurrenceCandidates(@Param("clanId") Long clanId,
+            @Param("keys") Collection<String> keys,
+            @Param("memberIds") Collection<Long> memberIds);
 
     Optional<Event> findByIdAndClanId(Long id, Long clanId);
 

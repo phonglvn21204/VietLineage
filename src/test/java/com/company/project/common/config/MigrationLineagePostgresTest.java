@@ -61,6 +61,29 @@ class MigrationLineagePostgresTest {
         verifyOptionalSenderMigration("local-donation-fresh-upgrades", "35", "36");
     }
 
+    @Test
+    void eventRecurrenceAndExcelUpgradesEveryHistoryWithoutChangingAppliedRows() {
+        verifyRecurrenceAndExcelMigration("migration", "46", "47");
+        verifyRecurrenceAndExcelMigration("local-donation-migration", "46", "47");
+        verifyRecurrenceAndExcelMigration("committee-local-migration", "46", "47");
+        verifyRecurrenceAndExcelMigration("fresh-upgrades", "42", "43");
+        verifyRecurrenceAndExcelMigration("local-donation-fresh-upgrades", "43", "44");
+    }
+
+    private void verifyRecurrenceAndExcelMigration(String location, String previous, String target) {
+        var source = database();
+        flyway(source, location, previous).migrate();
+        var before = history(source);
+        var jdbc = new JdbcTemplate(source);
+        assertThat(jdbc.queryForObject("select to_regclass('public.event_recurrence_series')::text", String.class)).isNull();
+        assertThat(jdbc.queryForObject("select to_regclass('public.genealogy_excel_imports')::text", String.class)).isNull();
+        assertThat(flyway(source, location, target).migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(history(source).subList(0, before.size())).isEqualTo(before);
+        assertThat(jdbc.queryForObject("select to_regclass('public.event_recurrence_series')::text", String.class)).isNotNull();
+        assertThat(jdbc.queryForObject("select to_regclass('public.genealogy_excel_imports')::text", String.class)).isNotNull();
+        flyway(source, location, target).validate();
+    }
+
     private void verifyOptionalSenderMigration(String location, String previous, String target) {
         var source = database();
         flyway(source, location, previous).migrate();
