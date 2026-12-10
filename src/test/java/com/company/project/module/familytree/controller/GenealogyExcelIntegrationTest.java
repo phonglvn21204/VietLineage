@@ -5,6 +5,7 @@ import com.company.project.module.familytree.support.GenealogyExcelWorkbook;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,6 +45,36 @@ class GenealogyExcelIntegrationTest extends EventIntegrationFixture {
         assertThat(json.readTree(first.getResponse().getContentAsString()).path("data"))
                 .isEqualTo(json.readTree(second.getResponse().getContentAsString()).path("data"));
         assertThat(members.countByFamilyTreeClanId(clan.getId())).isEqualTo(before + 1);
+    }
+
+    @Test
+    void exportedWorkbookCanBePreviewedAndConfirmedInAnEmptyDifferentClan() throws Exception {
+        // Use a separate target clan to preserve clan-wide duplicate protection.
+        var targetClan = newClan(owner);
+        var targetTree = newTree(targetClan);
+        String target = "/api/v1/family-trees/" + targetTree.getId() + "/excel";
+        var exported = mvc.perform(get(treeBase() + "/excel/export")
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andReturn();
+        var fileData = json.readTree(exported.getResponse().getContentAsString()).path("data");
+        byte[] bytes = Base64.getDecoder().decode(fileData.path("base64").asText());
+        var file = new MockMultipartFile("file", fileData.path("filename").asText(),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bytes);
+        assertThat(members.countByFamilyTreeClanId(targetClan.getId())).isZero();
+        var previewResponse = mvc.perform(multipart(target + "/preview").file(file)
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andReturn();
+        var preview = json.readTree(previewResponse.getResponse().getContentAsString()).path("data");
+        assertThat(preview.path("members").intValue()).isEqualTo(1);
+        assertThat(members.countByFamilyTreeClanId(targetClan.getId())).isZero();
+        mvc.perform(multipart(target + "/confirm").file(file)
+                        .param("expectedTreeVersion", preview.path("treeVersion").asText())
+                        .param("previewHash", preview.path("previewHash").asText())
+                        .param("idempotencyKey", "synthetic-export-roundtrip-1")
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk());
+        assertThat(members.countByFamilyTreeClanId(targetClan.getId())).isEqualTo(1);
+        assertThat(members.countByFamilyTreeClanId(clan.getId())).isEqualTo(1);
     }
 
     @Test

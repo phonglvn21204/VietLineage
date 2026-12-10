@@ -24,6 +24,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -32,6 +33,8 @@ import java.util.Map;
 import java.util.HashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class EventAnniversaryIntegrationTest extends EventIntegrationFixture {
     @Autowired
@@ -314,11 +317,21 @@ class EventAnniversaryIntegrationTest extends EventIntegrationFixture {
         assertThat(memRow.path("eventId").isNull() || memRow.path("eventId").isMissingNode()).isTrue();
 
         // Vietnamese search (diacritic & đ/Đ folding) + range + pagination.
-        String search = "dang%20van";
-        JsonNode searched = send(reader, "GET", directory + "?year=2024&search=" + search
-                + "&from=2024-02-01&to=2024-02-29", null, 200).path("data");
+        // MockMvc String URI templates encode percent signs again. Pass the already-encoded
+        // HTTP URI directly, and separately exercise the decoded servlet parameter path.
+        var encoded = mvc.perform(get(URI.create(directory
+                        + "?year=2024&search=dang%20van&from=2024-02-01&to=2024-02-29"))
+                        .header("Authorization", bearer(reader)))
+                .andExpect(status().isOk()).andReturn();
+        JsonNode searched = json.readTree(encoded.getResponse().getContentAsString(StandardCharsets.UTF_8)).path("data");
         assertThat(searched.path("totalElements").longValue()).isEqualTo(1);
         assertThat(searched.at("/content/0/fullName").asText()).isEqualTo("Đặng Văn Nguyên");
+        var decoded = mvc.perform(get(directory).param("year", "2024").param("search", "dang van")
+                        .param("from", "2024-02-01").param("to", "2024-02-29")
+                        .header("Authorization", bearer(reader)))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(json.readTree(decoded.getResponse().getContentAsString(StandardCharsets.UTF_8)).path("data"))
+                .isEqualTo(searched);
 
         JsonNode page1 = send(manager, "GET", directory + "?year=2023&page=1&size=2", null, 200).path("data");
         assertThat(page1.path("totalElements").longValue()).isEqualTo(3);

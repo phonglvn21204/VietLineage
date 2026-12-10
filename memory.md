@@ -1,5 +1,8 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-10 (QA fix Excel runtime: quản lý commons-io 2.16.1 và commons-compress 1.26.2 tương ứng POI 5.3.0; regression export→preview→confirm sang clan test khác; sửa cách gửi query encoded trong test ngày giỗ và kiểm cả URI lẫn servlet param).
+> QA do người dùng báo tại BE 4c64c03 / FE 40ebfef: compile PASS, H2 3066/3076 PASS, PostgreSQL 13/13 PASS (5 lineage); lỗi Excel NoSuchMethodError BoundedInputStream.builder với commons-io 2.14.0. Không đổi migration hoặc ACL. Bản sửa này chưa chạy Maven; cần retest dependency tree, Excel và ngày giỗ. Các lỗi H2 khác cần báo cáo chi tiết; chưa xác minh baseline. Không deploy/merge.
+
 > Cập nhật lần cuối: 2026-12-10 (thêm edit-future giới hạn vào tên/mô tả/giờ/thời lượng, giữ sự kiện đã sửa, công bố hoặc có phụ thuộc; chưa chạy test). Quy tắc lịch lặp không đổi tại chỗ; chưa có idempotency tạo chuỗi hay lịch tự động. Xem docs/event-recurrence-api.md.
 
 > Cập nhật lần cuối: 2026-12-10 (Excel v1: export/template, preview/confirm append-only, ledger và test nguồn; chưa chạy Maven/PostgreSQL). Xem docs/genealogy-excel-api.md về giới hạn và các điều chưa hỗ trợ. Không deploy/merge main.
