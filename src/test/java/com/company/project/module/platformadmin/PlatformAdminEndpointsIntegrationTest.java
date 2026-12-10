@@ -16,6 +16,7 @@ import com.company.project.module.subscription.repository.SubscriptionPaymentEve
 import com.company.project.module.subscription.repository.SubscriptionRepository;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.PlatformRole;
+import com.company.project.module.user.enums.UserStatus;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -251,8 +252,13 @@ class PlatformAdminEndpointsIntegrationTest extends EventIntegrationFixture {
 
     @Test
     void statsOverviewAggregatesScopesAndKeepsReadsIdle() throws Exception {
+        // Explicitly cover an inactive platform administrator even when run in isolation.
+        User inactiveAdmin = platformAdmin();
+        inactiveAdmin.setStatus(UserStatus.INACTIVE);
+        users.saveAndFlush(inactiveAdmin);
         long adminBaseline = users.findAll().stream()
-                .filter(user -> user.getPlatformRole() == PlatformRole.PLATFORM_ADMIN).count();
+                .filter(user -> user.getPlatformRole() == PlatformRole.PLATFORM_ADMIN
+                        && user.getStatus() == UserStatus.ACTIVE).count();
         User admin = platformAdmin();
         Instant now = Instant.now();
         long pendingBaseline = orders.findAll().stream()

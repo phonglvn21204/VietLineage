@@ -458,7 +458,11 @@ class SubscriptionIntegrationTest extends EventIntegrationFixture {
     @Test
     void concurrentIpnCommitsOneReceiptPeriodAndAudit() throws Exception {
         JsonNode created = create("concurrent-ipn-key", 201);
-        String signed = notification(created.path("orderCode").asText(), "818181818", "1200000", "00", "00");
+        // This order is unrelated to restorationCreditsCanBeBoughtWithoutSubscription (818181818).
+        // Both concurrent callbacks below must still reuse one and the same signed notification.
+        String transactionNo = "818181819";
+        assertThat(subscriptionOrders.existsByProviderTransactionNo(transactionNo)).isFalse();
+        String signed = notification(created.path("orderCode").asText(), transactionNo, "1200000", "00", "00");
         CountDownLatch start = new CountDownLatch(1);
         var workers = Executors.newFixedThreadPool(2);
         try {
@@ -473,7 +477,12 @@ class SubscriptionIntegrationTest extends EventIntegrationFixture {
         }
         assertThat(paymentEvents.count()).isEqualTo(eventBaseline + 1);
         assertThat(periods.count()).isEqualTo(periodBaseline + 1);
-        assertThat(orderAudits(created.path("id").asLong())).hasSize(2);
+        long orderId = created.path("id").asLong();
+        var paidOrder = subscriptionOrders.findById(orderId).orElseThrow();
+        assertThat(paidOrder.getOrderState().name()).isEqualTo("PAID");
+        assertThat(paidOrder.getProviderTransactionNo()).isEqualTo(transactionNo);
+        assertThat(orderAudits(orderId)).hasSize(2);
+        assertAudit(orderId, "SUBSCRIPTION_PAYMENT_APPLIED", null, "PAID");
     }
 
     private String ipn(String query) throws Exception {
