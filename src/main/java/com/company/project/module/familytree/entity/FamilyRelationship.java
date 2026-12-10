@@ -38,8 +38,11 @@ import org.hibernate.annotations.ColumnDefault;
 @Entity
 @Table(
         name = "family_relationships",
-        indexes =
-                @Index(name = "idx_relationship_tree_status", columnList = "family_tree_id,status"),
+        indexes = {
+            @Index(name = "idx_relationship_tree_status", columnList = "family_tree_id,status"),
+            @Index(name = "idx_relationship_scope_from", columnList = "family_tree_id,from_member_id,status,relationship_type,id"),
+            @Index(name = "idx_relationship_scope_to", columnList = "family_tree_id,to_member_id,status,relationship_type,id")
+        },
         uniqueConstraints =
                 @UniqueConstraint(
                         name = "uk_relationship_canonical",

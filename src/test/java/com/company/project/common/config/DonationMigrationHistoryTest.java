@@ -74,9 +74,9 @@ class DonationMigrationHistoryTest {
     @Test
     void selectableHistoriesHaveExactlyOneScriptPerVersion() throws Exception {
         var resolver = new PathMatchingResourcePatternResolver();
-        Map<String, Integer> targets = Map.of("migration", 46, "committee-local-migration", 46,
+        Map<String, Integer> targets = Map.of("migration", 47, "committee-local-migration", 47,
                 "fresh-upgrades", Integer.parseInt(FreshPostgresUpgradeStrategy.TARGET),
-                "local-donation-migration", 46,
+                "local-donation-migration", 47,
                 "local-donation-fresh-upgrades", Integer.parseInt(FreshPostgresUpgradeStrategy.LOCAL_TARGET));
         for (String folder : targets.keySet()) {
             Set<Integer> versions = new HashSet<>();

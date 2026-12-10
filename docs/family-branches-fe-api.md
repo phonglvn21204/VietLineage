@@ -1,6 +1,6 @@
 # Tích hợp FE — Chi trên cây gia phả
 
-Đối chiếu controller, DTO, validator, service và projector hiện tại ngày **09/12/2026**. Các ví dụ dùng ID giả. Phạm vi tài liệu: quản lý chi và hiển thị thu gọn/mở rộng trong ứng dụng đã đăng nhập.
+Đối chiếu controller, DTO, validator, service và truy vấn phạm vi ngày **10/12/2026**. Các ví dụ dùng ID giả. Phạm vi tài liệu: quản lý chi, thu gọn/mở rộng và tải tiếp từng người trong ứng dụng đã đăng nhập.
 
 Nhập cây/chi giữa hai dòng họ dùng luồng riêng [genealogy-imports](genealogy-imports-api.md). Sau khi hoàn tất, dùng `targetTreeId/branchId` của kết quả để tải lại các API chi trong tài liệu này.
 
@@ -72,6 +72,7 @@ Base cho chi: **`/api/v1/family-trees/{treeId}`**.
 | PATCH | `/branches/{branchId}` | `FamilyBranchResponse` mới |
 | GET | `/branch-graph` | `BranchGraphResponse`, tổng quan có thu gọn chi |
 | GET | `/branches/{branchId}/graph` | `BranchGraphResponse`, mở một chi |
+| GET | `/branch-graph/members/{memberId}/expand` | `BranchGraphResponse`, lấy tiếp con/phối ngẫu theo cursor |
 
 Không có DELETE chi hoặc endpoint ghi trạng thái mở/đóng canvas. Lưu trữ/khôi phục dùng PATCH; mở/đóng là trạng thái xem của FE.
 
@@ -107,7 +108,7 @@ interface PageResponse<T> {
 | --- | --- |
 | `FamilyBranchResponse.version` | `expectedVersion` khi PATCH metadata/trạng thái chi |
 | `BranchGraphResponse.branchVersion` / `Marker.version` | Phiên bản metadata chi được phản ánh trong slice/marker; không phải phiên bản cây |
-| `BranchGraphResponse.graph.version` | So sánh độ nhất quán trước khi ghép các slice canvas của cùng cây |
+| `BranchGraphResponse.graph.version` | `expectedVersion` khi tải tiếp; kiểm tra trước khi ghép các slice canvas |
 | `FamilyBranchResponse.leadershipVersion` | `expectedVersion` khi bổ nhiệm trưởng chi |
 
 Không thay thế các phiên bản cho nhau và không tự cộng version ở client. Lấy lại từ BE sau mỗi lần ghi. Việc bổ nhiệm/chuyển chức danh cũng có thể làm `branch.version` thay đổi.
@@ -243,8 +244,12 @@ BE tự lấy `rootMemberId` của chi làm focus. Endpoint này không nhận `
 | `depth` | Mặc định 3 | Mặc định 2 | 0..20; gốc ở độ sâu 0 |
 | `maxNodes` | 500 | 500 | 1..1.000 |
 | `maxEdges` | 1.000 | 1.000 | 1..4.000 |
+| `expectedVersion` | Tùy chọn | Tùy chọn | Phiên bản **cây** đang hiển thị, không phải version chi; khác hiện tại trả 409 |
+| `afterRootId` | Mặc định 0 | Không hỗ trợ | Lấy các gốc có ID lớn hơn cursor; khi >0 bắt buộc `expectedVersion`, không gửi `focusMemberId` |
 
-Query khác allowlist bị từ chối 400, gồm `includeArchived`, `direction`, `page`, `size` trên endpoint graph. Graph không dùng phân trang hay cursor.
+Query khác allowlist bị từ chối 400, gồm `includeArchived`, `direction`, `page`, `size` trên endpoint graph. Dùng cursor theo gốc hoặc theo quan hệ bên dưới, không chia toàn bộ cây thành trang số.
+
+Mặc định cũ được giữ để tương thích. FE nên chủ động gửi `depth=2&maxNodes=200&maxEdges=400` cho desktop, giảm ngân sách trên mobile; đây là mốc khởi đầu để đo thực tế. `depth=2` là người gốc và hai thế hệ dưới gốc, không phải “đời thứ 2” của dòng họ.
 
 ### 5.3. DTO graph của chi
 
@@ -264,6 +269,18 @@ interface BranchGraphResponse {
   branchVersion: number | null;
   graph: FamilyGraphResponse; // DTO graph hiện có, các field được liệt kê bên dưới.
   branches: BranchMarker[];
+  continuations: {
+    memberId: number;
+    childrenAfterRelationshipId: number | null;
+    partnersAfterRelationshipId: number | null;
+  }[];
+  nextRootAfterId: number | null;
+  expansion: {
+    memberId: number;
+    kind: 'CHILDREN' | 'PARTNERS';
+    afterRelationshipId: number;
+    nextAfterRelationshipId: number | null;
+  } | null;
 }
 ```
 
@@ -295,7 +312,12 @@ Ví dụ **`data` rút gọn các field của node/edge** khi mở chi 14. Envel
   "branches": [
     {"branchId":14,"version":3,"name":"Chi cả","rootMemberId":120,"parentBranchId":null,"collapsed":false,"expandable":false},
     {"branchId":15,"version":0,"name":"Chi con","rootMemberId":130,"parentBranchId":14,"collapsed":true,"expandable":true}
-  ]
+  ],
+  "continuations": [
+    {"memberId":130,"childrenAfterRelationshipId":902,"partnersAfterRelationshipId":null}
+  ],
+  "nextRootAfterId": null,
+  "expansion": null
 }
 ```
 
@@ -325,9 +347,45 @@ Hành vi BE:
 - Mở chi duyệt hậu duệ từ gốc chi và dừng khi gặp gốc chi ACTIVE khác, kể cả chi không được gán `parentBranchId` dưới chi đang mở.
 - Phối ngẫu trực tiếp được thêm làm ngữ cảnh; BE không đi tiếp lên cha mẹ hay sang gia đình khác qua phối ngẫu đó.
 - Chỉ dùng hồ sơ/quan hệ được phép đọc và quan hệ ACCEPTED trong cùng cây. Hồ sơ không còn khả dụng không làm cầu nối.
-- `collapsed` nói về trạng thái của marker trong **response đó**. `expandable` cho biết còn con trực tiếp chưa nằm trong tập node đã chọn; không phải số hậu duệ hoặc quyền sửa chi.
+- `collapsed` nói về trạng thái của marker trong **response đó**. `expandable` cho biết còn quan hệ con trực tiếp chưa tải, kể cả khi node con đã có qua cha/mẹ khác; không phải số hậu duệ hoặc quyền sửa chi. `parentBranchId` trong marker chỉ có khi marker cha cũng nằm trong slice; dùng GET chi tiết để đọc phân cấp quản lý.
 - `SCOPE_COMPLETE` vẫn có thể đi cùng `hasMore=true`: slice đủ trong phạm vi hiện tại nhưng còn chi thu gọn hoặc giới hạn độ sâu. Không coi đây là toàn bộ cây.
 - Khi `limitReached=true`, hiển thị trạng thái tải giới hạn; không suy ra người/cạnh vắng mặt đã bị xóa. Có thể tăng giới hạn trong mức cho phép hoặc lấy tổng quan tại một focus cụ thể.
+
+### 5.4. Tải tiếp tại từng người hoặc gốc chi
+
+```http
+GET /api/v1/family-trees/7/branch-graph/members/130/expand?kind=CHILDREN&expectedVersion=25&afterRelationshipId=902&limit=100
+```
+
+| Query | Quy định |
+| --- | --- |
+| `kind` | `CHILDREN` mặc định: quan hệ cha/mẹ → con trực tiếp; `PARTNERS`: SPOUSE/PARTNER ở cả hai chiều |
+| `expectedVersion` | Bắt buộc, >=0, lấy từ `graph.version` của cây đang hiển thị |
+| `afterRelationshipId` | >=0, mặc định 0; lấy từ continuation/page trước, không tự suy từ node ID |
+| `limit` | Số **quan hệ**, mặc định 100, từ 1..500 |
+
+Response vẫn là `BranchGraphResponse`. Mỗi page có người đang mở và các đầu mút của tối đa `limit` quan hệ, tối đa `limit+1` node; không tự duyệt tiếp xuống cháu hay gia đình phối ngẫu. Quan hệ xếp theo ID tăng dần để phân trang ổn định, không phải thứ tự sinh hoặc thứ bậc. FE dùng dữ kiện thứ bậc hiện có để bố trí.
+
+- `continuations` chỉ chứa người còn quan hệ con/phối ngẫu chưa trả trong slice. Field cursor khác null thì hiện nút tương ứng; **0 là cursor hợp lệ**, không kiểm bằng truthiness. Không có field hoặc null nghĩa không có phần tiếp tương ứng trong phạm vi/quyền của response đó.
+- Gọi endpoint trên với `childrenAfterRelationshipId` hoặc `partnersAfterRelationshipId`. Cursor ở slice tổng quan bắt đầu ngay trước quan hệ đầu tiên bị thiếu; page có thể chứa lại cạnh đã tải ở slice khác. Luôn deduplicate bằng edge ID, không bằng cặp người vì có thể có nhiều loại/episode.
+- `expansion.nextAfterRelationshipId` khác null: tiếp tục cùng người, kind và version với cursor mới. Null: hết page của **người/kind đó**, không suy ra hết hậu duệ của các người mới nhận.
+- Continuation của người/kind đang được phân trang được tính cho phần sau page hiện tại; các người khác vẫn tính trong slice hiện tại. FE giữ cursor theo `(treeId, version, memberId, kind)` và không để response tổng quan cũ ghi đè tiến độ mới. Retry cùng request trả cùng dữ kiện nếu version/quyền giữ nguyên, không tạo dữ liệu.
+- Mở `CHILDREN` tại người gốc chi ACTIVE trả marker chi đó `collapsed=false`; các chi tại người con vẫn thu gọn. Mở `PARTNERS` không đánh dấu chi đã mở hậu duệ. Muốn mở nhiều tầng một lần vẫn dùng `/branches/{branchId}/graph?depth=2&expectedVersion=...`.
+- Người chưa thuộc chi cũng có continuation, không cần tạo chi để tải thêm. Khi focus tổng quan nằm ngay tại gốc chi, tổng quan vẫn thu gọn chi đó; dùng endpoint mở chi hoặc mở người để đi tiếp.
+- Không hỗ trợ `depth`, `maxNodes`, `maxEdges`, `page`, `size` ở endpoint expand. Không dùng endpoint này để lấy tổ tiên; việc duyệt tiếp ở đây hướng xuống con cháu và phối ngẫu trực tiếp.
+- `hasMore`/continuation không tiết lộ số người bị ẩn. Hồ sơ ẩn, lưu trữ, merged, đang xóa riêng tư/đã gỡ định danh và cạnh ngoài quyền/không ACCEPTED không xuất hiện làm đầu mút hay cầu nối.
+
+### 5.5. Tải tiếp các gốc rời nhau
+
+Tổng quan không focus có thể chứa nhiều gốc. Nếu `nextRootAfterId` khác null, gọi lại `/branch-graph?afterRootId=<cursor>&expectedVersion=<version>` với ngân sách phù hợp rồi ghép slice. Gốc là người không có cha/mẹ qua quan hệ ACCEPTED **được phép xem trong cùng cây**; không khẳng định người đó là thủy tổ lịch sử. Không gửi `afterRootId>0` cùng focus.
+
+### 5.6. Phạm vi truy vấn và giới hạn
+
+Luồng xem `branch-graph`, graph chi và expand đọc các lớp quan hệ quanh focus/gốc đã chọn bằng truy vấn giới hạn; không tải snapshot 10.000 người/40.000 cạnh, không tải sibling assertions của toàn cây. Truy vấn continuation trả tối đa một cursor mỗi loại cho mỗi người được trả về. Phối ngẫu chỉ là ngữ cảnh; cạnh nối dẫn tới người mới được giữ trước cạnh bổ sung khi chạm `maxEdges`.
+
+Đây không phải bảo đảm latency cố định: chi phí còn phụ thuộc độ rộng, độ sâu, ACL và dữ liệu thực. Danh sách metadata chi vẫn giới hạn 1.000; snapshot cho kiểm tra ghi, kinship, nhập gia phả và API graph cũ không thay đổi trong đợt này. Dữ kiện quan hệ loại khác được giữ giữa các node đã chọn trong ngân sách; expand CHILDREN/PARTNERS không phải API phân trang mọi loại dữ kiện quan hệ.
+
+Migration index mới: canonical/committee/local-donation **V47**, fresh **V43**, local-donation-fresh **V44**. Chọn đúng lineage khi triển khai; không sửa hoặc repair lịch sử đã apply.
 
 ## 6. Luồng FE đề xuất
 
@@ -335,9 +393,9 @@ Hành vi BE:
 
 1. Lấy cây đang xem để biết `treeId`/`clanId`, tải tổng quan `/branch-graph`; sidebar tải `/branches?status=ACTIVE` theo trang riêng.
 2. Vẽ `graph.nodes` và `graph.edges`. Gắn badge chi vào node có `id === marker.rootMemberId`, dùng `marker.name` làm nhãn.
-3. Khi bấm mở marker có `expandable=true`, tải `/branches/{branchId}/graph`. Giữ tổng quan hiện tại để còn thấy tổ tiên và các chi khác.
+3. Khi bấm mở marker có `expandable=true`, tải `/branches/{branchId}/graph?expectedVersion=<graph.version>`. Với người không có marker hoặc cần lấy tiếp khi chạm ngân sách, dùng continuation và endpoint expand. Giữ tổng quan hiện tại để còn thấy tổ tiên và các chi khác.
 4. Chỉ ghép khi `treeId` và `graph.version` của response mới khớp tổng quan đang hiển thị. Lệch version: bỏ các slice cũ, tải lại tổng quan và chỉ mở lại chi nếu còn hợp lệ. Không trộn node/cạnh từ hai phiên bản cây.
-5. Lưu từng slice theo `branchId`; dựng canvas bằng hợp nhất node theo `node.id`, edge theo `edge.id`. Không nối trùng người bằng tên và không tự thêm edge từ phân cấp chi.
+5. Lưu slice theo chi hoặc `(memberId,kind,cursor)` và trang gốc; dựng canvas bằng hợp nhất node theo `node.id`, edge theo `edge.id`. Không nối trùng người bằng tên và không tự thêm edge từ phân cấp chi.
 6. Khi thu gọn: bỏ slice của chi đó cùng các slice đã mở từ nó, rồi dựng lại hợp nhất các slice còn lại. Không xóa tất cả node hậu duệ trực tiếp khỏi canvas vì node có thể còn được dùng qua slice khác.
 7. Ghi nhận nguồn mở của slice tại FE (`openedFrom` hoặc quan hệ tương đương) để thu gọn cả phần mở lồng nhau. Không chỉ dựa vào `parentBranchId`, vì điểm dừng mở rộng có thể là chi khác không nằm dưới phân cấp metadata đó.
 
@@ -403,7 +461,7 @@ Không phải mọi lỗi validation/xác thực đều có `errorCode` hoặc `
 | 401 | Xử lý đăng nhập/refresh theo HTTP client chung; xóa dữ liệu nếu phiên kết thúc |
 | 403 | Dừng thao tác ghi, làm mới ngữ cảnh quyền; không coi manager/trưởng chi là owner |
 | 404 | Cây/chi/người không tồn tại hoặc không còn được phép đọc; bỏ dữ liệu cũ tương ứng, không hiển thị lại từ cache |
-| 409 `VERSION_CONFLICT` | GET chi tiết mới; đối chiếu trước khi gửi lại bản nháp |
+| 409 `VERSION_CONFLICT` | Khi ghi: đọc chi tiết mới và đối chiếu bản nháp. Khi tải tiếp: bỏ cursor/slice cũ, tải tổng quan mới; không tự thay version rồi tiếp tục cursor cũ |
 | 409 `BRANCH_CYCLE` | Chi không được tự làm cha hoặc tạo vòng lặp |
 | 409 `BRANCH_ROOT_ALREADY_USED` | Người đã neo chi khác, kể cả chi ARCHIVED; chọn/bỏ gốc khác |
 | 409 `BRANCH_ROOT_NOT_DESCENDANT` | Gốc chi con không có đường cha/mẹ–con ACCEPTED từ gốc chi cha; kiểm dữ kiện hoặc bỏ phân cấp |
@@ -424,19 +482,24 @@ Không phải mọi lỗi validation/xác thực đều có `errorCode` hoặc `
 - Thành viên/manager chỉ được đọc theo quyền; dữ liệu bị ẩn và count phân trang không bị khôi phục từ cache.
 - Bổ nhiệm dùng `User.id` và `leadershipVersion`, xử lý body rỗng 204, không bật quyền sửa cây cho trưởng chi.
 - `hasMore`, `limitReached` và `completeness` hiển thị đúng phạm vi, không báo “đã tải toàn bộ cây” chỉ vì `SCOPE_COMPLETE`.
+- Mở tiếp một người nhiều trang: giữ mọi cạnh, không nhân đôi node; cursor 0 hoạt động; null kết thúc đúng người/kind.
+- Người con đã có qua cha/mẹ khác vẫn nhận đủ cạnh còn thiếu; root pagination không bỏ gốc rời nhau.
+- Cursor cũ gặp 409 phải bỏ cả slice/cursor; request bị thu hồi quyền không khôi phục dữ liệu từ cache.
 
 ## 10. Trạng thái triển khai và nguồn đối chiếu
 
-Tài liệu này mô tả code BE hiện có, không thêm endpoint hoặc triển khai UI. Migration nhánh branch là legacy V44 / fresh V40 / local-fresh V41; các field chức danh được thêm ở kế nhiệm legacy V45 / fresh V41 / local-fresh V42. Trước khi FE dùng đủ DTO mới, BE và schema phải đồng bộ đúng lịch sử. Phiên triển khai BE trước chưa áp migration lên DB đang dùng; lượt cập nhật tài liệu này không kiểm tra lại DB đang chạy.
+Đợt 10/12 bổ sung BE mở tiếp theo người, root cursor, continuation và truy vấn phạm vi; chưa triển khai UI. Migration tạo chi là legacy V44 / fresh V40 / local-fresh V41; chức danh là legacy V45 / fresh V41 / local-fresh V42; index truy vấn mới là legacy V47 / fresh V43 / local-fresh V44. Trước khi FE dùng DTO mới, triển khai BE và schema theo đúng lineage. Chưa áp migration lên DB vận hành trong đợt này.
 
 Đã đối chiếu với:
 
 - [FamilyBranchController](../src/main/java/com/company/project/module/familytree/controller/FamilyBranchController.java)
 - [BranchInput](../src/main/java/com/company/project/module/familytree/validator/BranchInput.java)
 - [FamilyBranchServiceImpl](../src/main/java/com/company/project/module/familytree/service/impl/FamilyBranchServiceImpl.java)
-- [BranchGraphProjector](../src/main/java/com/company/project/module/familytree/support/BranchGraphProjector.java)
+- [BranchGraphReader](../src/main/java/com/company/project/module/familytree/support/BranchGraphReader.java)
+- [BranchGraphRepository](../src/main/java/com/company/project/module/familytree/repository/BranchGraphRepository.java)
 - [FamilyGraphResponse](../src/main/java/com/company/project/module/familytree/dto/response/FamilyGraphResponse.java)
 - [FamilyBranchIntegrationTest](../src/test/java/com/company/project/module/familytree/controller/FamilyBranchIntegrationTest.java)
+- [BranchGraphContinuationIntegrationTest](../src/test/java/com/company/project/module/familytree/controller/BranchGraphContinuationIntegrationTest.java)
 - [SuccessionController](../src/main/java/com/company/project/module/clan/controller/SuccessionController.java)
 
 Tham khảo thêm [hợp đồng hồ sơ dòng họ và chi](clan-heritage-and-tree-branches-api.md), [chuyển giao quyền dự phòng](clan-succession-api.md). Kết quả build/runtime gần nhất ghi ở `memory.md`; lượt cập nhật tài liệu này chỉ đối chiếu source và kiểm tra ví dụ, không chạy lại Maven hoặc smoke UI.
