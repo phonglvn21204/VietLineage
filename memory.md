@@ -1,5 +1,7 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-10 (Excel v1: export/template, preview/confirm append-only, ledger và test nguồn; chưa chạy Maven/PostgreSQL). Xem docs/genealogy-excel-api.md về giới hạn và các điều chưa hỗ trợ. Không deploy/merge main.
+
 > Cập nhật lần cuối: 2026-12-10 (thêm API nghiệp vụ lịch lặp cơ bản, tính slot và test nguồn; chưa chạy Maven). Xem docs/event-recurrence-api.md. Chưa hỗ trợ sửa cả chuỗi tương lai, scheduler, retry tạo chuỗi, template reference lifecycle và Excel; không deploy/merge main.
 
 > Cập nhật lần cuối: 2026-12-10 (Đồng bộ main dc75955 vào feat/event-recurrence-anniversaries, giữ WIP 410b0c1.)
