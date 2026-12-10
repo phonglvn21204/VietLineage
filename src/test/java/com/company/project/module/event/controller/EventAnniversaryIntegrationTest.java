@@ -6,6 +6,7 @@ import com.company.project.module.familytree.entity.GenealogyDate;
 import com.company.project.module.familytree.enums.DatePrecision;
 import com.company.project.module.familytree.enums.DateQualifier;
 import com.company.project.module.familytree.enums.GenealogyCalendar;
+import com.company.project.module.familytree.enums.GenealogyVisibility;
 import com.company.project.module.familytree.enums.LifeStatus;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
@@ -97,6 +98,41 @@ class EventAnniversaryIntegrationTest extends EventIntegrationFixture {
     @ValueSource(strings = {"", "?year=1899", "?year=2099", "?year=2024&year=2025", "?year=2024&rawText=x"})
     void queryIsStrict(String suffix) throws Exception {
         send(owner, "GET", anniversary + suffix, null, 400);
+    }
+
+    @Test
+    void directoryShowsOnlyVisibleDeceasedProfilesAndDoesNotLeakDraftEventIds() throws Exception {
+        tx(() -> {
+            var profile = members.findById(member.getId()).orElseThrow();
+            profile.setLifeStatus(LifeStatus.DECEASED);
+            profile.setVisibility(GenealogyVisibility.MEMBERS_ONLY);
+        });
+        String directory = "/api/v1/clans/" + clan.getId() + "/anniversaries";
+        String query = "?year=2024&month=2&search=synthetic&page=0&size=1";
+        JsonNode initial = send(reader, "GET", directory + query, null, 200).path("data");
+        assertThat(initial.path("totalElements").longValue()).isEqualTo(1);
+        assertThat(initial.at("/content/0/memberId").longValue()).isEqualTo(member.getId());
+        assertThat(initial.at("/content/0/solarDate").asText()).isEqualTo("2024-02-10");
+        long eventId = send(owner, "POST", anniversary, body(), 200).at("/data/0/id").longValue();
+        JsonNode managed = send(owner, "GET", directory + query, null, 200).at("/data/content/0");
+        assertThat(managed.path("eventId").longValue()).isEqualTo(eventId);
+        assertThat(managed.path("creationStatus").asText()).isEqualTo("CREATED");
+        JsonNode read = send(reader, "GET", directory + query, null, 200).at("/data/content/0");
+        assertThat(read.path("eventId").isNull() || read.path("eventId").isMissingNode()).isTrue();
+        assertThat(read.path("creationStatus").asText()).isEqualTo("NOT_VISIBLE_OR_NOT_CREATED");
+        tx(() -> members.findById(member.getId()).orElseThrow().setVisibility(GenealogyVisibility.RESTRICTED));
+        assertThat(send(reader, "GET", directory + query, null, 200).at("/data/totalElements").longValue()).isZero();
+        assertThat(send(owner, "GET", directory + query, null, 200).at("/data/totalElements").longValue()).isEqualTo(1);
+        send(newUser(), "GET", directory + query, null, 404);
+        tx(() -> members.findById(member.getId()).orElseThrow().setLifeStatus(LifeStatus.ALIVE));
+        assertThat(send(owner, "GET", directory + query, null, 200).at("/data/totalElements").longValue()).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "?year=2024&month=13", "?year=2024&size=101", "?year=2024&from=2024-02-30&to=2024-03-01",
+            "?year=2024&from=2024-01-01", "?year=2024&year=2025"})
+    void directoryValidatesQuery(String query) throws Exception {
+        send(owner, "GET", "/api/v1/clans/" + clan.getId() + "/anniversaries" + query, null, 400);
     }
 
     @Test
