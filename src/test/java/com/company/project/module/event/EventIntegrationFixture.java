@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -120,7 +121,7 @@ public abstract class EventIntegrationFixture extends GenealogyTestFixture {
             req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
         }
         MvcResult result = mvc.perform(req).andReturn();
-        String raw = result.getResponse().getContentAsString();
+        String raw = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
         JsonNode parsed = raw.isEmpty() ? json.nullNode() : json.readTree(raw);
         if (url.startsWith(base)) {
             assertThat(result.getResponse().getHeader("Cache-Control")).contains("no-store");

@@ -186,7 +186,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43})
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44})
     void onlyExactOrderedFreshPrefixesThroughCurrentTargetAreAccepted(int prefix) throws Exception {
         history(prefix, false);
         strategy().migrate(flyway);
@@ -202,7 +202,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44})
+    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45})
     void localHistoryRequiresExplicitProfileAndExactPrefixes(int prefix) throws Exception {
         environment.setActiveProfiles("postgres", "postgres-fresh-upgrade", FreshPostgresUpgradeStrategy.LOCAL_PROFILE);
         when(config.getLocations()).thenReturn(new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
@@ -253,7 +253,7 @@ class FreshPostgresUpgradeStrategyTest {
             "V32__expanded_kinship_terms.sql", "V33__donation_campaign_notices.sql",
             "V34__platform_daily_stats.sql", "V35__sandbox_payment_optional_sender.sql",
             "V36__standalone_restoration_quota.sql", "V37__single_clan_administrator.sql",
-            "V38__refund_recipient_confirmation.sql", "V39__clan_heritage_profile.sql", "V40__family_branches.sql", "V41__clan_succession.sql", "V42__genealogy_imports.sql", "V43__branch_graph_scope_indexes.sql"};
+            "V38__refund_recipient_confirmation.sql", "V39__clan_heritage_profile.sql", "V40__family_branches.sql", "V41__clan_succession.sql", "V42__genealogy_imports.sql", "V43__branch_graph_scope_indexes.sql", "V44__event_recurrence_and_excel.sql"};
         if (Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE)) {
             scripts = new String[]{FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
                 FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
@@ -273,7 +273,7 @@ class FreshPostgresUpgradeStrategyTest {
                 "V33__expanded_kinship_terms.sql", "V34__donation_campaign_notices.sql",
                 "V35__platform_daily_stats.sql", "V36__sandbox_payment_optional_sender.sql",
                 "V37__standalone_restoration_quota.sql", "V38__single_clan_administrator.sql",
-                "V39__refund_recipient_confirmation.sql", "V40__clan_heritage_profile.sql", "V41__family_branches.sql", "V42__clan_succession.sql", "V43__genealogy_imports.sql", "V44__branch_graph_scope_indexes.sql"};
+                "V39__refund_recipient_confirmation.sql", "V40__clan_heritage_profile.sql", "V41__family_branches.sql", "V42__clan_succession.sql", "V43__genealogy_imports.sql", "V44__branch_graph_scope_indexes.sql", "V45__event_recurrence_and_excel.sql"};
         }
         final String[] expectedScripts = scripts;
         int[] position = {-1};

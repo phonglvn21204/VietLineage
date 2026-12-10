@@ -41,13 +41,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "events", uniqueConstraints = @UniqueConstraint(
-        name = "uk_events_occurrence_key", columnNames = "occurrence_key"))
+@Table(name = "events", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_events_occurrence_key", columnNames = "occurrence_key"),
+        @UniqueConstraint(name = "uk_events_recurrence_occurrence_key", columnNames = "recurrence_occurrence_key")
+})
 @Checks({
         @Check(name = "ck_event_occurrence_metadata", constraints =
                 "(occurrence_key is null and occurrence_year is null and occurrence_leap_month is null) or "
                 + "(occurrence_key is not null and occurrence_year is not null and occurrence_year between 1900 and 2098 "
                 + "and occurrence_leap_month is not null)"),
+        @Check(name = "ck_events_recurrence_metadata", constraints =
+                "(recurrence_series_id is null and recurrence_index is null and recurrence_occurrence_key is null) or "
+                + "(recurrence_series_id is not null and recurrence_index is not null and recurrence_index >= 0 "
+                + "and recurrence_occurrence_key is not null)"),
         @Check(name = "ck_events_type",
                 constraints = "event_type in ('MEMORIAL','CLAN_MEETING','CLAN_ACTIVITY','OTHER')"),
         @Check(name = "ck_events_status", constraints = "status in ('DRAFT','PUBLISHED','CANCELLED')"),
@@ -123,6 +129,16 @@ public class Event extends BaseEntity {
     private Integer occurrenceYear;
 
     private Boolean occurrenceLeapMonth;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "recurrence_series_id")
+    private EventRecurrenceSeries recurrenceSeries;
+
+    @Column(name = "recurrence_index")
+    private Integer recurrenceIndex;
+
+    @Column(name = "recurrence_occurrence_key", length = 120)
+    private String recurrenceOccurrenceKey;
 
     @Builder.Default
     @OneToMany(mappedBy = "event", fetch = FetchType.LAZY)

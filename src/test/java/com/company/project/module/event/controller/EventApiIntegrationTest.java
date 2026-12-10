@@ -216,7 +216,7 @@ class EventApiIntegrationTest extends GenealogyTestFixture {
 
     @ParameterizedTest
     @EnumSource(value = ClanRoleType.class, names = {"CLAN_ADMINISTRATOR", "CLAN_MANAGER"})
-    void roleLabelAndOrganizerDoNotGrantOwnerPermission(ClanRoleType roleType) throws Exception {
+    void persistedActiveManagerCanManageButAdministratorAndOrganizerAloneCannot(ClanRoleType roleType) throws Exception {
         ClanRole role = roles.saveAndFlush(ClanRole.builder().clan(clan).name("Synthetic role").code(roleType).build());
         var membership = memberships.findByUserIdAndClanId(reader.getId(), clan.getId()).orElseThrow();
         membership.setRole(role);
@@ -224,8 +224,17 @@ class EventApiIntegrationTest extends GenealogyTestFixture {
         Event event = event(clan, EventStatus.DRAFT, MARKER, START);
         event.setOrganizer(reader);
         event = events.saveAndFlush(event);
-        error(reader, "POST", path(event) + "/publish", version(event.getVersion()), 403, "ACCESS_DENIED");
-        error(reader, "GET", path(event), null, 404, "RESOURCE_NOT_FOUND");
+        if (roleType == ClanRoleType.CLAN_MANAGER) {
+            // Management is granted by the persisted active membership, not organizer identity.
+            assertThat(send(reader, "GET", path(event), null, 200).at("/data/status").asText())
+                    .isEqualTo("DRAFT");
+            assertThat(send(reader, "POST", path(event) + "/publish", version(event.getVersion()), 200)
+                    .at("/data/status").asText()).isEqualTo("PUBLISHED");
+        } else {
+            error(reader, "POST", path(event) + "/publish", version(event.getVersion()), 403, "ACCESS_DENIED");
+            error(reader, "GET", path(event), null, 404, "RESOURCE_NOT_FOUND");
+            unchanged(event);
+        }
     }
 
     @Test
