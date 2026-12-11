@@ -1,6 +1,8 @@
 package com.company.project.module.media.controller;
 
 import com.company.project.common.response.ApiResponse;
+import com.company.project.module.media.dto.request.AlbumBranchRequest;
+import com.company.project.module.media.validator.MediaPageValidator;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.media.dto.request.CreateMediaAlbumRequest;
 import com.company.project.module.media.dto.request.UpdateMediaAlbumRequest;
@@ -10,9 +12,7 @@ import com.company.project.module.media.service.MediaAlbumService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,10 +45,12 @@ public class ClanMediaAlbumController {
     public ApiResponse<PageResponse<MediaAlbumResponse>> list(
             @PathVariable Long clanId,
             @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long branchId,
+            @RequestParam(defaultValue = "false") boolean unassigned,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        return ApiResponse.success(mediaAlbumService.getAlbums(clanId, keyword, pageable));
+        Pageable pageable = MediaPageValidator.page(page, size);
+        return ApiResponse.success(mediaAlbumService.getAlbums(clanId, keyword, branchId, unassigned, pageable));
     }
 
     @GetMapping("/{albumId}")
@@ -57,7 +59,7 @@ public class ClanMediaAlbumController {
             @PathVariable Long albumId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        Pageable assetPageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable assetPageable = MediaPageValidator.page(page, size);
         return ApiResponse.success(mediaAlbumService.getAlbum(clanId, albumId, assetPageable));
     }
 
@@ -67,6 +69,12 @@ public class ClanMediaAlbumController {
             @PathVariable Long albumId,
             @Valid @RequestBody UpdateMediaAlbumRequest request) {
         return ApiResponse.success(mediaAlbumService.updateAlbum(clanId, albumId, request));
+    }
+
+    @PutMapping("/{albumId}/branch")
+    public ApiResponse<MediaAlbumResponse> assignBranch(@PathVariable Long clanId,
+            @PathVariable Long albumId, @Valid @RequestBody AlbumBranchRequest request) {
+        return ApiResponse.success(mediaAlbumService.assignBranch(clanId, albumId, request.branchId()));
     }
 
     @DeleteMapping("/{albumId}")

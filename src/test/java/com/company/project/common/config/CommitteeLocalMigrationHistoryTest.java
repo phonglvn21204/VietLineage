@@ -62,7 +62,7 @@ class CommitteeLocalMigrationHistoryTest {
                 assertThat(payload).as(name).isEqualTo(sql("migration/V25__event_responsible_user.sql").stripTrailing());
             }
         }
-        assertThat(versions).containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, 48).boxed().toList());
+        assertThat(versions).containsExactlyInAnyOrderElementsOf(IntStream.rangeClosed(1, 49).boxed().toList());
     }
 
     private String sql(String path) throws Exception {

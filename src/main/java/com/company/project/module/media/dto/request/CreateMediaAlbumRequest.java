@@ -1,6 +1,7 @@
 package com.company.project.module.media.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -24,4 +25,7 @@ public class CreateMediaAlbumRequest {
 
     @Size(max = 255, message = "Cover URL must not exceed 255 characters")
     private String coverUrl;
+
+    @Positive
+    private Long branchId;
 }

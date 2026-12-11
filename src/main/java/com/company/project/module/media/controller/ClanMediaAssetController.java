@@ -1,6 +1,7 @@
 package com.company.project.module.media.controller;
 
 import com.company.project.common.response.ApiResponse;
+import com.company.project.module.media.validator.MediaPageValidator;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.media.dto.request.CreateMediaAssetRequest;
 import com.company.project.module.media.dto.request.UpdateMediaAssetRequest;
@@ -11,9 +12,7 @@ import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,7 +48,7 @@ public class ClanMediaAssetController {
             @RequestParam(required = false) MediaType mediaType,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = MediaPageValidator.page(page, size);
         return ApiResponse.success(mediaAssetService.getAssets(clanId, albumId, mediaType, pageable));
     }
 
@@ -107,7 +106,7 @@ public class ClanMediaAssetController {
             @PathVariable Long memberId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Pageable pageable = MediaPageValidator.page(page, size);
         return ApiResponse.success(mediaAssetService.getMemberAssets(clanId, memberId, pageable));
     }
 }

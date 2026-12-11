@@ -503,3 +503,12 @@ Không phải mọi lỗi validation/xác thực đều có `errorCode` hoặc `
 - [SuccessionController](../src/main/java/com/company/project/module/clan/controller/SuccessionController.java)
 
 Tham khảo thêm [hợp đồng hồ sơ dòng họ và chi](clan-heritage-and-tree-branches-api.md), [chuyển giao quyền dự phòng](clan-succession-api.md). Kết quả build/runtime gần nhất ghi ở `memory.md`; lượt cập nhật tài liệu này chỉ đối chiếu source và kiểm tra ví dụ, không chạy lại Maven hoặc smoke UI.
+
+
+## 11. Album theo chi (11/12/2026)
+
+Album là phân loại trong cùng dòng họ, không mở thêm quyền media của trưởng chi.
+Xem [hợp đồng album theo chi và quyền đọc tư liệu](media-branch-fe-api.md): `branchId` khi tạo,
+`PUT /clans/{clanId}/media-albums/{albumId}/branch` để gán/gỡ,
+`GET /clans/{clanId}/media-albums?branchId=...` hoặc `unassigned=true` để lọc.
+Chi lưu trữ giữ album; album cũ chưa phân chi. Tư liệu vẫn chịu quyền hồ sơ liên quan.
