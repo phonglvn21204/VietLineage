@@ -56,6 +56,16 @@ public class MediaAuthorization {
         return clan;
     }
 
+    public Clan lockForMember(Long clanId) {
+        clanRepository.lockId(clanId).orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        return requireMember(clanId);
+    }
+
+    public Clan lockForAlbumManage(Long clanId) {
+        clanRepository.lockId(clanId).orElseThrow(() -> new ResourceNotFoundException("Clan", clanId));
+        return requireAlbumManage(clanId);
+    }
+
     public Clan requireAlbumManage(Long clanId) {
         Clan clan = requireClan(clanId);
         Long currentUserId = callerId();

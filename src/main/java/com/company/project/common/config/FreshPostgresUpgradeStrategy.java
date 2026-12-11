@@ -48,10 +48,10 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
     public static final String SELECTION_SCRIPT = "V26__website_selection.sql";
     public static final String POST_MEDIA_SCRIPT = "V27__website_post_media.sql";
     public static final String REVIEW_SCRIPT = "V28__report_owner_manager_review.sql";
-    public static final String TARGET = "44";
+    public static final String TARGET = "45";
     public static final String LOCAL_PROFILE = "postgres-donation-local";
     public static final String LOCAL_UPGRADE_LOCATION = "classpath:db/local-donation-fresh-upgrades";
-    public static final String LOCAL_TARGET = "45";
+    public static final String LOCAL_TARGET = "46";
     private final Environment environment;
 
     @Override
@@ -104,7 +104,7 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                             "V35__platform_daily_stats.sql", "V36__sandbox_payment_optional_sender.sql",
                             "V37__standalone_restoration_quota.sql", "V38__single_clan_administrator.sql",
                             "V39__refund_recipient_confirmation.sql",
-                            "V40__clan_heritage_profile.sql", "V41__family_branches.sql", "V42__clan_succession.sql", "V43__genealogy_imports.sql", "V44__branch_graph_scope_indexes.sql", "V45__event_recurrence_and_excel.sql"));
+                            "V40__clan_heritage_profile.sql", "V41__family_branches.sql", "V42__clan_succession.sql", "V43__genealogy_imports.sql", "V44__branch_graph_scope_indexes.sql", "V45__event_recurrence_and_excel.sql", "V46__branch_media_albums.sql"));
                 } else {
                     orderedScripts.addAll(List.of(TREE_NAVIGATION_SCRIPT, SUBSCRIPTION_CANCELLATION_SCRIPT,
                             COMMITTEE_SCRIPT, DONATION_BANK_HUB_SCRIPT, SANDBOX_REFUND_SCRIPT,
@@ -116,7 +116,7 @@ public class FreshPostgresUpgradeStrategy implements FlywayMigrationStrategy {
                             "V33__donation_campaign_notices.sql", "V34__platform_daily_stats.sql",
                             "V35__sandbox_payment_optional_sender.sql", "V36__standalone_restoration_quota.sql", "V37__single_clan_administrator.sql",
                             "V38__refund_recipient_confirmation.sql",
-                            "V39__clan_heritage_profile.sql", "V40__family_branches.sql", "V41__clan_succession.sql", "V42__genealogy_imports.sql", "V43__branch_graph_scope_indexes.sql", "V44__event_recurrence_and_excel.sql"));
+                            "V39__clan_heritage_profile.sql", "V40__family_branches.sql", "V41__clan_succession.sql", "V42__genealogy_imports.sql", "V43__branch_graph_scope_indexes.sql", "V44__event_recurrence_and_excel.sql", "V45__branch_media_albums.sql"));
                 }
                 int index = 0;
                 while (rows.next()) {

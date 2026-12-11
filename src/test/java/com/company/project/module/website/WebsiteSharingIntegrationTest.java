@@ -8,6 +8,10 @@ import com.company.project.module.event.entity.Event;
 import com.company.project.module.event.enums.EventStatus;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
 import com.company.project.module.media.entity.MediaAlbum;
+import com.company.project.module.media.entity.MediaAsset;
+import static com.company.project.module.media.enums.MediaType.IMAGE;
+import com.company.project.module.media.repository.MediaAssetRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.company.project.module.media.repository.MediaAlbumRepository;
 import org.springframework.data.domain.PageRequest;
 import com.company.project.module.website.entity.AccessCode;
@@ -29,14 +33,44 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.clearInvocations;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
 class WebsiteSharingIntegrationTest extends WebsiteSharingFixture {
+    @Autowired private MediaAssetRepository assets;
     @SpyBean private AuditLogRepository audit;
     @org.springframework.beans.factory.annotation.Autowired private MediaAlbumRepository albums;
+
+    @Test
+    void sharedAlbumRechecksProfilePrivacyBeforePaging() throws Exception {
+        JsonNode website = site("PUBLIC");
+        MediaAlbum album = albums.saveAndFlush(MediaAlbum.builder().clan(clan).name("Shared fixture").build());
+        MediaAsset hidden = assets.saveAndFlush(MediaAsset.builder().album(album).uploader(owner)
+                .mediaType(IMAGE).caption("Private caption").fileUrl("https://example.test/hidden.jpg").build());
+        tx(() -> {
+            var profile = members.findById(member.getId()).orElseThrow();
+            profile.getMediaAssets().add(hidden);
+            profile.setVisibility(GenealogyVisibility.RESTRICTED);
+        });
+        send(owner, "PUT", web() + "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(), "eventIds", List.of(), "albumIds", List.of(album.getId()),
+                "guestAlbumIds", List.of(album.getId())), 200);
+        JsonNode result = guestCall("GET", "/albums/" + album.getId(), null, null, 200);
+        assertThat(result.at("/data/images/totalElements").asLong()).isZero();
+        assertThat(result.toString()).doesNotContain("Private caption", "hidden.jpg");
+        tx(() -> members.findById(member.getId()).orElseThrow().setVisibility(GenealogyVisibility.MEMBERS_ONLY));
+        assertThat(guestCall("GET", "/albums/" + album.getId(), null, null, 200)
+                .at("/data/images/totalElements").asLong()).isEqualTo(1);
+        tx(() -> members.findById(member.getId()).orElseThrow().setArchived(true));
+        assertThat(guestCall("GET", "/albums/" + album.getId(), null, null, 200)
+                .at("/data/images/totalElements").asLong()).isZero();
+        verify(storage).mediaAssetDownload(hidden.getFileUrl(), owner.getId());
+        clearInvocations(storage);
+    }
 
     @Test
     void guestTreeRequiresExplicitSelectionAndFiltersRestrictedProfiles() throws Exception {

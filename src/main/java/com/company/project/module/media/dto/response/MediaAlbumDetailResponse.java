@@ -18,6 +18,8 @@ public class MediaAlbumDetailResponse {
 
     private Long id;
     private Long clanId;
+    private Long branchId;
+    private Long treeId;
     private String name;
     private String description;
     private String coverUrl;

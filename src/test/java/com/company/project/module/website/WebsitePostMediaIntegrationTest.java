@@ -279,6 +279,23 @@ class WebsitePostMediaIntegrationTest extends EventIntegrationFixture {
                 .andReturn().getResponse().getStatus()).isEqualTo(404);
         assertThat(mvc.perform(get(guestUrl)).andReturn().getResponse().getContentAsString())
                 .doesNotContain("Secret album", "albumId");
+        tx(() -> {
+            var profile = members.findById(member.getId()).orElseThrow();
+            profile.getMediaAssets().add(publicPostPhoto);
+            profile.setArchived(true);
+        });
+        assertThat(mvc.perform(get(guestUrl + "/media/" + publicPostPhoto.getId() + "/download"))
+                .andReturn().getResponse().getStatus()).isEqualTo(404);
+        JsonNode afterArchive = json.readTree(mvc.perform(get(guestUrl))
+                .andReturn().getResponse().getContentAsString());
+        assertThat(afterArchive.at("/data/blocks").size()).isZero();
+        String managementUrl = web + "/posts/" + created.path("id").asLong();
+        assertThat(send(owner, "GET", managementUrl, null, 200).at("/data/blocks")).hasSize(1);
+        tx(() -> members.findById(member.getId()).orElseThrow().setErasurePending(true));
+        assertThat(send(owner, "GET", managementUrl, null, 200).at("/data/blocks")).isEmpty();
+        send(owner, "POST", web + "/posts", Map.of(
+                "slug", "erased-photo", "title", "Cannot attach erased profile media",
+                "blocks", List.of(Map.of("type", "IMAGE", "assetId", publicPostPhoto.getId()))), 404);
     }
 
     @Test

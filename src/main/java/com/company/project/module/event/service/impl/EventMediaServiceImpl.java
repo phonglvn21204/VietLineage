@@ -170,7 +170,8 @@ class EventMediaServiceImpl implements EventMediaService {
         new EventListRequest(page, size, null, null, null, null);
         return tx(() -> {
             Event event = readable(callerId, clanId, eventId);
-            var result = uploads.attached(eventId, memberId(event), PageRequest.of(page, size));
+            var result = uploads.attached(eventId, memberId(event),
+                    callerId.equals(event.getClan().getOwner().getId()), PageRequest.of(page, size));
             return PageResponse.from(result, result.getContent().stream().map(u -> mapper.toResponse(u.getAsset())).toList());
         });
     }
@@ -220,6 +221,9 @@ class EventMediaServiceImpl implements EventMediaService {
         Event event = readable(callerId, clanId, eventId);
         EventMediaUpload ticket = verified(event, assetId);
         attached(eventId, assetId);
+        if (!assets.isReadable(assetId, callerId.equals(event.getClan().getOwner().getId()))) {
+            throw EventAuthorization.notFound();
+        }
         return ticket.getSealedKey();
     }
 

@@ -82,7 +82,7 @@ class GuestWebsiteResourcesService implements WebsiteGuestResourcesService {
         if (!selected(website, "guestAlbumIds").contains(albumId)) throw WebsiteAuthorization.notFound();
         var album = albums.findByIdAndClanId(albumId, website.getClan().getId())
                 .orElseThrow(WebsiteAuthorization::notFound);
-        var images = assets.findByAlbumIdAndMediaType(albumId, MediaType.IMAGE, PageRequest.of(page, 24))
+        var images = assets.findReadable(website.getClan().getId(), albumId, MediaType.IMAGE, null, false, PageRequest.of(page, 24))
                 .map(this::image);
         return new GuestWebsiteResources.AlbumDetail(album.getId(), album.getName(), album.getDescription(),
                 PageResponse.from(images));

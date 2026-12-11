@@ -21,6 +21,7 @@ import com.company.project.module.media.repository.MediaAlbumRepository;
 import com.company.project.module.media.repository.MediaAssetRepository;
 import com.company.project.module.media.service.MediaAssetService;
 import com.company.project.module.media.support.MediaAuthorization;
+import com.company.project.module.media.support.MediaReadAccess;
 import com.company.project.module.media.validator.MediaInputValidator;
 import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.storage.service.StorageService;
@@ -32,11 +33,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 class MediaAssetServiceImpl implements MediaAssetService {
 
     private final MediaAssetRepository mediaAssetRepository;
@@ -44,6 +46,7 @@ class MediaAssetServiceImpl implements MediaAssetService {
     private final FamilyMemberRepository familyMemberRepository;
     private final MediaAssetMapper mediaAssetMapper;
     private final MediaAuthorization mediaAuthorization;
+    private final MediaReadAccess readAccess;
     private final MediaInputValidator mediaInputValidator;
     private final StorageService storageService;
 
@@ -51,7 +54,7 @@ class MediaAssetServiceImpl implements MediaAssetService {
     @Transactional
     public MediaAssetResponse createAsset(Long clanId, CreateMediaAssetRequest request) {
         log.info("Creating media asset in clanId={}", clanId);
-        mediaAuthorization.requireMember(clanId);
+        mediaAuthorization.lockForMember(clanId);
         mediaInputValidator.validateAssetUpload(request);
 
         MediaAlbum album = null;
@@ -76,6 +79,7 @@ class MediaAssetServiceImpl implements MediaAssetService {
 
         MediaAsset asset = mediaAssetRepository.findByIdAndAlbumClanId(assetId, clanId)
                 .orElseThrow(() -> new MediaAssetNotFoundException(assetId));
+        readAccess.requireAsset(asset, clanId);
         return toResponse(asset);
     }
 
@@ -84,6 +88,7 @@ class MediaAssetServiceImpl implements MediaAssetService {
         mediaAuthorization.requireMember(clanId);
         MediaAsset asset = mediaAssetRepository.findByIdAndAlbumClanId(assetId, clanId)
                 .orElseThrow(() -> new MediaAssetNotFoundException(assetId));
+        readAccess.requireAsset(asset, clanId);
         PrivateMediaFileResponse signed = storageService.mediaAssetDownload(asset.getFileUrl(),
                 asset.getUploader() == null ? null : asset.getUploader().getId());
         if (signed == null) throw MediaException.invalidRequest("Media asset is not in private storage");
@@ -94,23 +99,12 @@ class MediaAssetServiceImpl implements MediaAssetService {
     public PageResponse<MediaAssetResponse> getAssets(Long clanId, Long albumId, MediaType mediaType, Pageable pageable) {
         mediaAuthorization.requireMember(clanId);
 
-        Page<MediaAsset> page;
         if (albumId != null) {
             mediaAlbumRepository.findByIdAndClanId(albumId, clanId)
                     .orElseThrow(() -> new MediaAlbumNotFoundException(albumId));
-
-            if (mediaType != null) {
-                page = mediaAssetRepository.findByAlbumIdAndMediaType(albumId, mediaType, pageable);
-            } else {
-                page = mediaAssetRepository.findByAlbumId(albumId, pageable);
-            }
-        } else {
-            if (mediaType != null) {
-                page = mediaAssetRepository.findByAlbumClanIdAndMediaType(clanId, mediaType, pageable);
-            } else {
-                page = mediaAssetRepository.findByAlbumClanId(clanId, pageable);
-            }
         }
+        Page<MediaAsset> page = mediaAssetRepository.findReadable(clanId, albumId, mediaType, null,
+                readAccess.owner(clanId), pageable);
 
         return PageResponse.from(page.map(this::toResponse));
     }
@@ -119,12 +113,13 @@ class MediaAssetServiceImpl implements MediaAssetService {
     @Transactional
     public MediaAssetResponse updateAsset(Long clanId, Long assetId, UpdateMediaAssetRequest request) {
         log.info("Updating media asset id={} in clanId={}", assetId, clanId);
-        mediaAuthorization.requireMember(clanId);
+        mediaAuthorization.lockForMember(clanId);
 
         MediaAsset asset = mediaAssetRepository.findById(assetId)
                 .orElseThrow(() -> new MediaAssetNotFoundException(assetId));
 
         validateAssetBelongsToClan(asset, clanId);
+        readAccess.requireAsset(asset, clanId);
         mediaAuthorization.requireAssetManage(asset, clanId);
 
         if (request.getAlbumId() != null) {
@@ -152,12 +147,13 @@ class MediaAssetServiceImpl implements MediaAssetService {
     @Transactional
     public void deleteAsset(Long clanId, Long assetId) {
         log.info("Deleting media asset id={} in clanId={}", assetId, clanId);
-        mediaAuthorization.requireMember(clanId);
+        mediaAuthorization.lockForMember(clanId);
 
         MediaAsset asset = mediaAssetRepository.findById(assetId)
                 .orElseThrow(() -> new MediaAssetNotFoundException(assetId));
 
         validateAssetBelongsToClan(asset, clanId);
+        readAccess.requireAsset(asset, clanId);
         mediaAuthorization.requireAssetManage(asset, clanId);
 
         try {
@@ -175,15 +171,17 @@ class MediaAssetServiceImpl implements MediaAssetService {
     @Transactional
     public void assignAssetToMember(Long clanId, Long memberId, Long assetId) {
         log.info("Assigning media asset id={} to memberId={} in clanId={}", assetId, memberId, clanId);
-        mediaAuthorization.requireAlbumManage(clanId);
+        mediaAuthorization.lockForAlbumManage(clanId);
 
         FamilyMember member = familyMemberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", memberId));
         validateMemberBelongsToClan(member, clanId);
+        readAccess.requireMember(member);
 
         MediaAsset asset = mediaAssetRepository.findById(assetId)
                 .orElseThrow(() -> new MediaAssetNotFoundException(assetId));
         validateAssetBelongsToClan(asset, clanId);
+        readAccess.requireAsset(asset, clanId);
 
         if (!member.getMediaAssets().contains(asset)) {
             member.getMediaAssets().add(asset);
@@ -195,15 +193,18 @@ class MediaAssetServiceImpl implements MediaAssetService {
     @Transactional
     public void removeAssetFromMember(Long clanId, Long memberId, Long assetId) {
         log.info("Removing media asset id={} from memberId={} in clanId={}", assetId, memberId, clanId);
-        mediaAuthorization.requireAlbumManage(clanId);
+        mediaAuthorization.lockForAlbumManage(clanId);
 
         FamilyMember member = familyMemberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", memberId));
         validateMemberBelongsToClan(member, clanId);
+        readAccess.requireMember(member);
 
         MediaAsset asset = mediaAssetRepository.findById(assetId)
                 .orElseThrow(() -> new MediaAssetNotFoundException(assetId));
 
+        validateAssetBelongsToClan(asset, clanId);
+        readAccess.requireAsset(asset, clanId);
         member.getMediaAssets().remove(asset);
         familyMemberRepository.save(member);
     }
@@ -215,8 +216,10 @@ class MediaAssetServiceImpl implements MediaAssetService {
         FamilyMember member = familyMemberRepository.findById(memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", memberId));
         validateMemberBelongsToClan(member, clanId);
+        readAccess.requireMember(member);
 
-        Page<MediaAsset> page = mediaAssetRepository.findByFamilyMemberId(memberId, pageable);
+        Page<MediaAsset> page = mediaAssetRepository.findReadable(clanId, null, null, memberId,
+                readAccess.owner(clanId), pageable);
         return PageResponse.from(page.map(this::toResponse));
     }
 
@@ -233,6 +236,8 @@ class MediaAssetServiceImpl implements MediaAssetService {
             if (!clanId.equals(asset.getAlbum().getClan().getId())) {
                 throw new MediaAssetNotFoundException(asset.getId());
             }
+        } else if (asset.getUploader() == null || !mediaAuthorization.callerId().equals(asset.getUploader().getId())) {
+            throw new MediaAssetNotFoundException(asset.getId());
         }
     }
 
