@@ -1,0 +1,172 @@
+package com.company.project.module.clan.service.impl;
+
+import com.company.project.common.exception.BusinessException;
+import com.company.project.common.exception.ValidationException;
+import com.company.project.module.clan.dto.request.AddClanMemberRequest;
+import com.company.project.module.clan.dto.request.AssignRoleRequest;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.entity.ClanRole;
+import com.company.project.module.clan.enums.ClanRoleType;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.mapper.ClanMapper;
+import com.company.project.module.clan.repository.ClanHeritageProfileRepository;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.repository.ClanRoleRepository;
+import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.clan.support.ClanOwnershipWriter;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.repository.UserRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.validation.Validator;
+import java.sql.SQLException;
+import java.util.Optional;
+import org.hibernate.exception.ConstraintViolationException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mapstruct.factory.Mappers;
+import org.springframework.dao.DataIntegrityViolationException;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class ClanMembershipDecisionBoundaryTest {
+    private final ClanRepository clans = mock(ClanRepository.class);
+    private final ClanMembershipRepository memberships = mock(ClanMembershipRepository.class);
+    private final ClanRoleRepository roles = mock(ClanRoleRepository.class);
+    private final UserRepository users = mock(UserRepository.class);
+    private final ClanAuthorization auth = mock(ClanAuthorization.class);
+    private final ClanServiceImpl service = new ClanServiceImpl(clans, mock(ClanOwnershipWriter.class),
+            mock(ClanHeritageProfileRepository.class), memberships, roles, users, Mappers.getMapper(ClanMapper.class),
+            auth, mock(Validator.class), mock(EntityManager.class));
+    private final User owner = User.builder().id(1L).build();
+    private final User target = User.builder().id(2L).fullName("Synthetic member").build();
+    private final Clan clan = Clan.builder().id(10L).owner(owner).build();
+    private ClanRole memberRole;
+
+    @BeforeEach
+    void setup() {
+        memberRole = ClanRole.builder().id(20L).clan(clan).code(ClanRoleType.CLAN_MEMBER).name("Synthetic member role").build();
+        when(clans.findById(10L)).thenReturn(Optional.of(clan));
+        when(users.findById(2L)).thenReturn(Optional.of(target));
+        when(roles.findByClanIdAndCode(10L, ClanRoleType.CLAN_MEMBER)).thenReturn(Optional.of(memberRole));
+        when(roles.findById(20L)).thenReturn(Optional.of(memberRole));
+        when(auth.caller()).thenReturn(owner);
+        when(memberships.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"ACTIVE,ALREADY_MEMBER", "PENDING,MEMBERSHIP_PENDING", "INACTIVE,MEMBERSHIP_INACTIVE", "REMOVED,MEMBERSHIP_REMOVED",
+            "BANNED,MEMBERSHIP_BANNED", "NULL,MEMBERSHIP_EXISTS"}, nullValues = "NULL")
+    void existingMembershipStatesAreReportedWithoutCreatingASecondMembership(MembershipStatus status, String code) {
+        when(memberships.findByUserIdAndClanId(2L, 10L)).thenReturn(Optional.of(ClanMembership.builder().status(status).build()));
+        error(code, () -> service.addMember(10L, add(null)));
+        verify(memberships, never()).saveAndFlush(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"sql-match", "sql-wrong-state", "sql-no-message", "sql-other-constraint", "hibernate-match", "hibernate-wrong-state",
+            "hibernate-no-name", "hibernate-other-name", "wrapper-match", "no-sql-cause"})
+    void onlyTheExactMembershipUniquenessViolationBecomesAnAlreadyMemberConflict(String shape) {
+        String constraint = "uk_clan_memberships_user_clan";
+        Throwable cause;
+        if (shape.startsWith("hibernate")) {
+            var sql = new SQLException("Synthetic database failure", shape.equals("hibernate-wrong-state") ? "23503" : "23505");
+            cause = new ConstraintViolationException("Synthetic constraint failure", sql,
+                    shape.equals("hibernate-no-name") ? null : shape.equals("hibernate-other-name") ? "other_constraint" : constraint);
+        } else if (shape.equals("no-sql-cause")) {
+            cause = new IllegalStateException(constraint);
+        } else {
+            cause = new SQLException(shape.equals("sql-no-message") ? null : shape.equals("sql-other-constraint") ? "other_constraint" : constraint,
+                    shape.equals("sql-wrong-state") ? "23503" : "23505");
+            if (shape.equals("wrapper-match")) {
+                cause = new IllegalStateException("Synthetic persistence wrapper", cause);
+            }
+        }
+        var failure = new DataIntegrityViolationException("Synthetic membership save failure", cause);
+        when(memberships.saveAndFlush(any())).thenThrow(failure);
+        if (shape.endsWith("match")) {
+            error("ALREADY_MEMBER", () -> service.addMember(10L, add(null)));
+        } else {
+            assertThatThrownBy(() -> service.addMember(10L, add(null))).isSameAs(failure);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"default", "explicit"})
+    void addingANewMemberUsesOnlyARoleInTheSameClan(String roleChoice) {
+        var response = service.addMember(10L, add(roleChoice.equals("explicit") ? 20L : null));
+        assertThat(response.getClanId()).isEqualTo(10L);
+        assertThat(response.getUserId()).isEqualTo(2L);
+        assertThat(response.getRoleId()).isEqualTo(20L);
+        assertThat(response.getStatus()).isEqualTo(MembershipStatus.ACTIVE);
+        verify(auth).requireOwner(clan);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"foreign-role", "administrator"})
+    void addingMembersCannotUseAForeignRoleOrGrantOwnershipByRoleAssignment(String roleChoice) {
+        if (roleChoice.equals("foreign-role")) {
+            memberRole.setClan(Clan.builder().id(99L).build());
+            assertThatThrownBy(() -> service.addMember(10L, add(20L))).isInstanceOf(ValidationException.class);
+        } else {
+            memberRole.setCode(ClanRoleType.CLAN_ADMINISTRATOR);
+            error("CLAN_OWNER_ROLE_RESERVED", () -> service.addMember(10L, add(20L)));
+        }
+        verify(memberships, never()).saveAndFlush(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"owner", "administrator", "foreign-role"})
+    void assigningRolesCannotChangeTheOwnerOrBypassClanRoleScope(String roleChoice) {
+        long user = roleChoice.equals("owner") ? 1L : 2L;
+        var existing = ClanMembership.builder().user(user == 1 ? owner : target).clan(clan).role(memberRole).status(MembershipStatus.ACTIVE).build();
+        when(memberships.findByUserIdAndClanId(user, 10L)).thenReturn(Optional.of(existing));
+        var request = new AssignRoleRequest();
+        request.setRoleId(20L);
+        if (roleChoice.equals("administrator")) {
+            memberRole.setCode(ClanRoleType.CLAN_ADMINISTRATOR);
+        } else if (roleChoice.equals("foreign-role")) {
+            memberRole.setClan(Clan.builder().id(99L).build());
+        }
+        if (roleChoice.equals("foreign-role")) {
+            assertThatThrownBy(() -> service.assignRole(10L, user, request)).isInstanceOf(ValidationException.class);
+        } else {
+            error("CLAN_OWNER_ROLE_RESERVED", () -> service.assignRole(10L, user, request));
+        }
+        verify(memberships, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"true,NULL,true", "false,CLAN_MANAGER,true", "false,CLAN_MEMBER,false", "false,CLAN_ADMINISTRATOR,false", "false,NULL,false"}, nullValues = "NULL")
+    void managementCapabilitiesFollowOwnershipOrTheActiveManagerRole(boolean isOwner, ClanRoleType role, boolean canManage) {
+        when(auth.caller()).thenReturn(isOwner ? owner : target);
+        long callerId = isOwner ? 1 : 2;
+        when(memberships.existsByUserIdAndClanIdAndStatus(callerId, 10L, MembershipStatus.ACTIVE)).thenReturn(true);
+        when(memberships.findByUserIdAndClanId(callerId, 10L)).thenReturn(Optional.of(ClanMembership.builder()
+                .status(MembershipStatus.ACTIVE).role(role == null ? null : ClanRole.builder().code(role).build()).build()));
+        var response = service.getClanById(10L);
+        assertThat(response.isCanManageMemberProfiles()).isEqualTo(canManage);
+        assertThat(response.isCanManageEvents()).isEqualTo(canManage);
+        assertThat(response.isCanManagePosts()).isEqualTo(canManage);
+    }
+
+    private AddClanMemberRequest add(Long role) {
+        var request = new AddClanMemberRequest();
+        request.setUserId(2L);
+        request.setRoleId(role);
+        return request;
+    }
+
+    private void error(String code, Runnable action) {
+        assertThatThrownBy(action::run).isInstanceOf(BusinessException.class)
+                .satisfies(error -> assertThat(((BusinessException) error).getErrorCode()).isEqualTo(code));
+    }
+}

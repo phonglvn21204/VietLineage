@@ -7,6 +7,7 @@ import com.company.project.module.event.entity.Event;
 import com.company.project.module.event.enums.EventStatus;
 import com.company.project.module.event.repository.EventRepository;
 import com.company.project.module.event.support.EventReferenceGuard;
+import com.company.project.module.event.support.EventAuthorization;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.repository.FamilyTreeRepository;
 import com.company.project.module.location.entity.Location;
@@ -58,10 +59,13 @@ class EventConcurrencyIntegrationTest extends EventIntegrationFixture {
     @SpyBean private FamilyTreeRepository treeLocks;
     @SpyBean private LocationRepository locationLocks;
     @SpyBean private EventReferenceGuard referenceLocks;
+    @SpyBean private EventAuthorization eventAuthority;
     private final AtomicReference<Gate> gate = new AtomicReference<>();
 
     @BeforeEach
     void observeRealDatabaseBoundaries() {
+        doAnswer(invocation -> observe(invocation, "scope")).when(eventAuthority).clan(anyLong());
+        doAnswer(invocation -> observe(invocation, "scope")).when(treeLocks).lockClanByTreeId(anyLong());
         doAnswer(invocation -> observe(invocation, "event")).when(eventLocks)
                 .findOneByIdAndClanId(anyLong(), anyLong());
         doAnswer(invocation -> observe(invocation, "tree")).when(treeLocks).findOneById(anyLong());
@@ -140,7 +144,7 @@ class EventConcurrencyIntegrationTest extends EventIntegrationFixture {
                 Map.of("expectedVersion", 0, "name", "Winner patch", "relatedMemberId", member.getId()));
         Checked<HttpResult> merging = () -> http(owner, "POST", treeBase() + "/merge", merge);
         Race<HttpResult, HttpResult> result = mergeFirst
-                ? ordered("tree", "tree", merging, patch) : ordered("tree", "tree", patch, merging);
+                ? ordered("tree", "scope", merging, patch) : ordered("tree", "scope", patch, merging);
         ok(result.first(), 200);
         if (mergeFirst) {
             conflict(result.second(), "EVENT_VERSION_CONFLICT");
@@ -162,7 +166,7 @@ class EventConcurrencyIntegrationTest extends EventIntegrationFixture {
                 Map.of("name", "Synthetic attach", "relatedMemberId", member.getId()));
         Checked<HttpResult> merging = () -> http(owner, "POST", treeBase() + "/merge", merge);
         Race<HttpResult, HttpResult> result = mergeFirst
-                ? ordered("tree", "tree", merging, attach) : ordered("tree", "tree", attach, merging);
+                ? ordered("tree", "scope", merging, attach) : ordered("tree", "scope", attach, merging);
         ok(result.first(), mergeFirst ? 200 : 201);
         if (mergeFirst) {
             assertThat(result.second().status()).isEqualTo(400);
@@ -186,7 +190,7 @@ class EventConcurrencyIntegrationTest extends EventIntegrationFixture {
         Checked<HttpResult> remove = () -> http(owner, "POST",
                 privacyBase() + "/" + request.path("id").longValue() + "/process", privacyBody(request, true));
         Race<HttpResult, HttpResult> result = privacyFirst
-                ? ordered("tree", "tree", remove, patch) : ordered("tree", "tree", patch, remove);
+                ? ordered("tree", "scope", remove, patch) : ordered("tree", "scope", patch, remove);
         ok(result.first(), 200);
         if (privacyFirst) {
             conflict(result.second(), "EVENT_PRIVACY_HOLD");
@@ -210,7 +214,7 @@ class EventConcurrencyIntegrationTest extends EventIntegrationFixture {
         Checked<HttpResult> hold = () -> http(owner, "POST",
                 privacyBase() + "/" + request.path("id").longValue() + "/process", privacyBody(request, false));
         Race<HttpResult, HttpResult> result = privacyFirst
-                ? ordered("tree", "tree", hold, attach) : ordered("tree", "tree", attach, hold);
+                ? ordered("tree", "scope", hold, attach) : ordered("tree", "scope", attach, hold);
         ok(result.first(), privacyFirst ? 200 : 201);
         assertThat(members.findById(member.getId()).orElseThrow().isErasurePending()).isTrue();
         if (privacyFirst) {

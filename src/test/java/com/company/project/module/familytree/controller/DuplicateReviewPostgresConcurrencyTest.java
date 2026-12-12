@@ -8,6 +8,7 @@ import com.company.project.module.familytree.DuplicateReviewFixture;
 import com.company.project.module.familytree.DuplicateReviewPostgresGuard;
 import com.company.project.module.familytree.support.DuplicateReviewAccess;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
+import org.mockito.stubbing.Answer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -89,16 +90,27 @@ class DuplicateReviewPostgresConcurrencyTest extends DuplicateReviewFixture {
                 assertThat(release.await(30, TimeUnit.SECONDS)).isTrue();
                 return result;
             }).when(access).write(anyLong());
-            doAnswer(call -> { secondEntered.countDown(); return call.callRealMethod(); }).when(authority).lockTreeForWrite(anyLong());
+            if (List.of("profile", "alias").contains(operation)) {
+                doAnswer(call -> { secondEntered.countDown(); return call.callRealMethod(); })
+                        .when(authority).lockTreeForMemberWrite(anyLong());
+            } else {
+                doAnswer(call -> { secondEntered.countDown(); return call.callRealMethod(); })
+                        .when(authority).lockTreeForWrite(anyLong());
+            }
         } else {
-            doAnswer(call -> {
+            Answer<Object> holdWriter = call -> {
                 Object result = call.callRealMethod();
                 if (once.compareAndSet(false, true)) {
                     held.countDown();
                     assertThat(release.await(30, TimeUnit.SECONDS)).isTrue();
                 }
                 return result;
-            }).when(authority).lockTreeForWrite(anyLong());
+            };
+            if (List.of("profile", "alias").contains(operation)) {
+                doAnswer(holdWriter).when(authority).lockTreeForMemberWrite(anyLong());
+            } else {
+                doAnswer(holdWriter).when(authority).lockTreeForWrite(anyLong());
+            }
             doAnswer(call -> { secondEntered.countDown(); return call.callRealMethod(); }).when(access).write(anyLong());
         }
         var pool = Executors.newFixedThreadPool(2);
@@ -203,7 +215,7 @@ class DuplicateReviewPostgresConcurrencyTest extends DuplicateReviewFixture {
                     patchBody("names", List.of(Map.of("value", "Synthetic alias", "nameType", "ALIAS"))));
             case "relationship" -> {
                 var edge = send(owner, "POST", treeBase() + "/relationships", Map.of("fromMemberId", member.getId(),
-                        "toMemberId", candidate.getId(), "relationshipType", "PARTNER", "episode", "synthetic",
+                        "toMemberId", candidate.getId(), "relationshipType", "PARTNER", "partnershipState", "ACTIVE", "episode", "synthetic",
                         "sourceNote", "Synthetic source", "status", "ACCEPTED"), 201).path("data");
                 yield () -> http(owner, "PATCH", treeBase() + "/relationships/" + edge.path("id").asLong(),
                         Map.of("expectedVersion", edge.path("version").asLong(), "status", "DISPUTED"));

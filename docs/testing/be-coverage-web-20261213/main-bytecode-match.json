@@ -1,0 +1,8 @@
+{
+  "classFiles": 1410,
+  "allSha256Match": true,
+  "inventoryDigest": "1a4cb7da9b9a017d4a3819f4b4b4d66601a094527c95f7e9d7b375abb76f0ec0",
+  "h2Phase": "K",
+  "nativePhase": "I2",
+  "limitation": "Production bytecode matches; test-source snapshots differ. This is not the one-compile acceptance gate."
+}

@@ -18,6 +18,7 @@ import com.company.project.module.donation.support.SePayBankHubClient;
 import com.company.project.module.donation.support.SePayBankHubProperties;
 import com.company.project.module.event.EventIntegrationFixture;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.company.project.module.user.enums.UserStatus;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -28,6 +29,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.data.domain.Pageable;
 import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -105,6 +109,334 @@ class BankHubIntegrationTest extends EventIntegrationFixture {
     void disableProvider() {
         properties.setEnabled(false);
         properties.setEventsSecretKey("");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "missing-id", "blank-id", "long-id"})
+    void malformedCompanyResponseClearsOnlyItsPendingReservation(String invalid) throws Exception {
+        SePayCompany response = switch (invalid) {
+            case "null" -> null;
+            case "missing-id" -> new SePayCompany(null, "Synthetic");
+            case "blank-id" -> new SePayCompany(" ", "Synthetic");
+            case "long-id" -> new SePayCompany("x".repeat(129), "Synthetic");
+            default -> throw new IllegalArgumentException(invalid);
+        };
+        doReturn(response).when(bank).findOrCreateCompany(anyString());
+        var result = http(owner, "POST", bankBase + "/link-tokens", Map.of("expectedVersion", 0, "purpose", "LINK_BANK_ACCOUNT"));
+        assertThat(result.status()).isEqualTo(503);
+        var connection = currentConnection();
+        assertThat(connection.getRequestId()).isNull();
+        assertThat(connection.getCompanyId()).isNull();
+        assertThat(connection.getAuthorizedBy()).isNull();
+        assertThat(bankAccounts.findByClanId(clan.getId(), Pageable.unpaged()).getTotalElements()).isZero();
+        verify(bank, never()).createLinkToken(anyString(), anyString(), nullable(String.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "missing-id", "blank-id", "long-id", "missing-url", "http-url"})
+    void malformedHostedLinkDoesNotAuthorizeOrStrandTheOwnerSession(String invalid) throws Exception {
+        SePayLinkToken response = switch (invalid) {
+            case "null" -> null;
+            case "missing-id" -> new SePayLinkToken(null, "https://synthetic.invalid/link", "synthetic", LocalDateTime.now());
+            case "blank-id" -> new SePayLinkToken(" ", "https://synthetic.invalid/link", "synthetic", LocalDateTime.now());
+            case "long-id" -> new SePayLinkToken("x".repeat(129), "https://synthetic.invalid/link", "synthetic", LocalDateTime.now());
+            case "missing-url" -> new SePayLinkToken("token", null, "synthetic", LocalDateTime.now());
+            case "http-url" -> new SePayLinkToken("token", "http://synthetic.invalid/link", "synthetic", LocalDateTime.now());
+            default -> throw new IllegalArgumentException(invalid);
+        };
+        doReturn(response).when(bank).createLinkToken(anyString(), anyString(), nullable(String.class));
+        var result = http(owner, "POST", bankBase + "/link-tokens", Map.of("expectedVersion", 0, "purpose", "LINK_BANK_ACCOUNT"));
+        assertThat(result.status()).isEqualTo(503);
+        var connection = currentConnection();
+        assertThat(connection.getRequestId()).isNull();
+        assertThat(connection.getLinkTokenXid()).isNull();
+        assertThat(connection.getCompanyId()).isEqualTo(company);
+        assertThat(connection.getAuthorizedBy()).isNull();
+        assertThat(jdbc.queryForObject("select count(*) from fund_accounts where clan_id=?", Long.class, clan.getId())).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"authorized", "no-actor", "former-owner", "other-environment", "pending",
+            "pending-without-authority", "missing-expiry", "expired", "expiry-without-request"})
+    void connectionStatusRequiresBothCurrentAuthorityAndACompleteUnexpiredSession(String state) throws Exception {
+        var connection = BankHubConnection.builder().clan(clan).environment(state.equals("other-environment") ? "LIVE" : "SANDBOX")
+                .companyId(company).authorizedBy(state.equals("no-actor") || state.equals("pending-without-authority") ? null
+                        : state.equals("former-owner") ? reader : owner).build();
+        if (List.of("pending", "pending-without-authority", "missing-expiry", "expired").contains(state)) {
+            connection.setRequestId(UUID.randomUUID().toString());
+        }
+        if (!state.equals("missing-expiry")) {
+            connection.setLinkExpiresAt(state.equals("expired") ? Instant.now().minusSeconds(60) : Instant.now().plusSeconds(300));
+        }
+        connections.saveAndFlush(connection);
+        var result = http(owner, "GET", bankBase, null);
+        assertThat(result.status()).isEqualTo(200);
+        boolean pending = state.equals("pending") || state.equals("pending-without-authority");
+        boolean reauthorize = List.of("no-actor", "former-owner", "other-environment", "pending-without-authority").contains(state);
+        assertThat(result.body().at("/data/state").asText()).isEqualTo(pending ? "PENDING"
+                : reauthorize ? "REAUTHORIZATION_REQUIRED" : "CONNECTED");
+        assertThat(result.body().at("/data/authorizationRequired").asBoolean()).isEqualTo(reauthorize);
+        assertThat(result.body().at("/data/pendingUntil").isTextual()).isEqualTo(pending);
+        verifyNoInteractions(bank);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"pending", "version", "environment"})
+    void reservationConflictsDoNotCallProviderOrOverwriteTheExistingSession(String conflict) throws Exception {
+        var connection = connections.saveAndFlush(BankHubConnection.builder().clan(clan)
+                .environment(conflict.equals("environment") ? "LIVE" : "SANDBOX").companyId(company)
+                .requestId(conflict.equals("pending") ? UUID.randomUUID().toString() : null)
+                .linkExpiresAt(Instant.now().plusSeconds(300)).build());
+        String request = connection.getRequestId();
+        var result = http(owner, "POST", bankBase + "/link-tokens", Map.of("expectedVersion",
+                conflict.equals("version") ? connection.getVersion() + 1 : connection.getVersion(), "purpose", "LINK_BANK_ACCOUNT"));
+        assertThat(result.status()).isEqualTo(409);
+        assertThat(currentConnection().getRequestId()).isEqualTo(request);
+        assertThat(currentConnection().getCompanyId()).isEqualTo(company);
+        verifyNoInteractions(bank);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"type", "token", "time"})
+    void immutableReceiptCannotBeReboundToAnotherProviderFact(String changed) throws Exception {
+        String xid = UUID.randomUUID().toString();
+        var first = linkedEvent(xid, "synthetic-link");
+        bankHub.receiveEvent(first);
+        var replacement = new BankHubEventRequest(xid, changed.equals("type") ? "BANK_ACCOUNT_UNLINKED" : first.eventType(),
+                providerAccount, changed.equals("token") ? "different-link" : first.linkTokenXid(),
+                first.occurredAt() + (changed.equals("time") ? 1 : 0));
+        var prior = bankEvents.findByEnvironmentAndEventXid("SANDBOX", xid).orElseThrow();
+        assertThatThrownBy(() -> bankHub.receiveEvent(replacement)).isInstanceOf(BankHubException.class);
+        var after = bankEvents.findByEnvironmentAndEventXid("SANDBOX", xid).orElseThrow();
+        assertThat(after.getId()).isEqualTo(prior.getId());
+        assertThat(after.getEventType()).isEqualTo(first.eventType());
+        assertThat(after.getLinkTokenXid()).isEqualTo(first.linkTokenXid());
+        assertThat(after.getOccurredAt()).isEqualTo(first.occurredAt());
+        verifyNoInteractions(bank);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"request", "started", "expiry", "before-start", "after-expiry", "actor",
+            "inactive-actor", "different-actor", "owner", "account", "purpose", "reactivation-purpose", "token"})
+    void providerCallbackCannotAuthorizeAnIncompleteExpiredOrChangedOwnerReservation(String changed) throws Exception {
+        startLink("LINK_BANK_ACCOUNT", null);
+        var connection = currentConnection();
+        String originalToken = connection.getLinkTokenXid();
+        long occurred = Instant.now().getEpochSecond();
+        switch (changed) {
+            case "request" -> connection.setRequestId(null);
+            case "started" -> connection.setLinkStartedAt(null);
+            case "expiry" -> connection.setLinkExpiresAt(null);
+            case "before-start" -> connection.setLinkStartedAt(Instant.now().plusSeconds(60));
+            case "after-expiry" -> connection.setLinkExpiresAt(Instant.now().minusSeconds(60));
+            case "actor" -> connection.setPendingActor(null);
+            case "inactive-actor" -> {
+                owner.setStatus(UserStatus.INACTIVE);
+                users.saveAndFlush(owner);
+            }
+            case "different-actor" -> connection.setPendingActor(reader);
+            case "owner" -> {
+                clan.setOwner(null);
+                clans.saveAndFlush(clan);
+            }
+            case "account" -> connection.setPendingAccountId("other-account");
+            case "purpose" -> connection.setLinkPurpose("UNLINK_BANK_ACCOUNT");
+            case "reactivation-purpose" -> { }
+            case "token" -> {
+                connection.setRequestId(null);
+                connection.setLinkTokenXid(null);
+            }
+            default -> throw new IllegalArgumentException(changed);
+        }
+        connections.saveAndFlush(connection);
+        String xid = UUID.randomUUID().toString();
+        deliver(new BankHubEventRequest(xid, changed.equals("reactivation-purpose")
+                ? "BANK_ACCOUNT_REACTIVATED" : "BANK_ACCOUNT_LINKED", providerAccount, originalToken, occurred));
+        var event = bankEvents.findByEnvironmentAndEventXid("SANDBOX", xid).orElseThrow();
+        assertThat(event.getState()).isEqualTo("REJECTED");
+        assertThat(currentConnection().getAuthorizedBy()).isNull();
+        assertThat(bankAccounts.findByEnvironmentAndProviderAccountId("SANDBOX", providerAccount)).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from fund_accounts where clan_id=?", Long.class, clan.getId())).isZero();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"provider-id", "bank", "account", "holder", "company"})
+    void refreshingCannotReplaceAnyPartOfTheVerifiedBankIdentity(String changed) throws Exception {
+        startLink("LINK_BANK_ACCOUNT", null);
+        deliver(linkedEvent(UUID.randomUUID().toString(), currentConnection().getLinkTokenXid()));
+        var account = linked();
+        long version = account.getVersion();
+        Long fundId = account.getFundAccount().getId();
+        doReturn(new SePayBankAccount(changed.equals("provider-id") ? "other-" + providerAccount : providerAccount,
+                changed.equals("company") ? "other-company" : company, "MBBank", "970422",
+                changed.equals("bank") ? "OTHER" : "MB", changed.equals("holder") ? "Other holder" : "Synthetic holder",
+                changed.equals("account") ? "999999" : number, true, true, List.of()))
+                .when(bank).getBankAccount(providerAccount);
+        var result = http(owner, "POST", bankBase + "/accounts/" + account.getId() + "/refresh", Map.of("expectedVersion", version));
+        assertThat(result.status()).isEqualTo(409);
+        assertThat(result.body().path("errorCode").asText()).isEqualTo("DONATION_BANK_LINK_CONFLICT");
+        var after = linked();
+        assertThat(after.getVersion()).isEqualTo(version);
+        assertThat(after.getBankCode()).isEqualTo("MB");
+        assertThat(after.getAccountNumber()).isEqualTo(number);
+        assertThat(after.getHolderName()).isEqualTo("Synthetic holder");
+        assertThat(after.getFundAccount().getId()).isEqualTo(fundId);
+        assertEligible(after);
+    }
+
+    @Test
+    void refreshCanRemoveEligibilityButCannotInventNewConsent() throws Exception {
+        startLink("LINK_BANK_ACCOUNT", null);
+        deliver(linkedEvent(UUID.randomUUID().toString(), currentConnection().getLinkTokenXid()));
+        var account = linked();
+        Long fund = account.getFundAccount().getId();
+        doReturn(new SePayBankAccount(providerAccount, company, "MBBank", "970422", "MB", "Synthetic holder",
+                number, true, false, List.of())).when(bank).getBankAccount(providerAccount);
+        var result = http(owner, "POST", bankBase + "/accounts/" + account.getId() + "/refresh",
+                Map.of("expectedVersion", account.getVersion()));
+        assertThat(result.status()).isEqualTo(200);
+        assertThat(linked().getState()).isEqualTo("INACTIVE");
+        assertThat(linked().getFundAccount().getId()).isEqualTo(fund);
+        assertIneligible(linked());
+        doReturn(verified()).when(bank).getBankAccount(providerAccount);
+        var second = http(owner, "POST", bankBase + "/accounts/" + account.getId() + "/refresh",
+                Map.of("expectedVersion", linked().getVersion()));
+        assertThat(second.status()).isEqualTo(200);
+        assertThat(linked().getState()).isEqualTo("INACTIVE");
+        assertIneligible(linked());
+    }
+
+    @Test
+    void changingAccountVersionDuringProviderIoCannotRestoreTheOldLocalState() throws Exception {
+        startLink("LINK_BANK_ACCOUNT", null);
+        deliver(linkedEvent(UUID.randomUUID().toString(), currentConnection().getLinkTokenXid()));
+        var account = linked();
+        long version = account.getVersion();
+        doAnswer(call -> {
+            assertOutsideTransaction();
+            var current = linked();
+            current.setState("SUSPENDED");
+            bankAccounts.saveAndFlush(current);
+            return verified();
+        }).when(bank).getBankAccount(providerAccount);
+        var result = http(owner, "POST", bankBase + "/accounts/" + account.getId() + "/refresh", Map.of("expectedVersion", version));
+        assertThat(result.status()).isEqualTo(409);
+        assertThat(linked().getState()).isEqualTo("SUSPENDED");
+        assertThat(linked().getVersion()).isEqualTo(version + 1);
+        assertIneligible(linked());
+    }
+
+    @Test
+    void callbackBeforeLinkTokenCommitWaitsForTheOwnerReservation() throws Exception {
+        String token = "early-token-" + clan.getId();
+        String eventId = UUID.randomUUID().toString();
+        long fundsBefore = jdbc.queryForObject("select count(*) from fund_accounts where clan_id=?",
+                Long.class, clan.getId());
+        doAnswer(call -> {
+            assertOutsideTransaction();
+            Instant admittedAt = Instant.now();
+            bankHub.receiveEvent(linkedEvent(eventId, token));
+            assertThat(bankHub.retryPendingEvents(100)).isGreaterThan(0);
+            BankHubEvent deferred = bankEvents.findByEnvironmentAndEventXid("SANDBOX", eventId).orElseThrow();
+            assertThat(deferred.getState()).isEqualTo("RECEIVED");
+            assertThat(deferred.getAttempts()).isZero();
+            assertThat(deferred.getNextAttemptAt()).isAfter(admittedAt);
+            assertThat(currentConnection().getRequestId()).isNotNull();
+            assertThat(currentConnection().getLinkTokenXid()).isNull();
+            assertThat(currentConnection().getAuthorizedBy()).isNull();
+            assertThat(bankAccounts.findByEnvironmentAndProviderAccountId("SANDBOX", providerAccount)).isEmpty();
+            assertThat(jdbc.queryForObject("select count(*) from fund_accounts where clan_id=?",
+                    Long.class, clan.getId())).isEqualTo(fundsBefore);
+            return new SePayLinkToken(token, "https://synthetic.invalid/hosted-link", "private-token",
+                    LocalDateTime.now().plusMinutes(30));
+        }).when(bank).createLinkToken(anyString(), anyString(), nullable(String.class));
+
+        startLink("LINK_BANK_ACCOUNT", null);
+        assertThat(currentConnection().getLinkTokenXid()).isEqualTo(token);
+        tx(() -> {
+            BankHubEvent row = bankEvents.findByEnvironmentAndEventXid("SANDBOX", eventId).orElseThrow();
+            row.setNextAttemptAt(Instant.now().minusSeconds(1));
+            bankEvents.saveAndFlush(row);
+        });
+        assertThat(bankHub.retryPendingEvents(100)).isGreaterThan(0);
+        assertThat(bankEvents.findByEnvironmentAndEventXid("SANDBOX", eventId).orElseThrow().getState())
+                .isEqualTo("APPLIED");
+        assertThat(linked().getState()).isEqualTo("ACTIVE");
+        assertThat(currentConnection().getRequestId()).isNull();
+        assertThat(jdbc.queryForObject("select count(*) from fund_accounts where clan_id=?",
+                Long.class, clan.getId())).isEqualTo(fundsBefore + 1);
+        assertEligible(linked());
+    }
+
+    @Test
+    void inactiveProviderAccountCannotAuthorizeOrCreateFundUntilAnActiveRetry() throws Exception {
+        startLink("LINK_BANK_ACCOUNT", null);
+        long fundsBefore = jdbc.queryForObject("select count(*) from fund_accounts where clan_id=?",
+                Long.class, clan.getId());
+        doReturn(new SePayBankAccount(providerAccount, company, "MBBank", "970422", "MB", "Synthetic holder",
+                number, true, false, List.of())).when(bank).getBankAccount(providerAccount);
+        BankHubEventRequest request = linkedEvent(UUID.randomUUID().toString(), currentConnection().getLinkTokenXid());
+        Instant admittedAt = Instant.now();
+
+        deliver(request);
+
+        BankHubEvent deferred = bankEvents.findByEnvironmentAndEventXid("SANDBOX", request.eventXid()).orElseThrow();
+        assertThat(deferred.getState()).isEqualTo("RECEIVED");
+        assertThat(deferred.getAttempts()).isZero();
+        assertThat(deferred.getNextAttemptAt()).isAfter(admittedAt);
+        assertThat(currentConnection().getAuthorizedBy()).isNull();
+        assertThat(currentConnection().getRequestId()).isNotNull();
+        assertThat(bankAccounts.findByEnvironmentAndProviderAccountId("SANDBOX", providerAccount)).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from fund_accounts where clan_id=?",
+                Long.class, clan.getId())).isEqualTo(fundsBefore);
+        tx(() -> {
+            BankHubEvent row = bankEvents.findById(deferred.getId()).orElseThrow();
+            row.setNextAttemptAt(Instant.now().minusSeconds(1));
+            bankEvents.saveAndFlush(row);
+        });
+        doReturn(verified()).when(bank).getBankAccount(providerAccount);
+
+        assertThat(bankHub.retryPendingEvents(100)).isGreaterThan(0);
+        assertThat(bankEvents.findById(deferred.getId()).orElseThrow().getState()).isEqualTo("APPLIED");
+        assertThat(jdbc.queryForObject("select count(*) from fund_accounts where clan_id=?",
+                Long.class, clan.getId())).isEqualTo(fundsBefore + 1);
+        assertEligible(linked());
+    }
+
+    @Test
+    void reactivationCannotReplaceTheVerifiedFundIdentity() throws Exception {
+        startLink("LINK_BANK_ACCOUNT", null);
+        deliver(linkedEvent(UUID.randomUUID().toString(), currentConnection().getLinkTokenXid()));
+        BankHubAccount original = linked();
+        long fundId = original.getFundAccount().getId();
+        startLink("UNLINK_BANK_ACCOUNT", original.getId());
+        deliver(new BankHubEventRequest(UUID.randomUUID().toString(), "BANK_ACCOUNT_UNLINKED",
+                providerAccount, currentConnection().getLinkTokenXid(), Instant.now().getEpochSecond()));
+        assertThat(linked().getState()).isEqualTo("UNLINKED");
+        long revokedAt = linked().getLastEventAt();
+        startLink("REACTIVATE_BANK_ACCOUNT", original.getId());
+        BankHubConnection reservation = currentConnection();
+        long reactivatedAt = Math.max(reservation.getLinkStartedAt().getEpochSecond(), revokedAt + 1);
+        assertThat(reactivatedAt).isLessThanOrEqualTo(reservation.getLinkExpiresAt().getEpochSecond());
+        doReturn(new SePayBankAccount(providerAccount, company, "MBBank", "970422", "MB", "Synthetic holder",
+                number + "9", true, true, List.of())).when(bank).getBankAccount(providerAccount);
+        String eventId = UUID.randomUUID().toString();
+
+        deliver(new BankHubEventRequest(eventId, "BANK_ACCOUNT_REACTIVATED", providerAccount,
+                reservation.getLinkTokenXid(), reactivatedAt));
+
+        assertThat(bankEvents.findByEnvironmentAndEventXid("SANDBOX", eventId).orElseThrow().getState())
+                .isEqualTo("REJECTED");
+        BankHubAccount retained = linked();
+        assertThat(retained.getState()).isEqualTo("UNLINKED");
+        assertThat(retained.getAccountNumber()).isEqualTo(number);
+        assertThat(retained.getFundAccount().getId()).isEqualTo(fundId);
+        assertThat(retained.getLastEventAt()).isEqualTo(revokedAt);
+        assertThat(jdbc.queryForObject("select count(*) from fund_accounts where clan_id=?",
+                Long.class, clan.getId())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from fund_account_versions where fund_account_id=?",
+                Long.class, fundId)).isEqualTo(1);
+        assertIneligible(retained);
     }
 
     @Test

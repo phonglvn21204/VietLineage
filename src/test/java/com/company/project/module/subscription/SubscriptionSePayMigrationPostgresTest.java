@@ -26,8 +26,8 @@ class SubscriptionSePayMigrationPostgresTest {
             admin.execute("create database " + db);
             var source = new DriverManagerDataSource(rootUrl.substring(0, rootUrl.lastIndexOf('/') + 1) + db, "sepay_test", "");
             var jdbc = new JdbcTemplate(source);
-            String beforeTarget = folder.contains("fresh") ? (folder.startsWith("local") ? "21" : "20") : "24";
-            String afterTarget = folder.contains("fresh") ? (folder.startsWith("local") ? "23" : "22") : "26";
+            String beforeTarget = folder.contains("fresh") ? (folder.startsWith("local") ? "22" : "21") : "25";
+            String afterTarget = folder.contains("fresh") ? (folder.startsWith("local") ? "24" : "23") : "27";
             String[] locations = folder.contains("fresh")
                     ? new String[]{"classpath:db/fresh-baseline", "classpath:db/" + folder} : new String[]{"classpath:db/" + folder};
             Flyway.configure().dataSource(source).locations(locations).target(beforeTarget).load().migrate();

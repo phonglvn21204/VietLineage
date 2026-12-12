@@ -13,6 +13,7 @@ import com.company.project.module.donation.repository.FundAccountRepository;
 import com.company.project.module.donation.repository.SePayBankEventRepository;
 import com.company.project.module.donation.service.DonationProviderReceiptService;
 import com.company.project.module.donation.support.SePayBankHubClient;
+import com.company.project.support.MigrationHistoryAssertions;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
@@ -182,7 +183,10 @@ class SePayPostgresIntegrationTest extends DonationFinancialFixture {
         var result = Flyway.configure().dataSource(freshSource).schemas("public").defaultSchema("public")
                 .locations("classpath:db/fresh-baseline", "classpath:db/fresh-upgrades")
                 .baselineOnMigrate(false).load().migrate();
-        assertThat(result.migrationsExecuted).isEqualTo(38);
+        MigrationHistoryAssertions.matchesSqlInventory(freshJdbc,
+                "classpath:db/fresh-baseline", "classpath:db/fresh-upgrades");
+        assertThat(result.migrationsExecuted).isEqualTo(freshJdbc.queryForObject(
+                "select count(*) from flyway_schema_history", Integer.class));
         assertThat(freshJdbc.queryForObject("select count(*) from flyway_schema_history where version='17' and success",
                 Long.class)).isEqualTo(1);
         assertThat(freshJdbc.queryForObject("select count(*) from pg_constraint c join pg_namespace n on n.oid=c.connamespace "

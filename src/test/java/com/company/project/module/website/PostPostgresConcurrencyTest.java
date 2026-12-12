@@ -55,7 +55,7 @@ class PostPostgresConcurrencyTest extends EventIntegrationFixture {
             connections.add(jdbc.queryForObject("select pg_backend_pid()", Integer.class));
             barrier.await(15, TimeUnit.SECONDS);
             return result;
-        }).when(authority).owner(anyLong(), eq(clan.getId()), eq(true));
+        }).when(authority).caller(eq(owner.getId()));
         return connections;
     }
 
@@ -166,7 +166,7 @@ class PostPostgresConcurrencyTest extends EventIntegrationFixture {
                 assertThat(release.await(20, TimeUnit.SECONDS)).isTrue();
             }
             return result;
-        }).when(authority).owner(eq(owner.getId()), eq(clan.getId()), eq(true));
+        }).when(authority).contentManager(eq(owner.getId()), eq(clan.getId()), eq(true));
         Runnable revoke = () -> tx(() -> {
             revokerPid.set(jdbc.queryForObject("select pg_backend_pid()", Integer.class));
             Clan current = em.find(Clan.class, clan.getId(), LockModeType.PESSIMISTIC_WRITE);

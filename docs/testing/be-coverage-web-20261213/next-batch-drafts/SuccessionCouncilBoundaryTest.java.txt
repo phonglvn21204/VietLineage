@@ -1,0 +1,238 @@
+package com.company.project.module.clan.support;
+
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.entity.ClanCommitteeMembership;
+import com.company.project.module.clan.entity.ClanCommitteeTerm;
+import com.company.project.module.clan.entity.ClanMembership;
+import com.company.project.module.clan.enums.ClanTermStatus;
+import com.company.project.module.clan.enums.CommitteePosition;
+import com.company.project.module.clan.enums.MembershipStatus;
+import com.company.project.module.clan.repository.ClanCommitteeMembershipRepository;
+import com.company.project.module.clan.repository.ClanCommitteeTermRepository;
+import com.company.project.module.clan.repository.ClanMembershipRepository;
+import com.company.project.module.clan.repository.ClanRepository;
+import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.familytree.entity.FamilyMember;
+import com.company.project.module.familytree.entity.MemberAccountLink;
+import com.company.project.module.familytree.enums.AccountLinkStatus;
+import com.company.project.module.familytree.enums.LifeStatus;
+import com.company.project.module.familytree.repository.FamilyBranchRepository;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
+import com.company.project.module.user.repository.UserRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.TypedQuery;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class SuccessionCouncilBoundaryTest {
+    private final ClanRepository clans = mock(ClanRepository.class);
+    private final ClanMembershipRepository memberships = mock(ClanMembershipRepository.class);
+    private final UserRepository users = mock(UserRepository.class);
+    private final ClanCommitteeTermRepository terms = mock(ClanCommitteeTermRepository.class);
+    private final ClanCommitteeMembershipRepository appointments = mock(ClanCommitteeMembershipRepository.class);
+    private final ClanAuthorization caller = mock(ClanAuthorization.class);
+    private final EntityManager em = mock(EntityManager.class);
+    private final SuccessionAccess access = new SuccessionAccess(clans, memberships, users, mock(FamilyBranchRepository.class),
+            terms, appointments, caller, em, Clock.fixed(Instant.parse("2026-12-01T00:00:00Z"), ZoneOffset.UTC));
+    private final LocalDate today = LocalDate.of(2026, 12, 1);
+    private ClanCommitteeTerm term;
+    private ClanCommitteeMembership appointment;
+    private User candidate;
+    private FamilyMember person;
+    private ClanMembership membership;
+    private MemberAccountLink link;
+    private TypedQuery<MemberAccountLink> query;
+
+    @BeforeEach
+    @SuppressWarnings("unchecked")
+    void setup() {
+        candidate = User.builder().id(3L).status(UserStatus.ACTIVE).emailVerified(true).build();
+        person = FamilyMember.builder().id(4L).lifeStatus(LifeStatus.ALIVE).build();
+        term = ClanCommitteeTerm.builder().id(20L).termStartDate(today.minusDays(1)).termEndDate(today.plusDays(1)).status(ClanTermStatus.CURRENT).build();
+        appointment = ClanCommitteeMembership.builder().id(30L).term(term).user(candidate).familyMember(person)
+                .position(CommitteePosition.MEMBER).startDate(today.minusDays(1)).build();
+        membership = ClanMembership.builder().id(40L).user(candidate).status(MembershipStatus.ACTIVE).build();
+        link = MemberAccountLink.builder().id(50L).member(person).targetUser(candidate).confirmedUser(candidate)
+                .confirmedMember(person).status(AccountLinkStatus.CONFIRMED).build();
+        when(terms.findByClanIdAndStatus(10L, ClanTermStatus.CURRENT)).thenReturn(Optional.of(term));
+        when(appointments.findByTermId(20L)).thenReturn(List.of(appointment));
+        when(memberships.findByUserIdAndClanId(3L, 10L)).thenReturn(Optional.of(membership));
+        when(users.findById(3L)).thenReturn(Optional.of(candidate));
+        query = mock(TypedQuery.class, RETURNS_SELF);
+        when(query.getResultList()).thenAnswer(call -> List.of(link));
+        when(em.createQuery(anyString(), eq(MemberAccountLink.class))).thenReturn(query);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"absent", "no-start", "no-end", "not-started", "ended"})
+    void noCouncilIsInferredOutsideAnExplicitCurrentTermPeriod(String defect) {
+        switch (defect) {
+            case "absent" -> when(terms.findByClanIdAndStatus(10L, ClanTermStatus.CURRENT)).thenReturn(Optional.empty());
+            case "no-start" -> term.setTermStartDate(null);
+            case "no-end" -> term.setTermEndDate(null);
+            case "not-started" -> term.setTermStartDate(today.plusDays(1));
+            case "ended" -> term.setTermEndDate(today.minusDays(1));
+            default -> throw new IllegalArgumentException(defect);
+        }
+        var council = access.lockedCouncil(10L);
+        assertThat(council.userIds()).isEmpty();
+        assertThat(council.fingerprint()).matches("[a-f0-9]{64}");
+        verify(appointments, never()).findByTermId(20L);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"no-user", "inactive-user", "unverified", "no-start", "future-start", "ended", "archived", "erasure", "removed", "merged", "deceased"})
+    void currentCouncilExcludesUnavailableUsersAppointmentsAndProfiles(String defect) {
+        switch (defect) {
+            case "no-user" -> appointment.setUser(null);
+            case "inactive-user" -> candidate.setStatus(UserStatus.INACTIVE);
+            case "unverified" -> candidate.setEmailVerified(false);
+            case "no-start" -> appointment.setStartDate(null);
+            case "future-start" -> appointment.setStartDate(today.plusDays(1));
+            case "ended" -> appointment.setEndDate(today.minusDays(1));
+            case "archived" -> person.setArchived(true);
+            case "erasure" -> person.setErasurePending(true);
+            case "removed" -> person.setDirectIdentifiersRemoved(true);
+            case "merged" -> person.setMergedInto(FamilyMember.builder().id(99L).build());
+            case "deceased" -> person.setLifeStatus(LifeStatus.DECEASED);
+            default -> throw new IllegalArgumentException(defect);
+        }
+        assertThat(access.council(10L).userIds()).isEmpty();
+        assertThat(access.lockedCouncil(10L).userIds()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"no-membership", "inactive-membership", "no-link", "revoked-link", "no-confirmed-user", "wrong-confirmed-user", "no-confirmed-member", "wrong-confirmed-member"})
+    void anAppointmentRequiresBothActiveClanMembershipAndAnExactConfirmedIdentityLink(String defect) {
+        switch (defect) {
+            case "no-membership" -> when(memberships.findByUserIdAndClanId(3L, 10L)).thenReturn(Optional.empty());
+            case "inactive-membership" -> membership.setStatus(MembershipStatus.INACTIVE);
+            case "no-link" -> when(query.getResultList()).thenReturn(List.of());
+            case "revoked-link" -> link.setStatus(AccountLinkStatus.REVOKED);
+            case "no-confirmed-user" -> link.setConfirmedUser(null);
+            case "wrong-confirmed-user" -> link.setConfirmedUser(User.builder().id(99L).build());
+            case "no-confirmed-member" -> link.setConfirmedMember(null);
+            case "wrong-confirmed-member" -> link.setConfirmedMember(FamilyMember.builder().id(99L).build());
+            default -> throw new IllegalArgumentException(defect);
+        }
+        assertThat(access.lockedCouncil(10L).userIds()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"user", "person", "membership", "link"})
+    void lockedCouncilRevalidatesEveryAuthorityFactAfterRefreshingItUnderTheLock(String changed) {
+        Object row = switch (changed) {
+            case "user" -> candidate;
+            case "person" -> person;
+            case "membership" -> membership;
+            default -> link;
+        };
+        doAnswer(call -> {
+            switch (changed) {
+                case "user" -> candidate.setEmailVerified(false);
+                case "person" -> person.setErasurePending(true);
+                case "membership" -> membership.setStatus(MembershipStatus.INACTIVE);
+                case "link" -> link.setStatus(AccountLinkStatus.REVOKED);
+                default -> throw new IllegalArgumentException(changed);
+            }
+            return null;
+        }).when(em).refresh(row, LockModeType.PESSIMISTIC_READ);
+        assertThat(access.lockedCouncil(10L).userIds()).isEmpty();
+        verify(em).refresh(row, LockModeType.PESSIMISTIC_READ);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"term-start", "term-end", "appointment-start", "appointment-end", "open-end"})
+    void termAndAppointmentEndpointsAreInclusiveForEligibleCouncilMembers(String boundary) {
+        if (boundary.equals("term-start")) {
+            term.setTermStartDate(today);
+        } else if (boundary.equals("term-end")) {
+            term.setTermEndDate(today);
+        } else if (boundary.equals("appointment-start")) {
+            appointment.setStartDate(today);
+        } else if (boundary.equals("appointment-end")) {
+            appointment.setEndDate(today);
+        }
+        assertThat(access.lockedCouncil(10L).userIds()).containsExactly(3L);
+    }
+
+    @Test
+    void councilFingerprintIsOrderIndependentButChangesWithTheConfirmedIdentityRevision() {
+        var second = ClanCommitteeMembership.builder().id(31L).term(term).user(candidate).familyMember(person)
+                .position(CommitteePosition.SECRETARY).startDate(today).build();
+        when(appointments.findByTermId(20L)).thenReturn(List.of(appointment, second));
+        var first = access.lockedCouncil(10L);
+        when(appointments.findByTermId(20L)).thenReturn(List.of(second, appointment));
+        assertThat(access.lockedCouncil(10L).fingerprint()).isEqualTo(first.fingerprint());
+        assertThat(first.userIds()).containsExactly(3L);
+        link.setVersion(1);
+        assertThat(access.lockedCouncil(10L).fingerprint()).isNotEqualTo(first.fingerprint());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false,true", "true,true", "false,false", "true,false"})
+    void candidateMembershipRequiresVerifiedActiveUsersInBothReadAndLockedModes(boolean lock, boolean verified) {
+        candidate.setEmailVerified(verified);
+        if (verified) {
+            assertThat(access.member(10L, 3L, lock)).isSameAs(candidate);
+        } else {
+            assertThatThrownBy(() -> access.member(10L, 3L, lock)).isInstanceOf(AccessDeniedException.class);
+        }
+        if (lock) {
+            verify(em).refresh(candidate, LockModeType.PESSIMISTIC_READ);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"absent-user", "inactive-user", "absent-member", "inactive-member"})
+    void aCandidateCannotRelyOnAnAbsentOrInactiveMembership(String defect) {
+        if (defect.equals("absent-user")) {
+            when(users.findById(3L)).thenReturn(Optional.empty());
+        } else if (defect.equals("inactive-user")) {
+            candidate.setStatus(UserStatus.INACTIVE);
+        } else if (defect.equals("absent-member")) {
+            when(memberships.findByUserIdAndClanId(3L, 10L)).thenReturn(Optional.empty());
+        } else {
+            membership.setStatus(MembershipStatus.INACTIVE);
+        }
+        assertThatThrownBy(() -> access.member(10L, 3L, true)).isInstanceOf(defect.startsWith("absent")
+                ? ResourceNotFoundException.class : AccessDeniedException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"allowed", "outsider"})
+    void requiringCouncilAuthorityUsesOnlyTheCurrentAdmittedUserSet(String role) {
+        when(caller.callerId()).thenReturn(role.equals("allowed") ? 3L : 99L);
+        var council = new SuccessionAccess.Council(Set.of(3L), "synthetic-fingerprint");
+        if (role.equals("allowed")) {
+            access.requireCouncil(council);
+        } else {
+            assertThatThrownBy(() -> access.requireCouncil(council)).isInstanceOf(AccessDeniedException.class);
+        }
+    }
+}

@@ -26,6 +26,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.mock.mockito.SpyBean;
@@ -51,6 +53,74 @@ class DonationProviderReceiptIntegrationTest extends DonationFinancialFixture {
         when(paymentEligibility.enabled()).thenReturn(true);
         when(paymentEligibility.requireEligible(any(DonationCampaign.class))).thenReturn(new EligibleAccount(
                 "SANDBOX", "test-bank-xid", "MB", "000123456789", "Synthetic holder"));
+    }
+
+    @Test
+    void oneProviderEventCannotCreditASecondDonation() throws Exception {
+        JsonNode c = campaign();
+        JsonNode first = pending(reader, c, 100);
+        JsonNode second = pending(reader, c, 100);
+        long secondId = second.path("id").asLong();
+        var creation = entries.findByDonationIdAndResultVersion(secondId, 0).orElseThrow();
+        assertThat(creation.getKind()).isEqualTo("CREATE_DONATION");
+        assertThat(creation.getSource()).isEqualTo("MANUAL");
+        assertThat(creation.getAmount()).isEqualByComparingTo("100");
+        assertThat(creation.getProviderEventId()).isNull();
+        assertThat(creation.getBankTransaction()).isNull();
+        String journalSql = "select * from donation_financial_entries where donation_id=? order by id";
+        var journalBefore = jdbc.queryForList(journalSql, secondId);
+        assertThat(journalBefore).hasSize(1);
+        SePayBankEvent event = event(first, BigDecimal.valueOf(100), now());
+        assertThat(receive(first, event)).isEqualTo(ProviderReceiptResult.CONFIRMED);
+
+        assertThat(receive(second, event)).isEqualTo(ProviderReceiptResult.DUPLICATE_TRANSACTION);
+
+        assertPending(second);
+        assertThat(intents.findByDonationId(second.path("id").asLong()).orElseThrow().getStatus()).isEqualTo("PENDING");
+        assertThat(saved(first).getConfirmedAmount()).isEqualByComparingTo("100");
+        assertThat(saved(first).getVersion()).isEqualTo(1);
+        assertThat(bankEvents.findById(event.getId()).orElseThrow().getDonationId()).isEqualTo(first.path("id").asLong());
+        assertThat(jdbc.queryForList(journalSql, secondId)).isEqualTo(journalBefore);
+        assertThat(jdbc.queryForObject("select count(*) from donation_financial_entries where donation_id=? "
+                + "and (kind='SEPAY_RECEIPT' or provider_event_id is not null or bank_transaction_id is not null)",
+                Long.class, secondId)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from donation_financial_entries where provider_event_id=?",
+                Long.class, event.getId())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from donation_bank_transactions where provider_event_id=?",
+                Long.class, event.getId())).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"ENVIRONMENT,ACCOUNT_MISMATCH", "ACCOUNT_XID,ACCOUNT_MISMATCH", "ACCOUNT_NUMBER,ACCOUNT_MISMATCH",
+            "AMOUNT,AMOUNT_MISMATCH", "TRANSACTION_ID,DUPLICATE_TRANSACTION", "DIRECTION,DUPLICATE_TRANSACTION"})
+    void persistedBankEvidenceMustMatchTheIntentEvenWhenCallerArgumentsLookValid(
+            String mismatch, ProviderReceiptResult expected) throws Exception {
+        JsonNode d = pending(reader, campaign(), 100);
+        DonationPaymentIntent intent = intents.findByDonationId(d.path("id").asLong()).orElseThrow();
+        String transactionId = UUID.randomUUID().toString();
+        LocalDateTime bankTime = now();
+        var evidence = SePayBankEvent.builder().environment(intent.getEnvironment()).bankAccountXid(intent.getBankAccountXid())
+                .transactionId(transactionId).gateway("MB").accountNumber(intent.getAccountNumber())
+                .paymentCode(intent.getPaymentCode()).content(intent.getPaymentCode()).transferType("credit")
+                .amount(BigDecimal.valueOf(100)).bankOccurredAt(bankTime).payloadDigest("0".repeat(64)).status("RECEIVED");
+        switch (mismatch) {
+            case "ENVIRONMENT" -> evidence.environment("LIVE");
+            case "ACCOUNT_XID" -> evidence.bankAccountXid("different-provider-account");
+            case "ACCOUNT_NUMBER" -> evidence.accountNumber("different-account-number");
+            case "AMOUNT" -> evidence.amount(BigDecimal.valueOf(99));
+            case "TRANSACTION_ID" -> evidence.transactionId(transactionId + "-other");
+            case "DIRECTION" -> evidence.transferType("debit");
+            default -> throw new IllegalArgumentException("Unknown evidence mismatch");
+        }
+        SePayBankEvent event = bankEvents.saveAndFlush(evidence.build());
+
+        assertThat(providerReceipts.confirm(d.path("id").asLong(), event.getId(), intent.getEnvironment(),
+                intent.getBankAccountXid(), transactionId, BigDecimal.valueOf(100), bankTime)).isEqualTo(expected);
+
+        assertPending(d);
+        assertThat(intents.findByDonationId(d.path("id").asLong()).orElseThrow().getStatus()).isEqualTo("PENDING");
+        assertThat(bankEvents.findById(event.getId()).orElseThrow().getDonationId()).isNull();
+        assertThat(entries.findFirstByProviderEventId(event.getId())).isEmpty();
     }
 
     @Test

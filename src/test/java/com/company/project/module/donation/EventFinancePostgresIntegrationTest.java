@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 
 import com.company.project.module.donation.support.DonationAuthorization;
+import com.company.project.support.MigrationHistoryAssertions;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +30,7 @@ class EventFinancePostgresIntegrationTest extends EventFinanceIntegrationTest {
     private final Set<Integer> backendPids = ConcurrentHashMap.newKeySet();
 
     @BeforeEach
-    void ownedDatabase() {
+    void ownedDatabase() throws Exception {
         assertThat(jdbc.queryForObject("select current_database()", String.class))
                 .isEqualTo("event_finance_native");
         assertThat(jdbc.queryForObject("select current_user", String.class))
@@ -39,12 +40,7 @@ class EventFinancePostgresIntegrationTest extends EventFinanceIntegrationTest {
                                 "select current_setting('server_version_num')::integer",
                                 Integer.class))
                 .isBetween(160000, 169999);
-        assertThat(
-                        jdbc.queryForObject(
-                                "select max(version::integer) from flyway_schema_history where"
-                                    + " success",
-                                Integer.class))
-                .isEqualTo(42);
+        MigrationHistoryAssertions.matchesSqlInventory(jdbc, "classpath:db/migration");
         backendPids.clear();
     }
 

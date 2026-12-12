@@ -1,0 +1,22 @@
+{
+  "counts": {
+    "tests": 4939,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "reports": 283,
+  "coverage": {
+    "BRANCH": {
+      "covered": 12901,
+      "total": 16480,
+      "pct": 78.28
+    },
+    "LINE": {
+      "covered": 25832,
+      "total": 28276,
+      "pct": 91.36
+    }
+  },
+  "source": "83035fb4169551874483583a36225e9fd44ae4e0c731287b5f3856701f2e6874"
+}

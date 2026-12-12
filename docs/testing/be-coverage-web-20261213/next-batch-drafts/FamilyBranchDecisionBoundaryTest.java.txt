@@ -1,0 +1,258 @@
+package com.company.project.module.familytree.service.impl;
+
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.module.audit.service.AuditLogService;
+import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.clan.service.ClanAuthorization;
+import com.company.project.module.familytree.dto.request.BranchRequest;
+import com.company.project.module.familytree.entity.FamilyBranch;
+import com.company.project.module.familytree.entity.FamilyMember;
+import com.company.project.module.familytree.entity.FamilyTree;
+import com.company.project.module.familytree.enums.BranchStatus;
+import com.company.project.module.familytree.enums.Gender;
+import com.company.project.module.familytree.enums.GenealogyVisibility;
+import com.company.project.module.familytree.enums.KinshipPolicy;
+import com.company.project.module.familytree.enums.LifeStatus;
+import com.company.project.module.familytree.enums.ParentageKind;
+import com.company.project.module.familytree.enums.ParentRole;
+import com.company.project.module.familytree.enums.RelationshipType;
+import com.company.project.module.familytree.exception.GenealogyException;
+import com.company.project.module.familytree.mapper.FamilyBranchMapper;
+import com.company.project.module.familytree.model.FamilyGraphSnapshot;
+import com.company.project.module.familytree.model.FamilyGraphSnapshot.Edge;
+import com.company.project.module.familytree.model.FamilyGraphSnapshot.Node;
+import com.company.project.module.familytree.repository.FamilyBranchRepository;
+import com.company.project.module.familytree.repository.FamilyMemberRepository;
+import com.company.project.module.familytree.service.FamilyGraphService;
+import com.company.project.module.familytree.support.BranchGraphReader;
+import com.company.project.module.familytree.support.FamilyTreeAuthorization;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class FamilyBranchDecisionBoundaryTest {
+    private final FamilyBranchRepository branches = mock(FamilyBranchRepository.class);
+    private final FamilyMemberRepository members = mock(FamilyMemberRepository.class);
+    private final FamilyTreeAuthorization auth = mock(FamilyTreeAuthorization.class);
+    private final ClanAuthorization caller = mock(ClanAuthorization.class);
+    private final FamilyGraphService graphs = mock(FamilyGraphService.class);
+    private final BranchGraphReader reader = mock(BranchGraphReader.class);
+    private final AuditLogService audit = mock(AuditLogService.class);
+    private final FamilyBranchServiceImpl service = new FamilyBranchServiceImpl(branches, members, auth, caller,
+            graphs, new FamilyBranchMapper(), reader, audit);
+    private final FamilyTree tree = FamilyTree.builder().id(10L).clan(Clan.builder().id(20L).build()).build();
+    private FamilyMember child;
+    private FamilyMember ancestor;
+    private FamilyBranch branch;
+    private FamilyBranch parent;
+    private FamilyGraphSnapshot snapshot;
+
+    @BeforeEach
+    void setup() {
+        child = person(1);
+        ancestor = person(2);
+        branch = branch(30, child);
+        parent = branch(50, ancestor);
+        snapshot = new FamilyGraphSnapshot(10L, 0, KinshipPolicy.PARENT_ORDER,
+                Map.of(1L, Node.from(child), 2L, Node.from(ancestor)), List.of(), List.of(), false);
+        when(auth.readTree(10L)).thenReturn(tree);
+        when(auth.lockTreeForWrite(10L)).thenReturn(tree);
+        when(caller.callerId()).thenReturn(1L);
+        when(branches.findByIdAndTreeId(30L, 10L)).thenReturn(Optional.of(branch));
+        when(branches.findByIdAndTreeId(50L, 10L)).thenReturn(Optional.of(parent));
+        when(branches.findByTreeId(eq(10L), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(branch, parent)));
+        when(members.findByIdAndFamilyTreeId(1L, 10L)).thenReturn(Optional.of(child));
+        when(members.findByIdAndFamilyTreeId(2L, 10L)).thenReturn(Optional.of(ancestor));
+        when(members.findAllById(any())).thenReturn(List.of(child, ancestor));
+        when(graphs.snapshot(eq(10L), eq(false), any())).thenAnswer(call -> snapshot);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"restricted", "archived", "merged", "erasure", "removed"})
+    void aMemberCannotReadABranchWhoseRootIsNoLongerVisible(String defect) {
+        hide(child, defect);
+        assertThatThrownBy(() -> service.get(10L, 30L)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"restricted", "archived", "merged", "erasure", "removed"})
+    void readableChildBranchesDoNotDiscloseAnUnavailableParentsIdentifier(String defect) {
+        branch.setParentBranch(parent);
+        hide(ancestor, defect);
+        var result = service.get(10L, 30L);
+        assertThat(result.rootMemberId()).isEqualTo(1L);
+        assertThat(result.parentBranchId()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"restricted", "archived", "merged", "erasure", "removed", "null-root"})
+    void ownersRetainBranchMetadataButUnavailableRootsAreRedacted(String defect) {
+        when(auth.isOwner(tree.getClan())).thenReturn(true);
+        if (defect.equals("null-root")) {
+            branch.setRootMember(null);
+        } else {
+            hide(child, defect);
+        }
+        var result = service.get(10L, 30L);
+        assertThat(result.id()).isEqualTo(30L);
+        assertThat(result.rootMemberId()).isEqualTo(defect.equals("restricted") ? 1L : null);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"archived", "merged", "erasure", "removed", "absent"})
+    void creatingABranchCannotUseAnUnavailableRoot(String defect) {
+        if (defect.equals("absent")) {
+            when(members.findByIdAndFamilyTreeId(1L, 10L)).thenReturn(Optional.empty());
+        } else {
+            hide(child, defect);
+        }
+        assertThatThrownBy(() -> service.create(10L, new BranchRequest("Synthetic", null, 1L, null,
+                BranchStatus.ACTIVE, null, Set.of("name", "rootMemberId")))).isInstanceOf(ResourceNotFoundException.class);
+        verify(branches, never()).saveAndFlush(any());
+        verify(audit, never()).append(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cycle", "duplicate-root", "archived-parent", "unrelated-root", "limited-graph", "stale-version"})
+    void branchChangesRequireACurrentCompleteAcyclicHierarchyAndADescendantRoot(String defect) {
+        Set<String> fields = Set.of("parentBranchId");
+        Long root = null;
+        Long parentId = defect.equals("cycle") ? 30L : 50L;
+        long version = defect.equals("stale-version") ? 1 : 0;
+        if (defect.equals("duplicate-root")) {
+            fields = Set.of("rootMemberId");
+            root = 2L;
+            parentId = null;
+        } else if (defect.equals("archived-parent")) {
+            parent.setStatus(BranchStatus.ARCHIVED);
+        } else if (defect.equals("limited-graph")) {
+            snapshot = new FamilyGraphSnapshot(10L, 0, KinshipPolicy.PARENT_ORDER, snapshot.nodes(), List.of(), List.of(), true);
+        }
+        String code = switch (defect) {
+            case "cycle" -> "BRANCH_CYCLE";
+            case "duplicate-root" -> "BRANCH_ROOT_ALREADY_USED";
+            case "archived-parent" -> "BRANCH_PARENT_ARCHIVED";
+            case "unrelated-root" -> "BRANCH_ROOT_NOT_DESCENDANT";
+            case "limited-graph" -> "BRANCH_GRAPH_LIMIT_REACHED";
+            default -> "VERSION_CONFLICT";
+        };
+        var request = new BranchRequest(null, null, root, parentId, null, version, fields);
+        conflict(code, () -> service.patch(10L, 30L, request));
+        verify(branches, never()).flush();
+        verify(audit, never()).append(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"archived", "merged", "erasure", "removed", "available"})
+    void aHiddenIntermediatePersonCannotBeUsedToProveBranchDescent(String defect) {
+        var bridge = person(3);
+        if (!defect.equals("available")) {
+            hide(bridge, defect);
+        }
+        snapshot = new FamilyGraphSnapshot(10L, 0, KinshipPolicy.PARENT_ORDER,
+                Map.of(1L, Node.from(child), 2L, Node.from(ancestor), 3L, Node.from(bridge)),
+                List.of(edge(60, 2, 3), edge(61, 3, 1)), List.of(), false);
+        when(members.findAllById(any())).thenReturn(List.of(child, ancestor, bridge));
+        var request = new BranchRequest(null, null, null, 50L, null, 0L, Set.of("parentBranchId"));
+        if (defect.equals("available")) {
+            assertThat(service.patch(10L, 30L, request).parentBranchId()).isEqualTo(50L);
+            verify(audit).append(any());
+        } else {
+            conflict("BRANCH_ROOT_NOT_DESCENDANT", () -> service.patch(10L, 30L, request));
+            verify(audit, never()).append(any());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"no-version", "with-focus", "with-branch", "stale-version", "archived-branch", "rootless-branch"})
+    void graphExpansionRejectsInvalidContinuationCapabilitiesOrNonexpandableBranches(String defect) {
+        if (defect.equals("archived-branch")) {
+            branch.setStatus(BranchStatus.ARCHIVED);
+        } else if (defect.equals("rootless-branch")) {
+            branch.setRootMember(null);
+        }
+        boolean continuation = defect.startsWith("with-") || defect.equals("no-version");
+        Long branchId = defect.equals("with-branch") || defect.endsWith("branch") ? 30L : null;
+        Long expected = defect.equals("no-version") ? null : defect.equals("stale-version") ? 1L : 0L;
+        Runnable read = () -> service.graph(10L, branchId, defect.equals("with-focus") ? 1L : null,
+                3, 100, 100, expected, continuation ? 1 : 0);
+        if (continuation) {
+            assertThatThrownBy(read::run).isInstanceOf(BadRequestException.class);
+        } else {
+            conflict(defect.equals("stale-version") ? "VERSION_CONFLICT" : "BRANCH_NOT_EXPANDABLE", read);
+        }
+        verify(reader, never()).graph(any(), anyBoolean(), any(), any(), any(), anyInt(), anyInt(), anyInt(), anyLong());
+    }
+
+    @Test
+    void anExplicitlyClearedRootRemainsAValidRootlessBranchWithoutRetainingAnOldProfileId() {
+        var result = service.patch(10L, 30L, new BranchRequest(null, null, null, null, null, 0L, Set.of("rootMemberId")));
+        assertThat(result.rootMemberId()).isNull();
+        assertThat(branch.getRootMember()).isNull();
+        verify(audit).append(any());
+    }
+
+    @Test
+    void branchInventoryOverflowIsRejectedWithoutLoadingAnUnboundedGraph() {
+        when(branches.findByTreeId(eq(10L), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(branch), PageRequest.of(0, 1001), 1001));
+        conflict("BRANCH_LIMIT_REACHED", () -> service.create(10L,
+                new BranchRequest("Synthetic", null, null, null, BranchStatus.ACTIVE, null, Set.of("name"))));
+        verify(graphs, never()).snapshot(eq(10L), eq(false), any());
+        verify(branches, never()).saveAndFlush(any());
+    }
+
+    private FamilyMember person(long id) {
+        return FamilyMember.builder().id(id).familyTree(tree).fullName("Synthetic " + id).gender(Gender.UNKNOWN)
+                .lifeStatus(LifeStatus.UNKNOWN).visibility(GenealogyVisibility.MEMBERS_ONLY).build();
+    }
+
+    private FamilyBranch branch(long id, FamilyMember root) {
+        var result = new FamilyBranch();
+        result.setId(id);
+        result.setTree(tree);
+        result.setName("Synthetic branch " + id);
+        result.setRootMember(root);
+        return result;
+    }
+
+    private Edge edge(long id, long from, long to) {
+        return new Edge(id, 0, from, to, RelationshipType.PARENT_CHILD, ParentageKind.BIOLOGICAL,
+                ParentRole.FATHER, null, null, null, null, null);
+    }
+
+    private void hide(FamilyMember person, String defect) {
+        switch (defect) {
+            case "restricted" -> person.setVisibility(GenealogyVisibility.RESTRICTED);
+            case "archived" -> person.setArchived(true);
+            case "merged" -> person.setMergedInto(FamilyMember.builder().id(99L).build());
+            case "erasure" -> person.setErasurePending(true);
+            case "removed" -> person.setDirectIdentifiersRemoved(true);
+            default -> throw new IllegalArgumentException(defect);
+        }
+    }
+
+    private void conflict(String code, Runnable action) {
+        assertThatThrownBy(action::run).isInstanceOf(GenealogyException.class)
+                .satisfies(error -> assertThat(((GenealogyException) error).getErrorCode()).isEqualTo(code));
+    }
+}

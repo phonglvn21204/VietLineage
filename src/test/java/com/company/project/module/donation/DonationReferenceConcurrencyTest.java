@@ -1,6 +1,6 @@
 package com.company.project.module.donation;
 
-import com.company.project.module.donation.support.DonationConfigurationLocks;
+import com.company.project.module.donation.support.DonationAuthorization;
 import com.company.project.module.event.enums.EventStatus;
 import com.company.project.module.familytree.repository.FamilyTreeRepository;
 import com.company.project.module.location.repository.LocationRepository;
@@ -23,13 +23,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockingDetails;
 
 @Tag("postgres-concurrency")
 class DonationReferenceConcurrencyTest extends DonationFinancialFixture {
-    @SpyBean private DonationConfigurationLocks locks;
+    @SpyBean private DonationAuthorization donationAuthority;
     @SpyBean private FamilyTreeRepository treeRows;
     @SpyBean private LocationRepository locationRows;
 
@@ -67,7 +66,7 @@ class DonationReferenceConcurrencyTest extends DonationFinancialFixture {
                     assertThat(resume.await(15, TimeUnit.SECONDS)).isTrue();
                 }
                 return delegate(call);
-            }).when(locks).lockEvents(anyLong(), nullable(Long.class), nullable(Long.class));
+            }).when(donationAuthority).scope(anyLong());
         } else {
             doAnswer(call -> {
                 claimPid.set(pid());

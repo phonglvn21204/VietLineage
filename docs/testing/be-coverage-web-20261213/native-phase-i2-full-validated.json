@@ -1,0 +1,43 @@
+{
+  "source": "e311cb80a8fd526f015582b1fd2b7fcbc8718b4c3b10367f31a14983821e26bb",
+  "groups": {
+    "pg-main": {
+      "reports": 37,
+      "counts": {
+        "tests": 323,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "pg-finance": {
+      "reports": 3,
+      "counts": {
+        "tests": 41,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "pg-bank": {
+      "reports": 2,
+      "counts": {
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "pg-clan": {
+      "reports": 1,
+      "counts": {
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "tests": 404,
+  "scope": "native baseline; not final 90% gate"
+}

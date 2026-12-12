@@ -22,6 +22,7 @@ import com.company.project.module.familytree.entity.SiblingOrderAssertion;
 import com.company.project.module.familytree.entity.SourceEvidence;
 import com.company.project.module.familytree.enums.ChangeProposalStatus;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
+import com.company.project.module.familytree.enums.LifeStatus;
 import com.company.project.module.familytree.enums.ParentRole;
 import com.company.project.module.familytree.enums.ParentageKind;
 import com.company.project.module.familytree.enums.ProposalAction;
@@ -43,8 +44,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import com.company.project.module.familytree.enums.BranchStatus;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -83,6 +86,477 @@ class GenealogyImportIntegrationTest extends GenealogyTestFixture {
     FamilyBranch sourceBranch, childBranch, targetBranch;
     SourceEvidence proof;
     final List<String> fields = List.of("fullName", "birthDate", "lifeStatus");
+
+    @ParameterizedTest
+    @ValueSource(strings = {"archived", "merged", "identifiers-removed", "imported-history"})
+    void unavailableSourceCannotBeImportedEvenAfterDisclosure(String state) throws Exception {
+        long id = ready(false);
+        switch (state) {
+            case "archived" -> child.setArchived(true);
+            case "merged" -> child.setMergedInto(remaining);
+            case "identifiers-removed" -> child.setDirectIdentifiersRemoved(true);
+            case "imported-history" -> child.setImportedToTreeId(treeA.getId());
+            default -> throw new IllegalArgumentException(state);
+        }
+        members.saveAndFlush(child);
+        importBlockedWithoutDestinationWrites(id, "SOURCE_MEMBER_UNAVAILABLE:" + child.getId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"archived", "merged", "privacy-hold", "identifiers-removed", "imported-history"})
+    void disclosedDestinationCannotReuseAnUnavailableIdentity(String state) throws Exception {
+        long id = ready(false);
+        switch (state) {
+            case "archived" -> target.setArchived(true);
+            case "merged" -> target.setMergedInto(secret);
+            case "privacy-hold" -> target.setErasurePending(true);
+            case "identifiers-removed" -> target.setDirectIdentifiersRemoved(true);
+            case "imported-history" -> target.setImportedToTreeId(treeB.getId());
+            default -> throw new IllegalArgumentException(state);
+        }
+        members.saveAndFlush(target);
+        importBlockedWithoutDestinationWrites(id, "TARGET_MEMBER_UNAVAILABLE");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RelationshipStatus.class, names = {"PROPOSED", "DISPUTED"})
+    void unresolvedSourceRelationshipBlocksTheWholeImport(RelationshipStatus status) throws Exception {
+        long id = ready(false);
+        var edge = relationships.findAll().stream()
+                .filter(e -> e.getFromMember().getId().equals(source.getId())).findFirst().orElseThrow();
+        edge.setStatus(status);
+        relationships.saveAndFlush(edge);
+        importBlockedWithoutDestinationWrites(id, "UNRESOLVED_SOURCE_RELATIONSHIPS");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"connection", "branch", "visibility", "invalid-visibility", "dependencies", "copy-dependency"})
+    void incompletePlanCannotBecomeExecutable(String missing) throws Exception {
+        long id = ready(false);
+        var plan = planBody(id, false);
+        String blocker;
+        if (missing.equals("invalid-visibility")) {
+            plan.put("visibility", "PUBLIC");
+            blocker = "INVALID_TARGET_VISIBILITY";
+        } else if (missing.equals("copy-dependency")) {
+            var decisions = new HashMap<>((Map<String, String>) plan.get("dependencies"));
+            decisions.put("events", "COPY_TO_TARGET");
+            plan.put("dependencies", decisions);
+            blocker = "DEPENDENCY_DECISIONS_REQUIRED";
+        } else {
+            plan.put(missing, null);
+            blocker = missing.equals("dependencies") ? "DEPENDENCY_DECISIONS_REQUIRED" : "IMPORT_PLAN_REQUIRED";
+        }
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+        importBlockedWithoutDestinationWrites(id, blocker);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"unknown-type", "missing-type", "outside-source", "outside-target", "unproven-identity",
+            "invalid-parent-role", "unresolved-without-note", "unresolved-blank-note"})
+    void connectionMustReferToDisclosedPeopleAndHaveItsRequiredProof(String invalid) throws Exception {
+        long id = ready(false);
+        var plan = planBody(id, false);
+        var connection = new HashMap<>((Map<String, Object>) plan.get("connection"));
+        String blocker;
+        switch (invalid) {
+            case "unknown-type", "missing-type" -> {
+                connection.put("type", invalid.equals("missing-type") ? null : "SPOUSE");
+                blocker = "INVALID_CONNECTION";
+            }
+            case "outside-source" -> {
+                connection.put("sourceId", remaining.getId());
+                blocker = "CONNECTION_OUTSIDE_DISCLOSURE";
+            }
+            case "outside-target" -> {
+                connection.put("targetId", secret.getId());
+                blocker = "CONNECTION_OUTSIDE_DISCLOSURE";
+            }
+            case "unproven-identity" -> {
+                connection.put("evidenceIds", List.of());
+                blocker = "IDENTITY_CONNECTION_UNCONFIRMED";
+            }
+            case "invalid-parent-role" -> {
+                connection.put("type", "PARENT_CHILD");
+                connection.put("kind", "BIOLOGICAL");
+                connection.put("role", "UNKNOWN_ROLE");
+                blocker = "INVALID_PARENT_CONNECTION";
+            }
+            case "unresolved-without-note", "unresolved-blank-note" -> {
+                connection.put("type", "UNRESOLVED");
+                if (invalid.equals("unresolved-blank-note")) {
+                    connection.put("note", " ");
+                }
+                blocker = "UNRESOLVED_ORIGIN_NOTE_REQUIRED";
+            }
+            default -> throw new IllegalArgumentException(invalid);
+        }
+        plan.put("connection", connection);
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+        importBlockedWithoutDestinationWrites(id, blocker);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"archived", "unanchored", "different-root", "missing"})
+    void existingBranchMustBeActiveAndAnchoredAtTheExactProjectedRoot(String invalid) throws Exception {
+        long id = ready(false);
+        var plan = planBody(id, false);
+        if (invalid.equals("missing")) {
+            plan.put("branch", Map.of("rootSourceMemberId", source.getId(), "existingBranchId", Long.MAX_VALUE));
+        } else {
+            switch (invalid) {
+                case "archived" -> targetBranch.setStatus(BranchStatus.ARCHIVED);
+                case "unanchored" -> targetBranch.setRootMember(null);
+                case "different-root" -> targetBranch.setRootMember(secret);
+                default -> throw new IllegalArgumentException(invalid);
+            }
+            branches.saveAndFlush(targetBranch);
+        }
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+        importBlockedWithoutDestinationWrites(id, "INVALID_EXISTING_BRANCH");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "blank", "overlong"})
+    void aNewBranchRequiresABoundedName(String invalid) throws Exception {
+        long id = ready(false);
+        var plan = planBody(id, false);
+        var placement = new HashMap<String, Object>();
+        placement.put("rootSourceMemberId", child.getId());
+        if (!invalid.equals("missing")) {
+            placement.put("name", invalid.equals("blank") ? " " : "x".repeat(256));
+        }
+        plan.put("branch", placement);
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+        importBlockedWithoutDestinationWrites(id, "BRANCH_NAME_REQUIRED");
+    }
+
+    private void importBlockedWithoutDestinationWrites(long id, String blocker) throws Exception {
+        long count = members.countByFamilyTreeClanId(clanA.getId());
+        long branchCount = branches.count();
+        String originalName = members.findById(target.getId()).orElseThrow().getFullName();
+        JsonNode result = preview(id);
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString()).contains(blocker);
+        execute(id, result.path("hash").asText(), 409);
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(count);
+        assertThat(branches.count()).isEqualTo(branchCount);
+        assertThat(members.findById(target.getId()).orElseThrow().getFullName()).isEqualTo(originalName);
+    }
+
+    @Test
+    void invitationPreviewCannotAuthorizeImportBeforeAcceptanceAndTargetDisclosure()
+            throws Exception {
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        long id = open(false);
+
+        JsonNode result = preview(id);
+
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString())
+                .contains("INVITATION_NOT_ACCEPTED", "TARGET_DISCLOSURE_REQUIRED", "IMPORT_PLAN_REQUIRED");
+        assertThat(result.path("newPeople").asInt()).isZero();
+        assertThat(result.path("reusedPeople").asInt()).isZero();
+        send(
+                post(base() + "/" + id + "/confirm"),
+                a,
+                Map.of(
+                        "expectedVersion", version(id),
+                        "side", "TARGET",
+                        "previewHash", result.path("hash").asText()),
+                409);
+        execute(id, result.path("hash").asText(), 409);
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+        assertThat(read(id, a).path("status").asText()).isEqualTo("INVITED");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing-source-id", "duplicate-source-id", "outside-source-scope"})
+    void memberDecisionsMustIdentifyEachDisclosedSourceExactlyOnce(String invalidDecision)
+            throws Exception {
+        long id = ready(false);
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        var plan = planBody(id, false);
+        var choices = (List<Map<String, Object>>) plan.get("members");
+        switch (invalidDecision) {
+            case "missing-source-id" -> choices.add(Map.of("fields", Map.of()));
+            case "duplicate-source-id" -> choices.add(choices.get(0));
+            case "outside-source-scope" -> choices.add(Map.of("sourceId", remaining.getId()));
+            default -> throw new IllegalArgumentException(invalidDecision);
+        }
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        JsonNode result = preview(id);
+
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString()).contains("INVALID_MEMBER_DECISION");
+        execute(id, result.path("hash").asText(), 409);
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+        assertThat(members.findById(remaining.getId()).orElseThrow().getImportedToTreeId()).isNull();
+    }
+
+    @Test
+    void reusingIdentityStillRequiresAnExplicitDecisionForEveryDisclosedField()
+            throws Exception {
+        long id = ready(false);
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        LocalDate originalBirth = target.getDateOfBirth();
+        var plan = planBody(id, false);
+        var choices = (List<Map<String, Object>>) plan.get("members");
+        var decisions = (Map<String, Object>) choices.get(0).get("fields");
+        decisions.remove("birthDate");
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        JsonNode result = preview(id);
+
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString())
+                .contains("FIELD_DECISION_REQUIRED:" + source.getId() + ":birthDate");
+        assertThat(members.findById(target.getId()).orElseThrow().getDateOfBirth())
+                .isEqualTo(originalBirth);
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+    }
+
+    @Test
+    void evidenceDoesNotAuthorizeCopyingAnUndisclosedProfileField() throws Exception {
+        String privateBiography = "Undisclosed source biography " + UUID.randomUUID();
+        source.setBiography(privateBiography);
+        source = members.saveAndFlush(source);
+        long id = ready(false);
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        var plan = planBody(id, false);
+        var choices = (List<Map<String, Object>>) plan.get("members");
+        var decisions = (Map<String, Object>) choices.get(0).get("fields");
+        decisions.put(
+                "biography", Map.of("take", "SOURCE", "evidenceIds", List.of(proof.getId())));
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        JsonNode result = preview(id);
+
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString()).contains("UNDISCLOSED_FIELD_DECISION");
+        assertThat(result.toString()).doesNotContain(privateBiography);
+        assertThat(members.findById(target.getId()).orElseThrow().getBiography()).isNull();
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+    }
+
+    @Test
+    void combiningProvenFieldsCannotCreateDeathBeforeBirth() throws Exception {
+        source.setDateOfBirth(LocalDate.of(1980, 1, 1));
+        source = members.saveAndFlush(source);
+        target.setDateOfDeath(LocalDate.of(1975, 1, 1));
+        target.setLifeStatus(LifeStatus.DECEASED);
+        target = members.saveAndFlush(target);
+        long id = ready(false);
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        var plan = planBody(id, false);
+        var choices = (List<Map<String, Object>>) plan.get("members");
+        var decisions = (Map<String, Object>) choices.get(0).get("fields");
+        decisions.put(
+                "birthDate", Map.of("take", "SOURCE", "evidenceIds", List.of(proof.getId())));
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        JsonNode result = preview(id);
+
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString())
+                .contains("MEMBER_PROFILE_CONFLICT:" + source.getId())
+                .doesNotContain("FIELD_EVIDENCE_REQUIRED");
+        execute(id, result.path("hash").asText(), 409);
+        FamilyMember unchanged = members.findById(target.getId()).orElseThrow();
+        assertThat(unchanged.getDateOfBirth()).isEqualTo(LocalDate.of(1970, 1, 1));
+        assertThat(unchanged.getDateOfDeath()).isEqualTo(LocalDate.of(1975, 1, 1));
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+    }
+
+    @Test
+    void restrictedNewProfilesDoNotPermitOverwritingAPublishedGuestTreeProfile()
+            throws Exception {
+        source.setFullName("Source correction " + UUID.randomUUID());
+        source = members.saveAndFlush(source);
+        String originalName = target.getFullName();
+        long id = ready(false);
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        websites.saveAndFlush(
+                ClanWebsite.builder()
+                        .clan(clanA)
+                        .slug("guest-import-" + UUID.randomUUID())
+                        .isPublished(true)
+                        .selectionJson(
+                                json.writeValueAsString(
+                                        Map.of("guestTreeIds", List.of(treeA.getId()))))
+                        .build());
+        var keepTarget = planBody(id, false);
+        keepTarget.put("visibility", "RESTRICTED");
+        send(put(base() + "/" + id + "/plan"), a, keepTarget, 200);
+        JsonNode safePreview = preview(id);
+        assertThat(safePreview.path("executable").asBoolean())
+                .withFailMessage(safePreview.toString()).isTrue();
+
+        var changeTarget = planBody(id, false);
+        changeTarget.put("visibility", "RESTRICTED");
+        var choices = (List<Map<String, Object>>) changeTarget.get("members");
+        var decisions = (Map<String, Object>) choices.get(0).get("fields");
+        decisions.put(
+                "fullName", Map.of("take", "SOURCE", "evidenceIds", List.of(proof.getId())));
+        send(put(base() + "/" + id + "/plan"), a, changeTarget, 200);
+
+        JsonNode unsafePreview = preview(id);
+
+        assertThat(unsafePreview.path("executable").asBoolean()).isFalse();
+        assertThat(unsafePreview.path("blockers").toString())
+                .contains("TARGET_WEBSITE_DISCLOSURE_REQUIRES_RESOLUTION")
+                .doesNotContain("FIELD_EVIDENCE_REQUIRED");
+        assertThat(members.findById(target.getId()).orElseThrow().getFullName())
+                .isEqualTo(originalName);
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+    }
+
+    @Test
+    void reusingAnExistingBranchCannotMoveItUnderADifferentParent() throws Exception {
+        FamilyBranch requestedParent = branch(treeA, secret, null);
+        String originalName = targetBranch.getName();
+        long id = ready(false);
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        var plan = planBody(id, false);
+        plan.put(
+                "branch",
+                Map.of(
+                        "rootSourceMemberId", source.getId(),
+                        "existingBranchId", targetBranch.getId(),
+                        "parentBranchId", requestedParent.getId()));
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        JsonNode result = preview(id);
+
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString())
+                .contains("EXISTING_BRANCH_PLACEMENT_UNCHANGED");
+        execute(id, result.path("hash").asText(), 409);
+        FamilyBranch unchanged = branches.findById(targetBranch.getId()).orElseThrow();
+        assertThat(unchanged.getParentBranch()).isNull();
+        assertThat(unchanged.getName()).isEqualTo(originalName);
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+    }
+
+    @Test
+    void missingSourceMemberDecisionBlocksPreviewWithoutWritingProfiles() throws Exception {
+        long id = ready(false);
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        var plan = planBody(id, false);
+        var choices = (List<Map<String, Object>>) plan.get("members");
+        choices.removeIf(choice -> child.getId().equals(choice.get("sourceId")));
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        JsonNode result = preview(id);
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString())
+                .contains("MEMBER_DECISION_REQUIRED:" + child.getId());
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+    }
+
+    @Test
+    void sameTargetCannotBeReusedForTwoSourcePeople() throws Exception {
+        long id = ready(false);
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        var plan = planBody(id, false);
+        var choices = (List<Map<String, Object>>) plan.get("members");
+        Map<String, Object> keep = new HashMap<>();
+        fields.forEach(field -> keep.put(field, Map.of("take", "TARGET")));
+        choices.set(1, Map.of("sourceId", child.getId(), "targetId", target.getId(), "fields", keep));
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        JsonNode result = preview(id);
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString()).contains("TARGET_MEMBER_UNAVAILABLE");
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+        assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+    }
+
+    @Test
+    void targetMustDiscloseEverySourceFieldBeforeReusingAnIdentity() throws Exception {
+        long id = ready(false);
+        send(put(base() + "/" + id + "/disclosure"), a,
+                Map.of("expectedVersion", version(id), "side", "TARGET",
+                        "targetTreeId", treeA.getId(), "fields", List.of("fullName"),
+                        "memberIds", List.of(target.getId()), "evidenceIds", List.of()), 200);
+        send(put(base() + "/" + id + "/plan"), a, planBody(id, false), 200);
+
+        JsonNode result = preview(id);
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString()).contains("TARGET_FIELDS_NOT_DISCLOSED");
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+    }
+
+    @Test
+    void changedSourceFieldNeedsItsOwnEvidenceEvenWhenIdentityIsProven() throws Exception {
+        target.setFullName("Destination name " + UUID.randomUUID());
+        target = members.saveAndFlush(target);
+        String original = target.getFullName();
+        long id = ready(false);
+        var plan = planBody(id, false);
+        var choices = (List<Map<String, Object>>) plan.get("members");
+        Map<String, Object> decisions = new HashMap<>();
+        fields.forEach(field -> decisions.put(field, Map.of("take", "TARGET")));
+        decisions.put("fullName", Map.of("take", "SOURCE"));
+        choices.set(0, Map.of("sourceId", source.getId(), "targetId", target.getId(),
+                "fields", decisions));
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        JsonNode result = preview(id);
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString())
+                .contains("FIELD_EVIDENCE_REQUIRED:" + source.getId() + ":fullName");
+        assertThat(members.findById(target.getId()).orElseThrow().getFullName()).isEqualTo(original);
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+    }
+
+    @Test
+    void allDependencyDecisionsMustExplicitlyKeepSource() throws Exception {
+        long id = ready(false);
+        var plan = planBody(id, false);
+        var dependencies = (Map<String, String>) plan.get("dependencies");
+        dependencies.remove("finance");
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        JsonNode result = preview(id);
+        assertThat(result.path("executable").asBoolean()).isFalse();
+        assertThat(result.path("blockers").toString()).contains("DEPENDENCY_DECISIONS_REQUIRED");
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+    }
+
+    @Test
+    void reusedPersonDoesNotConsumeQuotaAndExactRemainingSlotIsEnough() throws Exception {
+        long before = members.countByFamilyTreeClanId(clanA.getId());
+        var policy = settings.findById(1L).orElseThrow();
+        int previous = policy.getFreeMaxMembers();
+        try {
+            policy.setFreeMaxMembers(Math.toIntExact(before + 1));
+            settings.saveAndFlush(policy);
+            long id = ready(false);
+            JsonNode result = preview(id);
+            assertThat(result.path("executable").asBoolean()).withFailMessage(result.toString()).isTrue();
+            assertThat(result.path("newPeople").intValue()).isEqualTo(1);
+            assertThat(result.path("reusedPeople").intValue()).isEqualTo(1);
+            assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before);
+            execute(id, approved(id), 200);
+            assertThat(members.countByFamilyTreeClanId(clanA.getId())).isEqualTo(before + 1);
+            assertThat(targetId(id, "MEMBER", source.getId())).isEqualTo(target.getId());
+        } finally {
+            var restored = settings.findById(1L).orElseThrow();
+            restored.setFreeMaxMembers(previous);
+            settings.saveAndFlush(restored);
+        }
+    }
 
     @Test
     void eventReferenceUsesVietnamBusinessTimeEvenWhenRuntimeUsesUtc() throws Exception {

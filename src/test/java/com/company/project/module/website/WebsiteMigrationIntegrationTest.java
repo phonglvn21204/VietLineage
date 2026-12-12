@@ -3,6 +3,8 @@ package com.company.project.module.website;
 import com.company.project.common.config.FreshPostgresMigrationStrategy;
 import com.company.project.common.config.FreshPostgresUpgradeStrategy;
 import com.company.project.module.donation.DonationBackupVerification;
+import com.company.project.support.MigrationHistoryAssertions;
+import com.company.project.support.CurrentSchemaAssertions;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -17,6 +19,7 @@ import javax.sql.DataSource;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.util.UUID;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -44,14 +47,18 @@ class WebsiteMigrationIntegrationTest {
     }
 
     @Test
-    void coldStartAndReplayMatchFullLegacySchemaWithoutChangingBaseline() throws Exception {
+    void coldStartAndReplayMatchCurrentSchemaAndPreserveRetiredHistory() throws Exception {
         DataSource legacy = database();
-        assertThat(legacy(legacy, "10").migrate().migrationsExecuted).isEqualTo(10);
+        legacy(legacy, "17").migrate();
+        var retainedInvitations = CurrentSchemaAssertions.retainedInvitations(legacy);
+        legacy(legacy, "latest").migrate();
+        MigrationHistoryAssertions.matchesSqlInventory(new JdbcTemplate(legacy), "classpath:db/migration");
         DataSource fresh = database();
         Flyway upgraded = upgrade(fresh);
         guard().migrate(upgraded);
-        assertThat(new JdbcTemplate(fresh).queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(7);
-        assertThat(DonationBackupVerification.schemaFingerprint(fresh)).isEqualTo(DonationBackupVerification.schemaFingerprint(legacy));
+        MigrationHistoryAssertions.matchesSqlInventory(new JdbcTemplate(fresh), FreshPostgresMigrationStrategy.LOCATION,
+                FreshPostgresUpgradeStrategy.UPGRADE_LOCATION);
+        CurrentSchemaAssertions.currentSchemaMatchesAndRetiredHistoryRemains(legacy, fresh, retainedInvitations);
         Object before = DonationBackupVerification.databaseFingerprint(fresh);
         guard().migrate(upgraded);
         assertThat(upgraded.migrate().migrationsExecuted).isZero();
@@ -92,7 +99,10 @@ class WebsiteMigrationIntegrationTest {
             assertThat(jdbc.queryForObject("select published_owner_id from clan_websites where id=900001", Long.class)).isNull();
             assertThat(jdbc.queryForObject("select count(*) from posts where website_id=900001", Long.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("select count(*) from access_codes where website_id=900001", Long.class)).isEqualTo(1);
-            assertThat(jdbc.queryForObject("select count(*) from pg_constraint where conrelid='clan_websites'::regclass and not convalidated", Long.class)).isZero();
+            // The later theme migration deliberately retains an unvalidated FK for legacy themes.
+            assertThat(jdbc.queryForList("select conname from pg_constraint where conrelid='clan_websites'::regclass "
+                    + "and not convalidated order by conname", String.class))
+                    .isEqualTo(fresh ? List.of("fk_website_theme_code") : List.of());
             assertThatThrownBy(() -> jdbc.update("insert into clan_websites(created_at,updated_at,clan_id,slug) values(now(),now(),900001,'other')"))
                     .hasRootCauseInstanceOf(PSQLException.class).satisfies(error -> nativeConstraint(error, "23505", "uk_clan_websites_clan"));
             assertThatThrownBy(() -> jdbc.update("update clan_websites set version=-1 where id=900001"))
@@ -338,7 +348,9 @@ class WebsiteMigrationIntegrationTest {
                     .satisfies(error -> nativeConstraint(error, "23514", "ck_website_grants_validity"));
             assertThatThrownBy(() -> jdbc.update("insert into website_access_budgets(id) values(129)"))
                     .satisfies(error -> nativeConstraint(error, "23514", "ck_website_budget_bound"));
-            assertThat(jdbc.queryForObject("select count(*) from pg_constraint where connamespace='public'::regnamespace and not convalidated", Long.class)).isZero();
+            assertThat(jdbc.queryForList("select conname from pg_constraint where connamespace='public'::regnamespace "
+                    + "and not convalidated order by conname", String.class))
+                    .isEqualTo(fresh ? List.of("fk_website_theme_code") : List.of());
         }
     }
 
