@@ -122,7 +122,7 @@ public class BranchGraphRepository {
     }
 
     private Predicate visibleMember(CriteriaBuilder cb, Path<?> m, long treeId, boolean owner) {
-        return cb.and(cb.equal(m.get("familyTree").get("id"), treeId), cb.isFalse(m.get("archived")),
+        return cb.and(cb.equal(m.get("familyTree").get("id"), treeId),
                 cb.isNull(m.get("mergedInto")), cb.isFalse(m.get("erasurePending")),
                 cb.isFalse(m.get("directIdentifiersRemoved")), owner ? cb.conjunction()
                         : cb.equal(m.get("visibility"), GenealogyVisibility.MEMBERS_ONLY));

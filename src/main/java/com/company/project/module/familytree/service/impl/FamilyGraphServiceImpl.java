@@ -77,6 +77,12 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
 
     private FamilyGraphSnapshot snapshot(
             FamilyTree tree, Long clanId, boolean includeArchived, Set<Long> requiredIds, boolean shared) {
+        return snapshot(tree, clanId, includeArchived, requiredIds, shared, false);
+    }
+
+    private FamilyGraphSnapshot snapshot(
+            FamilyTree tree, Long clanId, boolean includeArchived, Set<Long> requiredIds,
+            boolean shared, boolean connectors) {
         Long treeId = tree.getId();
         boolean owner = !shared && authorization.isOwner(tree.getClan());
         if (includeArchived && !owner) {
@@ -91,7 +97,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         : cb.equal(
                                                 r.get("visibility"),
                                                 GenealogyVisibility.MEMBERS_ONLY),
-                                includeArchived ? cb.conjunction() : cb.isFalse(r.get("archived")));
+                                displayScope(cb, r, includeArchived, connectors));
         Map<Long, FamilyGraphSnapshot.Node> nodes = new LinkedHashMap<>();
         if (!requiredIds.isEmpty()) {
             Specification<FamilyMember> required =
@@ -100,11 +106,13 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
             if (endpoints.size() != requiredIds.size()) {
                 throw new ResourceNotFoundException("FamilyMember", 0L);
             }
-            endpoints.forEach(m -> nodes.put(m.getId(), FamilyGraphSnapshot.Node.from(m)));
+            endpoints.forEach(m -> nodes.put(m.getId(), connectors
+                    ? FamilyGraphSnapshot.Node.forDisplay(m) : FamilyGraphSnapshot.Node.from(m)));
         }
         var page = members.findAll(visible, PageRequest.of(0, SOURCE_NODE_LIMIT, Sort.by("id")));
         boolean limited = page.getTotalElements() > SOURCE_NODE_LIMIT;
-        page.forEach(m -> nodes.put(m.getId(), FamilyGraphSnapshot.Node.from(m)));
+        page.forEach(m -> nodes.put(m.getId(), connectors
+                ? FamilyGraphSnapshot.Node.forDisplay(m) : FamilyGraphSnapshot.Node.from(m)));
         if (nodes.isEmpty()) {
             return new FamilyGraphSnapshot(
                     treeId,
@@ -132,6 +140,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         clanId,
                                         owner,
                                         includeArchived,
+                                        connectors,
                                         upperId,
                                         requiredIds),
                                 loadedNode(
@@ -141,6 +150,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         clanId,
                                         owner,
                                         includeArchived,
+                                        connectors,
                                         upperId,
                                         requiredIds),
                                 owner
@@ -162,6 +172,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         clanId,
                                         owner,
                                         includeArchived,
+                                        connectors,
                                         upperId,
                                         requiredIds),
                                 loadedNode(
@@ -171,6 +182,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         clanId,
                                         owner,
                                         includeArchived,
+                                        connectors,
                                         upperId,
                                         requiredIds),
                                 loadedNode(
@@ -180,6 +192,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                                         clanId,
                                         owner,
                                         includeArchived,
+                                        connectors,
                                         upperId,
                                         requiredIds),
                                 owner
@@ -210,6 +223,17 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                 limited);
     }
 
+    // Display graphs retain redacted archived connectors; business/shared snapshots keep their existing policy.
+    private Predicate displayScope(CriteriaBuilder cb, Path<FamilyMember> member,
+            boolean includeArchived, boolean connectors) {
+        if (connectors) {
+            return cb.and(cb.isNull(member.get("mergedInto")),
+                    cb.isFalse(member.get("erasurePending")),
+                    cb.isFalse(member.get("directIdentifiersRemoved")));
+        }
+        return includeArchived ? cb.conjunction() : cb.isFalse(member.get("archived"));
+    }
+
     private Predicate inScope(CriteriaBuilder cb, Path<?> tree, Long treeId, Long clanId) {
         return clanId == null ? cb.equal(tree.get("id"), treeId)
                 : cb.equal(tree.get("clan").get("id"), clanId);
@@ -222,6 +246,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
             Long clanId,
             boolean owner,
             boolean archived,
+            boolean connectors,
             long upperId,
             Set<Long> requiredIds) {
         Predicate range = cb.le(member.get("id"), upperId);
@@ -234,7 +259,7 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
                 owner
                         ? cb.conjunction()
                         : cb.equal(member.get("visibility"), GenealogyVisibility.MEMBERS_ONLY),
-                archived ? cb.conjunction() : cb.isFalse(member.get("archived")));
+                displayScope(cb, member, archived, connectors));
     }
 
     @Override
@@ -247,7 +272,8 @@ class FamilyGraphServiceImpl implements FamilyGraphService {
             int maxEdges,
             boolean archived) {
         FamilyGraphSnapshot source =
-                snapshot(treeId, archived, focusId == null ? Set.of() : Set.of(focusId));
+                snapshot(authorization.readTree(treeId), null, archived,
+                        focusId == null ? Set.of() : Set.of(focusId), false, true);
         return render(source, treeId, focusId, direction, depth, maxNodes, maxEdges);
     }
 

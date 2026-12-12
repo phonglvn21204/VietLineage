@@ -23,6 +23,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import java.util.ArrayList;
+import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -96,6 +97,81 @@ class BranchGraphContinuationIntegrationTest extends GenealogyTestFixture {
         assertThat(continuation(result, child).path("childrenAfterRelationshipId").isNumber()).isTrue();
         assertThat(ids(graph(expansion(child, "CHILDREN", 0, 10), reader), "nodes"))
                 .containsExactly(child.getId(), grandchild.getId());
+    }
+
+    @Test
+    void archivedMiddleProfileKeepsDescendantsConnectedAndCanBeExpanded() throws Exception {
+        var middle = newMember(tree, "Private archived name");
+        middle.setAvatarUrl("https://example.test/private-avatar.png");
+        members.saveAndFlush(middle);
+        var child = newMember(tree, "Child");
+        var grandchild = newMember(tree, "Grandchild");
+        var upper = edge(root, middle, RelationshipType.PARENT_CHILD);
+        var lower = edge(middle, child, RelationshipType.PARENT_CHILD);
+        edge(child, grandchild, RelationshipType.PARENT_CHILD);
+        archive(middle);
+
+        var result = graph("/branch-graph?focusMemberId=" + root.getId() + "&depth=3", reader);
+        assertThat(ids(result, "nodes")).contains(root.getId(), middle.getId(), child.getId(), grandchild.getId());
+        assertThat(ids(result, "edges")).contains(upper.getId(), lower.getId());
+        JsonNode connector = node(result, middle);
+        assertThat(connector.path("archived").booleanValue()).isTrue();
+        assertThat(connector.path("fullName").asText()).isEqualTo("Hồ sơ đã lưu trữ");
+        assertThat(connector.path("avatarUrl").isNull()).isTrue();
+        assertThat(connector.path("birthYear").isNull()).isTrue();
+
+        var limited = graph("/branch-graph?focusMemberId=" + root.getId() + "&depth=1", reader);
+        assertThat(continuation(limited, middle).path("childrenAfterRelationshipId").isNumber()).isTrue();
+        var next = graph(expansion(middle, "CHILDREN", 0, 1), reader);
+        assertThat(ids(next, "edges")).containsExactly(lower.getId());
+        assertThat(node(next, middle).path("fullName").asText()).isEqualTo("Hồ sơ đã lưu trữ");
+        assertThat(ids(graph("/branch-graph?depth=3", reader), "nodes")).contains(middle.getId(), child.getId());
+        assertThat(ids(graph("/branch-graph?focusMemberId=" + root.getId() + "&depth=3", owner), "edges"))
+                .contains(upper.getId(), lower.getId());
+    }
+
+    @Test
+    void archivedBranchRootStillOpensForOwnerAndReaderCanTraverseWithoutBranchMetadata() throws Exception {
+        var middle = newMember(tree, "Archived branch root");
+        var child = newMember(tree, "Child");
+        edge(root, middle, RelationshipType.PARENT_CHILD);
+        edge(middle, child, RelationshipType.PARENT_CHILD);
+        long branchId = createBranch(middle);
+        archive(middle);
+
+        var ownerOverview = graph("/branch-graph?focusMemberId=" + root.getId() + "&depth=3", owner);
+        assertThat(ids(ownerOverview, "nodes")).contains(middle.getId()).doesNotContain(child.getId());
+        assertThat(ownerOverview.path("branches").findValuesAsText("branchId")).contains(Long.toString(branchId));
+        assertThat(ids(graph("/branches/" + branchId + "/graph?depth=2", owner), "nodes"))
+                .contains(middle.getId(), child.getId());
+
+        var readerOverview = graph("/branch-graph?focusMemberId=" + root.getId() + "&depth=3", reader);
+        assertThat(ids(readerOverview, "nodes")).contains(middle.getId(), child.getId());
+        assertThat(readerOverview.path("branches")).isEmpty();
+        mvc.perform(get(route("/branches/" + branchId + "/graph")).header("Authorization", bearer(reader)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void restrictedOrPrivacyRemovedArchivedProfileCannotBridgeForReader() throws Exception {
+        var restricted = newMember(tree, "Restricted");
+        var hiddenChild = newMember(tree, "Hidden child");
+        edge(root, restricted, RelationshipType.PARENT_CHILD);
+        edge(restricted, hiddenChild, RelationshipType.PARENT_CHILD);
+        restricted.setVisibility(GenealogyVisibility.RESTRICTED);
+        members.saveAndFlush(restricted);
+        archive(restricted);
+        var readerGraph = graph("/branch-graph?focusMemberId=" + root.getId() + "&depth=3", reader);
+        assertThat(ids(readerGraph, "nodes")).doesNotContain(restricted.getId(), hiddenChild.getId());
+        assertThat(continuation(readerGraph, root).isEmpty()).isTrue();
+        assertThat(ids(graph("/branch-graph?focusMemberId=" + root.getId() + "&depth=3", owner), "nodes"))
+                .contains(restricted.getId(), hiddenChild.getId());
+
+        var archived = members.findById(restricted.getId()).orElseThrow();
+        archived.setErasurePending(true);
+        members.saveAndFlush(archived);
+        assertThat(ids(graph("/branch-graph?focusMemberId=" + root.getId() + "&depth=3", owner), "nodes"))
+                .doesNotContain(restricted.getId(), hiddenChild.getId());
     }
 
     @Test
@@ -290,6 +366,19 @@ class BranchGraphContinuationIntegrationTest extends GenealogyTestFixture {
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).path("data").path("id").longValue();
     }
 
+    private void archive(FamilyMember member) throws Exception {
+        long currentVersion = members.findById(member.getId()).orElseThrow().getVersion();
+        mvc.perform(post(route("/members/" + member.getId() + "/archive"))
+                .header("Authorization", bearer(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"expectedVersion\":" + currentVersion + "}"))
+                .andExpect(status().isOk());
+    }
+
+    private JsonNode node(JsonNode result, FamilyMember member) {
+        return StreamSupport.stream(result.path("graph").path("nodes").spliterator(), false)
+                .filter(n -> n.path("id").longValue() == member.getId()).findFirst().orElseThrow();
+    }
+
     private long version() {
         return trees.findById(tree.getId()).orElseThrow().getVersion();
     }
@@ -305,7 +394,8 @@ class BranchGraphContinuationIntegrationTest extends GenealogyTestFixture {
 
     private JsonNode graph(String suffix, User user) throws Exception {
         return json.readTree(mvc.perform(get(route(suffix)).header("Authorization", bearer(user)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).path("data");
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .path("data");
     }
 
     private List<Long> ids(JsonNode result, String field) {

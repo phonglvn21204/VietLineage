@@ -351,6 +351,10 @@ Hành vi BE:
 - `SCOPE_COMPLETE` vẫn có thể đi cùng `hasMore=true`: slice đủ trong phạm vi hiện tại nhưng còn chi thu gọn hoặc giới hạn độ sâu. Không coi đây là toàn bộ cây.
 - Khi `limitReached=true`, hiển thị trạng thái tải giới hạn; không suy ra người/cạnh vắng mặt đã bị xóa. Có thể tăng giới hạn trong mức cho phép hoặc lấy tổng quan tại một focus cụ thể.
 
+Người **đã lưu trữ** vẫn là nút nối trong toàn cây, chi và cây con: `archived=true`, `fullName="Hồ sơ đã lưu trữ"`, các trường giới tính, tình trạng sống, ngày/năm sinh-mất, avatar và mergedIntoId đều null. Cả owner cũng nhận nút đã che dữ kiện trên graph; muốn đọc/quản lý hồ sơ dùng API chi tiết theo quyền. Giữ ID và các cạnh thật; FE không loại nút hoặc nối tắt từ ông/bà sang cháu. Có thể mở tiếp con/phối ngẫu qua nút lưu trữ bằng continuation.
+
+Nếu gốc chi đã lưu trữ: owner vẫn mở chi được; người đọc thông thường không nhận metadata/marker chi đó nhưng vẫn đi qua nút nối đã che dữ kiện bằng cây con hoặc expand. Hồ sơ RESTRICTED vẫn theo ACL; merged/erasurePending/directIdentifiersRemoved không làm cầu nối. Xem [hợp đồng lưu trữ trên cây](archived-tree-connectors-fe-api.md).
+
 ### 5.4. Tải tiếp tại từng người hoặc gốc chi
 
 ```http
@@ -373,7 +377,7 @@ Response vẫn là `BranchGraphResponse`. Mỗi page có người đang mở và
 - Mở `CHILDREN` tại người gốc chi ACTIVE trả marker chi đó `collapsed=false`; các chi tại người con vẫn thu gọn. Mở `PARTNERS` không đánh dấu chi đã mở hậu duệ. Muốn mở nhiều tầng một lần vẫn dùng `/branches/{branchId}/graph?depth=2&expectedVersion=...`.
 - Người chưa thuộc chi cũng có continuation, không cần tạo chi để tải thêm. Khi focus tổng quan nằm ngay tại gốc chi, tổng quan vẫn thu gọn chi đó; dùng endpoint mở chi hoặc mở người để đi tiếp.
 - Không hỗ trợ `depth`, `maxNodes`, `maxEdges`, `page`, `size` ở endpoint expand. Không dùng endpoint này để lấy tổ tiên; việc duyệt tiếp ở đây hướng xuống con cháu và phối ngẫu trực tiếp.
-- `hasMore`/continuation không tiết lộ số người bị ẩn. Hồ sơ ẩn, lưu trữ, merged, đang xóa riêng tư/đã gỡ định danh và cạnh ngoài quyền/không ACCEPTED không xuất hiện làm đầu mút hay cầu nối.
+- `hasMore`/continuation không tiết lộ số người bị ẩn. Hồ sơ ẩn ngoài quyền, merged, đang xóa riêng tư/đã gỡ định danh và cạnh ngoài quyền/không ACCEPTED không xuất hiện làm đầu mút hay cầu nối.
 
 ### 5.5. Tải tiếp các gốc rời nhau
 
