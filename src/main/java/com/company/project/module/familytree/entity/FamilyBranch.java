@@ -17,6 +17,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
+import org.hibernate.annotations.ColumnDefault;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -52,4 +53,7 @@ public class FamilyBranch extends BaseEntity {
     private User headUser;
     @Column(nullable = false)
     private long leadershipVersion;
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean managementEnabled;
 }
