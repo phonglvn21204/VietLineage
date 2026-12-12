@@ -95,6 +95,7 @@ class GenealogyExcelServiceImpl implements GenealogyExcelService {
                 put(facts, "validFrom", edge.getValidFrom());
                 put(facts, "validUntil", edge.getValidUntil());
                 put(facts, "sourceNote", edge.getSourceNote());
+                put(facts, "historicalRecordReason", edge.getHistoricalRecordReason());
                 put(facts, "description", edge.getDescription());
                 put(facts, "assertedGenerations", edge.getAssertedGenerations());
                 edges.add(new GenealogyExcelWorkbook.RelationRow(0, "M" + edge.getFromMember().getId(),
@@ -108,11 +109,19 @@ class GenealogyExcelServiceImpl implements GenealogyExcelService {
     public GenealogyExcelResponse.Preview preview(Long treeId, byte[] bytes) {
         FamilyTree tree = readOwner(treeId);
         Plan plan = plan(tree, bytes);
+        var warnings = new ArrayList<>(List.of(
+                "Append only: every row creates a new member or relationship.",
+                "Only relationships between workbook members are accepted.",
+                "Review the file locally; account links, branches, media and evidence attachments are not imported."));
+        for (var edge : plan.edges()) {
+            if (edge.getHistoricalRecordReason() != null) {
+                warnings.add("HISTORICAL_PARTNERSHIP_ATTESTATION_REQUIRED:"
+                        + plan.keys().get(edge.getFromMember().getId()) + ":"
+                        + plan.keys().get(edge.getToMember().getId()));
+            }
+        }
         return new GenealogyExcelResponse.Preview(treeId, tree.getVersion(), plan.previewHash(),
-                plan.people().size(), plan.edges().size(), List.of(
-                        "Append only: every row creates a new member or relationship.",
-                        "Only relationships between workbook members are accepted.",
-                        "Review the file locally; account links, branches, media and evidence attachments are not imported."));
+                plan.people().size(), plan.edges().size(), warnings);
     }
 
     @Override
@@ -150,8 +159,14 @@ class GenealogyExcelServiceImpl implements GenealogyExcelService {
         }
         // Recheck actual ids under the clan/tree lock, without auto-creating or changing existing edges.
         invariants.validateAll(written);
+        invariants.validateNewPartnerships(written, written);
         relationships.saveAllAndFlush(written);
-        for (var e : written) audit.record(tree, "CREATE", "RELATIONSHIP", e.getId(), null, e.getVersion());
+        for (var e : written) {
+            audit.record(tree, "CREATE", "RELATIONSHIP", e.getId(), null, e.getVersion());
+            if (e.getHistoricalRecordReason() != null) {
+                audit.record(tree, "ATTEST_HISTORY", "RELATIONSHIP", e.getId(), null, e.getVersion());
+            }
+        }
         tree.setUpdatedAt(BusinessTime.nowUtc());
         em.flush();
         var row = imports.saveAndFlush(GenealogyExcelImport.builder().clanId(tree.getClan().getId())
@@ -244,12 +259,14 @@ class GenealogyExcelServiceImpl implements GenealogyExcelService {
                     .visibility(data.getVisibility()).partnershipState(data.getPartnershipState())
                     .episode(data.getEpisode()).validFrom(data.getValidFrom()).validUntil(data.getValidUntil())
                     .sourceNote(data.getSourceNote().strip()).description(data.getDescription())
+                    .historicalRecordReason(data.getHistoricalRecordReason())
                     .assertedGenerations(data.getAssertedGenerations()).build();
             normalize(edge);
             if (!edgeKeys.add(invariants.canonicalKey(edge))) throw invalid("Duplicate relationship at row " + row.row());
             edges.add(edge);
         }
         invariants.validateAll(edges);
+        invariants.validateNewPartnerships(edges, edges);
         // Preserve the normal event/genealogy rule: accepted biological parents must have an
         // accepted partnership and both explicit parent-child edges. Never invent an edge.
         for (var edge : edges) {

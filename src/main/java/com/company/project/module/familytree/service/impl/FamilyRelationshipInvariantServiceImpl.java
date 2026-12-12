@@ -10,6 +10,8 @@ import com.company.project.module.familytree.enums.RelationshipStatus;
 import com.company.project.module.familytree.enums.RelationshipType;
 import com.company.project.module.familytree.exception.GenealogyException;
 import com.company.project.module.familytree.repository.FamilyRelationshipRepository;
+import com.company.project.module.familytree.support.kinship.VietnamConsanguinityChecker;
+import com.company.project.module.familytree.enums.PartnershipState;
 import com.company.project.module.familytree.service.FamilyRelationshipInvariantService;
 
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvariantService {
     private final FamilyRelationshipRepository relationships;
+    private final VietnamConsanguinityChecker consanguinity;
 
     /**
      * Kiểm tra một quan hệ chuẩn bị tạo hoặc sửa.
@@ -44,6 +47,23 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
      */
     @Override
     public void validate(FamilyRelationship edge) {
+        validateCandidate(edge, true);
+    }
+
+    @Override
+    public void validateUpdate(FamilyRelationship previous, FamilyRelationship candidate) {
+        boolean changed = previous.getStatus() != RelationshipStatus.ACCEPTED
+                || previous.getRelationshipType() != candidate.getRelationshipType()
+                || !Objects.equals(previous.getFromMember().getId(), candidate.getFromMember().getId())
+                || !Objects.equals(previous.getToMember().getId(), candidate.getToMember().getId())
+                || !Objects.equals(previous.getEpisode(), candidate.getEpisode())
+                || !Objects.equals(previous.getHistoricalRecordReason(), candidate.getHistoricalRecordReason())
+                || (candidate.getPartnershipState() == PartnershipState.ACTIVE
+                        && previous.getPartnershipState() != candidate.getPartnershipState());
+        validateCandidate(candidate, changed);
+    }
+
+    private void validateCandidate(FamilyRelationship edge, boolean checkPartnership) {
         validateRelationshipFacts(edge, false);
         // Quan hệ chưa được xác nhận không chiếm vai trò cha/mẹ hoặc khóa chống trùng.
         if (edge.getStatus() != RelationshipStatus.ACCEPTED) {
@@ -61,6 +81,35 @@ class FamilyRelationshipInvariantServiceImpl implements FamilyRelationshipInvari
         var finalEdges = new ArrayList<>(existing);
         finalEdges.add(edge);
         validateAll(finalEdges);
+        if (checkPartnership) {
+            validateNewPartnerships(finalEdges, List.of(edge));
+        }
+    }
+
+    @Override
+    public void validateNewPartnerships(List<FamilyRelationship> finalEdges, List<FamilyRelationship> newEdges) {
+        var evidence = finalEdges.stream().filter(e -> e.getStatus() == RelationshipStatus.ACCEPTED).toList();
+        for (var edge : newEdges) {
+            if (edge.getStatus() != RelationshipStatus.ACCEPTED
+                    || !RelationshipType.isPartnership(edge.getRelationshipType())) {
+                continue;
+            }
+            var assessment = consanguinity.assessRelationships(evidence, edge.getFromMember().getId(),
+                    edge.getToMember().getId());
+            boolean historical = edge.getHistoricalRecordReason() != null
+                    && !edge.getHistoricalRecordReason().isBlank();
+            if (!historical) {
+                if (assessment.limitReached()) {
+                    conflict("CONSANGUINITY_CHECK_INCOMPLETE", "Ancestry check reached its limit; review required");
+                }
+                if (assessment.prohibited()) {
+                    conflict("CONSANGUINITY_PROHIBITED", "Recorded family relationships prohibit this partnership in Vietnam");
+                }
+                if (assessment.requiresReview()) {
+                    conflict("CONSANGUINITY_REVIEW_REQUIRED", "Recorded family relationship evidence requires review");
+                }
+            }
+        }
     }
 
     /**

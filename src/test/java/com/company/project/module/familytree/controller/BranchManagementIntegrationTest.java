@@ -57,6 +57,16 @@ class BranchManagementIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
+    void branchHeadCannotAttestHistoricalPartnershipException() throws Exception {
+        mvc.perform(post(base + "/relationships").header("Authorization", bearer(head))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("fromMemberId", root.getId(), "toMemberId", child.getId(),
+                        "relationshipType", "SPOUSE", "partnershipState", "ACTIVE",
+                        "sourceNote", "Synthetic source", "historicalRecordReason", "Requires owner attestation"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void headEditsOnlyOwnExclusiveScope() throws Exception {
         edit(child, 200);
         edit(nested, 403);

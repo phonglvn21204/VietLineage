@@ -23,6 +23,7 @@ import com.company.project.module.familytree.repository.SourceEvidenceRepository
 import com.company.project.module.familytree.service.FamilyRelationshipInvariantService;
 import com.company.project.module.familytree.support.GenealogyImportAccess;
 import com.company.project.module.familytree.support.GenealogyImportProfiles;
+import com.company.project.module.familytree.support.GenealogyAudit;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
 import com.company.project.module.user.entity.User;
 
@@ -60,6 +61,7 @@ class GenealogyImportWriter {
     private final SiblingOrderAssertionRepository orders;
     private final GenealogyImportMappingRepository mappings;
     private final EntityManager em;
+    private final GenealogyAudit audit;
 
     Map<String, Object> execute(GenealogyImport r, GenealogyImportPlanning.Build build) {
         var targetTree = access.tree(r.getTargetTreeId());
@@ -164,6 +166,10 @@ class GenealogyImportWriter {
                 e.setVersion(0);
                 invariants.validate(e);
                 row = edges.saveAndFlush(e);
+                if (row.getHistoricalRecordReason() != null) {
+                    audit.record(row.getFamilyTree(), "ATTEST_HISTORY", "RELATIONSHIP",
+                            row.getId(), null, row.getVersion());
+                }
                 saved.put(relation.edge(), row);
             }
             if (relation.sourceId() != null) {

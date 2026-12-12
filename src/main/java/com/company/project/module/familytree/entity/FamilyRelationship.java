@@ -93,6 +93,10 @@ public class FamilyRelationship extends BaseEntity {
     @Column(length = 2000)
     private String sourceNote;
 
+    /** Owner attestation of an event that already occurred; never inferred from dates. */
+    @Column(length = 2000)
+    private String historicalRecordReason;
+
     @Column(length = 255)
     private String canonicalKey;
 
