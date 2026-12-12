@@ -257,7 +257,8 @@ class EventMediaServiceImpl implements EventMediaService {
             }
             throw ex;
         }
-        events.findVisibleById(clanId, eventId, auth.canManageEvents(caller, clan)).orElseThrow(EventAuthorization::notFound);
+        events.findVisibleById(clanId, eventId, auth.canManageEvents(caller, clan),
+                auth.readableBranches(caller, clan), auth.managedBranches(caller, clan)).orElseThrow(EventAuthorization::notFound);
         return event;
     }
 

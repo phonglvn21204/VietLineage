@@ -15,13 +15,17 @@ import java.util.Set;
 
 public record EventListRequest(
         int page, int size, EventType type, EventStatus status,
-        LocalDateTime from, LocalDateTime to) {
-    private static final Set<String> ALLOWED = Set.of("page", "size", "type", "status", "from", "to");
+        LocalDateTime from, LocalDateTime to, Long branchId) {
+    public EventListRequest(int page, int size, EventType type, EventStatus status, LocalDateTime from, LocalDateTime to) {
+        this(page, size, type, status, from, to, null);
+    }
+    private static final Set<String> ALLOWED = Set.of("page", "size", "type", "status", "from", "to", "branchId");
 
     public EventListRequest {
         if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
             throw EventException.invalidRequest();
         }
+        EventValidation.referenceId(branchId);
         EventValidation.date(from);
         EventValidation.date(to);
         if ((from == null) != (to == null) || from != null && !from.isBefore(to)) {
@@ -35,7 +39,22 @@ public record EventListRequest(
                 integer(query, "page", 0), integer(query, "size", 20),
                 enumeration(query, "type", EventType.class),
                 enumeration(query, "status", EventStatus.class),
-                date(query, "from"), date(query, "to"));
+                date(query, "from"), date(query, "to"), reference(query, "branchId"));
+    }
+
+    private static Long reference(MultiValueMap<String, String> query, String key) {
+        String value = query.getFirst(key);
+        if (value == null) {
+            return null;
+        }
+        try {
+            if (!value.matches("[0-9]+")) {
+                throw EventException.invalidRequest();
+            }
+            return EventValidation.referenceId(Long.parseLong(value));
+        } catch (NumberFormatException ex) {
+            throw EventException.invalidRequest();
+        }
     }
 
     public static void requireParameters(MultiValueMap<String, String> query, Set<String> allowed) {

@@ -56,6 +56,9 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventReadRe
         return lockIdByIdAndClanId(id, clanId).flatMap(lockedId -> findByIdAndClanId(lockedId, clanId));
     }
 
+    @Query("select e.branch.tree.id from Event e where e.id=:eventId and e.clan.id=:clanId")
+    Optional<Long> findBranchTreeId(@Param("clanId") Long clanId, @Param("eventId") Long eventId);
+
     // Native deletion leaves inbound/join rows intact: the DB, not collection cleanup, decides safety.
     @Modifying(flushAutomatically = true)
     @Query(value = "delete from events where id = :id and clan_id = :clanId "
