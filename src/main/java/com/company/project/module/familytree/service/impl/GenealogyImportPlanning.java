@@ -24,6 +24,7 @@ import com.company.project.module.familytree.support.GenealogyImportAccess;
 import com.company.project.module.familytree.support.GenealogyImportInventory;
 import com.company.project.module.familytree.support.GenealogyImportProfiles;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
+import com.company.project.module.familytree.support.kinship.VietnamConsanguinityChecker;
 import com.company.project.module.familytree.validator.GenealogyImportInput;
 import com.company.project.module.subscription.service.SubscriptionEntitlementService;
 import com.company.project.module.website.entity.ClanWebsite;
@@ -75,6 +76,7 @@ class GenealogyImportPlanning {
     private final GenealogyImportAccess access;
     private final GenealogyImportProfiles profiles;
     private final FamilyRelationshipInvariantService invariants;
+    private final VietnamConsanguinityChecker consanguinity;
     private final SubscriptionEntitlementService quota;
     private final EntityManager em;
     private final ObjectMapper json;
@@ -354,6 +356,7 @@ class GenealogyImportPlanning {
                                         edge.getToMember().getId(), edge.getToMember())));
             }
         }
+        int existingEdgeCount = finalEdges.size();
         for (var edge : scope.internal()) {
             if (edge.getStatus() == RelationshipStatus.ACCEPTED
                     && projected.containsKey(edge.getFromMember().getId())
@@ -366,6 +369,10 @@ class GenealogyImportPlanning {
                 copy.setSourceNote(
                         "Genealogy import " + r.getId() + ", relationship " + edge.getId());
                 copy.setDescription(null);
+                if (copy.getHistoricalRecordReason() != null) {
+                    copy.setHistoricalRecordReason("Historical record imported by agreement " + r.getId()
+                            + ", source relationship " + edge.getId());
+                }
                 addRelation(edge.getId(), copy, finalEdges, relations, blockers);
             }
         }
@@ -382,6 +389,8 @@ class GenealogyImportPlanning {
                 blockers);
         try {
             invariants.validateAll(finalEdges);
+            invariants.validateNewPartnerships(
+                    finalEdges, finalEdges.subList(existingEdgeCount, finalEdges.size()));
         } catch (BusinessException failure) {
             blockers.add(failure.getErrorCode());
         }
@@ -447,7 +456,7 @@ class GenealogyImportPlanning {
                 "relationships",
                 json.valueToTree(
                         relations.stream()
-                                .map(e -> relationshipProjection(e, plan.visibility()))
+                                .map(e -> relationshipProjection(e, plan.visibility(), finalEdges))
                                 .toList()));
         projection.set(
                 "branches",
@@ -555,7 +564,7 @@ class GenealogyImportPlanning {
         return result;
     }
 
-    private JsonNode relationshipProjection(RelationPlan plan, String visibility) {
+    private JsonNode relationshipProjection(RelationPlan plan, String visibility, List<FamilyRelationship> finalEdges) {
         var edge = plan.edge();
         var result = json.createObjectNode();
         result.put("sourceId", plan.sourceId() == null ? 0 : plan.sourceId());
@@ -570,6 +579,13 @@ class GenealogyImportPlanning {
         result.set("validUntil", json.valueToTree(edge.getValidUntil()));
         result.set("assertedGenerations", json.valueToTree(edge.getAssertedGenerations()));
         result.set("episode", json.valueToTree(edge.getEpisode()));
+        result.put("historicalRecord", edge.getHistoricalRecordReason() != null);
+        if (RelationshipType.isPartnership(edge.getRelationshipType())) {
+            var assessment = consanguinity.assessRelationships(finalEdges,
+                    edge.getFromMember().getId(), edge.getToMember().getId());
+            result.put("requiresPartnershipReview",
+                    assessment.prohibited() || assessment.requiresReview() || assessment.limitReached());
+        }
         result.set(
                 "visibility",
                 json.valueToTree(plan.reuseId() == null ? visibility : edge.getVisibility()));
@@ -821,6 +837,7 @@ class GenealogyImportPlanning {
         e.setAssertedGenerations(s.getAssertedGenerations());
         e.setEpisode(s.getEpisode());
         e.setSourceNote(s.getSourceNote());
+        e.setHistoricalRecordReason(s.getHistoricalRecordReason());
         e.setDescription(s.getDescription());
         normalize(e);
         return e;

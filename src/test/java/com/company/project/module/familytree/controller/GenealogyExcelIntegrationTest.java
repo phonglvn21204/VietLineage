@@ -16,6 +16,40 @@ class GenealogyExcelIntegrationTest extends EventIntegrationFixture {
     @Autowired private GenealogyExcelWorkbook workbook;
 
     @Test
+    void workbookCannotBypassPartnershipGuardAndHistoryRequiresExplicitOwnerConfirmation() throws Exception {
+        var first = json.createObjectNode().put("fullName", "First");
+        var second = json.createObjectNode().put("fullName", "Second");
+        var adoption = json.createObjectNode().put("relationshipType", "PARENT_CHILD")
+                .put("parentageKind", "ADOPTIVE").put("parentRole", "FATHER")
+                .put("status", "ACCEPTED").put("episode", "adoption").put("sourceNote", "Register");
+        var spouse = json.createObjectNode().put("relationshipType", "SPOUSE")
+                .put("partnershipState", "ACTIVE").put("episode", "marriage").put("sourceNote", "Register");
+        var rows = List.of(new GenealogyExcelWorkbook.RelationRow(0, "A", "B", adoption),
+                new GenealogyExcelWorkbook.RelationRow(0, "A", "B", spouse));
+        byte[] bytes = workbook.write(Map.of("A", first, "B", second), rows);
+        var file = new MockMultipartFile("file", "people.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bytes);
+        long before = members.count();
+        mvc.perform(multipart(treeBase() + "/excel/preview").file(file)
+                .header("Authorization", bearer(owner))).andExpect(status().isConflict());
+        assertThat(members.count()).isEqualTo(before);
+        spouse.put("historicalRecordReason", "Owner attests recorded event, register page 12");
+        bytes = workbook.write(Map.of("A", first, "B", second), rows);
+        file = new MockMultipartFile("file", "people.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", bytes);
+        var previewResult = mvc.perform(multipart(treeBase() + "/excel/preview").file(file)
+                .header("Authorization", bearer(owner))).andExpect(status().isOk()).andReturn();
+        var preview = json.readTree(previewResult.getResponse().getContentAsString()).path("data");
+        assertThat(preview.path("warnings").toString()).contains("HISTORICAL_PARTNERSHIP_ATTESTATION_REQUIRED");
+        mvc.perform(multipart(treeBase() + "/excel/confirm").file(file)
+                .param("expectedTreeVersion", preview.path("treeVersion").asText())
+                .param("previewHash", preview.path("previewHash").asText())
+                .param("idempotencyKey", "historical-workbook-confirm")
+                .header("Authorization", bearer(owner))).andExpect(status().isOk());
+        assertThat(members.count()).isEqualTo(before + 2);
+    }
+
+    @Test
     void ownerPreviewAndConfirmAppendOnlyAndSameKeyReturnsSameResult() throws Exception {
         String path = treeBase() + "/excel";
         var profile = json.createObjectNode().put("fullName", "Synthetic imported person")
