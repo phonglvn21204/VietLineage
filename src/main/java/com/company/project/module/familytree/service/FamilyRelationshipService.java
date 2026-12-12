@@ -8,6 +8,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.data.domain.Pageable;
 
 public interface FamilyRelationshipService {
+    FamilyRelationshipResponse createInBranch(Long treeId, Long branchId, CreateFamilyRelationshipRequest data);
+
+    FamilyRelationshipResponse attachNewBranchMember(Long treeId, Long branchId,
+            CreateFamilyRelationshipRequest data, Long newMemberId);
+
+    FamilyRelationshipResponse updateInBranch(Long treeId, Long branchId, Long id, JsonNode body);
+
     FamilyRelationshipResponse createInClan(Long clanId, CreateFamilyRelationshipRequest data);
 
     FamilyRelationshipResponse updateInClan(Long clanId, Long id, JsonNode body);

@@ -23,6 +23,7 @@ import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.service.FamilyBranchService;
 import com.company.project.module.familytree.service.FamilyGraphService;
 import com.company.project.module.familytree.support.BranchGraphReader;
+import com.company.project.module.familytree.support.BranchAccess;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import jakarta.persistence.criteria.JoinType;
 import lombok.RequiredArgsConstructor;
@@ -57,7 +58,32 @@ class FamilyBranchServiceImpl implements FamilyBranchService {
     private final FamilyGraphService graphs;
     private final FamilyBranchMapper mapper;
     private final BranchGraphReader graphReader;
+    private final BranchAccess branchAccess;
     private final AuditLogService audit;
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public FamilyBranchResponse management(Long treeId, Long branchId, long expectedVersion, boolean enabled) {
+        caller.caller();
+        FamilyTree tree = authorization.lockTreeForWrite(treeId);
+        FamilyBranch branch = find(treeId, branchId);
+        if (expectedVersion != branch.getVersion()) {
+            conflict("VERSION_CONFLICT");
+        }
+        if (enabled && (branch.getHeadUser() == null || branch.getStatus() != BranchStatus.ACTIVE
+                || branch.getRootMember() == null || !readable(branch))) {
+            conflict("BRANCH_MANAGEMENT_UNAVAILABLE");
+        }
+        branch.setManagementEnabled(enabled);
+        if (enabled && !branchAccess.canManage(branch, branch.getHeadUser().getId())) {
+            conflict("BRANCH_MANAGEMENT_UNAVAILABLE");
+        }
+        branch.setLeadershipVersion(branch.getLeadershipVersion() + 1);
+        branch.setUpdatedAt(LocalDateTime.now());
+        branches.flush();
+        touchAndAudit(tree, branch, "BRANCH_MANAGEMENT_CHANGE");
+        return response(branch, true);
+    }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -118,6 +144,9 @@ class FamilyBranchServiceImpl implements FamilyBranchService {
         }
         if (request.has("description")) {
             branch.setDescription(request.description());
+        }
+        if (!Objects.equals(branch.getRootMember(), root) || branch.getStatus() != status) {
+            branch.setManagementEnabled(false);
         }
         branch.setRootMember(root);
         branch.setParentBranch(parent);

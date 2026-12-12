@@ -6,6 +6,7 @@ import com.company.project.module.donation.entity.Donation;
 import com.company.project.module.event.enums.EventStatus;
 import com.company.project.module.event.enums.EventType;
 import com.company.project.module.familytree.entity.FamilyMember;
+import com.company.project.module.familytree.entity.FamilyBranch;
 import com.company.project.module.location.entity.Location;
 import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.notification.entity.NotificationRule;
@@ -96,6 +97,10 @@ public class Event extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "clan_id", nullable = false)
     private Clan clan;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "branch_id", foreignKey = @ForeignKey(name = "fk_event_branch"), updatable = false)
+    private FamilyBranch branch;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organizer_id")

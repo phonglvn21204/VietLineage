@@ -2,6 +2,7 @@ package com.company.project.module.notification.service.impl;
 
 import com.company.project.common.exception.BusinessException;
 import com.company.project.module.event.entity.Event;
+import com.company.project.module.familytree.support.BranchAccess;
 import com.company.project.module.event.enums.EventStatus;
 import com.company.project.module.event.repository.EventRepository;
 import com.company.project.module.event.support.EventValidation;
@@ -30,6 +31,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -47,6 +50,7 @@ import java.util.UUID;
 class ReminderWorkerImpl implements ReminderWorker {
     private static final ZoneId ZONE = ZoneId.of(EventValidation.TIME_ZONE);
     private final NotificationRuleRepository rules;
+    private final BranchAccess branches;
     private final EventReminderJobRepository jobs;
     private final NotificationPreferenceRepository preferences;
     private final NotificationRepository notifications;
@@ -69,6 +73,12 @@ class ReminderWorkerImpl implements ReminderWorker {
         return ids.isEmpty() ? 0 : ids.get(ids.size() - 1);
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void queueAnnouncement(Long ruleId, Instant now) {
+        planRule(ruleId, now);
+    }
+
     private void planRule(Long id, Instant now) {
         Event event = lockedEvent(id);
         NotificationRule rule = rules.findById(id).orElse(null);
@@ -82,8 +92,10 @@ class ReminderWorkerImpl implements ReminderWorker {
             jobs.flush();
             return;
         }
-        Instant due = event.getStartTime().atZone(ZONE).toInstant().minusSeconds(rule.getTriggerBeforeMinutes() * 60L);
-        List<Long> recipients = jobs.recipients(event.getClan().getId());
+        Instant due = rule.getDispatchAt() != null ? rule.getDispatchAt()
+                : event.getStartTime().atZone(ZONE).toInstant().minusSeconds(rule.getTriggerBeforeMinutes() * 60L);
+        List<Long> recipients = event.getBranch() == null ? jobs.recipients(event.getClan().getId())
+                : jobs.branchCandidates(event.getBranch().getTree().getId(), event.getClan().getId());
         for (Long recipient : recipients) {
             EventReminderJob job = existing.remove(recipient);
             if (!allowed(event, recipient) || !enabled(recipient, event)) {
@@ -182,8 +194,9 @@ class ReminderWorkerImpl implements ReminderWorker {
             return false;
         }
         Notification notification = notifications.saveAndFlush(Notification.builder().user(recipient)
-                .title("Event reminder").content("An event is approaching. Open the event for current details.")
-                .type("EVENT_REMINDER").status(NotificationStatus.SENT).build());
+                .title(rule.getDispatchAt() == null ? "Event reminder" : "Event announcement")
+                .content("Open the event for current details.")
+                .type(rule.getDispatchAt() == null ? "EVENT_REMINDER" : "EVENT_ANNOUNCEMENT").status(NotificationStatus.SENT).build());
         deliveries.saveAndFlush(NotificationDelivery.builder().notification(notification)
                 .channel(NotificationChannel.IN_APP).status(NotificationStatus.SENT)
                 .sentAt(LocalDateTime.ofInstant(now, ZONE)).build());
@@ -212,6 +225,14 @@ class ReminderWorkerImpl implements ReminderWorker {
                 || event.getStatus() != EventStatus.PUBLISHED || event.getStartTime() == null) {
             return false;
         }
+        if (event.getBranch() != null && !branches.active(event.getBranch())) {
+            return false;
+        }
+        if (rule.getDispatchAt() != null) {
+            return Objects.equals(rule.getDispatchEventVersion(), event.getVersion())
+                    && !rule.getDispatchAt().plusSeconds(86400).isBefore(now)
+                    && (event.getEndTime() == null || event.getEndTime().atZone(ZONE).toInstant().isAfter(now));
+        }
         Instant start = event.getStartTime().atZone(ZONE).toInstant();
         // A polling worker cannot hit the exact start instant; only zero-lead rules get bounded grace.
         Instant expires = rule.getTriggerBeforeMinutes() == 0 ? start.plusSeconds(300) : start;
@@ -220,11 +241,15 @@ class ReminderWorkerImpl implements ReminderWorker {
     }
 
     private boolean allowed(Event event, Long recipient) {
+        List<Long> scope = event.getBranch() == null ? List.of(0L) : branches.audienceBranches(recipient);
+        if (event.getBranch() != null && !scope.contains(event.getBranch().getId())) {
+            return false;
+        }
         boolean owner = event.getClan().getOwner() != null && recipient.equals(event.getClan().getOwner().getId());
         return event.getClan().getOwner() != null && (owner || !em.createNativeQuery(
                 "select id from clan_memberships where user_id=:userId and clan_id=:clanId and status='ACTIVE'")
                 .setParameter("userId", recipient).setParameter("clanId", event.getClan().getId()).getResultList().isEmpty())
-                && events.findVisibleById(event.getClan().getId(), event.getId(), owner).isPresent();
+                && events.findVisibleById(event.getClan().getId(), event.getId(), owner, scope, List.of(0L)).isPresent();
     }
 
     private boolean enabled(Long recipient, Event event) {

@@ -253,7 +253,7 @@ class FreshPostgresUpgradeStrategyTest {
             "V32__expanded_kinship_terms.sql", "V33__donation_campaign_notices.sql",
             "V34__platform_daily_stats.sql", "V35__sandbox_payment_optional_sender.sql",
             "V36__standalone_restoration_quota.sql", "V37__single_clan_administrator.sql",
-            "V38__refund_recipient_confirmation.sql", "V39__clan_heritage_profile.sql", "V40__family_branches.sql", "V41__clan_succession.sql", "V42__genealogy_imports.sql", "V43__branch_graph_scope_indexes.sql", "V44__event_recurrence_and_excel.sql", "V45__branch_media_albums.sql"};
+            "V38__refund_recipient_confirmation.sql", "V39__clan_heritage_profile.sql", "V40__family_branches.sql", "V41__clan_succession.sql", "V42__genealogy_imports.sql", "V43__branch_graph_scope_indexes.sql", "V44__event_recurrence_and_excel.sql", "V45__branch_media_albums.sql", "V46__branch_management_and_events.sql"};
         if (Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE)) {
             scripts = new String[]{FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
                 FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
@@ -273,7 +273,7 @@ class FreshPostgresUpgradeStrategyTest {
                 "V33__expanded_kinship_terms.sql", "V34__donation_campaign_notices.sql",
                 "V35__platform_daily_stats.sql", "V36__sandbox_payment_optional_sender.sql",
                 "V37__standalone_restoration_quota.sql", "V38__single_clan_administrator.sql",
-                "V39__refund_recipient_confirmation.sql", "V40__clan_heritage_profile.sql", "V41__family_branches.sql", "V42__clan_succession.sql", "V43__genealogy_imports.sql", "V44__branch_graph_scope_indexes.sql", "V45__event_recurrence_and_excel.sql", "V46__branch_media_albums.sql"};
+                "V39__refund_recipient_confirmation.sql", "V40__clan_heritage_profile.sql", "V41__family_branches.sql", "V42__clan_succession.sql", "V43__genealogy_imports.sql", "V44__branch_graph_scope_indexes.sql", "V45__event_recurrence_and_excel.sql", "V46__branch_media_albums.sql", "V47__branch_management_and_events.sql"};
         }
         final String[] expectedScripts = scripts;
         int[] position = {-1};

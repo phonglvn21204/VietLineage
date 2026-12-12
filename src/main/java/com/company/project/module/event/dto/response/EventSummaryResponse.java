@@ -23,7 +23,14 @@ public record EventSummaryResponse(
         Long locationId,
         long version,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+        LocalDateTime updatedAt,
+        Long branchId) {
+    public EventSummaryResponse(Long id, Long clanId, Long organizerId, String name, EventType type,
+            EventStatus status, LocalDateTime startTime, LocalDateTime endTime, Long relatedMemberId,
+            Long relatedTreeId, Long locationId, long version, LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this(id, clanId, organizerId, name, type, status, startTime, endTime, relatedMemberId,
+                relatedTreeId, locationId, version, createdAt, updatedAt, null);
+    }
     public String getTimeZone() {
         return EventValidation.TIME_ZONE;
     }

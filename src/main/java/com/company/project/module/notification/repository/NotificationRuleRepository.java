@@ -9,11 +9,12 @@ import java.util.List;
 import java.util.Optional;
 
 public interface NotificationRuleRepository extends JpaRepository<NotificationRule, Long> {
+    Optional<NotificationRule> findByEventIdAndDispatchKey(Long eventId, String dispatchKey);
     List<NotificationRule> findByEventIdOrderById(Long eventId);
 
     Optional<NotificationRule> findByIdAndEventId(Long id, Long eventId);
 
-    @Query(value = "select id from notification_rules where channel='IN_APP' and id > :after "
+    @Query(value = "select id from notification_rules where channel='IN_APP' and dispatch_at is null and id > :after "
             + "order by id limit 100", nativeQuery = true)
     List<Long> batchIds(@Param("after") long after);
 

@@ -9,6 +9,7 @@ import com.company.project.module.familytree.enums.BranchExpansionKind;
 import org.springframework.data.domain.Pageable;
 
 public interface FamilyBranchService {
+    FamilyBranchResponse management(Long treeId, Long branchId, long expectedVersion, boolean enabled);
     FamilyBranchResponse create(Long treeId, BranchRequest request);
     FamilyBranchResponse patch(Long treeId, Long branchId, BranchRequest request);
     FamilyBranchResponse get(Long treeId, Long branchId);

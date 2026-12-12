@@ -248,7 +248,7 @@ class WebsiteServiceImpl implements WebsiteService {
 
     private boolean publishedEvent(Long id, Long clanId) {
         Long count = em.createQuery(
-                "select count(e.id) from Event e where e.id=:id and e.clan.id=:clanId and e.status=:status", Long.class)
+                "select count(e.id) from Event e where e.id=:id and e.clan.id=:clanId and e.branch is null and e.status=:status", Long.class)
                 .setParameter("id", id)
                 .setParameter("clanId", clanId)
                 .setParameter("status", EventStatus.PUBLISHED)

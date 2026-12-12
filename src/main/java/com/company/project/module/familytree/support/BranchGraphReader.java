@@ -45,6 +45,7 @@ public class BranchGraphReader {
         Set<Long> collapsed = new HashSet<>();
         for (FamilyBranch branch : branches) {
             if (branch.getStatus() == BranchStatus.ACTIVE && branch.getRootMember() != null
+                    && (owner || !branch.getRootMember().isArchived())
                     && (expanded == null || !expanded.getId().equals(branch.getId()))) {
                 collapsed.add(branch.getRootMember().getId());
             }
@@ -136,6 +137,7 @@ public class BranchGraphReader {
                 .map(id -> new BranchGraphResponse.Continuation(id, children.get(id), partners.get(id))).toList();
         Set<Long> visibleBranchIds = new HashSet<>();
         branches.stream().filter(b -> b.getStatus() == BranchStatus.ACTIVE && b.getRootMember() != null
+                && (owner || !b.getRootMember().isArchived())
                 && nodes.containsKey(b.getRootMember().getId())).forEach(b -> visibleBranchIds.add(b.getId()));
         List<BranchGraphResponse.Marker> markers = branches.stream().filter(b -> visibleBranchIds.contains(b.getId()))
                 .map(b -> new BranchGraphResponse.Marker(b.getId(), b.getVersion(), b.getName(), b.getRootMember().getId(),
@@ -144,10 +146,14 @@ public class BranchGraphReader {
                         expanded == null || !expanded.getId().equals(b.getId()), children.containsKey(b.getRootMember().getId())))
                 .toList();
         var graph = new FamilyGraphResponse(tree.getId(), tree.getVersion(), focus, GraphDirection.DESCENDANTS, depth,
-                nodes.values().stream().map(FamilyGraphSnapshot.Node::from).map(mapper::toNode).toList(),
+                nodes.values().stream().map(this::node).toList(),
                 edges.values().stream().map(FamilyGraphSnapshot.Edge::from).map(mapper::toEdge).toList(), limited,
                 limited || nextRoot != null || !continuations.isEmpty(), limited ? "LIMIT_REACHED" : "SCOPE_COMPLETE");
         return new BranchGraphResponse(expanded == null ? null : expanded.getId(),
                 expanded == null ? null : expanded.getVersion(), graph, markers, continuations, nextRoot, expansion);
+    }
+
+    private FamilyGraphResponse.Node node(FamilyMember member) {
+        return mapper.toNode(FamilyGraphSnapshot.Node.forDisplay(member));
     }
 }

@@ -351,6 +351,10 @@ Hành vi BE:
 - `SCOPE_COMPLETE` vẫn có thể đi cùng `hasMore=true`: slice đủ trong phạm vi hiện tại nhưng còn chi thu gọn hoặc giới hạn độ sâu. Không coi đây là toàn bộ cây.
 - Khi `limitReached=true`, hiển thị trạng thái tải giới hạn; không suy ra người/cạnh vắng mặt đã bị xóa. Có thể tăng giới hạn trong mức cho phép hoặc lấy tổng quan tại một focus cụ thể.
 
+Người **đã lưu trữ** vẫn là nút nối trong toàn cây, chi và cây con: `archived=true`, `fullName="Hồ sơ đã lưu trữ"`, các trường giới tính, tình trạng sống, ngày/năm sinh-mất, avatar và mergedIntoId đều null. Cả owner cũng nhận nút đã che dữ kiện trên graph; muốn đọc/quản lý hồ sơ dùng API chi tiết theo quyền. Giữ ID và các cạnh thật; FE không loại nút hoặc nối tắt từ ông/bà sang cháu. Có thể mở tiếp con/phối ngẫu qua nút lưu trữ bằng continuation.
+
+Nếu gốc chi đã lưu trữ: owner vẫn mở chi được; người đọc thông thường không nhận metadata/marker chi đó nhưng vẫn đi qua nút nối đã che dữ kiện bằng cây con hoặc expand. Hồ sơ RESTRICTED vẫn theo ACL; merged/erasurePending/directIdentifiersRemoved không làm cầu nối. Xem [hợp đồng lưu trữ trên cây](archived-tree-connectors-fe-api.md).
+
 ### 5.4. Tải tiếp tại từng người hoặc gốc chi
 
 ```http
@@ -373,7 +377,7 @@ Response vẫn là `BranchGraphResponse`. Mỗi page có người đang mở và
 - Mở `CHILDREN` tại người gốc chi ACTIVE trả marker chi đó `collapsed=false`; các chi tại người con vẫn thu gọn. Mở `PARTNERS` không đánh dấu chi đã mở hậu duệ. Muốn mở nhiều tầng một lần vẫn dùng `/branches/{branchId}/graph?depth=2&expectedVersion=...`.
 - Người chưa thuộc chi cũng có continuation, không cần tạo chi để tải thêm. Khi focus tổng quan nằm ngay tại gốc chi, tổng quan vẫn thu gọn chi đó; dùng endpoint mở chi hoặc mở người để đi tiếp.
 - Không hỗ trợ `depth`, `maxNodes`, `maxEdges`, `page`, `size` ở endpoint expand. Không dùng endpoint này để lấy tổ tiên; việc duyệt tiếp ở đây hướng xuống con cháu và phối ngẫu trực tiếp.
-- `hasMore`/continuation không tiết lộ số người bị ẩn. Hồ sơ ẩn, lưu trữ, merged, đang xóa riêng tư/đã gỡ định danh và cạnh ngoài quyền/không ACCEPTED không xuất hiện làm đầu mút hay cầu nối.
+- `hasMore`/continuation không tiết lộ số người bị ẩn. Hồ sơ ẩn ngoài quyền, merged, đang xóa riêng tư/đã gỡ định danh và cạnh ngoài quyền/không ACCEPTED không xuất hiện làm đầu mút hay cầu nối.
 
 ### 5.5. Tải tiếp các gốc rời nhau
 
@@ -505,7 +509,52 @@ Không phải mọi lỗi validation/xác thực đều có `errorCode` hoặc `
 Tham khảo thêm [hợp đồng hồ sơ dòng họ và chi](clan-heritage-and-tree-branches-api.md), [chuyển giao quyền dự phòng](clan-succession-api.md). Kết quả build/runtime gần nhất ghi ở `memory.md`; lượt cập nhật tài liệu này chỉ đối chiếu source và kiểm tra ví dụ, không chạy lại Maven hoặc smoke UI.
 
 
-## 11. Album theo chi (11/12/2026)
+## 11. Quyền trưởng chi, sự kiện và thông báo trong chi
+
+Các ví dụ dùng `B = /api/v1/family-trees/{treeId}/branches/{branchId}` và `E = /api/v1/clans/{clanId}/events`. Gửi Bearer token và `Content-Type: application/json` cho các lệnh có body. Đọc kết quả trong `data`.
+
+### Bật quyền và sửa gia phả
+
+Sau khi bổ nhiệm, chủ dòng họ đọc `GET B` rồi gọi `PUT B/management` với `{"expectedVersion":3,"enabled":true}`. Dùng **`version` của chi**. BE trả 200 và chi đã cập nhật. Gửi `enabled:false` để thu hồi. Bổ nhiệm hoặc kế nhiệm, đổi gốc hoặc lưu trữ/khôi phục chi đều tắt quyền. FE làm mới `version`, `leadershipVersion`, `headUserId` và `managementEnabled` sau các thao tác này. Mặc định quyền tắt cho cả chi cũ và chi mới.
+
+FE có thể hiện nút sửa cho `headUserId` đang đăng nhập khi chi `ACTIVE` và `managementEnabled=true`. BE còn kiểm tra tài khoản và membership đang hoạt động, gốc chi hợp lệ và từng hồ sơ. Từ hồ sơ đích, BE lần ngược các quan hệ cha/mẹ–con `ACCEPTED` trong cùng cây đến gốc chi gần nhất trên từng đường. Hồ sơ phải thuộc đúng một chi và có đường nối mà thành viên được xem. Gốc chi con thuộc chi con. Phối ngẫu chỉ xuất hiện trên canvas không vì thế được tính vào chi. Nút đã lưu trữ có thể nối đến hậu duệ và chỉ được đọc.
+
+| Thao tác | API | Payload và kết quả |
+|---|---|---|
+| Thêm người con vào chi | `POST B/members` | Ví dụ dưới đây. Trả 201 kèm hồ sơ mới. Tạo hồ sơ và các cạnh cha/mẹ cùng transaction, áp hạn mức người của dòng họ. |
+| Sửa hồ sơ | `PATCH B/members/{memberId}` | Ví dụ `{"expectedVersion":2,"fullName":"Nguyễn Văn Minh"}`. Dùng version hồ sơ. Trả 200 kèm hồ sơ sau sửa. |
+| Thêm quan hệ | `POST B/relationships` | Body như API quan hệ của cây (`fromMemberId`, `toMemberId`, `relationshipType`, `sourceNote` và dữ kiện theo loại). Trả 201 kèm quan hệ. BE kiểm tra cả `otherParentId` nếu có. |
+| Sửa dữ kiện quan hệ | `PATCH B/relationships/{relationshipId}` | Ví dụ `{"expectedVersion":0,"sourceNote":"Đã đối chiếu sổ họ"}`. Dùng version quan hệ. Trả 200. Đổi đầu mút, loại hoặc trạng thái quan hệ cần chủ dòng họ xử lý. |
+
+Ví dụ thêm con nuôi. Lấy `expectedTreeVersion` từ cây hiện tại, `member.familyTreeId` phải trùng cây trên URL.
+
+```json
+{
+  "expectedTreeVersion": 12,
+  "member": {"familyTreeId": 5, "fullName": "Nguyễn An"},
+  "parentMemberId": 27,
+  "parentageKind": "ADOPTIVE",
+  "parentRole": "UNSPECIFIED",
+  "sourceNote": "Gia đình xác nhận theo sổ họ"
+}
+```
+
+Với `BIOLOGICAL`, gửi thêm `otherParentId` theo quy tắc cha mẹ ruột của cây. Cả hai cha mẹ phải thuộc phạm vi cho phép và có quan hệ phối ngẫu đã xác nhận. Nếu một người chỉ xuất hiện làm phối ngẫu ngoài phạm vi, chuyển yêu cầu cho chủ dòng họ. Sửa xong thì tải lại graph và bỏ cursor cũ. Khi gặp 409, đọc lại đúng loại version và cho người dùng đối chiếu trước khi gửi lại. Với 403, làm mới quyền, với 404, bỏ dữ liệu đã giữ trong cache.
+
+### Tạo sự kiện và chọn người nhận
+
+1. `POST E` với `{"branchId":7,"name":"Họp chi tháng 12","startTime":"2026-12-20T09:00:00"}` tạo bản nháp, trả 201. Giờ địa phương theo `Asia/Ho_Chi_Minh`. FE phải gửi `branchId` khi tạo từ màn hình chi. Bỏ trường này là yêu cầu tạo sự kiện toàn dòng họ, cần quyền tương ứng. `branchId` được cố định sau khi tạo.
+2. `GET E?branchId=7&page=0&size=20` để lấy danh sách có phân trang. `GET E/{eventId}` lấy chi tiết và `version`. Trưởng chi được cấp quyền xem bản nháp của chi mình. Người thuộc chi xem sự kiện đã công bố hoặc đã hủy. Chủ dòng họ và `CLAN_MANAGER` giữ quyền sự kiện cấp dòng họ. Sự kiện riêng của chi không dùng làm sự kiện công khai trên website.
+3. `PATCH E/{eventId}` để sửa, `POST E/{eventId}/publish` để công bố, `POST E/{eventId}/cancel` để hủy sự kiện đã công bố. Cả ba thao tác dùng `expectedVersion` của sự kiện. Có thể gửi `relatedMemberId` thuộc chi hoặc `responsibleUserId` hợp lệ khi tạo/sửa. Công bố và gửi thông báo là hai thao tác riêng.
+4. Để gửi thông báo trong ứng dụng, gọi `POST E/{eventId}/announcements` sau khi công bố. Ví dụ `{"expectedEventVersion":1,"idempotencyKey":"notice-7-20261220"}`. HTTP 200 trả `notificationRuleId`, `eventId`, `eventVersion`, `idempotencyKey`, `queuedAt`. FE hiển thị **đã xếp hàng**. Khi thử lại vì mất mạng, dùng nguyên key và phiên bản. Cùng key với phiên bản khác trả 409. Key dài 8–100 ký tự chữ, số, `_` hoặc `-`.
+5. Để đặt nhắc trước giờ, gọi `POST E/{eventId}/notification-rules` với `{"name":"Nhắc họp chi","channel":"IN_APP","triggerBeforeMinutes":60,"enabled":true,"expectedEventVersion":1}`. `GET` cùng đường dẫn để xem quy tắc, `PUT .../notification-rules/{ruleId}` để sửa với thêm `expectedVersion` của quy tắc.
+
+Khi gửi ngay, BE chốt danh sách người nhận trong transaction xếp hàng. Người mới gia nhập sau đó không nhận lại thông báo cũ. Tài khoản và membership phải `ACTIVE`, có liên kết `CONFIRMED` đến hồ sơ còn hiệu lực thuộc đúng một chi, và bật nhận thông báo cho loại sự kiện. Chủ họ, trưởng chi và người tổ chức cũng cần thỏa các điều kiện này để nhận. FE không gửi danh sách tài khoản. Worker kiểm tra lại quyền và tùy chọn lúc phát, bỏ thông báo đang chờ nếu sự kiện đã đổi phiên bản hoặc bị hủy. Thông báo gửi ngay được xử lý trong cửa sổ 24 giờ với `app.event-reminders.enabled=true`. Hộp thư dùng `GET /api/v1/notifications?page=0&size=20`, đánh dấu đã đọc bằng `POST /api/v1/notifications/{notificationId}/read` (204).
+
+Migration cho tính năng này là **V50** cho canonical/committee/local-donation, **V46** cho fresh-upgrades và **V47** cho local-donation-fresh-upgrades.
+
+
+## 12. Album theo chi (11/12/2026)
 
 Album là phân loại trong cùng dòng họ, không mở thêm quyền media của trưởng chi.
 Xem [hợp đồng album theo chi và quyền đọc tư liệu](media-branch-fe-api.md): `branchId` khi tạo,
