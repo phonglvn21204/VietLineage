@@ -426,6 +426,44 @@ class SuccessionIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
+    void personalInboxFiltersAndPagesBeforeReturningRecipientBoundNotices() throws Exception {
+        JsonNode plan = configure(null, candidate, backup, 0);
+        configure(null, candidate, backup, plan.path("version").asLong());
+        String path = "/api/v1/notifications/inbox";
+        JsonNode first = send(get(path + "?size=1&category=SUCCESSION&status=UNREAD"), candidate, null, 200);
+        assertThat(first.path("totalElements").asLong()).isEqualTo(2);
+        assertThat(first.path("unreadCount").asLong()).isEqualTo(2);
+        assertThat(first.path("content").size()).isEqualTo(1);
+        JsonNode row = first.path("content").get(0);
+        assertThat(row.path("createdAt").asText()).endsWith("Z");
+        assertThat(row.path("referenceId").asLong()).isEqualTo(plan.path("id").asLong());
+        assertThat(row.path("clanId").asLong()).isEqualTo(clan.getId());
+        long id = row.path("id").asLong();
+        send(post(path + "/" + id + "/read?userId=1"), candidate, null, 400);
+        send(post(path + "/" + id + "/read"), candidate, Map.of("status", "READ"), 400);
+        JsonNode second = send(get(path + "?size=1&page=1"), candidate, null, 200);
+        assertThat(second.path("content").get(0).path("id").asLong()).isLessThan(id);
+        send(post(path + "/" + id + "/read"), backup, null, 404);
+        send(post(path + "/" + id + "/read"), candidate, null, 204);
+        send(post(path + "/" + id + "/read"), candidate, null, 204);
+        assertThat(send(get(path + "?status=UNREAD"), candidate, null, 200).path("totalElements").asLong()).isEqualTo(1);
+        assertThat(send(get(path + "?status=READ"), candidate, null, 200).path("totalElements").asLong()).isEqualTo(1);
+        assertThat(send(get(path + "?category=EVENT"), candidate, null, 200).path("totalElements").asLong()).isZero();
+        assertThat(send(get(path + "?q=missing-title"), candidate, null, 200).path("totalElements").asLong()).isZero();
+        assertThat(send(get(path).param("q", "%"), candidate, null, 200).path("totalElements").asLong()).isZero();
+        assertThat(send(get(path + "?clanId=" + newClan(verified()).getId()), candidate, null, 200).path("totalElements").asLong()).isZero();
+        assertThat(send(get(path), reader, null, 200).path("totalElements").asLong()).isZero();
+        var membership = memberships.findByUserIdAndClanId(candidate.getId(), clan.getId()).orElseThrow();
+        membership.setStatus(MembershipStatus.INACTIVE);
+        memberships.saveAndFlush(membership);
+        assertThat(send(get(path), candidate, null, 200).path("totalElements").asLong()).isZero();
+        send(post(path + "/" + id + "/read"), candidate, null, 404);
+        for (String query : new String[]{"size=101", "page=-1", "status=PENDING", "category=OTHER", "userId=1", "size=1&size=2"}) {
+            send(get(path + "?" + query), reader, null, 400);
+        }
+    }
+
+    @Test
     void rejectsMassAssignmentForgedScopeUnknownActionsAndUnboundedPages() throws Exception {
         long id = open(null, null, candidate);
         send(post(request(id) + "/approve"), requester, Map.of("expectedVersion", 0), 400);
