@@ -10,6 +10,12 @@
 
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-13 (Thêm API lưu kết quả AI phục hồi vào album và xử lý tải signed media qua ACL đọc album.)
+> TRẠNG THÁI HIỆN TẠI: API POST `/api/v1/clans/{clanId}/restoration-requests/{id}/album` nhận albumId; chỉ người gửi được lưu kết quả DONE vào album cùng clan. Reuse MediaAsset của request, ảnh gốc tiếp tục riêng tư; media URL dạng opaque reference được cấp signed URL qua StorageService sau media ACL. Gỡ khỏi album chỉ detach, không xóa kết quả AI riêng.
+> VERIFY: JDK21 Maven 3.9.9 `clean install -Dtest=RestorationIntegrationTest -Dvietlineage.coverage.check.skip=true` H2 đạt 16/16, 0 failure/error/skip, BUILD SUCCESS. JaCoCo toàn repo skip theo cấu hình test tập trung; chưa chạy PostgreSQL native hoặc browser HTTP live.
+> QUYẾT ĐỊNH ĐÃ CHỐT: Lưu lại cùng album idempotent; chuyển album khác trả conflict. Không copy ảnh hoặc tạo asset/AI job/quota mới.
+
+
 > Cập nhật lần cuối: 2026-12-14 (Đồng bộ toàn bộ thay đổi local ở workspace G với `origin/main` ae2c478 trên nhánh mới `codex/local-complete-sync-20261214`.)
 > TRẠNG THÁI HIỆN TẠI: Đã fetch và `pull --ff-only origin main` (Already up to date). Trong 96 file local G chưa commit, 69 file giống hệt main; 22 file khác gồm các bản cũ của tính năng đã merge; 5 migration V48/V44/V45 chưa tracked trùng mốc lịch sử đã áp dụng trên main. Đưa phần nghiệp vụ còn thiếu lên nhánh mới: guest website không trả sự kiện riêng chi dù selection lưu cũ còn ID, test grant trưởng chi không cấp quyền media và hai chỉnh lý contract media. Giữ nguyên workspace G và migration đã apply.
 > VERIFY: JDK22/Maven 3.9.9 H2 `clean install` tập trung `WebsiteSharingIntegrationTest,MediaScopeIntegrationTest` 41/41 PASS, 0 failure/error/skip; JaCoCo gate toàn repo skip theo lệnh test tập trung. `git diff --check` PASS. Chưa chạy full suite hoặc PostgreSQL native cho thay đổi này; full suite main trước đó 5.770/5.770 PASS xem mục bên dưới.

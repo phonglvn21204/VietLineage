@@ -2,6 +2,7 @@ package com.company.project.module.storage.service.impl;
 
 import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.exception.ServiceUnavailableException;
+import com.company.project.module.restoration.support.RestorationAlbumFiles;
 import com.company.project.module.storage.dto.request.PresignedUploadRequest;
 import com.company.project.module.storage.dto.response.PresignedUploadResponse;
 import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
@@ -45,6 +46,7 @@ class S3StorageServiceImpl implements StorageService {
     private final boolean configured;
     private final PrivateMediaObjects privateFiles;
     private final WebsiteMediaObjects websiteFiles;
+    private final RestorationAlbumFiles restorationFiles;
 
     S3StorageServiceImpl(
             S3Presigner s3Presigner,
@@ -60,6 +62,14 @@ class S3StorageServiceImpl implements StorageService {
                 privateFiles, null);
     }
 
+    S3StorageServiceImpl(
+            S3Presigner s3Presigner, String bucket, String endpoint, String region,
+            String accessKeyId, String secretAccessKey, String publicBaseUrl, int durationMinutes,
+            PrivateMediaObjects privateFiles, WebsiteMediaObjects websiteFiles) {
+        this(s3Presigner, bucket, endpoint, region, accessKeyId, secretAccessKey, publicBaseUrl,
+                durationMinutes, privateFiles, websiteFiles, null);
+    }
+
     @Autowired
     S3StorageServiceImpl(
             S3Presigner s3Presigner,
@@ -71,10 +81,11 @@ class S3StorageServiceImpl implements StorageService {
             @Value("${app.storage.s3.public-base-url:}") String publicBaseUrl,
             @Value("${app.storage.s3.presigned-duration-minutes:10}") int durationMinutes,
             PrivateMediaObjects privateFiles,
-            WebsiteMediaObjects websiteFiles) {
+            WebsiteMediaObjects websiteFiles, RestorationAlbumFiles restorationFiles) {
         this.s3Presigner = s3Presigner;
         this.privateFiles = privateFiles;
         this.websiteFiles = websiteFiles;
+        this.restorationFiles = restorationFiles;
         this.bucket = bucket;
         this.endpoint = endpoint;
         this.region = (region == null || region.isBlank()) ? "auto" : region;
@@ -163,6 +174,9 @@ class S3StorageServiceImpl implements StorageService {
 
     @Override
     public PrivateMediaFileResponse mediaAssetDownload(String storedUrl, Long uploaderId) {
+        if (storedUrl != null && storedUrl.startsWith("restoration-result:")) {
+            return restorationFiles == null ? null : restorationFiles.download(storedUrl, uploaderId);
+        }
         String key = mediaObjectKey(storedUrl, uploaderId);
         if (key == null) return null;
         if (!configured) {

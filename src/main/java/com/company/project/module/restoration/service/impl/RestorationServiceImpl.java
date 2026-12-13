@@ -6,6 +6,7 @@ import com.company.project.module.audit.model.AuditEntry;
 import com.company.project.module.audit.service.AuditLogService;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.media.entity.MediaAsset;
+import com.company.project.module.media.entity.MediaAlbum;
 import com.company.project.module.media.enums.MediaType;
 import com.company.project.module.media.repository.MediaAssetRepository;
 import com.company.project.module.restoration.dto.request.RestorationCreateRequest;
@@ -25,6 +26,7 @@ import com.company.project.module.restoration.repository.RestorationUploadReposi
 import com.company.project.module.restoration.service.RestorationService;
 import com.company.project.module.restoration.service.RestorationStorage;
 import com.company.project.module.restoration.support.RestorationAccess;
+import com.company.project.module.restoration.support.RestorationAlbumFiles;
 import com.company.project.module.restoration.support.RestorationImages;
 import com.company.project.module.restoration.support.RestorationJournal;
 import com.company.project.module.restoration.support.RestorationProviders;
@@ -286,6 +288,34 @@ public class RestorationServiceImpl implements RestorationService {
         return tx(() -> {
             access.member(access.caller(), clanId);
             return RestorationMapper.response(requestRow(clanId, id));
+        });
+    }
+
+    @Override
+    public RestorationResponse saveToAlbum(Long clanId, Long id, long albumId) {
+        if (albumId <= 0) throw RestorationException.invalid();
+        return tx(() -> {
+            long caller = access.caller();
+            access.member(caller, clanId);
+            var row = requestRow(clanId, id);
+            if (row.getStatus() != RestorationStatus.DONE || row.getRestoredMedia() == null
+                    || row.getResultKey() == null) {
+                throw RestorationException.conflict("RESULT_NOT_READY");
+            }
+            var album = em.find(MediaAlbum.class, albumId);
+            if (album == null || !clanId.equals(album.getClan().getId())) throw RestorationException.missing();
+            var asset = row.getRestoredMedia();
+            if (asset.getAlbum() != null) {
+                if (asset.getAlbum().getId() != albumId) throw RestorationException.conflict("ALREADY_SAVED");
+                return RestorationMapper.response(row);
+            }
+            asset.setAlbum(album);
+            asset.setFileUrl(RestorationAlbumFiles.reference(id));
+            asset.setCaption("Ảnh phục hồi bằng AI");
+            media.flush();
+            audit.append(new AuditEntry(caller, "RESTORATION_SAVED_TO_ALBUM", "RESTORATION_REQUEST", id,
+                    Map.of("albumId", albumId, "mediaAssetId", asset.getId())));
+            return RestorationMapper.response(row);
         });
     }
 

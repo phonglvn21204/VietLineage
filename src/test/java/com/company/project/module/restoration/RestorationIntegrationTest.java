@@ -420,6 +420,72 @@ class RestorationIntegrationTest extends GenealogyTestFixture {
         return member;
     }
 
+    @Test
+    void savesOwnResultOnceAndAlbumReadersGetSignedImageWithoutOriginalAccess() throws Exception {
+        User member = activeMember();
+        long album = newAlbum(owner, root);
+        long job = send(member, "POST", root + "/restoration-requests", body(source(member)),
+                "album-result", 202).path("requestId").asLong();
+        String path = root + "/restoration-requests/" + job;
+        String body = "{\"albumId\":" + album + "}";
+        send(member, "POST", path + "/album", body, null, 409);
+        worker.process(job);
+        send(owner, "POST", path + "/album", body, null, 404);
+        var saved = send(member, "POST", path + "/album", body, null, 200);
+        long asset = saved.path("savedMediaAssetId").asLong();
+        assertThat(saved.path("savedAlbumId").asLong()).isEqualTo(album);
+        assertThat(asset).isPositive();
+        assertThat(send(member, "POST", path + "/album", body, null, 200)).isEqualTo(saved);
+        var detail = send(owner, "GET", root + "/media-albums/" + album, null, null, 200);
+        assertThat(detail.path("assetCount").asLong()).isEqualTo(1);
+        assertThat(detail.at("/assets/content/0/fileUrl").asText()).isEqualTo("restoration-result:" + job);
+        assertThat(detail.at("/assets/content/0/viewUrl").asText()).isEqualTo(file("GET").url());
+        assertThat(detail.at("/assets/content/0/caption").asText()).isEqualTo("Ảnh phục hồi bằng AI");
+        send(owner, "GET", root + "/media-assets/" + asset + "/download-url", null, null, 200);
+        send(owner, "GET", path + "/original", null, null, 404);
+        send(member, "GET", path + "/original", null, null, 200);
+        assertThat(send(member, "GET", path, null, null, 200).path("savedAlbumId").asLong()).isEqualTo(album);
+        assertThat(usage().path("consumed").asLong()).isEqualTo(1);
+        send(newUser(), "GET", root + "/media-assets/" + asset + "/download-url", null, null, 404);
+        long otherAlbum = newAlbum(owner, root);
+        send(member, "POST", path + "/album", "{\"albumId\":" + otherAlbum + "}", null, 409);
+        send(owner, "DELETE", root + "/media-assets/" + asset, null, null, 204);
+        send(owner, "GET", root + "/media-assets/" + asset + "/download-url", null, null, 404);
+        assertThat(send(member, "GET", path, null, null, 200).path("savedAlbumId").isNull()).isTrue();
+        send(member, "GET", path + "/result", null, null, 200);
+        assertThat(send(member, "POST", path + "/album", body, null, 200)
+                .path("savedMediaAssetId").asLong()).isEqualTo(asset);
+    }
+
+    @Test
+    void rejectsCrossClanAlbumsRevokedMembershipAndUntrustedSavePayloads() throws Exception {
+        User member = activeMember();
+        long album = newAlbum(owner, root);
+        long job = send(member, "POST", root + "/restoration-requests", body(source(member)),
+                "album-validation", 202).path("requestId").asLong();
+        worker.process(job);
+        String path = root + "/restoration-requests/" + job + "/album";
+        User outsider = newUser();
+        var otherClan = newClan(outsider);
+        long otherAlbum = newAlbum(outsider, "/api/v1/clans/" + otherClan.getId());
+        send(member, "POST", path, "{\"albumId\":" + otherAlbum + "}", null, 404);
+        for (String invalid : List.of("{}", "{\"albumId\":0}", "{\"albumId\":\"1\"}",
+                "{\"albumId\":1,\"albumId\":2}", "{\"albumId\":1,\"fileUrl\":\"https://example.test/image.png\"}")) {
+            send(member, "POST", path, invalid, null, 400);
+        }
+        var membership = memberships.findByUserIdAndClanId(member.getId(), clanId).orElseThrow();
+        membership.setStatus(MembershipStatus.REMOVED);
+        memberships.saveAndFlush(membership);
+        send(member, "POST", path, "{\"albumId\":" + album + "}", null, 403);
+        assertThat(send(owner, "GET", root + "/media-albums/" + album, null, null, 200)
+                .path("assetCount").asLong()).isZero();
+    }
+
+    private long newAlbum(User caller, String clanRoot) throws Exception {
+        return send(caller, "POST", clanRoot + "/media-albums", "{\"name\":\"Album " + UUID.randomUUID()
+                + "\"}", null, 201).path("id").asLong();
+    }
+
     private int rawStatus(JsonNode source, String key) throws Exception {
         return rawStatus(owner, source, key);
     }
@@ -476,6 +542,6 @@ class RestorationIntegrationTest extends GenealogyTestFixture {
         var response = mvc.perform(req).andReturn().getResponse();
         assertThat(response.getStatus()).as(method + " " + path + ": " + response.getContentAsString()).isEqualTo(expected);
         assertThat(response.getHeader("Cache-Control")).contains("no-store");
-        return json.readTree(response.getContentAsString()).path("data");
+        return expected == 204 ? json.nullNode() : json.readTree(response.getContentAsByteArray()).path("data");
     }
 }
