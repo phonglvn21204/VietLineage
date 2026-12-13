@@ -1,0 +1,133 @@
+{
+  "baseline": {
+    "sha": "e852ef3548eebc03968adea677a9785800432eb6",
+    "local_verified": {
+      "h2": "5656/5656 PASS",
+      "xml": 306,
+      "line": "26247/28296 = 92.76%",
+      "branch": "13518/16488 = 81.99%"
+    }
+  },
+  "expected_new_invocations": 170,
+  "files": [
+    {
+      "file": "MemberDuplicateMatcherDecisionBoundaryTest.java",
+      "module": "familytree",
+      "target": "MemberDuplicateMatcher",
+      "expected": 14,
+      "coverage": [
+        "malformed/non-exact bounds",
+        "reverse disjoint birth/death",
+        "score floor",
+        "gender null/unknown",
+        "name short-circuit"
+      ]
+    },
+    {
+      "file": "GenealogyImportPlanningDocumentBoundaryTest.java",
+      "module": "familytree",
+      "target": "GenealogyImportPlanning",
+      "expected": 6,
+      "coverage": [
+        "null stored doc",
+        "roundtrip disclosure",
+        "corrupt read",
+        "decode mismatch",
+        "decode malformed",
+        "serialization failure"
+      ]
+    },
+    {
+      "file": "GenealogyImportInputDecisionBoundaryTest.java",
+      "module": "familytree",
+      "target": "GenealogyImportInput",
+      "expected": 21,
+      "coverage": [
+        "action allowlists/version",
+        "positive IDs",
+        "duplicate ID arrays",
+        "null field choices",
+        "size/depth limits",
+        "null array elements"
+      ]
+    },
+    {
+      "file": "GenealogyImportInventoryFingerprintDecisionTest.java",
+      "module": "familytree",
+      "target": "GenealogyImportInventory",
+      "expected": 5,
+      "coverage": [
+        "canonical object hashing",
+        "array order significance",
+        "scalar type significance",
+        "id dedupe",
+        "nested canonical hashing"
+      ]
+    },
+    {
+      "file": "KinshipCustomTermsDecisionBoundaryTest.java",
+      "module": "familytree",
+      "target": "KinshipCustomTerms",
+      "expected": 21,
+      "coverage": [
+        "descriptive fallback",
+        "ancestor/descendant generations",
+        "unknown proof fallback",
+        "peer/cousin overrides",
+        "in-law/partner gender proof"
+      ]
+    },
+    {
+      "file": "LocalSharingScopeDecisionBoundaryTest.java",
+      "module": "website",
+      "target": "LocalSharingScope",
+      "expected": 22,
+      "coverage": [
+        "scope constructor bounds",
+        "duplicate post review",
+        "post constructor bounds",
+        "version progression",
+        "defensive copy"
+      ]
+    },
+    {
+      "file": "LocalProtectedSharingPolicyDecisionBoundaryTest.java",
+      "module": "website",
+      "target": "LocalProtectedSharingPolicy",
+      "expected": 59,
+      "coverage": [
+        "constructor attestations",
+        "reviewed identity",
+        "audience/post revisions",
+        "code lifetime",
+        "exchange metadata",
+        "grant truth table"
+      ]
+    },
+    {
+      "file": "WebsiteMediaObjectsDecisionBoundaryTest.java",
+      "module": "storage",
+      "target": "WebsiteMediaObjects",
+      "expected": 22,
+      "coverage": [
+        "configuration guards",
+        "canonical keys",
+        "cross-scope seal",
+        "source metadata/etag",
+        "sealed recheck",
+        "storage failure masking"
+      ]
+    }
+  ],
+  "verification": {
+    "web": "NOT RUN",
+    "reason": "No repository checkout/Maven runner in this session; no GitHub Actions run/status for branch."
+  },
+  "integrity": [
+    "production unchanged",
+    "shared fixtures unchanged",
+    "POM/migrations unchanged",
+    "existing assertions unchanged",
+    "JaCoCo thresholds/exclusions unchanged"
+  ]
+}
