@@ -113,5 +113,44 @@ class MyProfileServiceTest {
                 .isInstanceOf(UnauthorizedException.class);
         verify(users, never()).save(any());
     }
+
+    @Test
+    void rejectsMalformedAvatarBeforeLoadingAccount() {
+        for (String avatar : new String[]{"ftp://example.com/a.png", "relative/path", "https:///missing-host",
+                "https://user@example.com/a.png", "https://example.com/" + "a".repeat(250),
+                "https://example.com/a bad path"}) {
+            assertThatThrownBy(() -> service.updateMyProfile(21L,
+                    new UpdateMyProfileRequest(false, null, true, avatar)))
+                    .as("avatar=%s", avatar).isInstanceOf(BadRequestException.class);
+        }
+        verify(users, never()).findByIdAndStatus(anyLong(), any());
+    }
+
+    @Test
+    void nameBoundsAndExplicitNullAreValidatedBeforeLoadingAccount() {
+        for (String name : new String[]{null, "a", "a".repeat(101)}) {
+            assertThatThrownBy(() -> service.updateMyProfile(21L,
+                    new UpdateMyProfileRequest(true, name, false, null)))
+                    .isInstanceOf(BadRequestException.class);
+        }
+        verify(users, never()).findByIdAndStatus(anyLong(), any());
+    }
+
+    @Test
+    void acceptsUppercaseHttpsAndBlankAvatarClear() {
+        stubPersistence();
+        service.updateMyProfile(21L, new UpdateMyProfileRequest(false, null, true,
+                " HTTPS://example.com/avatar.png "));
+        assertThat(user.getAvatarUrl()).isEqualTo("HTTPS://example.com/avatar.png");
+    }
+
+    @Test
+    void acceptsAbsoluteHttpAvatarWithoutChangingOtherProfileFields() {
+        stubPersistence();
+        service.updateMyProfile(21L, new UpdateMyProfileRequest(false, null, true,
+                "http://example.com/avatar.png"));
+        assertThat(user.getAvatarUrl()).isEqualTo("http://example.com/avatar.png");
+        assertThat(user.getFullName()).isEqualTo("Original Name");
+    }
 }
 

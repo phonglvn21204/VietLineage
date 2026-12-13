@@ -35,6 +35,7 @@ class FreshPostgresUpgradeStrategyTest {
     private final Configuration config = mock(Configuration.class);
     private final DataSource source = mock(DataSource.class);
     private final MockEnvironment environment = new MockEnvironment();
+    private ResultSet historyRows;
 
     @BeforeEach
     void fixture() {
@@ -52,7 +53,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"no-postgres", "no-opt-in", "both-fresh", "location", "schema", "table", "target", "baseline", "clean", "validate", "out-of-order"})
+    @ValueSource(strings = {"no-postgres", "no-opt-in", "both-fresh", "location", "schema", "default-schema", "table", "target", "baseline", "clean", "validate", "out-of-order"})
     void rejectsUnsafeConfigurationBeforeConnection(String option) throws Exception {
         switch (option) {
             case "no-postgres" -> environment.setActiveProfiles("postgres-fresh-upgrade");
@@ -60,6 +61,7 @@ class FreshPostgresUpgradeStrategyTest {
             case "both-fresh" -> environment.setActiveProfiles("postgres", "postgres-fresh", "postgres-fresh-upgrade");
             case "location" -> when(config.getLocations()).thenReturn(new Location[]{new Location("classpath:db/migration")});
             case "schema" -> when(config.getSchemas()).thenReturn(new String[]{"other"});
+            case "default-schema" -> when(config.getDefaultSchema()).thenReturn("other");
             case "table" -> when(config.getTable()).thenReturn("other_history");
             case "target" -> when(config.getTarget()).thenReturn(MigrationVersion.LATEST);
             case "baseline" -> when(config.isBaselineOnMigrate()).thenReturn(true);
@@ -105,6 +107,70 @@ class FreshPostgresUpgradeStrategyTest {
         when(source.getConnection()).thenThrow(new SQLException("SYNTHETIC-SENSITIVE-URL"));
         assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
                 .hasMessage("Unable to verify the fresh PostgreSQL upgrade target").hasNoCause();
+    }
+
+    @Test
+    void nonPostgresDatabaseCannotPassVersionCheck() throws Exception {
+        Connection c = mock(Connection.class);
+        DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+        when(source.getConnection()).thenReturn(c);
+        when(c.getMetaData()).thenReturn(metadata);
+        when(metadata.getDatabaseProductName()).thenReturn("H2");
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("PostgreSQL 16");
+        verify(flyway, never()).migrate();
+    }
+
+    @Test
+    void missingCatalogCountRowRejectsUnknownTarget() throws Exception {
+        Connection c = mock(Connection.class);
+        DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+        Statement statement = mock(Statement.class);
+        ResultSet rows = mock(ResultSet.class);
+        when(source.getConnection()).thenReturn(c);
+        when(c.getMetaData()).thenReturn(metadata);
+        when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");
+        when(metadata.getDatabaseMajorVersion()).thenReturn(16);
+        when(c.createStatement()).thenReturn(statement);
+        when(statement.executeQuery(anyString())).thenReturn(rows);
+        when(rows.next()).thenReturn(false);
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different migration lineage");
+        verify(flyway, never()).migrate();
+    }
+
+    @Test
+    void existingUserObjectsRejectFreshUpgrade() throws Exception {
+        Connection c = mock(Connection.class);
+        DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+        Statement statement = mock(Statement.class);
+        ResultSet rows = mock(ResultSet.class);
+        when(source.getConnection()).thenReturn(c);
+        when(c.getMetaData()).thenReturn(metadata);
+        when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");
+        when(metadata.getDatabaseMajorVersion()).thenReturn(16);
+        when(c.createStatement()).thenReturn(statement);
+        when(statement.executeQuery(anyString())).thenReturn(rows);
+        when(rows.next()).thenReturn(true);
+        when(rows.getLong(1)).thenReturn(0L, 1L, 0L, 0L, 0L);
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different migration lineage");
+        verify(flyway, never()).migrate();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"version", "type", "success"})
+    void malformedHistoryRowCannotPassUpgradeGuard(String field) throws Exception {
+        history(1, false);
+        switch (field) {
+            case "version" -> when(historyRows.getString(1)).thenReturn("2");
+            case "type" -> when(historyRows.getString(2)).thenReturn("BASELINE");
+            case "success" -> when(historyRows.getBoolean(4)).thenReturn(false);
+            default -> throw new AssertionError(field);
+        }
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different migration lineage");
+        verify(flyway, never()).migrate();
     }
 
     @Test
@@ -227,6 +293,7 @@ class FreshPostgresUpgradeStrategyTest {
         Statement statement = mock(Statement.class);
         ResultSet existence = mock(ResultSet.class);
         ResultSet rows = mock(ResultSet.class);
+        historyRows = rows;
         when(source.getConnection()).thenReturn(c);
         when(c.getMetaData()).thenReturn(metadata);
         when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");

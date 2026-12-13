@@ -34,4 +34,25 @@ class SubscriptionInputTest {
         assertThatThrownBy(() -> SubscriptionInput.contentType("not a media type"))
                 .isInstanceOf(SubscriptionException.class);
     }
+
+    @Test
+    void rejectsAmbiguousPayloadShapeAndNonIntegralIdentifiers() {
+        for (String raw : new String[]{null, "", "[]", "null", "{}", "{\"planCode\":\"PRO\",\"planCode\":\"FREE\",\"planVersion\":1}",
+                "{\"planCode\":\"PRO\",\"planVersion\":1,\"unexpected\":true}",
+                "{\"planCode\":5,\"planVersion\":1}",
+                "{\"planCode\":\"PRO\",\"planVersion\":1.5}",
+                "{\"planCode\":\"PRO\",\"planVersion\":9223372036854775808}",
+                " ".repeat(2049)}) {
+            assertThatThrownBy(() -> SubscriptionInput.order(raw)).isInstanceOf(SubscriptionException.class);
+        }
+        for (String raw : new String[]{"{}", "{\"version\":null}", "{\"version\":\"1\"}",
+                "{\"version\":9223372036854775808}", "{\"version\":-1}"}) {
+            assertThatThrownBy(() -> SubscriptionInput.cancel(raw)).isInstanceOf(SubscriptionException.class);
+        }
+        for (String raw : new String[]{"{}", "{\"periodId\":null}", "{\"periodId\":1.5}",
+                "{\"periodId\":9223372036854775808}", "{\"periodId\":\"1\"}"}) {
+            assertThatThrownBy(() -> SubscriptionInput.cancelSubscription(raw)).isInstanceOf(SubscriptionException.class);
+        }
+        assertThatThrownBy(() -> SubscriptionInput.contentType(null)).isInstanceOf(SubscriptionException.class);
+    }
 }

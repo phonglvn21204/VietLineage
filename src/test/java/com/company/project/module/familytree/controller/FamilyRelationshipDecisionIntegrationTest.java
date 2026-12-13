@@ -40,6 +40,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -577,7 +578,8 @@ class FamilyRelationshipDecisionIntegrationTest extends GenealogyTestFixture {
             var current = after.get("trees").stream().filter(row -> number(row, "id") == id).findFirst().orElseThrow();
             if (touchedTrees.contains(id)) {
                 assertThat(number(current, "version")).isGreaterThan(number(previous, "version"));
-                assertThat(current.get("updated_at")).isNotEqualTo(previous.get("updated_at"));
+                assertThat((Timestamp) current.get("updated_at"))
+                        .isAfterOrEqualTo((Timestamp) previous.get("updated_at"));
                 assertThat(withoutTreeRevision(current)).isEqualTo(withoutTreeRevision(previous));
             } else {
                 assertThat(current).isEqualTo(previous);

@@ -11,10 +11,15 @@ import java.io.ByteArrayOutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpHeaders;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Flow;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -24,6 +29,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class GeminiRestorationProviderTest {
     private final RestorationProviderConfig config = new RestorationProviderConfig("GEMINI", "test-image", "V1", "V1");
@@ -104,5 +112,41 @@ class GeminiRestorationProviderTest {
         body.onNext(List.of(ByteBuffer.wrap(new byte[4])));
         assertThat(cancelled).isTrue();
         assertThat(body.getBody().toCompletableFuture()).isCompletedExceptionally();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"candidates\":[{\"content\":{\"parts\":[{\"thought\":true,\"inlineData\":{\"data\":\"AQID\"}}]}}]}",
+            "{\"candidates\":[{\"content\":{\"parts\":[{\"inlineData\":{\"data\":\"%%%\",\"mimeType\":\"image/png\"}}]}}]}"})
+    void missingThoughtOnlyAndMalformedImagesCannotBeAccepted(String body) {
+        assertThatThrownBy(() -> respondingWith(body).restore(new byte[]{1}, RestorationMode.RESTORE, config))
+                .isInstanceOfSatisfying(RestorationProviderException.class,
+                        ex -> assertThat(ex.definitive()).isTrue());
+    }
+
+    @Test
+    void alternateInlineDataShapeIsAcceptedButDuplicateImagesAreRejected() throws Exception {
+        var output = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "png", output);
+        String image = "{\"mime_type\":\"image/png\",\"data\":\""
+                + Base64.getEncoder().encodeToString(output.toByteArray()) + "\"}";
+        String one = "{\"candidates\":[{\"content\":{\"parts\":[{\"inline_data\":" + image + "}]}}]}";
+        assertThat(respondingWith(one).restore(new byte[]{1}, RestorationMode.RESTORE, config)).isNotEmpty();
+        String duplicate = "{\"candidates\":[{\"content\":{\"parts\":[{\"inline_data\":" + image
+                + "},{\"inline_data\":" + image + "}]}}]}";
+        assertThatThrownBy(() -> respondingWith(duplicate).restore(new byte[]{1}, RestorationMode.RESTORE, config))
+                .isInstanceOfSatisfying(RestorationProviderException.class,
+                        ex -> assertThat(ex.code()).isEqualTo("PROVIDER_INVALID_IMAGE"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private GeminiRestorationProvider respondingWith(String body) {
+        HttpClient client = mock(HttpClient.class);
+        HttpResponse<byte[]> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(200);
+        when(response.headers()).thenReturn(HttpHeaders.of(Map.of(), (name, value) -> true));
+        when(response.body()).thenReturn(body.getBytes(StandardCharsets.UTF_8));
+        when(client.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(CompletableFuture.completedFuture(response));
+        return new GeminiRestorationProvider(client, "test-key", URI.create("https://example.test/models/"));
     }
 }

@@ -26,6 +26,8 @@ import com.company.project.module.familytree.validator.RelationshipRequestValida
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import lombok.RequiredArgsConstructor;
 
@@ -49,6 +51,7 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     private final FamilyMemberRepository members;
     private final FamilyRelationshipRepository relationships;
     private final FamilyRelationshipInvariantService relationshipInvariants;
+    private final EntityManager entityManager;
     private final RelationshipRequestValidator requestValidator;
     private final FamilyRelationshipMapper mapper;
     private final ObjectMapper json;
@@ -412,7 +415,13 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
 
     private void touchTrees(FamilyRelationship edge) {
         LocalDateTime now = LocalDateTime.now();
-        edge.getFromMember().getFamilyTree().setUpdatedAt(now);
-        edge.getToMember().getFamilyTree().setUpdatedAt(now);
+        FamilyTree fromTree = edge.getFromMember().getFamilyTree();
+        FamilyTree toTree = edge.getToMember().getFamilyTree();
+        fromTree.setUpdatedAt(now);
+        entityManager.lock(fromTree, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+        if (!Objects.equals(fromTree.getId(), toTree.getId())) {
+            toTree.setUpdatedAt(now);
+            entityManager.lock(toTree, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+        }
     }
 }

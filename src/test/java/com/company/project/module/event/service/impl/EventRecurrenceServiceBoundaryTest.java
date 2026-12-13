@@ -174,4 +174,20 @@ class EventRecurrenceServiceBoundaryTest {
         verify(series, never()).saveAndFlush(any());
         verifyNoInteractions(events, plans);
     }
+
+    @Test
+    void generationAdvancesCursorOnlyForPersistedOccurrences() {
+        entity.setIntervalCount(1);
+        when(events.saveAllAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+
+        var generated = service.generate(1L, 2L, 3L, 0, anchor.plusWeeks(2));
+
+        assertThat(generated.eventIds()).hasSize(2);
+        assertThat(entity.getGeneratedCount()).isEqualTo(3);
+        verify(series).saveAndFlush(entity);
+
+        var replay = service.generate(1L, 2L, 3L, 0, anchor.plusWeeks(2));
+        assertThat(replay.eventIds()).isEmpty();
+        assertThat(entity.getGeneratedCount()).isEqualTo(3);
+    }
 }

@@ -224,6 +224,50 @@ class ReportQuotaAdmissionTest {
         assertThat(count("report_quota_buckets")).isZero();
     }
 
+    @Test
+    void inactivePolicyDoesNotChargeCasesAndUsesTheCallerClock() {
+        var inactive = new ReportQuotaAdmission(jdbc, tx.getTransactionManager(), Optional::empty);
+        assertThat(inactive.active()).isFalse();
+        inactive.checkCase(7, 9, now);
+        assertThat(inactive.admitCase(7, 9, () -> now)).isEqualTo(now);
+        assertThat(count("report_quota_permits")).isZero();
+        assertThat(count("report_quota_charges")).isZero();
+    }
+
+    @Test
+    void currentTicketMustBeBoundOnceAndHaveAValidActorAndWriteRoute() {
+        unavailable(() -> admission.bindCurrent(7));
+        var ticket = admission.begin(false, "::1");
+        admission.enter(ticket);
+        try {
+            assertThatThrownBy(() -> admission.enter(ticket)).isInstanceOf(IllegalStateException.class);
+            unavailable(() -> admission.bindCurrent(0));
+            admission.bindCurrent(7);
+            unavailable(() -> tx.executeWithoutResult(status -> admission.checkCase(7, 9, now)));
+        } finally {
+            admission.leave();
+            admission.complete(ticket);
+        }
+        assertThat(count("report_quota_permits")).isZero();
+    }
+
+    @Test
+    void caseAdmissionCannotUseASeparateTransactionOrAnUnboundWriteTicket() {
+        assertThatThrownBy(() -> admission.admitCase(7, 9, () -> now))
+                .isInstanceOf(IllegalStateException.class);
+        var ticket = admission.begin(true, "0:0:0:0:0:0:0:1");
+        admission.enter(ticket);
+        try {
+            assertThatThrownBy(() -> admission.checkCase(7, 9, now))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> admission.admitCase(7, 9, () -> now))
+                    .isInstanceOf(IllegalStateException.class);
+        } finally {
+            admission.leave();
+            admission.complete(ticket);
+        }
+    }
+
     private void withBound(Runnable work) {
         var ticket = admission.begin(true, "127.0.0.1");
         admission.enter(ticket);

@@ -88,7 +88,7 @@ class EventCandidateFactoryTest {
     }
 
     @Test
-    void validationRejectsProgrammaticPrecisionTypeAndReferenceBypasses() {
+    void validationRejectsProgrammaticPrecisionTypeAndReferenceBypasses() throws Exception {
         assertThrows(EventException.class, () -> EventCandidateFactory.validate(
                 new EventValues("Fixture", null, EventType.OTHER, start.withNano(1), null, null, null),
                 EventStatus.DRAFT));
@@ -97,6 +97,10 @@ class EventCandidateFactoryTest {
         assertThrows(EventException.class, () -> EventCandidateFactory.validate(
                 new EventValues("Fixture", null, EventType.OTHER, start, null, -1L, null), EventStatus.DRAFT));
         assertThrows(EventException.class, () -> EventCandidateFactory.create(null));
+        var unchanged = UpdateEventRequest.fromJson(json.readTree("{\"expectedVersion\":0,\"name\":\"Changed\"}"));
+        assertThrows(EventException.class, () -> EventCandidateFactory.merge(null, unchanged, EventStatus.DRAFT));
+        assertThrows(EventException.class, () -> EventCandidateFactory.merge(values(), null, EventStatus.DRAFT));
+        assertThrows(EventException.class, () -> EventCandidateFactory.validate(null, EventStatus.DRAFT));
         assertThrows(EventException.class, () -> EventCandidateFactory.validate(values(), null));
     }
 

@@ -50,8 +50,18 @@ class EventLunarCalendarTest {
 
     @Test
     void supportedRangeIsExplicit() {
+        assertThatThrownBy(() -> VietnameseLunarCalendar.fromSolar(null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> VietnameseLunarCalendar.fromSolar(LocalDate.of(1899, 12, 31)))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> VietnameseLunarCalendar.fromSolar(LocalDate.of(2100, 1, 1)))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThat(VietnameseLunarCalendar.toSolar(null)).isEmpty();
         assertThat(VietnameseLunarCalendar.toSolar(new LunarDate(1899, 1, 1, false))).isEmpty();
+        assertThat(VietnameseLunarCalendar.toSolar(new LunarDate(2100, 1, 1, false))).isEmpty();
+        assertThat(VietnameseLunarCalendar.toSolar(new LunarDate(2026, 0, 1, false))).isEmpty();
+        assertThat(VietnameseLunarCalendar.toSolar(new LunarDate(2026, 13, 1, false))).isEmpty();
+        assertThat(VietnameseLunarCalendar.toSolar(new LunarDate(2026, 1, 0, false))).isEmpty();
+        assertThat(VietnameseLunarCalendar.toSolar(new LunarDate(2026, 1, 31, false))).isEmpty();
     }
 }

@@ -1,8 +1,11 @@
 package com.company.project.module.user.service.impl;
 
 import com.company.project.common.exception.DuplicateResourceException;
+import com.company.project.common.exception.BadRequestException;
 import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.exception.UnauthorizedException;
 import com.company.project.module.user.dto.request.CreateUserRequest;
+import com.company.project.module.user.dto.request.UpdateUserRequest;
 import com.company.project.module.user.dto.response.UserResponse;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
@@ -21,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -77,6 +81,50 @@ class UserServiceImplTest {
 
         assertThatThrownBy(() -> userService.getUserById(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void legacyProfileUpdateRejectsPhoneAndInactiveAccounts() {
+        UpdateUserRequest phone = new UpdateUserRequest();
+        phone.setPhone("+84912345678");
+        assertThatThrownBy(() -> userService.updateUser(1L, phone))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("phone OTP");
+        UpdateUserRequest name = new UpdateUserRequest();
+        name.setFullName("Updated Name");
+        when(userRepository.findByIdAndStatus(1L, UserStatus.ACTIVE)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> userService.updateUser(1L, name))
+                .isInstanceOf(UnauthorizedException.class);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void legacyProfileUpdateChangesOnlyExplicitFields() {
+        User user = User.builder().id(1L).fullName("Original Name")
+                .avatarUrl("https://example.com/old.png").status(UserStatus.ACTIVE).build();
+        when(userRepository.findByIdAndStatus(1L, UserStatus.ACTIVE)).thenReturn(Optional.of(user));
+        when(userRepository.save(user)).thenReturn(user);
+        when(userMapper.toResponse(user)).thenReturn(UserResponse.builder().id(1L).build());
+        userService.updateUser(1L, new UpdateUserRequest());
+        assertThat(user.getFullName()).isEqualTo("Original Name");
+        assertThat(user.getAvatarUrl()).isEqualTo("https://example.com/old.png");
+        UpdateUserRequest change = new UpdateUserRequest();
+        change.setFullName("  Updated Name  ");
+        change.setAvatarUrl(" https://example.com/new.png ");
+        userService.updateUser(1L, change);
+        assertThat(user.getFullName()).isEqualTo("Updated Name");
+        assertThat(user.getAvatarUrl()).isEqualTo("https://example.com/new.png");
+    }
+
+    @Test
+    void deactivationRequiresActiveRowAndPersistsInactiveStatus() {
+        when(userRepository.findByIdAndStatus(1L, UserStatus.ACTIVE)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> userService.deactivateUser(1L))
+                .isInstanceOf(ResourceNotFoundException.class);
+        User user = User.builder().id(1L).status(UserStatus.ACTIVE).build();
+        when(userRepository.findByIdAndStatus(1L, UserStatus.ACTIVE)).thenReturn(Optional.of(user));
+        userService.deactivateUser(1L);
+        assertThat(user.getStatus()).isEqualTo(UserStatus.INACTIVE);
+        verify(userRepository).save(user);
     }
 }
 
