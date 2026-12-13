@@ -1,3 +1,7 @@
+> Cập nhật lần cuối: 2026-12-13 (Whole-BE connector-only batch từ baseline d739850e27c7693154a758d4414552f5c3a2152e; thêm 5 lớp / 21 test method cho refund reservation, subscription catalog, website selection, SePay Bank Hub properties và EventFinanceGate.)
+> TRẠNG THÁI / VERIFY: Baseline do user/local xác minh 5.826/5.826 H2 PASS, LINE 26.272/28.296 = 92,85%, BRANCH 13.589/16.488 = 82,42%. Batch này focused/full H2/PostgreSQL/combined gate = NOT RUN vì phiên web không có checkout/Maven runner; container không resolve được github.com. Không ghi số JaCoCo mới khi chưa chạy.
+> PHẠM VI / BÀN GIAO: Chỉ thêm test + docs handoff; production/POM/migration/threshold/exclusion/assertion/fixture cũ giữ nguyên. Không thấy nhánh coverage Person 2 trên remote. Mapping từ CSV đầu vào có 72 missed-branch opportunities trực tiếp; đây không phải measured delta. Local cần chạy focused rồi fresh full H2 một lần trên SHA cuối, sau đó PostgreSQL + gate 90% để nghiệm thu.
+
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
 > Cập nhật lần cuối: 2026-12-13 (Người 1 Batch 05B lớn từ baseline local đã xác minh e852ef3548eebc03968adea677a9785800432eb6; thêm 8 lớp test / khoảng 170 invocation cho import validator/fingerprint/document, duplicate matcher, kinship custom terms, local protected sharing scope/policy và website media object integrity.)
