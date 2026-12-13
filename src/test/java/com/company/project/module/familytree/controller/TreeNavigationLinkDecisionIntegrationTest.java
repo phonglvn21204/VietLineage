@@ -20,7 +20,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -346,11 +345,11 @@ class TreeNavigationLinkDecisionIntegrationTest extends GenealogyTestFixture {
     }
 
     private Map<String, Object> linkRow(long id) {
-        return new LinkedHashMap<>(jdbc.queryForMap(
+        return jdbc.queryForMap(
                 "select id, version, code_hash, source_clan_id, source_member_id, target_clan_id, "
                         + "target_tree_id, target_focus_member_id, approved_by_user_id, status, label, "
                         + "expires_at, approved_at, revoked_at from tree_navigation_links where id=?",
-                id));
+                id);
     }
 
     private long auditCount(long linkId) {
