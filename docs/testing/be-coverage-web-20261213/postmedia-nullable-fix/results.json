@@ -1,0 +1,81 @@
+{
+  "parent": "da3f0abb8d93b9f705594251113f4aafeace7fd1",
+  "userAuthorization": "User explicitly approved reviewed Long.valueOf fix and requested a separate commit with regression, focused and fresh full H2.",
+  "productionChange": "One line: explicitly box the primitive verified-upload size so absent legacy metadata remains nullable.",
+  "runs": {
+    "p1-nullable-focused-01": {
+      "tests": 37,
+      "reports": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "sourceUnchanged": true,
+      "durationSeconds": 94.261
+    },
+    "p1-nullable-full-h2-01": {
+      "tests": 5445,
+      "reports": 297,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "sourceUnchanged": true,
+      "durationSeconds": 528.378
+    }
+  },
+  "coverage": {
+    "INSTRUCTION": {
+      "missed": 19098,
+      "covered": 157470,
+      "total": 176568,
+      "percent6": "89.183771",
+      "percent2": "89.18",
+      "atLeast90Percent": false
+    },
+    "BRANCH": {
+      "missed": 3124,
+      "covered": 13362,
+      "total": 16486,
+      "percent6": "81.050588",
+      "percent2": "81.05",
+      "atLeast90Percent": false
+    },
+    "LINE": {
+      "missed": 2110,
+      "covered": 26175,
+      "total": 28285,
+      "percent6": "92.540216",
+      "percent2": "92.54",
+      "atLeast90Percent": true
+    },
+    "COMPLEXITY": {
+      "missed": 4487,
+      "covered": 13894,
+      "total": 18381,
+      "percent6": "75.588923",
+      "percent2": "75.59",
+      "atLeast90Percent": false
+    },
+    "METHOD": {
+      "missed": 1754,
+      "covered": 8299,
+      "total": 10053,
+      "percent6": "82.552472",
+      "percent2": "82.55",
+      "atLeast90Percent": false
+    },
+    "CLASS": {
+      "missed": 13,
+      "covered": 1163,
+      "total": 1176,
+      "percent6": "98.894558",
+      "percent2": "98.89",
+      "atLeast90Percent": true
+    }
+  },
+  "sharedFixtureEdits": [],
+  "nativePostgres": "NOT_RUN",
+  "physicalStorage": "NOT_RUN",
+  "coverageGate": "NOT_RUN"
+}

@@ -1,0 +1,57 @@
+{
+  "parent": "da3f0abb8d93b9f705594251113f4aafeace7fd1",
+  "sourceComparison": {
+    "beforeCount": 1735,
+    "afterCount": 1736,
+    "identicalCount": 1734,
+    "changed": [
+      "src/main/java/com/company/project/module/website/support/PostMediaSupport.java"
+    ],
+    "added": [
+      "src/test/java/com/company/project/module/website/support/PostMediaNullableMetadataRegressionTest.java"
+    ],
+    "removed": [],
+    "equal": false,
+    "beforeInventorySha256": "3a00648ef18de7d8acd118ae2f785cbae9e029196e78761c10e071f1b2c64c84",
+    "afterInventorySha256": "fc00d7d0c60f7a0ddc265a6eb1ea7555d3d56d13ff45e49cb4e4da3f93f6fdc9"
+  },
+  "productionClassComparison": {
+    "beforeCount": 1410,
+    "afterCount": 1410,
+    "identicalCount": 1409,
+    "changed": [
+      "com/company/project/module/website/support/PostMediaSupport.class"
+    ],
+    "added": [],
+    "removed": [],
+    "equal": false,
+    "beforeInventorySha256": "b8682db333ea1a07391a23ace0ed7be7d77a75a3d7a6201a7a42118c98948f90",
+    "afterInventorySha256": "329951fa3954768e2cb50ff52ec790b5367d9cdd30b7c34ea5bf5eba4e9d1717"
+  },
+  "originalTestsAndFixturesUnchanged": true,
+  "baselineInvocations": 5441,
+  "retained": 5441,
+  "newInvocations": [
+    {
+      "identitySha256": "7066871e1bded64c6f7ea8e3cfbfd924d9aac97fd4238d4a661d24eda8515ec3",
+      "class": "com.company.project.module.website.support.PostMediaNullableMetadataRegressionTest",
+      "method": "storedBlocksRemainReadableWhenAttachmentSizeCannotBeRecovered"
+    },
+    {
+      "identitySha256": "70c30f5a78106bb356860fde75ec2f6a7a579f8b9b18fac37d549760e163480e",
+      "class": "com.company.project.module.website.support.PostMediaNullableMetadataRegressionTest",
+      "method": "storedBlocksRemainReadableWhenAttachmentSizeCannotBeRecovered"
+    },
+    {
+      "identitySha256": "a5871b7a9a1def6f3a804e1b98bcc72d3469a71bc50b4f93d816b4fd9512cf88",
+      "class": "com.company.project.module.website.support.PostMediaNullableMetadataRegressionTest",
+      "method": "storedBlocksRemainReadableWhenAttachmentSizeCannotBeRecovered"
+    },
+    {
+      "identitySha256": "b3ca3dbaab4b9479dfdad6205d902c3f049d99853aa1508ad274ce2799030d45",
+      "class": "com.company.project.module.website.support.PostMediaNullableMetadataRegressionTest",
+      "method": "storedBlocksRemainReadableWhenAttachmentSizeCannotBeRecovered"
+    }
+  ],
+  "regressionSourceSha256": "09ae4ba09a809f1d04644a317e74f587a47b6c2a25d022626d2201e09e7089eb"
+}

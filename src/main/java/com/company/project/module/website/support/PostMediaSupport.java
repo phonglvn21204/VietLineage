@@ -259,7 +259,7 @@ public class PostMediaSupport {
             MediaAsset asset = assetMap.get(block.assetId());
             WebsiteMediaUpload upload = uploadMap.get(block.assetId());
             String mimeType = upload != null ? upload.getContentType() : (asset != null ? asset.getMimeType() : null);
-            Long fileSize = upload != null ? upload.getFileSize() : (asset != null ? asset.getFileSize() : null);
+            Long fileSize = upload != null ? Long.valueOf(upload.getFileSize()) : (asset != null ? asset.getFileSize() : null);
             String fileName = upload != null ? upload.getFileName() : null;
             result.add(new PostBlockResponse(
                     block.type(),
