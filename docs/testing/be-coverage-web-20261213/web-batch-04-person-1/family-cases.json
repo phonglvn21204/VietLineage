@@ -1,0 +1,269 @@
+{
+  "agent": "person1_preflight_family",
+  "productionChanged": false,
+  "existingTestsChanged": false,
+  "sharedFixturesChanged": false,
+  "expectedInvocations": 40,
+  "classes": [
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "expectedInvocations": 25
+    },
+    {
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "expectedInvocations": 15
+    }
+  ],
+  "cases": [
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "sharedGraphKeepsMemberVisibilityEvenWhenTheCallerOwnsBothClans",
+      "invocations": 1,
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "businessOracle": "Linked graph returns only the shareable focus, visible child and visible edge even when caller owns both clans; the same owner regular graph includes private parent and private relationship; shared graph is complete without leaked names."
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "aWithheldIntermediateCannotBridgeVisibleRelativesInTheLinkedGraph",
+      "invocations": 3,
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "businessOracle": "For MERGED, ERASURE_PENDING and IDENTIFIERS_REMOVED set independently, the formerly connected intermediate and all relatives reachable only through it disappear; two visible children and their exact edges remain. All scoped rows remain unchanged by the read."
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts",
+      "invocations": 10,
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "businessOracle": "Source and target focus crossed with RESTRICTED, ARCHIVED, MERGED, ERASURE_PENDING and IDENTIFIERS_REMOVED each close an approved link with 404 and no graph/profile details. Scoped clans, memberships, trees, profiles, relationships, orders, genealogy histories and navigation links stay unchanged."
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "targetOwnershipLossClosesTheLinkForAnAuthorizedSourceReader",
+      "invocations": 1,
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "businessOracle": "A previously readable active link becomes 404 when its target clan loses its owner; source reader remains authorized, and scoped persisted state is unchanged after denial."
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "currentSourceMembershipControlsAccessToAnAlreadyApprovedTarget",
+      "invocations": 4,
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "businessOracle": "Changing the source reader membership from ACTIVE to PENDING, INACTIVE, REMOVED or BANNED denies its existing linked graph while the source owner can still read it. Scoped persisted state stays unchanged."
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "snapshotsKeepOnlyOrdersWhoseFactAndAllThreePeopleAreVisibleInScope",
+      "invocations": 2,
+      "evidence": "H2 repositories + real service authorization with synthetic authenticated caller",
+      "businessOracle": "Tree and clan snapshots expose exact public sibling-order tuples only when parent, older and younger profiles and the fact are visible and within scope; private endpoints/facts, archived profiles and foreign clan data are excluded. Owner snapshots include private tuples and include archived tuples only on explicit opt-in."
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "anUnfocusedGraphReportsItsNodeBudgetAndReturnsAStablePrefix",
+      "invocations": 1,
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "businessOracle": "Node budget 2 returns the first two profiles deterministically and LIMIT_REACHED/hasMore; budget 3 returns all three and SCOPE_COMPLETE without hasMore."
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "ancestryDirectionsDoNotTraverseSpouseOrPartnerFacts",
+      "invocations": 2,
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "businessOracle": "ANCESTORS/DESCENDANTS return exactly the corresponding parent/child and fact, excluding spouse and partner paths; FAMILY includes all four genuine relationships."
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "aLateLinkedFocusSurvivesTheSourceNodeCapAndReportsIncompleteSource",
+      "invocations": 1,
+      "evidence": "H2 + real HTTP/JWT authorization; actual 10002 target profiles",
+      "businessOracle": "A required focus created after 10000 unrelated profiles survives the source node cap, retains its real incoming parent edge, and reports LIMIT_REACHED/hasMore instead of claiming a complete source."
+    },
+    {
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "anUnknownLinkNeverReadsClanOrTargetProfiles",
+      "invocations": 1,
+      "evidence": "Mockito repository boundary + real mapper",
+      "businessOracle": "Unknown link throws the exact navigation-link 404 before any clan/profile/fact/order read."
+    },
+    {
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot",
+      "invocations": 7,
+      "evidence": "Mockito repository boundary + real mapper",
+      "businessOracle": "PENDING, REVOKED, missing target tree, missing target clan, ownerless target, target tree outside approved clan and focus outside approved tree all deny access before reading target profiles/facts/orders; no version/profile mutation occurs."
+    },
+    {
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "anUnreadableSourceClanCannotUseApprovalToQueryTheTarget",
+      "invocations": 1,
+      "evidence": "Mockito repository boundary + real mapper",
+      "businessOracle": "A source-clan read denial propagates without querying target facts; approval and tree revision remain unchanged."
+    },
+    {
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "hydrationMustReconfirmTheApprovedFocusBeforeReturningOtherTargetPeople",
+      "invocations": 2,
+      "evidence": "Mockito repository boundary + real mapper",
+      "businessOracle": "If hydration omits the required focus or returns that focus with identifiers removed, the whole linked graph is denied rather than returning other target people; shared read never asks for target owner privilege."
+    },
+    {
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "sourceFactTotalsControlCompletenessWithoutDiscardingTheReturnedFacts",
+      "invocations": 4,
+      "evidence": "Mockito repository cardinality boundary + real mapper",
+      "businessOracle": "Edge totals 40000/40001 and order totals 10000/10001 preserve returned nodes, edge IDs and sibling-order tuples while switching snapshot/rendered completeness only above the cap; fixed query page sizes remain 40000 and 10000."
+    }
+  ],
+  "focusedExistingClasses": [
+    "FamilyGraphIntegrationTest",
+    "TreeNavigationLinkIntegrationTest",
+    "ClanGraphSnapshotIntegrationTest",
+    "FamilyGraphMapperTest"
+  ],
+  "additionalRelatedClasses": [
+    "BranchGraphContinuationIntegrationTest",
+    "MemberPrivacyIntegrationTest",
+    "MemberPrivacySiblingOrderIntegrationTest"
+  ],
+  "limitations": [
+    "No PostgreSQL, native locking or concurrent-read proof from these new cases.",
+    "H2 lifecycle guard fixtures set each persisted safeguard independently. They verify read-side fail-closed behavior and do not claim to exercise the full privacy processing workflow.",
+    "Public snapshot sibling-order tuples are asserted directly. The linked graph HTTP DTO contains no sibling-order field; linked order-filter branches are exercised by associated real H2 facts, while the public oracle asserts nodes, edges and path exclusion.",
+    "Repository cardinality boundary cases intentionally return a representative slice with reported edge/order totals; they prove service boundary decisions, not SQL pagination or volume performance.",
+    "The source page-empty-with-required-profiles branch is left untouched because it does not naturally arise from the consistent H2 repeatable-read query. No impossible database fixture was introduced to force it.",
+    "The new graph cap class has its own H2 datasource. This isolates business fixtures from the full suite and is not proof of query performance over accumulated cross-clan data or on PostgreSQL."
+  ],
+  "classLocalFixtureChanges": [
+    {
+      "class": "FamilyGraphSharingDecisionIntegrationTest",
+      "change": "Class-local H2 datasource URL only, plus explanatory Javadoc; shared fixtures, DDL mode/guards, transactions, business assertions and 10000-row dataset unchanged.",
+      "reason": "Two full-only stalls under accumulated shared context; focused and two-class runs pass. Internal cause is not established.",
+      "beforeSha256": "fd1f8cd2238048d1b10a291bc8adff0e616cd317e68861625fa50ea581a65c83",
+      "afterSha256": "11a27f47ef8205aa5318436db92f83d932152d0ac6af70820be77071d3235365"
+    }
+  ],
+  "designProvenance": {
+    "sourceFile": "batch04-family-cases.json",
+    "sourceSha256": "a0704f690295c5ee584418c2354c5cd806ec4b6b0fdd1588760689404a68b1f5",
+    "note": "Original design notes and earlier execution states are historical; use currentExecutionValidation for the delivered result.",
+    "originalBaselineCommit": "98d8e515daa25de5905e39b04e129e87ed6459d0",
+    "originalBranch": "codex/be-coverage-person-1",
+    "historicalExecutionStatus": {
+      "sourceStatus": "ready-for-parent-focused-run; no Maven executed by this agent"
+    }
+  },
+  "baselineCommit": "ac340c48bcd73b0775e1dad27a53ea9853653728",
+  "baselineSourceManifestSha256": "75a6ac7e9921c996c8137c0bc684fd4cb824ff0d870b13c5d78571eccad90e1f",
+  "branch": "codex/be-coverage-person-1",
+  "currentExecutionValidation": {
+    "status": "PASS",
+    "focusedRun": "p1-batch04-focused-04",
+    "fullRun": "p1-batch04-full-h2-03",
+    "domainInvocations": 40,
+    "focusedValidation": "focused-validated.json",
+    "fullValidation": "full-validated.json",
+    "focusedValidationSha256": "70e48d63c1da2e3ebca03a918da46528aa4b258c01950d172cad9675421062d7",
+    "fullValidationSha256": "6d04bc5c0ce448556588c0f13669369737499f958f72967b6e498568c32b25b2",
+    "allMappedMethodsMatchFocusedAndFull": true,
+    "methods": [
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "aLateLinkedFocusSurvivesTheSourceNodeCapAndReportsIncompleteSource",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "aWithheldIntermediateCannotBridgeVisibleRelativesInTheLinkedGraph",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "anUnfocusedGraphReportsItsNodeBudgetAndReturnsAStablePrefix",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "ancestryDirectionsDoNotTraverseSpouseOrPartnerFacts",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "currentSourceMembershipControlsAccessToAnAlreadyApprovedTarget",
+        "expectedInvocations": 4,
+        "focusedActualInvocations": 4,
+        "fullActualInvocations": 4
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts",
+        "expectedInvocations": 10,
+        "focusedActualInvocations": 10,
+        "fullActualInvocations": 10
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "sharedGraphKeepsMemberVisibilityEvenWhenTheCallerOwnsBothClans",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "snapshotsKeepOnlyOrdersWhoseFactAndAllThreePeopleAreVisibleInScope",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "targetOwnershipLossClosesTheLinkForAnAuthorizedSourceReader",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "anUnknownLinkNeverReadsClanOrTargetProfiles",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "anUnreadableSourceClanCannotUseApprovalToQueryTheTarget",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "hydrationMustReconfirmTheApprovedFocusBeforeReturningOtherTargetPeople",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "sourceFactTotalsControlCompletenessWithoutDiscardingTheReturnedFacts",
+        "expectedInvocations": 4,
+        "focusedActualInvocations": 4,
+        "fullActualInvocations": 4
+      },
+      {
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot",
+        "expectedInvocations": 7,
+        "focusedActualInvocations": 7,
+        "fullActualInvocations": 7
+      }
+    ]
+  }
+}

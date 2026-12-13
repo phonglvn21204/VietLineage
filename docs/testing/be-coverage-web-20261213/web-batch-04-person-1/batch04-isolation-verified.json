@@ -1,0 +1,14 @@
+{
+  "sourcePath": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+  "beforeSha256": "fd1f8cd2238048d1b10a291bc8adff0e616cd317e68861625fa50ea581a65c83",
+  "afterSha256": "11a27f47ef8205aa5318436db92f83d932152d0ac6af70820be77071d3235365",
+  "onlyAnnotationAndJavadocChanged": true,
+  "allTestBodiesByteForByteUnchanged": true,
+  "tenThousandRowFixtureUnchanged": true,
+  "sharedFixturesChanged": false,
+  "productionChanged": false,
+  "DDLModeAndGuardsChanged": false,
+  "transactionSemanticsChanged": false,
+  "isolationApplied": true,
+  "limitation": "Does not establish the cause of shared-full-context stalls, native concurrency, or SQL performance across accumulated unrelated trees."
+}

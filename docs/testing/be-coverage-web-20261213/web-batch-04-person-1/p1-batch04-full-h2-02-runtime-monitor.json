@@ -1,0 +1,12 @@
+{
+  "stallLimitSeconds": 180,
+  "threadDumps": [
+    {
+      "file": "thread-dump-1.txt",
+      "exitCode": 1,
+      "idleSeconds": 26.01
+    }
+  ],
+  "terminatedForStall": true,
+  "idleSecondsAtTermination": 180.909
+}

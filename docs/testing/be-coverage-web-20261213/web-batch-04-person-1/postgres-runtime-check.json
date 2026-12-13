@@ -1,0 +1,11 @@
+{
+  "postgres": null,
+  "initdb": null,
+  "pg_ctl": null,
+  "psql": null,
+  "docker": null,
+  "podman": null,
+  "pwsh": null,
+  "nativeRunThisBatch": "NOT_RUN",
+  "note": "No configured disposable PG16 accepted by the native guards is available. User-reported 69 finance PASS belongs to earlier local input; it is not claimed for the fix or Batch04."
+}

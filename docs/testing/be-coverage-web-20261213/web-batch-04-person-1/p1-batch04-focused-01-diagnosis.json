@@ -1,0 +1,7 @@
+{
+  "phase": "testCompile",
+  "actualTests": 0,
+  "cause": "New FamilyGraphSharingDecisionIntegrationTest helper referenced nonexistent PartnershipState.CURRENT.",
+  "correction": "Use existing PartnershipState.ACTIVE for active spouse/partner fixture. No assertions, production, shared fixtures or scope changed.",
+  "reportedAsPass": false
+}

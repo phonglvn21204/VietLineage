@@ -1,0 +1,752 @@
+{
+  "verifiedRemoteBaseline": "ac340c48bcd73b0775e1dad27a53ea9853653728",
+  "baselineFullRun": "p1-nullable-full-h2-01",
+  "baselineInvocations": 5445,
+  "newFiles": 8,
+  "newMethods": 70,
+  "newInvocations": 188,
+  "focusedExpectedInvocations": 275,
+  "fullExpectedInvocations": 5633,
+  "focusedExistingClasses": {
+    "ClanGraphSnapshotIntegrationTest": 7,
+    "FamilyGraphIntegrationTest": 8,
+    "TreeNavigationLinkIntegrationTest": 2,
+    "FamilyGraphMapperTest": 1,
+    "WebsiteSharingIntegrationTest": 30,
+    "WebsitePostMediaIntegrationTest": 3,
+    "MemberPrivacyIntegrationTest": 8,
+    "MemberPrivacySiblingOrderIntegrationTest": 6,
+    "FamilyKinshipCalculatorTest": 11,
+    "BranchGraphContinuationIntegrationTest": 11
+  },
+  "focusedSelector": "BranchGraphContinuationIntegrationTest,ClanGraphSnapshotIntegrationTest,FamilyAffinityDecisionBoundaryTest,FamilyGraphIntegrationTest,FamilyGraphMapperTest,FamilyGraphReadBoundaryTest,FamilyGraphSharingDecisionIntegrationTest,FamilyKinshipCalculatorTest,GuestWebsiteResourceDecisionIntegrationTest,GuestWebsiteResourcesDecisionBoundaryTest,MemberPrivacyIntegrationTest,MemberPrivacyRedactionDecisionIntegrationTest,MemberPrivacySiblingOrderIntegrationTest,PostMediaDecisionBoundaryTest,TreeNavigationLinkIntegrationTest,WebsitePostMediaDecisionIntegrationTest,WebsitePostMediaIntegrationTest,WebsiteSharingIntegrationTest",
+  "cases": [
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "sharedGraphKeepsMemberVisibilityEvenWhenTheCallerOwnsBothClans",
+      "expectedInvocations": 1,
+      "businessOracle": "Linked graph returns only the shareable focus, visible child and visible edge even when caller owns both clans; the same owner regular graph includes private parent and private relationship; shared graph is complete without leaked names.",
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "aWithheldIntermediateCannotBridgeVisibleRelativesInTheLinkedGraph",
+      "expectedInvocations": 3,
+      "businessOracle": "For MERGED, ERASURE_PENDING and IDENTIFIERS_REMOVED set independently, the formerly connected intermediate and all relatives reachable only through it disappear; two visible children and their exact edges remain. All scoped rows remain unchanged by the read.",
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts",
+      "expectedInvocations": 10,
+      "businessOracle": "Source and target focus crossed with RESTRICTED, ARCHIVED, MERGED, ERASURE_PENDING and IDENTIFIERS_REMOVED each close an approved link with 404 and no graph/profile details. Scoped clans, memberships, trees, profiles, relationships, orders, genealogy histories and navigation links stay unchanged.",
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "targetOwnershipLossClosesTheLinkForAnAuthorizedSourceReader",
+      "expectedInvocations": 1,
+      "businessOracle": "A previously readable active link becomes 404 when its target clan loses its owner; source reader remains authorized, and scoped persisted state is unchanged after denial.",
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "currentSourceMembershipControlsAccessToAnAlreadyApprovedTarget",
+      "expectedInvocations": 4,
+      "businessOracle": "Changing the source reader membership from ACTIVE to PENDING, INACTIVE, REMOVED or BANNED denies its existing linked graph while the source owner can still read it. Scoped persisted state stays unchanged.",
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "snapshotsKeepOnlyOrdersWhoseFactAndAllThreePeopleAreVisibleInScope",
+      "expectedInvocations": 2,
+      "businessOracle": "Tree and clan snapshots expose exact public sibling-order tuples only when parent, older and younger profiles and the fact are visible and within scope; private endpoints/facts, archived profiles and foreign clan data are excluded. Owner snapshots include private tuples and include archived tuples only on explicit opt-in.",
+      "evidence": "H2 repositories + real service authorization with synthetic authenticated caller",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "anUnfocusedGraphReportsItsNodeBudgetAndReturnsAStablePrefix",
+      "expectedInvocations": 1,
+      "businessOracle": "Node budget 2 returns the first two profiles deterministically and LIMIT_REACHED/hasMore; budget 3 returns all three and SCOPE_COMPLETE without hasMore.",
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "ancestryDirectionsDoNotTraverseSpouseOrPartnerFacts",
+      "expectedInvocations": 2,
+      "businessOracle": "ANCESTORS/DESCENDANTS return exactly the corresponding parent/child and fact, excluding spouse and partner paths; FAMILY includes all four genuine relationships.",
+      "evidence": "H2 + real HTTP/JWT authorization",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+      "method": "aLateLinkedFocusSurvivesTheSourceNodeCapAndReportsIncompleteSource",
+      "expectedInvocations": 1,
+      "businessOracle": "A required focus created after 10000 unrelated profiles survives the source node cap, retains its real incoming parent edge, and reports LIMIT_REACHED/hasMore instead of claiming a complete source.",
+      "evidence": "H2 + real HTTP/JWT authorization; actual 10002 target profiles",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/service/impl/FamilyGraphReadBoundaryTest.java",
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "anUnknownLinkNeverReadsClanOrTargetProfiles",
+      "expectedInvocations": 1,
+      "businessOracle": "Unknown link throws the exact navigation-link 404 before any clan/profile/fact/order read.",
+      "evidence": "Mockito repository boundary + real mapper",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/service/impl/FamilyGraphReadBoundaryTest.java",
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot",
+      "expectedInvocations": 7,
+      "businessOracle": "PENDING, REVOKED, missing target tree, missing target clan, ownerless target, target tree outside approved clan and focus outside approved tree all deny access before reading target profiles/facts/orders; no version/profile mutation occurs.",
+      "evidence": "Mockito repository boundary + real mapper",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/service/impl/FamilyGraphReadBoundaryTest.java",
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "anUnreadableSourceClanCannotUseApprovalToQueryTheTarget",
+      "expectedInvocations": 1,
+      "businessOracle": "A source-clan read denial propagates without querying target facts; approval and tree revision remain unchanged.",
+      "evidence": "Mockito repository boundary + real mapper",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/service/impl/FamilyGraphReadBoundaryTest.java",
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "hydrationMustReconfirmTheApprovedFocusBeforeReturningOtherTargetPeople",
+      "expectedInvocations": 2,
+      "businessOracle": "If hydration omits the required focus or returns that focus with identifiers removed, the whole linked graph is denied rather than returning other target people; shared read never asks for target owner privilege.",
+      "evidence": "Mockito repository boundary + real mapper",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/service/impl/FamilyGraphReadBoundaryTest.java",
+      "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+      "method": "sourceFactTotalsControlCompletenessWithoutDiscardingTheReturnedFacts",
+      "expectedInvocations": 4,
+      "businessOracle": "Edge totals 40000/40001 and order totals 10000/10001 preserve returned nodes, edge IDs and sibling-order tuples while switching snapshot/rendered completeness only above the cap; fixed query page sizes remain 40000 and 10000.",
+      "evidence": "Mockito repository cardinality boundary + real mapper",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "sameTemporalEpisodesRetainEachProofUntilTheExplanationBudgetIsReached",
+      "expectedInvocations": 2,
+      "businessOracle": "Three recorded partnership episodes along the same family path produce one daughter-in-law relation. maxPaths=2 retains exactly two ordered episode proofs and reports truncation; maxPaths=3 retains all three and reports no truncation. Both directions preserve exact member IDs, relationship episode IDs, null common ancestor, definite temporal state, and con dâu/cha của chồng descriptions.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        {
+          "maxPaths": 2
+        },
+        {
+          "maxPaths": 3
+        }
+      ],
+      "sourceDecisions": [
+        "appendExplanation below and at explanation budget"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "siblingInLawOverridesApplyOnlyToTheProvenGenderAndOrder",
+      "expectedInvocations": 3,
+      "businessOracle": "Recorded sibling order and genders select exactly OLDER_SISTER_HUSBAND/WIFE_YOUNGER_BROTHER, YOUNGER_SISTER_HUSBAND/WIFE_OLDER_BROTHER, or YOUNGER_BROTHER_WIFE/HUSBAND_OLDER_SISTER. Custom address terms change calls only; structural kinship descriptions and exact proof IDs remain intact in both directions.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "older sister/husband; self male",
+        "younger sister/husband; self male",
+        "younger brother/wife; self female"
+      ],
+      "sourceDecisions": [
+        "siblingSpouse husband/wife custom terms",
+        "spouseSibling wife/husband prefix and elder/younger order"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "sameGenderOrUnknownSiblingGenderKeepsTheRecordedFamilyDescription",
+      "expectedInvocations": 4,
+      "businessOracle": "Same-gender partnerships and unspecified sibling gender retain the recorded spouse and seniority description, ignoring incompatible brother-wife/sister-husband custom addresses. Explicit UNKNOWN and OTHER gender become người lớn hơn (chưa rõ giới tính) and phối ngẫu (chưa rõ giới tính). Both directional proof chains remain exact and definite.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "MALE/MALE",
+        "FEMALE/FEMALE",
+        "UNKNOWN/FEMALE",
+        "OTHER/MALE"
+      ],
+      "sourceDecisions": [
+        "siblingSpouse opposite gender prerequisite",
+        "spouseSibling known spouse gender prerequisite"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "unknownPartnerGenderDoesNotTurnSiblingIntoWifeOrHusband",
+      "expectedInvocations": 2,
+      "businessOracle": "Unknown or OTHER partner gender produces phối ngẫu (chưa rõ giới tính) of the recorded older brother/sister and ignores marriage-only address overrides. Reverse description still uses the known sibling gender, em của chồng or em của vợ, with the same exact evidence chain.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "male sibling/UNKNOWN partner",
+        "female sibling/OTHER partner"
+      ],
+      "sourceDecisions": [
+        "siblingSpouse opposite gender prerequisite with unknown partner gender"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "anUnmarriedPartnershipDoesNotUseMarriageOnlySiblingOverrides",
+      "expectedInvocations": 1,
+      "businessOracle": "A PARTNER relationship yields bạn đời của anh / em của bạn đời even when OLDER_BROTHER_WIFE and HUSBAND_YOUNGER_SISTER overrides exist; it does not describe the couple as married. Both calls and descriptions preserve those terms and both proof directions remain exact.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "PARTNER with recorded older brother and female partner"
+      ],
+      "sourceDecisions": [
+        "siblingSpouse SPOUSE requirement",
+        "spouseSibling SPOUSE requirement"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "unprovenOrConflictingSeniorityRetainsItsReasonAndDoesNotUseCustomTerms",
+      "expectedInvocations": 2,
+      "businessOracle": "Without order evidence, descriptions say người cùng cha (chưa rõ thứ bậc); contradictory recorded order and non-overlapping birth dates say người cùng cha (thứ bậc mâu thuẫn). Neither chooses an older/younger marriage address even when all relevant overrides exist. Both direction labels, temporal state and exact member/edge provenance are asserted.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "UNKNOWN with no birth/order facts",
+        "CONFLICT between birth dates and recorded sibling order"
+      ],
+      "sourceDecisions": [
+        "sibling UNKNOWN/CONFLICT reason",
+        "siblingSpouse null peer term",
+        "spouseSibling null peer term"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "aGrandparentRoleIsNotInventedForLegacyMissingParentRoles",
+      "expectedInvocations": 4,
+      "businessOracle": "A biological grandchild spouse remains cháu dâu, but an absent/UNSPECIFIED role at either generation retains cha/mẹ at that exact step rather than inventing ông/bà or paternal/maternal side. Both directions preserve explicit cha/mẹ của cha or cha của cha/mẹ descriptions and exact three-edge provenance.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "UNSPECIFIED/FATHER",
+        "FATHER/UNSPECIFIED",
+        "null/FATHER",
+        "FATHER/null"
+      ],
+      "sourceDecisions": [
+        "grandparent elder/younger UNSPECIFIED or null guards"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "knownMaternalGrandparentRolesUseTheCorrectSideWithoutChangingProof",
+      "expectedInvocations": 2,
+      "businessOracle": "Recorded parent roles identify the grandmother and the correct paternal or maternal side while the spouse remains cháu dâu. Both directional labels and all member/relationship IDs are exact; no gender is inferred from node names.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "MOTHER/FATHER -> bà nội của chồng",
+        "MOTHER/MOTHER -> bà ngoại của chồng"
+      ],
+      "sourceDecisions": [
+        "grandparent mother role and paternal/maternal side"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "adoptiveOrLegalStepsRemainExplicitInsteadOfBecomingABiologicalGrandchild",
+      "expectedInvocations": 6,
+      "businessOracle": "An adoptive or legal parentage at either generation prevents a biological-grandchild shorthand or GRANDDAUGHTER_IN_LAW override. Both directions retain every con nuôi/cha nuôi/mẹ nuôi or legal parentage qualifier at its recorded step, exact member/edge IDs and POSSIBLY_ACTIVE temporal qualification for undated nonbiological parent episodes.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "ADOPTIVE/BIOLOGICAL",
+        "LEGAL/BIOLOGICAL",
+        "BIOLOGICAL/ADOPTIVE",
+        "BIOLOGICAL/LEGAL",
+        "ADOPTIVE/LEGAL",
+        "LEGAL/ADOPTIVE"
+      ],
+      "sourceDecisions": [
+        "biological both parentage requirements in both directional shortcuts",
+        "generic affinity labels preserve parentage qualifiers"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "anUnmarriedGrandchildPathIgnoresMarriageSpecificGrandchildOverrides",
+      "expectedInvocations": 1,
+      "businessOracle": "A biological grandchild PARTNER is bạn đời của cháu / ông ngoại của bạn đời, ignoring both grandchild-in-law custom addresses. Calls, descriptions, definite temporal state and both exact proof directions are asserted.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "biological grandchild with PARTNER"
+      ],
+      "sourceDecisions": [
+        "customGrandchild requires SPOUSE"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "aProvenGrandchildSpouseUsesOnlyTheAppropriateCustomTerm",
+      "expectedInvocations": 2,
+      "businessOracle": "The proven spouse gender chooses exactly the custom cháu dâu or cháu rể call. Structural description remains cháu dâu/cháu rể and the opposite direction remains ông ngoại của chồng/vợ. Both proof chains and temporal state are preserved.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        "male grandchild/female spouse -> GRANDDAUGHTER_IN_LAW",
+        "female grandchild/male spouse -> GRANDSON_IN_LAW"
+      ],
+      "sourceDecisions": [
+        "customGrandchild spouse-specific override and childInLaw gender selection"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+      "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+      "method": "exactTraversalBudgetSeparatesFoundAffinityFromIncompleteSearch",
+      "expectedInvocations": 2,
+      "businessOracle": "At the last available traversal state the calculator still finds the daughter-in-law, supplies its exact two-edge proof and reports a complete search. One additional unrelated child exhausts the 5000-state budget before the spouse path; the empty result is explicitly limited so callers cannot conclude that no relation exists.",
+      "evidence": "FamilyKinshipCalculator.calculate",
+      "parameters": [
+        {
+          "unrelatedChildren": 4997,
+          "limited": false,
+          "relations": 1
+        },
+        {
+          "unrelatedChildren": 4998,
+          "limited": true,
+          "relations": 0
+        }
+      ],
+      "sourceDecisions": [
+        "calculate MAX_STATES limit before enqueue"
+      ]
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "invalidSubmissionScopeDoesNotCreateRequestAuditOrMutateProfiles",
+      "expectedInvocations": 3,
+      "businessOracle": "Missing tree, missing profile and a profile in another tree return RESOURCE_NOT_FOUND; every scoped profile, request, audit, relation, consent and media row remains byte-for-value unchanged.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "missingTreeCannotBeListedAsAnEmptySuccessfulCollection",
+      "expectedInvocations": 1,
+      "businessOracle": "Listing a missing tree returns RESOURCE_NOT_FOUND, not a fabricated empty success; persisted state is unchanged.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "unconfirmedConsentAndLegacyUserFieldCannotAuthorizeErasure",
+      "expectedInvocations": 2,
+      "businessOracle": "PENDING/REVOKED consent plus the legacy member user field cannot authorize submission; ACCESS_DENIED leaves the complete scoped snapshot unchanged.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "everyOpenRequestStateRejectsDuplicateWithoutReplacingTheOriginal",
+      "expectedInvocations": 3,
+      "businessOracle": "PENDING/PROCESSING/REQUIRES_MANUAL_REVIEW block duplicate erasure requests; original request, reason, versions, audit and all scoped data remain unchanged.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "completedRemovalCannotBeSubmittedOrProcessedAgain",
+      "expectedInvocations": 1,
+      "businessOracle": "Real completion prevents resubmission and repeated processing with distinct exact business codes, while retaining the fully scrubbed state.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "staleRequestOrMemberVersionIsRejectedBeforeAnyHoldIsWritten",
+      "expectedInvocations": 2,
+      "businessOracle": "A changed request or profile rejects the stale command before writing any hold; concurrent updates and full scoped state are preserved.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "ownerPagesAllRequestersButSelfPagesOnlyOwnRequestsWithinTheRequestedTree",
+      "expectedInvocations": 1,
+      "businessOracle": "Owner sees two exact IDs on separate pages; self sees only their own request; foreign IDs are hidden; self cannot process, and rejection preserves all rows.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "unsafeLegacyReferencesCommitOnlyTheHoldAndRetainForeignIdentities",
+      "expectedInvocations": 4,
+      "businessOracle": "Outgoing foreign tree, incoming unscoped, incoming foreign tree and foreign-clan event require manual review; local archived/restricted/erasure hold commits, identities/references/control trees remain, storage is untouched.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "mergedSourceRemainsOnManualHoldWithoutScrubbingTheCanonicalProfile",
+      "expectedInvocations": 1,
+      "businessOracle": "A merged source requires manual review, retains identity/aliases/merge target while held, and preserves the canonical profile exactly.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "completionScrubsEveryDirectIdentifierSurfaceAndKeepsUnrelatedHistoryAndBinaryAssets",
+      "expectedInvocations": 1,
+      "businessOracle": "After private URL expiry and purge, scrub direct dates/names/search/evidence, rawText of both edge dates, proposal payloads/comments and unfinished statuses, local recovery snapshots, active/pending consents and member/event media joins; preserve the exact edge dates 2000-01-02 and 2010-03-04, unrelated/foreign rows, binary media and existing user accounts. Owner archived graph exposes only the redacted tombstone; reader profile access is hidden.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "changesDuringPurgePreventCompletionAndPreserveTheCommittedHold",
+      "expectedInvocations": 3,
+      "businessOracle": "Committed request/profile/owner changes during mocked purge prevent completion by VERSION_CONFLICT or ACCESS_DENIED; compare the full post-rejection DB snapshot with the snapshot after the interleaving. Hold remains PROCESSING with identifiers intact. This proves deterministic H2 transaction behavior, not a native race.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "invalidDownloadIdentityNeverReachesStorageOrRepositories",
+      "expectedInvocations": 3,
+      "businessOracle": "Null, zero and negative asset IDs yield RESOURCE_NOT_FOUND/404 before repository/storage access.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "downloadRejectsUnboundOrForeignLegacyFilesWithoutSigning",
+      "expectedInvocations": 6,
+      "businessOracle": "Missing asset, album, clan, foreign clan, null and blank URL all deny 404 and never sign.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "verifiedWebsiteUploadUsesItsSealedObjectAndRequestedDisposition",
+      "expectedInvocations": 2,
+      "businessOracle": "Verified website upload resolves exact sealed key/content type; inline true/false are passed through and exact signed response returned.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "clanAlbumDownloadBindsTheOriginalUploaderIncludingLegacyNull",
+      "expectedInvocations": 2,
+      "businessOracle": "Legacy album target signs exact source URL with original uploader or null uploader and returns exact signed result.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "absentAlbumSignatureNeverFallsBackToTheStoredPublicLookingUrl",
+      "expectedInvocations": 1,
+      "businessOracle": "Null signing result is 404; never returns stored raw URL.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "missingDownloadTargetCannotProduceAnUnsignedFallback",
+      "expectedInvocations": 1,
+      "businessOracle": "Null target is 404 without touching storage.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding",
+      "expectedInvocations": 10,
+      "businessOracle": "Missing asset, null/zero/oversize length, unsupported MIME, and five ownership/URL faults reject attachment with WEBSITE_INVALID_REQUEST/400 without link writes.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "blockCannotMisrepresentAnotherMediaKind",
+      "expectedInvocations": 2,
+      "businessOracle": "VIDEO cannot expose IMAGE and FILE cannot expose VIDEO; invalid request/400 and no persisted links/signing.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "malformedStoredBlocksFailAsStateConflictWithoutSigning",
+      "expectedInvocations": 3,
+      "businessOracle": "Corrupt/non-array/unknown-type stored blocks yield WEBSITE_STATE_CONFLICT/409 with no storage access.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "legacyTextContentPreservesItsContentAndHasNoInventedMedia",
+      "expectedInvocations": 3,
+      "businessOracle": "Null/empty/whitespace legacy blocks preserve text for management and reader; null blocks/cover and zero media lookup.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "hydrationKeepsBlockOrderAndUsesVerifiedMetadataWithoutLeakingObjectKeys",
+      "expectedInvocations": 1,
+      "businessOracle": "Exact ordered TEXT/album IMAGE/verified PDF/missing attachment projection; verified metadata wins; absent metadata null; entire response excludes source/sealed markers.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "invalidAssetIdentityCannotBecomePostMembership",
+      "expectedInvocations": 3,
+      "businessOracle": "Null/zero/negative ID never becomes attachment membership and no database fallback is used.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "retainedPostLinkIsCheckedForTheExactPostAndAsset",
+      "expectedInvocations": 2,
+      "businessOracle": "Fallback membership true/false matches repository lookup of exact post+asset pair.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "replacingAttachmentsDeduplicatesCoverAndBlocksWithoutDroppingDistinctFiles",
+      "expectedInvocations": 1,
+      "businessOracle": "Delete and flush precede recreation; cover/duplicate blocks produce exact unique ordered links with same post.",
+      "evidence": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/service/impl/GuestWebsiteResourcesDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "guestGraphReportsTruncationOnlyAfterTheNodeOrEdgeBudgetIsExceeded",
+      "expectedInvocations": 6,
+      "businessOracle": "Zero/exact/over node and edge limits produce exact capped IDs and edges, current tree/version, query caps and LIMIT_REACHED only beyond budget.",
+      "evidence": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/service/impl/GuestWebsiteResourcesDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "absentOrNonArrayLegacySelectionDoesNotImplicitlyShareAnyTree",
+      "expectedInvocations": 5,
+      "businessOracle": "Null or absent/null/object/empty guestTreeIds produces empty list with no tree lookup.",
+      "evidence": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/service/impl/GuestWebsiteResourcesDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "corruptStoredSelectionIsNotFoundInsteadOfOpeningTheClan",
+      "expectedInvocations": 2,
+      "businessOracle": "Corrupt stored selection denies 404 and performs no resource lookup.",
+      "evidence": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/service/impl/GuestWebsiteResourcesDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "legacyMixedSelectionAcceptsOnlyPositiveIntegerIdsAndStillChecksTheirClan",
+      "expectedInvocations": 1,
+      "businessOracle": "Only positive integral same-clan tree 31 is returned; foreign/missing excluded; decimal 1.5 never coerced to lookup 1.",
+      "evidence": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/service/impl/GuestWebsiteResourcesDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "retainedTreeSelectionCannotOpenDeletedOrForeignTree",
+      "expectedInvocations": 2,
+      "businessOracle": "Deleted/foreign selected tree denies graph 404 before member/edge/file queries.",
+      "evidence": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/service/impl/GuestWebsiteResourcesDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "outOfRangeAlbumPageCannotReachResourceOrFileLookup",
+      "expectedInvocations": 2,
+      "businessOracle": "Page -1 and 10001 deny 404 before authorization/resource/storage calls.",
+      "evidence": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/service/impl/GuestWebsiteResourcesDecisionBoundaryTest.java",
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "revokedWebsiteAccessStopsEveryGuestResourceBeforeAnyResourceLookup",
+      "expectedInvocations": 6,
+      "businessOracle": "Denied website authority terminates all six resource routes before repositories/entity manager/storage.",
+      "evidence": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/GuestWebsiteResourceDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "everyPrivacyOrLifecycleFlagHidesProfileAndIncidentEdgesFromGuest",
+      "expectedInvocations": 4,
+      "businessOracle": "Archived/pending/erased/merged member and incident accepted edge disappear; visible survivor remains; member detail 404 and scoped persisted state unchanged.",
+      "evidence": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/GuestWebsiteResourceDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "guestMemberShowsOnlySharedAliasesAndDoesNotExposeAccountOrPrivateSources",
+      "expectedInvocations": 1,
+      "businessOracle": "Guest receives exact reviewed public profile/shared alias; restricted alias, source notes and account fields absent; database unchanged.",
+      "evidence": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/GuestWebsiteResourceDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "completedPrivacyProcessingRemovesPreviouslyVisibleGuestProfileAndAliases",
+      "expectedInvocations": 1,
+      "businessOracle": "Positive guest alias read -> actual privacy process COMPLETED/direct identifiers removed/names deleted -> guest 404 and empty graph; subsequent reads cannot mutate post-erasure state.",
+      "evidence": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/GuestWebsiteResourceDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "memberDetailCannotEscapeTheExplicitlySelectedTree",
+      "expectedInvocations": 2,
+      "businessOracle": "Missing or other-tree member detail denies 404; selected-clan data and version/history rows unchanged.",
+      "evidence": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/GuestWebsiteResourceDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "retainedSelectionCannotGrantDeletedOrForeignResources",
+      "expectedInvocations": 4,
+      "businessOracle": "Legacy selection of deleted/foreign tree or album returns empty list and detail404; no storage access; scoped DB unchanged.",
+      "evidence": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/GuestWebsiteResourceDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "albumImageUsesUploaderBoundSigningAndNeverReturnsAnUnsignedFileUrl",
+      "expectedInvocations": 4,
+      "businessOracle": "Uploader present/null crossed with signed/null result preserves exact image/caption/page; signed URL or null only, no raw URL or uploader leakage; DB unchanged.",
+      "evidence": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/GuestWebsiteResourceDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "albumPagingCountsOnlyImagesAndDoesNotSignVideoOrDocumentAssets",
+      "expectedInvocations": 1,
+      "businessOracle": "25 images page24+1, page10000 empty, total25/pages2; video/document never counted or signed, exact image ID union and 25 calls; DB unchanged.",
+      "evidence": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/WebsitePostMediaDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "guestAttachmentMembershipIsSpecificToTheRequestedPostEvenWithinOneAlbum",
+      "expectedInvocations": 1,
+      "businessOracle": "Both posts download own assets successfully; cross-post downloads404 despite common album, no additional signing, exact persisted post/link/asset/upload/grant/audit rows unchanged.",
+      "evidence": "MockMvc + committed H2; real database except one-shot missing asset fault in rollback case; storage mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/WebsitePostMediaDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "previouslySharedAttachmentCannotFallBackToAnUnboundOrUnsignedStorageUrl",
+      "expectedInvocations": 5,
+      "businessOracle": "Positive download then album removed/foreign/null URL/blank URL/no signature denies404; retained post link unchanged; no raw URL; no signing for invalid binding and exact whole scoped state preserved.",
+      "evidence": "MockMvc + committed H2; real database except one-shot missing asset fault in rollback case; storage mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/WebsitePostMediaDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "revocationStopsSubsequentGuestFileSigningWhileKeepingPostAndGrantHistory",
+      "expectedInvocations": 3,
+      "businessOracle": "Successful protected attachment download precedes code revoke/post hide/or valid unpublish -> PATCH PRIVATE -> republish transition. Private transition asserts PRIVATE and isPublished true. Subsequent download404 with no new signer call; historical grant and post links retained and post-revocation rows unchanged.",
+      "evidence": "MockMvc + committed H2; real database except one-shot missing asset fault in rollback case; storage mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/WebsitePostMediaDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "rejectedAttachmentReplacementKeepsOriginalPostLinksAssetsVersionAndAudit",
+      "expectedInvocations": 4,
+      "businessOracle": "Foreign clan/null size/HTML MIME/blank URL replacement rejects400; all original and candidate media rows, post content/version/link IDs and audit rows exactly unchanged.",
+      "evidence": "MockMvc + committed H2; real database except one-shot missing asset fault in rollback case; storage mocked.",
+      "parameters": []
+    },
+    {
+      "testFile": "src/test/java/com/company/project/module/website/WebsitePostMediaDecisionIntegrationTest.java",
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "missingAssetAfterLinkDeleteAndFlushRollsBackPostAndLinksBeforeSuccessfulRetry",
+      "expectedInvocations": 1,
+      "businessOracle": "Inside injected lookup assert flushed new title/body/version+1/null cover and zero old links; missing asset400 rolls all scoped rows back; retry same version succeeds with only new link, version+1 and exactly one update audit.",
+      "evidence": "MockMvc + committed H2; one-shot missing asset result after verified delete+flush; subsequent lookups delegate to the Spring Data spy default answer, not a synthetic success response; storage mocked.",
+      "parameters": []
+    }
+  ]
+}

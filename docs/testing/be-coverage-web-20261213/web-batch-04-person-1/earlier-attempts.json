@@ -1,0 +1,426 @@
+{
+  "attempts": [
+    {
+      "run": "p1-batch04-focused-01",
+      "exitCode": 1,
+      "sourceUnchanged": true,
+      "tests": 0,
+      "reports": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "logSha256": "18b77056dce60689b3b61ca0d657bda6b76952c60927ad67e0a80241538515c1",
+      "sourceManifestSha256": "282f376c830cf5331173c89da2cd83cc387c0994a299c81855982ac9db01e4de",
+      "command": [
+        "/workspace/scratch/d03e63de22e3/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-o",
+        "-s",
+        "/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-01/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/d03e63de22e3/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-01/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-01/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-01/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-01/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-01/tmp -javaagent:/workspace/scratch/d03e63de22e3/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "-Dtest=ClanGraphSnapshotIntegrationTest,FamilyAffinityDecisionBoundaryTest,FamilyGraphIntegrationTest,FamilyGraphMapperTest,FamilyGraphReadBoundaryTest,FamilyGraphSharingDecisionIntegrationTest,FamilyKinshipCalculatorTest,GuestWebsiteResourceDecisionIntegrationTest,GuestWebsiteResourcesDecisionBoundaryTest,MemberPrivacyIntegrationTest,MemberPrivacyRedactionDecisionIntegrationTest,MemberPrivacySiblingOrderIntegrationTest,PostMediaDecisionBoundaryTest,TreeNavigationLinkIntegrationTest,WebsitePostMediaDecisionIntegrationTest,WebsitePostMediaIntegrationTest,WebsiteSharingIntegrationTest",
+        "clean",
+        "install"
+      ],
+      "diagnosis": {
+        "phase": "testCompile",
+        "actualTests": 0,
+        "cause": "New FamilyGraphSharingDecisionIntegrationTest helper referenced nonexistent PartnershipState.CURRENT.",
+        "correction": "Use existing PartnershipState.ACTIVE for active spouse/partner fixture. No assertions, production, shared fixtures or scope changed.",
+        "reportedAsPass": false
+      },
+      "diagnosisFile": "p1-batch04-focused-01-diagnosis.json",
+      "diagnosisSha256": "15f76bd35f74adece88ab2dcb9382eae155b4d0b61a8009b1dc3085eac19015d"
+    },
+    {
+      "run": "p1-batch04-focused-02",
+      "exitCode": 1,
+      "sourceUnchanged": true,
+      "tests": 264,
+      "reports": 17,
+      "failures": 2,
+      "errors": 1,
+      "skipped": 0,
+      "logSha256": "7b48fd5ce1f6ecac3d599f83068bcd6867e0aa1a028c07fa513f88ca714fde94",
+      "sourceManifestSha256": "572ec4c1c192c34c737e785aa2b04d074c505fb0ce4c9319f387d891bac77e29",
+      "command": [
+        "/workspace/scratch/d03e63de22e3/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-o",
+        "-s",
+        "/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-02/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/d03e63de22e3/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-02/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-02/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-02/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-02/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-02/tmp -javaagent:/workspace/scratch/d03e63de22e3/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "-Dtest=ClanGraphSnapshotIntegrationTest,FamilyAffinityDecisionBoundaryTest,FamilyGraphIntegrationTest,FamilyGraphMapperTest,FamilyGraphReadBoundaryTest,FamilyGraphSharingDecisionIntegrationTest,FamilyKinshipCalculatorTest,GuestWebsiteResourceDecisionIntegrationTest,GuestWebsiteResourcesDecisionBoundaryTest,MemberPrivacyIntegrationTest,MemberPrivacyRedactionDecisionIntegrationTest,MemberPrivacySiblingOrderIntegrationTest,PostMediaDecisionBoundaryTest,TreeNavigationLinkIntegrationTest,WebsitePostMediaDecisionIntegrationTest,WebsitePostMediaIntegrationTest,WebsiteSharingIntegrationTest",
+        "clean",
+        "install"
+      ],
+      "diagnosis": {
+        "tests": 264,
+        "failures": 2,
+        "errors": 1,
+        "skipped": 0,
+        "passedCases": 261,
+        "sourceUnchanged": true,
+        "failuresClassified": [
+          {
+            "test": "WebsitePostMediaDecisionIntegrationTest.revocationStopsSubsequentGuestFileSigningWhileKeepingPostAndGrantHistory[website-private]",
+            "kind": "fixture contract",
+            "cause": "Changing visibility while published intentionally returns WEBSITE_STATE_CONFLICT.",
+            "correction": "Unpublish, patch visibility PRIVATE, publish again; assert PRIVATE and published before denied download."
+          },
+          {
+            "test": "WebsitePostMediaDecisionIntegrationTest.missingAssetAfterLinkDeleteAndFlushRollsBackPostAndLinksBeforeSuccessfulRetry",
+            "kind": "test spy delegation",
+            "cause": "Mockito callRealMethod on Spring Data interface raises MockitoException during retry. The first rejection and database rollback assertions already passed.",
+            "correction": "Delegate to the configured spy default answer, matching the existing repository pattern."
+          },
+          {
+            "test": "PostMediaDecisionBoundaryTest.hydrationKeepsBlockOrderAndUsesVerifiedMetadataWithoutLeakingObjectKeys",
+            "kind": "confirmed production defect",
+            "cause": "Primitive long from verified upload forces nullable legacy metadata to unbox in the outer conditional at PostMediaSupport.hydrateBlocks.",
+            "correction": "User explicitly authorized separate one-line Long.valueOf fix and separate regression commit. No failing business oracle removed."
+          }
+        ],
+        "reportedAsPass": false
+      },
+      "diagnosisFile": "p1-batch04-focused-02-diagnosis.json",
+      "diagnosisSha256": "6419a7d955636934a418371d5d1f2da4c5cc66732624728fa15d5f3946ab44c6"
+    },
+    {
+      "run": "p1-batch04-focused-03",
+      "exitCode": 0,
+      "sourceUnchanged": true,
+      "tests": 264,
+      "reports": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "logSha256": "db96dba67a8a205084f2f7c47a4547a58a5aec670c4a42a7f3eee4d3e4149c47",
+      "sourceManifestSha256": "967440723280d608644fa9720219cb0322aef5fd00d35dfe5fc7f3ec10e642d2",
+      "command": [
+        "/workspace/scratch/d03e63de22e3/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-o",
+        "-s",
+        "/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-03/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/d03e63de22e3/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-03/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-03/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-03/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-03/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-03/tmp -javaagent:/workspace/scratch/d03e63de22e3/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "-Dtest=ClanGraphSnapshotIntegrationTest,FamilyAffinityDecisionBoundaryTest,FamilyGraphIntegrationTest,FamilyGraphMapperTest,FamilyGraphReadBoundaryTest,FamilyGraphSharingDecisionIntegrationTest,FamilyKinshipCalculatorTest,GuestWebsiteResourceDecisionIntegrationTest,GuestWebsiteResourcesDecisionBoundaryTest,MemberPrivacyIntegrationTest,MemberPrivacyRedactionDecisionIntegrationTest,MemberPrivacySiblingOrderIntegrationTest,PostMediaDecisionBoundaryTest,TreeNavigationLinkIntegrationTest,WebsitePostMediaDecisionIntegrationTest,WebsitePostMediaIntegrationTest,WebsiteSharingIntegrationTest",
+        "clean",
+        "install"
+      ]
+    },
+    {
+      "run": "p1-batch04-full-h2-01",
+      "exitCode": 130,
+      "sourceUnchanged": true,
+      "tests": 3697,
+      "reports": 213,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "logSha256": "709c91bd381025eb8d05b5caedc92dcbdce99cc10b10c8cb17ef967717b7ce3a",
+      "sourceManifestSha256": "967440723280d608644fa9720219cb0322aef5fd00d35dfe5fc7f3ec10e642d2",
+      "command": [
+        "/workspace/scratch/d03e63de22e3/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-o",
+        "-s",
+        "/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-01/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/d03e63de22e3/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-01/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-01/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-01/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-01/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-01/tmp -javaagent:/workspace/scratch/d03e63de22e3/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "clean",
+        "install"
+      ],
+      "interrupted": true,
+      "summaryProvenance": "Reconstructed from complete Surefire XML and unchanged source manifest after write_stdin Ctrl-C returned actual exit code 130; not a completed full-suite result.",
+      "diagnosis": {
+        "status": "INTERRUPTED_NOT_PASS",
+        "actualProcessExitCode": 130,
+        "completeReportsOnly": {
+          "tests": 3697,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "completeXmlReports": 213,
+        "lastRunningClass": "FamilyGraphSharingDecisionIntegrationTest",
+        "lastLogTimestampUtc": "2026-12-13T09:20:25.932112+00:00",
+        "focusedSameClass": {
+          "run": "p1-batch04-focused-03",
+          "tests": 25,
+          "failures": 0,
+          "errors": 0,
+          "durationSeconds": 4.346,
+          "capCaseSeconds": 2.328
+        },
+        "sourceUnchangedAtInterruption": true,
+        "coverageReported": false,
+        "reason": "No progress for several minutes at new graph integration class; interrupted for investigation. Partial 3697 is not a full PASS, and execution data is not merged.",
+        "observedFixtureInteraction": "The earlier BranchGraphContinuationIntegrationTest leaves 10100 profiles in shared H2 mem:vietlineage with ddl-auto=update. The new graph cap case adds another 10000. Focused starts from a much smaller shared database.",
+        "causalLimit": "No thread dump was captured. H2 optimizer/cardinality or GC pressure is a hypothesis, not a confirmed root cause. Exact stalled statement remains unverified.",
+        "isolationPatchApplied": false,
+        "decisionAtThatPoint": "No test/source change applied. Two-class 36-case diagnostic passed with original shared datasource, so simple accumulated-volume explanation is not established. Rerun unchanged fresh full with a JVM thread-dump monitor to capture any repeat stall.",
+        "subsequentAction": "The unchanged second full repeated the stall; after that, only the new graph class received an isolated H2 datasource. See full02 diagnosis and fixture-isolation proof."
+      },
+      "diagnosisFile": "p1-batch04-full-h2-01-diagnosis.json",
+      "diagnosisSha256": "692480c77410c186e88338af909bec9b8c4b0d394ad33cc11a8e2b5a62223c3d"
+    },
+    {
+      "run": "p1-batch04-full-h2-02",
+      "exitCode": 143,
+      "sourceUnchanged": true,
+      "tests": 3697,
+      "reports": 213,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "logSha256": "91bc155807fee8bea61582163239b3ff531c40551a29a26129d3ab7a3c15ef99",
+      "sourceManifestSha256": "967440723280d608644fa9720219cb0322aef5fd00d35dfe5fc7f3ec10e642d2",
+      "command": [
+        "/workspace/scratch/d03e63de22e3/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-o",
+        "-s",
+        "/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-02/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/d03e63de22e3/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-02/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-02/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-02/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-02/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/d03e63de22e3/runs/p1-batch04-full-h2-02/tmp -javaagent:/workspace/scratch/d03e63de22e3/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "clean",
+        "install"
+      ],
+      "diagnosis": {
+        "status": "TERMINATED_FOR_STALL_NOT_PASS",
+        "actualMavenExitCode": 143,
+        "sourceUnchanged": true,
+        "completeReportsOnly": {
+          "tests": 3697,
+          "reports": 213,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "lastRunningClass": "FamilyGraphSharingDecisionIntegrationTest",
+        "monitor": {
+          "stallLimitSeconds": 180,
+          "threadDumps": [
+            {
+              "file": "thread-dump-1.txt",
+              "exitCode": 1,
+              "idleSeconds": 26.01
+            }
+          ],
+          "terminatedForStall": true,
+          "idleSecondsAtTermination": 180.909
+        },
+        "threadDumpResult": "JVM attach failed with AttachNotSupportedException; no usable Java stack was captured.",
+        "causeStatus": "Unresolved internally; repeated full-suite-only coupling is observed, while isolated and two-class runs pass.",
+        "correction": "Isolate only the new graph class H2 datasource; retain 10000-row fixture, all assertions and all shared fixtures."
+      },
+      "diagnosisFile": "p1-batch04-full-h2-02-diagnosis.json",
+      "diagnosisSha256": "1506bde2071d4dde509e93ae3a991061921159a1338ef5d1bf24a63e7a44156e",
+      "runtimeMonitor": {
+        "stallLimitSeconds": 180,
+        "threadDumps": [
+          {
+            "file": "thread-dump-1.txt",
+            "exitCode": 1,
+            "idleSeconds": 26.01
+          }
+        ],
+        "terminatedForStall": true,
+        "idleSecondsAtTermination": 180.909
+      },
+      "runtimeMonitorFile": "p1-batch04-full-h2-02-runtime-monitor.json",
+      "runtimeMonitorSha256": "69a6f47e4b987eab663ed31986fe4a268ef53de44f9aa0da52394e2c90609a34"
+    },
+    {
+      "run": "p1-batch04-volume-diagnostic-01",
+      "exitCode": 0,
+      "sourceUnchanged": true,
+      "tests": 36,
+      "reports": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "logSha256": "80a0952a57c5e55f53bbf8e5db1e2dbe5015c76e8b9528f22153b32fb1cb2004",
+      "sourceManifestSha256": "967440723280d608644fa9720219cb0322aef5fd00d35dfe5fc7f3ec10e642d2",
+      "command": [
+        "/workspace/scratch/d03e63de22e3/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-o",
+        "-s",
+        "/workspace/scratch/d03e63de22e3/runs/p1-batch04-volume-diagnostic-01/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/d03e63de22e3/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/d03e63de22e3/runs/p1-batch04-focused-03/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/d03e63de22e3/runs/p1-batch04-volume-diagnostic-01/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/d03e63de22e3/runs/p1-batch04-volume-diagnostic-01/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/d03e63de22e3/runs/p1-batch04-volume-diagnostic-01/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/d03e63de22e3/runs/p1-batch04-volume-diagnostic-01/tmp -javaagent:/workspace/scratch/d03e63de22e3/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "-Dtest=BranchGraphContinuationIntegrationTest,FamilyGraphSharingDecisionIntegrationTest",
+        "-Dsurefire.runOrder=alphabetical",
+        "test"
+      ],
+      "diagnosis": {
+        "status": "DIAGNOSTIC_PASS_NOT_FULL_GATE",
+        "purpose": "Run the prior 10100-profile class then the new 10000-profile cap class together without source or datasource changes.",
+        "tests": 36,
+        "reports": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "exitCode": 0,
+        "buildReusedFrom": "p1-batch04-focused-03",
+        "mavenGoal": "test",
+        "fullGate": false,
+        "coverageReported": false,
+        "sourceUnchanged": true,
+        "isolationPatchApplied": false,
+        "threadDumps": [],
+        "conclusion": "The two-class run does not reproduce the full-suite stall. Exact cause of the interrupted full remains unverified; do not claim SQL/cardinality or GC as proven."
+      },
+      "diagnosisFile": "p1-batch04-volume-diagnostic-01-diagnosis.json",
+      "diagnosisSha256": "9c5485650e9de62ae5983fbad717f07c61478050d087c9edbeb48808f1d91f70",
+      "runtimeMonitor": {
+        "stallLimitSeconds": 60,
+        "threadDumps": [],
+        "terminatedForStall": false
+      },
+      "runtimeMonitorFile": "p1-batch04-volume-diagnostic-01-runtime-monitor.json",
+      "runtimeMonitorSha256": "056d4c884fe6a1b10cb398674bbb57839225f683065c4fdb5345a18d47c3549b"
+    }
+  ],
+  "includedInPassingTestCounts": false,
+  "executionHistory": {
+    "incompleteFullRuns": [
+      {
+        "run": "p1-batch04-full-h2-01",
+        "status": "INTERRUPTED_NOT_PASS",
+        "exitCode": 130,
+        "completedTestsOnly": 3697,
+        "completedXmlOnly": 213,
+        "lastRunningClass": "FamilyGraphSharingDecisionIntegrationTest",
+        "fullPass": false,
+        "diagnosisFile": "p1-batch04-full-h2-01-diagnosis.json",
+        "runtimeMonitor": null
+      },
+      {
+        "run": "p1-batch04-full-h2-02",
+        "status": "TERMINATED_FOR_STALL_NOT_PASS",
+        "exitCode": 143,
+        "completedTestsOnly": 3697,
+        "completedXmlOnly": 213,
+        "lastRunningClass": "FamilyGraphSharingDecisionIntegrationTest",
+        "fullPass": false,
+        "diagnosisFile": "p1-batch04-full-h2-02-diagnosis.json",
+        "runtimeMonitor": {
+          "stallLimitSeconds": 180,
+          "threadDumps": [
+            {
+              "file": "thread-dump-1.txt",
+              "exitCode": 1,
+              "idleSeconds": 26.01
+            }
+          ],
+          "terminatedForStall": true,
+          "idleSecondsAtTermination": 180.909
+        }
+      }
+    ],
+    "twoClassDiagnostic": {
+      "run": "p1-batch04-volume-diagnostic-01",
+      "tests": 36,
+      "reports": 2,
+      "perClass": {
+        "BranchGraphContinuationIntegrationTest": 11,
+        "FamilyGraphSharingDecisionIntegrationTest": 25
+      },
+      "status": "DIAGNOSTIC_PASS_NOT_FULL_GATE",
+      "mavenGoal": "test",
+      "buildReusedFrom": "p1-batch04-focused-03",
+      "originalSharedH2Datasource": true,
+      "fullGate": false,
+      "coverageIncludedInFinal": false,
+      "diagnosisFile": "p1-batch04-volume-diagnostic-01-diagnosis.json"
+    },
+    "classLocalFixtureChanges": [
+      {
+        "class": "FamilyGraphSharingDecisionIntegrationTest",
+        "change": "Class-local H2 datasource URL only, plus explanatory Javadoc; shared fixtures, DDL mode/guards, transactions, business assertions and 10000-row dataset unchanged.",
+        "reason": "Two full-only stalls under accumulated shared context; focused and two-class runs pass. Internal cause is not established.",
+        "beforeSha256": "fd1f8cd2238048d1b10a291bc8adff0e616cd317e68861625fa50ea581a65c83",
+        "afterSha256": "11a27f47ef8205aa5318436db92f83d932152d0ac6af70820be77071d3235365"
+      }
+    ],
+    "isolationDecisionFile": "batch04-family-isolation-decision.json",
+    "isolationProofFile": "batch04-isolation-verified.json",
+    "allOldAndSharedFixtureBytesUnchanged": true,
+    "fullSuiteInternalStallCause": "UNVERIFIED",
+    "sqlPerformanceAcrossAccumulatedUnrelatedTrees": "NOT_VERIFIED",
+    "note": "Two repeated full-suite stalls are observed. The original shared-datasource two-class diagnostic passes, so data volume alone is not established as the cause. JVM attach yielded no usable stack. Only the new class datasource URL and explanatory Javadoc changed; no assertion or 10000-row fixture was weakened."
+  },
+  "note": "No retries, focused runs or failed attempts are added to full-suite counts; execution data is never merged."
+}
