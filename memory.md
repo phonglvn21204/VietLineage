@@ -10,6 +10,11 @@
 
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-13 (Thêm liên kết nhận gia phả để chủ nguồn xác nhận dòng họ đích bằng tên/mã thay vì tự nhập ID.)
+> TRẠNG THÁI HIỆN TẠI: POST genealogy-imports/receive-links chỉ owner tạo; POST receive-links/resolve chỉ owner dòng họ nguồn dùng. Mã HMAC riêng mục đích, hiệu lực 7 ngày và gắn owner/ownershipVersion; đổi chủ hoặc epoch làm mã mất hiệu lực. Lookup chỉ trả clanId/name/code/expiresAt. Không đổi quyền và quy trình hai chủ xác nhận khi nhập.
+> VERIFY: H2 GenealogyImportIntegrationTest + GenealogyReceiveLinkIntegrationTest 119/119 PASS, 0 failure/error/skip trong lượt clean install; JaCoCo gate toàn repo được skip cho test tập trung. Chưa xác minh PostgreSQL hoặc khoá cạnh tranh native. Không migration.
+> VIỆC TIẾP THEO: Triển khai cùng FE; chưa commit/push phần liên kết nhận trong phiên này.
+
 > Cập nhật lần cuối: 2026-12-13 (Thêm API lưu kết quả AI phục hồi vào album và xử lý tải signed media qua ACL đọc album.)
 > TRẠNG THÁI HIỆN TẠI: API POST `/api/v1/clans/{clanId}/restoration-requests/{id}/album` nhận albumId; chỉ người gửi được lưu kết quả DONE vào album cùng clan. Reuse MediaAsset của request, ảnh gốc tiếp tục riêng tư; media URL dạng opaque reference được cấp signed URL qua StorageService sau media ACL. Gỡ khỏi album chỉ detach, không xóa kết quả AI riêng.
 > VERIFY: JDK21 Maven 3.9.9 `clean install -Dtest=RestorationIntegrationTest -Dvietlineage.coverage.check.skip=true` H2 đạt 16/16, 0 failure/error/skip, BUILD SUCCESS. JaCoCo toàn repo skip theo cấu hình test tập trung; chưa chạy PostgreSQL native hoặc browser HTTP live.
