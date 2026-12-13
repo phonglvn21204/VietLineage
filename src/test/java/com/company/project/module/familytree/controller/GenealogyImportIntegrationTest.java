@@ -41,6 +41,7 @@ import com.company.project.module.user.enums.PlatformRole;
 import com.company.project.module.website.entity.ClanWebsite;
 import com.company.project.module.website.repository.ClanWebsiteRepository;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.MissingNode;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,6 +60,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -86,6 +88,208 @@ class GenealogyImportIntegrationTest extends GenealogyTestFixture {
     FamilyBranch sourceBranch, childBranch, targetBranch;
     SourceEvidence proof;
     final List<String> fields = List.of("fullName", "birthDate", "lifeStatus");
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SOURCE", "TARGET"})
+    void reusedIdentityReconcilesOnlyTheExplicitlyChosenAliasSet(String take) throws Exception {
+        MemberName original = importAlias(source, "Shared alias", "ALIAS", "Source citation",
+                GenealogyVisibility.RESTRICTED);
+        MemberName added = importAlias(source, "Additional alias", "ALIAS", "Additional source citation",
+                GenealogyVisibility.RESTRICTED);
+        MemberName retained = importAlias(target, "Shared alias", "ALIAS", "Target citation",
+                GenealogyVisibility.MEMBERS_ONLY);
+        MemberName differentType = importAlias(target, "Shared alias", "FORMER", "Former-name citation",
+                GenealogyVisibility.MEMBERS_ONLY);
+        MemberName differentValue = importAlias(target, "Obsolete alias", "ALIAS", "Old citation",
+                GenealogyVisibility.MEMBERS_ONLY);
+        long id = ready(false);
+        List<String> sharedFields = new ArrayList<>(fields);
+        sharedFields.add("names");
+        send(put(base() + "/" + id + "/disclosure"), b,
+                Map.of("expectedVersion", version(id), "side", "SOURCE", "fields", sharedFields,
+                        "evidenceIds", List.of(proof.getId())), 200);
+        send(put(base() + "/" + id + "/disclosure"), a,
+                Map.of("expectedVersion", version(id), "side", "TARGET", "targetTreeId", treeA.getId(),
+                        "fields", sharedFields, "memberIds", List.of(target.getId())), 200);
+        var plan = planBody(id, false);
+        var choices = (List<Map<String, Object>>) plan.get("members");
+        var decisions = (Map<String, Object>) choices.get(0).get("fields");
+        decisions.put("names", Map.of("take", take, "evidenceIds", List.of(proof.getId())));
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+
+        execute(id, approved(id), 200);
+
+        assertThat(targetId(id, "MEMBER", source.getId())).isEqualTo(target.getId());
+        assertThat(targetId(id, "NAME", original.getId())).isEqualTo(retained.getId());
+        List<MemberName> actual = aliasNames.findByMemberId(target.getId());
+        if ("SOURCE".equals(take)) {
+            assertThat(actual).extracting(MemberName::getValue)
+                    .containsExactlyInAnyOrder("Shared alias", "Additional alias");
+            MemberName updated = aliasNames.findById(retained.getId()).orElseThrow();
+            assertThat(updated.getNameType()).isEqualTo("ALIAS");
+            assertThat(updated.getSourceNote()).isEqualTo("Source citation");
+            assertThat(updated.getVisibility()).isEqualTo(GenealogyVisibility.RESTRICTED);
+            assertThat(aliasNames.findById(differentType.getId())).isEmpty();
+            assertThat(aliasNames.findById(differentValue.getId())).isEmpty();
+            long copiedId = targetId(id, "NAME", added.getId());
+            assertThat(copiedId).isNotEqualTo(added.getId());
+            assertThat(aliasNames.findById(copiedId).orElseThrow().getMember().getId())
+                    .isEqualTo(target.getId());
+        } else {
+            assertThat(actual).extracting(MemberName::getId)
+                    .containsExactlyInAnyOrder(retained.getId(), differentType.getId(), differentValue.getId());
+            MemberName unchanged = aliasNames.findById(retained.getId()).orElseThrow();
+            assertThat(unchanged.getSourceNote()).isEqualTo("Target citation");
+            assertThat(unchanged.getVisibility()).isEqualTo(GenealogyVisibility.MEMBERS_ONLY);
+            assertThat(mappings.findByImportIdOrderById(id))
+                    .noneMatch(mapping -> "NAME".equals(mapping.getKind())
+                            && added.getId().equals(mapping.getSourceId()));
+        }
+        assertThat(aliasNames.findByMemberId(source.getId())).extracting(MemberName::getId)
+                .containsExactlyInAnyOrder(original.getId(), added.getId());
+        assertThat(aliasNames.findById(original.getId()).orElseThrow().getSourceNote())
+                .isEqualTo("Source citation");
+    }
+
+    private MemberName importAlias(FamilyMember member, String value, String type, String note,
+            GenealogyVisibility visibility) {
+        return aliasNames.saveAndFlush(MemberName.builder()
+                .member(member).value(value).normalizedValue(value.toLowerCase(Locale.ROOT))
+                .nameType(type).sourceNote(note).visibility(visibility).build());
+    }
+
+    @Test
+    void disclosedTargetEvidenceCanProveIdentityWithoutCopyingItsPrivateFile()
+            throws Exception {
+        SourceEvidence targetProof = targetEvidence(secret);
+        long id = readyWithTargetEvidence(targetProof);
+        long evidenceBefore = evidence.count();
+
+        JsonNode result = preview(id);
+
+        assertThat(result.path("executable").asBoolean()).withFailMessage(result.toString()).isTrue();
+        JsonNode metadata = targetEvidenceMetadata(result, targetProof.getId());
+        assertThat(metadata.path("title").asText()).isEqualTo(targetProof.getTitle());
+        assertThat(metadata.path("memberId").asLong()).isEqualTo(secret.getId());
+        assertThat(metadata.path("privateFileKeptAtSource").asBoolean()).isTrue();
+        assertThat(result.toString())
+                .doesNotContain(targetProof.getPrivateObjectKey(), targetProof.getFileUrl());
+
+        execute(id, approved(id), 200);
+
+        assertThat(targetId(id, "MEMBER", source.getId())).isEqualTo(target.getId());
+        assertThat(mappings.findByImportIdOrderById(id))
+                .noneMatch(mapping -> "EVIDENCE".equals(mapping.getKind())
+                        && targetProof.getId().equals(mapping.getSourceId()));
+        assertThat(evidence.count()).isEqualTo(evidenceBefore + 1);
+        SourceEvidence retained = evidence.findById(targetProof.getId()).orElseThrow();
+        assertThat(retained.getFamilyMember().getId()).isEqualTo(secret.getId());
+        assertThat(retained.getPrivateObjectKey()).isEqualTo(targetProof.getPrivateObjectKey());
+        assertThat(retained.getFileUrl()).isEqualTo(targetProof.getFileUrl());
+        assertThat(retained.getVersion()).isEqualTo(targetProof.getVersion());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"archived", "privacy-hold", "identifiers-removed", "deleted-evidence"})
+    void targetEvidenceIsRecheckedAfterDisclosureBeforeItCanProveIdentity(String change)
+            throws Exception {
+        SourceEvidence targetProof = targetEvidence(secret);
+        long id = readyWithTargetEvidence(targetProof);
+        JsonNode before = preview(id);
+        assertThat(before.path("executable").asBoolean()).withFailMessage(before.toString()).isTrue();
+        assertThat(targetEvidenceMetadata(before, targetProof.getId()).isMissingNode()).isFalse();
+        if ("deleted-evidence".equals(change)) {
+            evidence.deleteById(targetProof.getId());
+            evidence.flush();
+        } else {
+            switch (change) {
+                case "archived" -> secret.setArchived(true);
+                case "privacy-hold" -> secret.setErasurePending(true);
+                case "identifiers-removed" -> secret.setDirectIdentifiersRemoved(true);
+                default -> throw new IllegalArgumentException(change);
+            }
+            secret = members.saveAndFlush(secret);
+        }
+
+        JsonNode after = preview(id);
+
+        assertThat(after.path("executable").asBoolean()).isFalse();
+        assertThat(targetEvidenceMetadata(after, targetProof.getId()).isMissingNode()).isTrue();
+        assertThat(after.toString()).doesNotContain(targetProof.getTitle(), targetProof.getDescription());
+        importBlockedWithoutDestinationWrites(id, "IDENTITY_CONNECTION_UNCONFIRMED");
+        assertThat(members.findById(source.getId()).orElseThrow().getImportedToTreeId()).isNull();
+        assertThat(members.findById(child.getId()).orElseThrow().getImportedToTreeId()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"undisclosed-member", "foreign-tree", "missing-evidence"})
+    void targetDisclosureRejectsEvidenceOutsideItsExplicitMemberGrant(String invalid)
+            throws Exception {
+        long id = ready(false);
+        SourceEvidence invalidProof = targetEvidence("foreign-tree".equals(invalid) ? remaining : secret);
+        long beforeVersion = version(id);
+        JsonNode before = read(id, a).deepCopy();
+        long evidenceId = "missing-evidence".equals(invalid) ? Long.MAX_VALUE : invalidProof.getId();
+
+        var response = mvc.perform(put(base() + "/" + id + "/disclosure")
+                .header("Authorization", bearer(a))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("expectedVersion", beforeVersion, "side", "TARGET",
+                        "targetTreeId", treeA.getId(), "fields", fields,
+                        "memberIds", List.of(target.getId()), "evidenceIds", List.of(evidenceId)))))
+                .andReturn().getResponse();
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(json.readTree(response.getContentAsString()).path("message").asText())
+                .isEqualTo("Invalid genealogy import payload");
+        assertThat(response.getContentAsString())
+                .doesNotContain(invalidProof.getTitle(), invalidProof.getPrivateObjectKey());
+        JsonNode after = read(id, a);
+        assertThat(after.path("version").asLong()).isEqualTo(beforeVersion);
+        assertThat(after.path("manifest").path("targetDisclosure"))
+                .isEqualTo(before.path("manifest").path("targetDisclosure"));
+        JsonNode unchanged = preview(id);
+        assertThat(unchanged.path("executable").asBoolean())
+                .withFailMessage(unchanged.toString()).isTrue();
+        assertThat(mappings.findByImportIdOrderById(id)).isEmpty();
+    }
+
+    private SourceEvidence targetEvidence(FamilyMember member) {
+        return evidence.saveAndFlush(
+                SourceEvidence.builder()
+                        .familyMember(member)
+                        .title("Target citation " + UUID.randomUUID())
+                        .description("Private target citation " + UUID.randomUUID())
+                        .sourceType("DOCUMENT")
+                        .privateObjectKey("target-private-" + UUID.randomUUID() + ".pdf")
+                        .fileUrl("https://private.example.test/" + UUID.randomUUID() + ".pdf")
+                        .fileContentType("application/pdf")
+                        .fileSize(12L)
+                        .build());
+    }
+
+    private long readyWithTargetEvidence(SourceEvidence targetProof) throws Exception {
+        long id = ready(false);
+        send(put(base() + "/" + id + "/disclosure"), a,
+                Map.of("expectedVersion", version(id), "side", "TARGET",
+                        "targetTreeId", treeA.getId(), "fields", fields,
+                        "memberIds", List.of(target.getId(), secret.getId()),
+                        "evidenceIds", List.of(targetProof.getId())), 200);
+        var plan = planBody(id, false);
+        plan.put("connection", Map.of("type", "SAME_PERSON", "sourceId", source.getId(),
+                "targetId", target.getId(), "evidenceIds", List.of(targetProof.getId())));
+        send(put(base() + "/" + id + "/plan"), a, plan, 200);
+        return id;
+    }
+
+    private JsonNode targetEvidenceMetadata(JsonNode preview, Long evidenceId) {
+        for (JsonNode metadata : preview.path("comparison").path("evidence")) {
+            if (metadata.path("id").asLong() == evidenceId) {
+                return metadata;
+            }
+        }
+        return MissingNode.getInstance();
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"archived", "merged", "identifiers-removed", "imported-history"})

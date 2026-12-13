@@ -1,0 +1,416 @@
+{
+  "status": "PASS",
+  "scope": "new business-test invocations only; not an acceptance gate",
+  "newMethods": 73,
+  "newInvocations": 173,
+  "requirementsSha256": "cbbabd0041757c0cb5905ef9a6012fed69a3a32f65eaf5be9cafc3a703619313",
+  "classes": {
+    "ClanMembershipDecisionBoundaryTest": {
+      "reportSha256": "0421bde79c15fc478d6946ef488befab270c57a0db820abdbc29b73a7e0309aa",
+      "newMethods": 13,
+      "newInvocations": 25,
+      "methods": {
+        "aClanPatchPreservesOmittedMetadataAndChecksAuthorityAfterLocking": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "aRejectedClanPatchDoesNotMutateMetadataOrPersist": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "aVisibleMembershipWithoutACurrentManagerRoleDoesNotGrantManagement": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "anActiveMemberCanReadAnUnownedClanWithoutInheritingOwnershipCapabilities": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anExistingRoleCodeCannotCreateASecondRole": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "constraintTextInANonSqlExceptionDoesNotFabricateAMembershipConflict": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "creatingARoleWithoutADisplayNameUsesItsCodeWithinTheCurrentClan": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "hibernateMembershipFailureNeedsBothUniqueStateAndMembershipConstraint": {
+          "expected": 6,
+          "actual": 6,
+          "status": "PASS"
+        },
+        "legacyMembershipWithoutStatusStillBlocksASecondMembership": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "memberListingKeepsTheRequestedStatusClanAndPageMetadata": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "membershipAndRoleDirectoriesAreNotQueriedWhenOwnershipIsDenied": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "uniqueSqlFailureWithoutAnIdentifiableConstraintIsNotReportedAsDuplicateMembership": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "unnamedHibernateFailureCanStillIdentifyMembershipUniquenessFromItsSqlCause": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        }
+      }
+    },
+    "SuccessionCouncilBoundaryTest": {
+      "reportSha256": "f2fa5fd5b0c2c0c3f3d4a6a4b987fde414f22ae4bcce88fb35529fcfe299f121",
+      "newMethods": 15,
+      "newInvocations": 44,
+      "methods": {
+        "aCandidateCannotRelyOnAnAbsentOrInactiveMembership": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "aCandidateLosingMembershipDuringRefreshCannotBeReturnedAsEligible": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "aClanWithoutAPersistedOwnerDoesNotGrantSuccessionAccessFromMembership": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "aCurrentTermLabelCannotOverrideItsExplicitDatePeriod": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "aHeadlessBranchDoesNotInheritTheClanOwnerAsItsHolder": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "aLinkThatChangesDuringRefreshCannotKeepItsFormerCouncilAuthority": {
+          "expected": 5,
+          "actual": 5,
+          "status": "PASS"
+        },
+        "aMissingClanCannotReachSuccessionAuthorityRefresh": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "anAppointmentNeedsAnActiveClanMembershipAndAConfirmedIdentityLink": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "anArchivedBranchCannotSupplyASuccessionHolder": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anUnverifiedCandidateIsRefusedInBothReadAndLockedModes": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "councilDatesFollowVietnamCivilTimeAcrossUtcMidnight": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "councilFingerprintIsOrderIndependentAndBindsEachConfirmedIdentityRevision": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "currentCouncilExcludesUnavailableUsersAppointmentsAndProfiles": {
+          "expected": 11,
+          "actual": 11,
+          "status": "PASS"
+        },
+        "lockedCouncilRevalidatesAuthorityFactsAfterRefresh": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "termAndAppointmentEndpointsAreInclusiveForEligibleCouncilMembers": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        }
+      }
+    },
+    "BankHubIntegrationTest": {
+      "reportSha256": "29fdfb27c463e77accc63d086af40a22239bc439b48308a446d4c91ba585aec8",
+      "newMethods": 12,
+      "newInvocations": 25,
+      "methods": {
+        "activeAccountCannotStartAReactivationOrAcquireAnotherReservation": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "correlatedReactivationRestoresEligibilityUsingTheSameFundAndSnapshot": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "disabledBankHubRejectsCommandsWithoutChangingVerifiedAccountOrCallingProvider": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "disabledWorkerLeavesDueReceiptUntouchedUntilItIsEnabledAgain": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "inactiveReactivationKeepsTheReservationForRetryAndNeverReplacesTheFund": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "lateHostedResponseCannotFinalizeAnInvalidReservationOrClearItsSuccessor": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "olderRevocationCannotOverwriteANewerVerifiedAccountState": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "onboardingNeedsAnExistingClanWithACurrentOwner": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "onlyAnUnexpiredCompleteReservationBlocksANewHostedLink": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "providerRevocationWithoutHostedTokenStillRemovesEligibilityAndPreservesFund": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "refreshRejectsStaleVersionOrEnvironmentBeforeProviderIo": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "uncorrelatedLifecycleReceiptIsIgnoredWithoutCreatingAConnectionOrFund": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        }
+      }
+    },
+    "GenealogyImportIntegrationTest": {
+      "reportSha256": "1542e2bc6cdde50c634bfe59d89ce6bbcef0fd4da7177a89d6a40a1482f44890",
+      "newMethods": 4,
+      "newInvocations": 10,
+      "methods": {
+        "disclosedTargetEvidenceCanProveIdentityWithoutCopyingItsPrivateFile": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "reusedIdentityReconcilesOnlyTheExplicitlyChosenAliasSet": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "targetDisclosureRejectsEvidenceOutsideItsExplicitMemberGrant": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "targetEvidenceIsRecheckedAfterDisclosureBeforeItCanProveIdentity": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        }
+      }
+    },
+    "FamilyBranchDecisionBoundaryTest": {
+      "reportSha256": "5247aef12bdfb8715432dcdfe49eb644dfc237b5c49a04b4b8c34b9436de01d8",
+      "newMethods": 14,
+      "newInvocations": 42,
+      "methods": {
+        "aMemberCannotReadABranchWhoseRootIsNoLongerAvailable": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "anUnavailableIntermediatePersonCannotProveBranchDescent": {
+          "expected": 5,
+          "actual": 5,
+          "status": "PASS"
+        },
+        "branchCreationEnforcesTheInventoryLimitBeforeLoadingTheGraph": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "convergingAncestorPathsDoNotProveDescentToAnUnrelatedRoot": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "creatingABranchCannotUseAnUnavailableRoot": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "explicitlyClearingTheParentKeepsTheChildsOwnRoot": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "explicitlyClearingTheRootPreservesBranchMetadataAndAuditsTheChange": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "filteringByAnUnreadableParentCannotExposeItsChildren": {
+          "expected": 5,
+          "actual": 5,
+          "status": "PASS"
+        },
+        "incompleteGenealogyCannotAuthorizeCreatingOrChangingTheBranchHierarchy": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "metadataHierarchyDoesNotInventDescentWhenEitherBranchHasNoRoot": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "ownersRetainBranchMetadataButUnavailableRootsAreRedacted": {
+          "expected": 6,
+          "actual": 6,
+          "status": "PASS"
+        },
+        "readableChildrenDoNotDiscloseAnUnavailableParentsIdentifier": {
+          "expected": 5,
+          "actual": 5,
+          "status": "PASS"
+        },
+        "rootContinuationCannotBeCombinedWithAnotherGraphScope": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "rootlessBranchesCanChangeMetadataWithoutInventingAnAnchor": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        }
+      }
+    },
+    "WebsitePublicationDecisionBoundaryTest": {
+      "reportSha256": "7cf825ee16d335fca282950ccbe2d8fbdacc9a73cc997610b7e06c1482de6bdc",
+      "newMethods": 15,
+      "newInvocations": 27,
+      "methods": {
+        "aBlankDesiredSlugFallsBackToTheClanNameWhenItsCodeIsAbsent": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "aCodeSuffixThatRecreatesTheBaseSlugDoesNotDuplicateASuggestion": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "aDescriptionOnlyDraftEditPreservesItsIdentityAudienceAndTitleAndRecordsItsActor": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "aThemeChangeCannotSmuggleTextOrAudienceChangesIntoAPublishedWebsite": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "anUnregisteredLegacyThemeCannotGainPublicationApproval": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "directPublicationWithoutDisclosureAcknowledgementFailsBeforeAuthorityOrWebsiteLookup": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "exhaustedSlugCandidatesReturnNoUnavailableSuggestionAndStopAfterFiftyAlternatives": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "guestSelectionsCannotIntroduceResourcesOutsideTheMemberSelection": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "invalidClanIdentifiersNeverReachTheContentRepository": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "legacySelectionsKeepTheirMemberResourcesWithoutImplicitGuestAccess": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "longClanNamesLeaveRoomForAlternativeSlugSuffixesWithinTheIdentityLimit": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "malformedStoredSelectionFailsClosedWithoutReplacingItWithEmptyContent": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "memberContentFiltersResourcesThatHaveLeftTheClanWithoutRewritingTheOwnerSelection": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "unavailableMemberResourcesCannotReplaceTheStoredWebsiteSelection": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "unchangedMetadataIsRejectedBeforeWritesOrAudit": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        }
+      }
+    }
+  }
+}

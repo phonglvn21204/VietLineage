@@ -1,0 +1,267 @@
+{
+  "date": "2026-12-13",
+  "dateTimezone": "Asia/Saigon",
+  "baseCommit": "aaca1b862b68e2ea01d1019e8bac96a88e33ef9f",
+  "branch": "codex/be-coverage-90-20261212",
+  "scope": "BE business-test batch; full H2 coverage measurement, not acceptance",
+  "focused": {
+    "run": "focused-02",
+    "status": "PASS",
+    "counts": {
+      "reports": 6,
+      "tests": 316,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "durationSeconds": 1279.236,
+    "evidence": "focused-validated.json"
+  },
+  "fullH2": {
+    "run": "full-h2-03",
+    "status": "PASS",
+    "counts": {
+      "reports": 287,
+      "tests": 5112,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "durationSeconds": 1776.226,
+    "metrics": {
+      "LINE": {
+        "covered": 25921,
+        "missed": 2355,
+        "total": 28276,
+        "percent": 91.671382,
+        "atLeast90Percent": true,
+        "requiredCoveredFor90Percent": 25449,
+        "additionalCoveredNeededFor90Percent": 0
+      },
+      "BRANCH": {
+        "covered": 13060,
+        "missed": 3420,
+        "total": 16480,
+        "percent": 79.247573,
+        "atLeast90Percent": false,
+        "requiredCoveredFor90Percent": 14832,
+        "additionalCoveredNeededFor90Percent": 1772
+      }
+    },
+    "evidence": "full-h2-validated.json"
+  },
+  "historicalHandoffReference": {
+    "status": "PREVIOUSLY_VERIFIED_NOT_REPRODUCED_HERE",
+    "h2Tests": 4939,
+    "h2Reports": 283,
+    "metrics": {
+      "LINE": {
+        "covered": 25832,
+        "missed": 2444,
+        "total": 28276,
+        "percent": 91.356628,
+        "atLeast90Percent": true,
+        "requiredCoveredFor90Percent": 25449,
+        "additionalCoveredNeededFor90Percent": 0
+      },
+      "BRANCH": {
+        "covered": 12901,
+        "missed": 3579,
+        "total": 16480,
+        "percent": 78.282767,
+        "atLeast90Percent": false,
+        "requiredCoveredFor90Percent": 14832,
+        "additionalCoveredNeededFor90Percent": 1931
+      }
+    },
+    "source": "../phase-k-validated.json"
+  },
+  "deltaFromHistoricalHandoff": {
+    "newTestInvocations": 173,
+    "newMethods": 73,
+    "metrics": {
+      "LINE": {
+        "coveredCountDelta": 89,
+        "percentagePointDelta": 0.314755
+      },
+      "BRANCH": {
+        "coveredCountDelta": 159,
+        "percentagePointDelta": 0.964806
+      }
+    },
+    "note": "Observed delta against the historical reference, not a successful current baseline rerun"
+  },
+  "currentBaselineRetry": {
+    "status": "FAILED_INCOMPLETE",
+    "evidence": "baseline-attempt.json"
+  },
+  "previousFullAttempts": [
+    {
+      "run": "full-h2-01",
+      "status": "OPERATOR_INTERRUPTED_INCOMPLETE",
+      "completedReportCount": 68,
+      "completedReportCounts": {
+        "tests": 1226,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "launcherExitCode": 130,
+      "mavenExitCode": null,
+      "exitStatusAvailability": "RECORDED",
+      "evidence": "full-h2-attempt-01.json"
+    },
+    {
+      "run": "full-h2-02",
+      "status": "OPERATOR_INTERRUPTED_INCOMPLETE",
+      "completedReportCount": 146,
+      "completedReportCounts": {
+        "tests": 2462,
+        "failures": 0,
+        "errors": 3,
+        "skipped": 0
+      },
+      "launcherExitCode": null,
+      "mavenExitCode": null,
+      "exitStatusAvailability": "UNAVAILABLE",
+      "evidence": "full-h2-attempt-02.json"
+    }
+  ],
+  "temporaryEnvironmentDiagnostic": {
+    "run": "local-artifacts-02",
+    "status": "PASS",
+    "counts": {
+      "reports": 2,
+      "tests": 40,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "mavenExitCode": 0,
+    "durationSeconds": 116.469,
+    "sourceUnchangedDuringRun": true,
+    "sourceInventoryMatchesFinalFullRun": true,
+    "completedXmlTestcaseCountsValidated": true,
+    "requiredClassesExecuted": [
+      "LocalSharingArtifactsTest",
+      "LocalSharingRuntimeBoundaryTest"
+    ],
+    "previouslyFailingMethodsExecuted": [
+      "activeHelpersAndUnregisteredFilesRefuseBeforeDeletingAnything",
+      "arbitraryPathsAndReplacingOwnershipMarkerAreRejected",
+      "ownedFlatInventoryIsRemovedAndDeadlineDoesNotExtend"
+    ],
+    "buildSuccessObserved": true,
+    "coverageGateRun": false,
+    "baselineMeasurement": true,
+    "scope": "Existing local-sharing temporary-path tests only; not full-suite or coverage acceptance",
+    "reportsSha256": {
+      "TEST-com.company.project.module.website.LocalSharingArtifactsTest.xml": "52850b72cb7c091bd65d965ca7a768fd6bbed369149fefd065605899ecc97656",
+      "TEST-com.company.project.module.website.support.LocalSharingRuntimeBoundaryTest.xml": "fc0a474c30a1eb95eb0d5aea2a26d27d6a1ef8e65c5d010d48bf69f2b4ee3513"
+    },
+    "mavenLogSha256": "2572e1d709c133761efb42065115fae16743cfc784ff99db02e8ba0ed3495297",
+    "commandManifestSha256": "20a88034ff18e59073aa561a6eadc2bd59f526158df4070b8fa87aa29ef7b49a",
+    "sourceManifestSha256": "5281cdd3208697a84bc748ec2788675e75d26f660fe38ee1cd1da26749f4ba38",
+    "initialDiagnostic": {
+      "run": "local-artifacts-01",
+      "status": "PASS",
+      "counts": {
+        "reports": 1,
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "mavenExitCode": 0,
+      "durationSeconds": 86.696,
+      "sourceUnchangedDuringRun": true,
+      "sourceInventoryMatchesFinalFullRun": true,
+      "completedXmlTestcaseCountsValidated": true,
+      "requiredClassesExecuted": [
+        "LocalSharingArtifactsTest"
+      ],
+      "previouslyFailingMethodsExecuted": [
+        "activeHelpersAndUnregisteredFilesRefuseBeforeDeletingAnything",
+        "arbitraryPathsAndReplacingOwnershipMarkerAreRejected",
+        "ownedFlatInventoryIsRemovedAndDeadlineDoesNotExtend"
+      ],
+      "buildSuccessObserved": true,
+      "coverageGateRun": false,
+      "baselineMeasurement": true,
+      "scope": "Existing local-sharing temporary-path tests only; not full-suite or coverage acceptance",
+      "reportsSha256": {
+        "TEST-com.company.project.module.website.LocalSharingArtifactsTest.xml": "6b2aef811b31ba69e7f140f5c8c3558c810cdb5e3bb562c900bc40341ef6f77c"
+      },
+      "mavenLogSha256": "bdbb12533bdc7a0df0520377a4a624a1069962d921ea54b3da0f726f0341d3c0",
+      "commandManifestSha256": "030dadf04435bff651f72f4fe75e6f312216b28a361add8fba7b177761075169",
+      "sourceManifestSha256": "5281cdd3208697a84bc748ec2788675e75d26f660fe38ee1cd1da26749f4ba38"
+    },
+    "runtimeOnlyFix": "Set TEMP to the run-private temporary directory in the scratch Maven launcher",
+    "applicationAndTestSourceChangedForFix": false,
+    "countsAreNotAddedToFullH2Totals": true
+  },
+  "finalRunResourceControls": {
+    "spring.test.context.cache.maxSize": 8,
+    "spring.datasource.hikari.minimum-idle": 0,
+    "scope": "Process-only settings already used by project verification"
+  },
+  "observedTestJvmProperties": {
+    "values": {
+      "java.version": "21.0.10",
+      "user.timezone": "UTC",
+      "spring.test.context.cache.maxSize": "8",
+      "spring.datasource.hikari.minimum-idle": "0"
+    },
+    "sourceReport": "TEST-com.company.project.module.clan.CommitteeTermApiIntegrationTest.xml",
+    "sourceReportSha256": "9564a9a4d378e663f520af979ceeaf6823c89ae6e3e4b60b60f87cb86653cfb5"
+  },
+  "sourceProof": {
+    "sourcePomInventorySha256": "37f749ef23ef9bc4ca32bd0a133c8459d52a2e005eee64f51ddd4acd5ec11a25",
+    "sourceUnchangedDuringRun": true,
+    "changedTestFiles": [
+      "src/test/java/com/company/project/module/clan/service/impl/ClanMembershipDecisionBoundaryTest.java",
+      "src/test/java/com/company/project/module/clan/support/SuccessionCouncilBoundaryTest.java",
+      "src/test/java/com/company/project/module/donation/BankHubIntegrationTest.java",
+      "src/test/java/com/company/project/module/familytree/controller/GenealogyImportIntegrationTest.java",
+      "src/test/java/com/company/project/module/familytree/service/impl/FamilyBranchDecisionBoundaryTest.java",
+      "src/test/java/com/company/project/module/website/service/impl/WebsitePublicationDecisionBoundaryTest.java"
+    ],
+    "productionPomScriptsMavenConfigUnchanged": true,
+    "productionClassCount": 1410,
+    "productionBytecodeMatchesInput": true,
+    "testBytecodeComparison": "focused-full-test-bytecode.json"
+  },
+  "acceptancePlan": {
+    "structuralValidation": "PASS",
+    "h2Minimum": 5112,
+    "nativeClassCount": 43,
+    "nativeGroupsPreserved": true,
+    "nativeMinimums": {
+      "pg-main": 323,
+      "pg-finance": 41,
+      "pg-bank": 22,
+      "pg-clan": 18
+    }
+  },
+  "coverageGate": {
+    "status": "NOT_RUN",
+    "measurementSkipFlag": true,
+    "reason": "This is an H2 measurement; final acceptance requires all native groups on one compilation and the unskipped 90% LINE/BRANCH gate"
+  },
+  "nativePostgresql": {
+    "status": "NOT_RUN",
+    "groups": [
+      "pg-main",
+      "pg-finance",
+      "pg-bank",
+      "pg-clan"
+    ],
+    "reason": "No PostgreSQL server/client tools or Docker/Podman found in the runtime, and no guarded disposable PG16 database was provisioned",
+    "historical404CasesAreNotCurrentResults": true
+  },
+  "limitations": [
+    "Mock refresh callbacks do not prove native lock scheduling or transaction isolation",
+    "BankHub provider is synthetic; no live bank-provider compatibility claim",
+    "Historical H2/native counts are not summed into a distinct-system test total"
+  ]
+}

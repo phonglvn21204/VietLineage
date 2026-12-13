@@ -1,0 +1,19 @@
+{
+  "scope": "All test .class files, compared by relative path and SHA-256; compile identity only",
+  "originalDirectory": "/workspace/scratch/046cde76478e/runs/focused-01/build/test-classes",
+  "currentDirectory": "/workspace/scratch/046cde76478e/runs/full-h2-03/build/test-classes",
+  "expectedClassCount": 500,
+  "originalClassCount": 500,
+  "currentClassCount": 500,
+  "identicalClassCount": 500,
+  "expectedCountsMatch": true,
+  "bytecodeEqual": true,
+  "originalInventorySha256": "71b15aac956a9616958b686057083dba475b8ba02c07e86b4360c6affb7b2c0c",
+  "currentInventorySha256": "71b15aac956a9616958b686057083dba475b8ba02c07e86b4360c6affb7b2c0c",
+  "changed": [],
+  "added": [],
+  "removed": [],
+  "valid": true,
+  "originalRun": "focused-02 (reused focused-01 clean compilation)",
+  "currentRun": "full-h2-03 fresh clean compilation"
+}

@@ -1,0 +1,283 @@
+{
+  "baseCommit": "aaca1b862b68e2ea01d1019e8bac96a88e33ef9f",
+  "branch": "codex/be-coverage-90-20261212",
+  "note": "Actual argv arrays. Settings files and secret environment values are not committed. Exit status and observed results are recorded separately. Full H2 measurement is not the acceptance workflow.",
+  "successfulFocusedAndFinalMeasurementEnvironment": {
+    "java": "Temurin 21.0.10+7",
+    "javaHome": "/workspace/scratch/5c897855896e/web-be-20261213/runtime/jdk-21.0.10+7",
+    "compilerRelease": 17,
+    "maven": "3.9.9",
+    "jacoco": "0.8.15",
+    "timezone": "UTC",
+    "profile": "default",
+    "mavenOptions": "-Xmx1024m -XX:-UsePerfData -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djava.io.tmpdir=<per-run tmp path>",
+    "secretValues": "Test-only JWT_SECRET and OTP_PEPPER generated in memory; values omitted",
+    "dynamicAttachRemedy": "Preloaded byte-buddy-agent 1.14.13; no dependency/POM change"
+  },
+  "executions": [
+    {
+      "run": "base-h2-02",
+      "purpose": "Original source: clean build; interrupted during environment diagnosis",
+      "workingDirectory": "/workspace/scratch/046cde76478e/baseline-source",
+      "argv": [
+        "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-U",
+        "-s",
+        "/workspace/scratch/046cde76478e/runs/base-h2-02/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/base-h2-02/build",
+        "clean",
+        "install"
+      ],
+      "recordedCommandSha256": "4e684ac2f6e16cf72b959fe41c92c404cb7b9436cd4776728aaee8f51352dc54"
+    },
+    {
+      "run": "focused-01",
+      "purpose": "Modified source: initial clean focused attempt; interrupted after Mockito self-attach errors",
+      "workingDirectory": "/workspace/scratch/046cde76478e/VietLineage",
+      "argv": [
+        "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-U",
+        "-s",
+        "/workspace/scratch/046cde76478e/runs/focused-01/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/focused-01/build",
+        "-Dtest=FamilyBranchDecisionBoundaryTest,SuccessionCouncilBoundaryTest,ClanMembershipDecisionBoundaryTest,WebsitePublicationDecisionBoundaryTest,BankHubIntegrationTest,GenealogyImportIntegrationTest",
+        "clean",
+        "install"
+      ],
+      "recordedCommandSha256": "1d13b267dd8bf428b8e78298294118490debd154dba89e352af524b3ce0f9bf6"
+    },
+    {
+      "run": "focused-02",
+      "purpose": "Modified source: six focused classes with preloaded ByteBuddy, fresh report/exec",
+      "workingDirectory": "/workspace/scratch/046cde76478e/VietLineage",
+      "argv": [
+        "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-U",
+        "-s",
+        "/workspace/scratch/046cde76478e/runs/focused-02/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/focused-01/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/046cde76478e/runs/focused-02/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/046cde76478e/runs/focused-02/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/046cde76478e/runs/focused-02/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/046cde76478e/runs/focused-02/tmp -javaagent:/workspace/scratch/046cde76478e/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "-Dtest=FamilyBranchDecisionBoundaryTest,SuccessionCouncilBoundaryTest,ClanMembershipDecisionBoundaryTest,WebsitePublicationDecisionBoundaryTest,BankHubIntegrationTest,GenealogyImportIntegrationTest",
+        "install"
+      ],
+      "recordedCommandSha256": "2de12622ca0dc28356358fc9d1524b23d394b6782c19d4caad3e8f7a0bb34f05"
+    },
+    {
+      "run": "base-h2-03",
+      "purpose": "Original source: full H2 measurement retry with preloaded ByteBuddy, fresh report/exec",
+      "workingDirectory": "/workspace/scratch/046cde76478e/baseline-source",
+      "argv": [
+        "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-U",
+        "-s",
+        "/workspace/scratch/046cde76478e/runs/base-h2-03/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/base-h2-02/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/046cde76478e/runs/base-h2-03/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/046cde76478e/runs/base-h2-03/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/046cde76478e/runs/base-h2-03/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/046cde76478e/runs/base-h2-03/tmp -javaagent:/workspace/scratch/046cde76478e/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "install"
+      ],
+      "recordedCommandSha256": "9d76566afab0792ccd73bf0416cf69625015f8fef69f4d0d546f55f591673afc"
+    },
+    {
+      "run": "full-h2-01",
+      "purpose": "Modified source: fresh full H2 clean install measurement",
+      "workingDirectory": "/workspace/scratch/046cde76478e/VietLineage",
+      "argv": [
+        "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-U",
+        "-s",
+        "/workspace/scratch/046cde76478e/runs/full-h2-01/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/full-h2-01/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/046cde76478e/runs/full-h2-01/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/046cde76478e/runs/full-h2-01/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/046cde76478e/runs/full-h2-01/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/046cde76478e/runs/full-h2-01/tmp -javaagent:/workspace/scratch/046cde76478e/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "clean",
+        "install"
+      ],
+      "recordedCommandSha256": "417878bdc3376b620ca7548b67ea26ab4bfe33bbb3c643d4479fbb940fa6d1d2"
+    },
+    {
+      "run": "full-h2-02",
+      "purpose": "Modified source: fresh full H2 clean install with documented context-cache/pool bounds after interrupted full-h2-01",
+      "workingDirectory": "/workspace/scratch/046cde76478e/VietLineage",
+      "argv": [
+        "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-U",
+        "-s",
+        "/workspace/scratch/046cde76478e/runs/full-h2-02/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/full-h2-02/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/046cde76478e/runs/full-h2-02/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/046cde76478e/runs/full-h2-02/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/046cde76478e/runs/full-h2-02/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/046cde76478e/runs/full-h2-02/tmp -javaagent:/workspace/scratch/046cde76478e/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "clean",
+        "install"
+      ],
+      "recordedCommandSha256": "c7b8e7fdae8121ef5e6a2e1505e5e6cf6083cdbaf5d7f4070516e750519038a5"
+    },
+    {
+      "run": "local-artifacts-01",
+      "purpose": "Existing LocalSharingArtifactsTest diagnostic after correcting missing TEMP; reuses full-h2-02 compilation with fresh report/exec",
+      "workingDirectory": "/workspace/scratch/046cde76478e/VietLineage",
+      "argv": [
+        "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-U",
+        "-s",
+        "/workspace/scratch/046cde76478e/runs/local-artifacts-01/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/full-h2-02/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/046cde76478e/runs/local-artifacts-01/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/046cde76478e/runs/local-artifacts-01/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/046cde76478e/runs/local-artifacts-01/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/046cde76478e/runs/local-artifacts-01/tmp -javaagent:/workspace/scratch/046cde76478e/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "-Dtest=LocalSharingArtifactsTest",
+        "install"
+      ],
+      "environmentOverrides": {
+        "TEMP": "/workspace/scratch/046cde76478e/runs/local-artifacts-01/tmp",
+        "TMP": "/workspace/scratch/046cde76478e/runs/local-artifacts-01/tmp",
+        "TMPDIR": "/workspace/scratch/046cde76478e/runs/local-artifacts-01/tmp"
+      },
+      "recordedCommandSha256": "030dadf04435bff651f72f4fe75e6f312216b28a361add8fba7b177761075169"
+    },
+    {
+      "run": "local-artifacts-02",
+      "purpose": "Existing local-artifact and runtime-boundary diagnostics with aligned TEMP/TMP/TMPDIR/java.io.tmpdir; reuses full-h2-02 compilation with fresh report/exec",
+      "workingDirectory": "/workspace/scratch/046cde76478e/VietLineage",
+      "argv": [
+        "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-U",
+        "-s",
+        "/workspace/scratch/046cde76478e/runs/local-artifacts-02/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/full-h2-02/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/046cde76478e/runs/local-artifacts-02/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/046cde76478e/runs/local-artifacts-02/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/046cde76478e/runs/local-artifacts-02/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/046cde76478e/runs/local-artifacts-02/tmp -javaagent:/workspace/scratch/046cde76478e/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "-Dtest=LocalSharingArtifactsTest,LocalSharingRuntimeBoundaryTest",
+        "install"
+      ],
+      "environmentOverrides": {
+        "TEMP": "/workspace/scratch/046cde76478e/runs/local-artifacts-02/tmp",
+        "TMP": "/workspace/scratch/046cde76478e/runs/local-artifacts-02/tmp",
+        "TMPDIR": "/workspace/scratch/046cde76478e/runs/local-artifacts-02/tmp"
+      },
+      "recordedCommandSha256": "20a88034ff18e59073aa561a6eadc2bd59f526158df4070b8fa87aa29ef7b49a"
+    },
+    {
+      "run": "full-h2-03",
+      "purpose": "Modified source: fresh full H2 clean install after documented context/pool bounds and per-run temporary-directory environment correction",
+      "workingDirectory": "/workspace/scratch/046cde76478e/VietLineage",
+      "argv": [
+        "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+        "-B",
+        "-ntp",
+        "-U",
+        "-s",
+        "/workspace/scratch/046cde76478e/runs/full-h2-03/settings.xml",
+        "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+        "-Duser.timezone=UTC",
+        "-DexcludedGroups=postgres-concurrency",
+        "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+        "-Dvietlineage.coverage.check.skip=true",
+        "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/full-h2-03/build",
+        "-Dvietlineage.test.reports=/workspace/scratch/046cde76478e/runs/full-h2-03/reports",
+        "-Dvietlineage.coverage.data=/workspace/scratch/046cde76478e/runs/full-h2-03/jacoco.exec",
+        "-Dvietlineage.coverage.report=/workspace/scratch/046cde76478e/runs/full-h2-03/jacoco",
+        "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/046cde76478e/runs/full-h2-03/tmp -javaagent:/workspace/scratch/046cde76478e/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+        "-Dspring.test.context.cache.maxSize=8",
+        "-Dspring.datasource.hikari.minimum-idle=0",
+        "clean",
+        "install"
+      ],
+      "environmentOverrides": {
+        "TEMP": "/workspace/scratch/046cde76478e/runs/full-h2-03/tmp",
+        "TMP": "/workspace/scratch/046cde76478e/runs/full-h2-03/tmp",
+        "TMPDIR": "/workspace/scratch/046cde76478e/runs/full-h2-03/tmp"
+      },
+      "recordedCommandSha256": "627951de6cfd26415a0b70ec07aad227e4282128820e4f63b0fdd265611818c6"
+    }
+  ],
+  "fullH2RetryResourceControls": {
+    "spring.test.context.cache.maxSize": 8,
+    "spring.datasource.hikari.minimum-idle": 0,
+    "references": [
+      "docs/donation-01c-implementation-report.md",
+      "scripts/Verify-Donation01F.ps1"
+    ],
+    "scope": "Process-only resource settings; no source, selection, assertion, timeout, crypto or threshold change",
+    "runs": [
+      "full-h2-02",
+      "local-artifacts-01",
+      "local-artifacts-02",
+      "full-h2-03"
+    ]
+  }
+}
