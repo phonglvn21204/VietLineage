@@ -1,0 +1,18 @@
+{
+  "status": "STRUCTURE_VALIDATED_ONLY",
+  "nativeExecution": "NOT RUN",
+  "coverageAcceptance": "NOT RUN",
+  "validator": "scripts/coverage-run.py:validate_plan(plan, acceptance)",
+  "validatorSha256": "fd4bd2e35881a31b6abd3db40b367c806b614dec4a3e6ce57593e7332ae8b50f",
+  "allPreviousNativeClassesPreserved": true,
+  "nativeClassCount": 43,
+  "groupMinima": {
+    "h2-full": 5272,
+    "pg-main": 323,
+    "pg-finance": 69,
+    "pg-bank": 22,
+    "pg-clan": 18
+  },
+  "nativeExpectedMinimum": 432,
+  "nativeCountBasis": "Source expectation including inherited finance additions; not an executed result"
+}

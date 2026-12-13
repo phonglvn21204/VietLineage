@@ -1,0 +1,85 @@
+{
+  "status": "FAILED",
+  "run": "batch02-focused-02",
+  "exitCode": 1,
+  "durationSeconds": 129.806,
+  "reports": 4,
+  "tests": 266,
+  "failures": 1,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 265,
+  "sourceUnchangedDuringRun": true,
+  "fullCoverageAvailable": false,
+  "coverageUse": "No counters used or merged; Surefire failure prevented the report phase.",
+  "gateStatus": "NOT RUN",
+  "buildStatus": "BUILD FAILURE",
+  "mavenLogSha256": "255b8d2695dec0bd3e69e671b3c42eefec9f4a1049ae8fcac260f2dfbb941270",
+  "summarySha256": "bc623726b6eec7173e7a6ff17e87280f34326a7650eb101aa1aa33e65be80500",
+  "sourceManifestSha256": "fb7aac620c99d6b5ca0433427eb648c47ed804ade299ec2c17acf7b2a2ce201e",
+  "command": [
+    "/workspace/scratch/5c897855896e/web-be-20261213/runtime/apache-maven-3.9.9/bin/mvn",
+    "-B",
+    "-ntp",
+    "-U",
+    "-s",
+    "/workspace/scratch/046cde76478e/runs/batch02-focused-02/settings.xml",
+    "-Dmaven.repo.local=/workspace/scratch/046cde76478e/runtime/m2",
+    "-Duser.timezone=UTC",
+    "-DexcludedGroups=postgres-concurrency",
+    "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+    "-Dvietlineage.coverage.check.skip=true",
+    "-Dvietlineage.build.directory=/workspace/scratch/046cde76478e/runs/batch02-focused-02/build",
+    "-Dvietlineage.test.reports=/workspace/scratch/046cde76478e/runs/batch02-focused-02/reports",
+    "-Dvietlineage.coverage.data=/workspace/scratch/046cde76478e/runs/batch02-focused-02/jacoco.exec",
+    "-Dvietlineage.coverage.report=/workspace/scratch/046cde76478e/runs/batch02-focused-02/jacoco",
+    "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/046cde76478e/runs/batch02-focused-02/tmp -javaagent:/workspace/scratch/046cde76478e/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+    "-Dspring.test.context.cache.maxSize=8",
+    "-Dspring.datasource.hikari.minimum-idle=0",
+    "-Dtest=SuccessionIntakeAndReviewBoundaryTest,MemberLifecycleDecisionBoundaryTest,GenealogyImportIntegrationTest,EventFinanceIntegrationTest",
+    "clean",
+    "install"
+  ],
+  "failedCases": [
+    {
+      "class": "com.company.project.module.donation.EventFinanceIntegrationTest",
+      "case": "draftReplacementAllowsOwnerAndUnassignedItemsAndReplaysWithoutReplacingThemAgain",
+      "status": "failure",
+      "type": "org.opentest4j.AssertionFailedError"
+    }
+  ],
+  "reportInventory": [
+    {
+      "file": "TEST-com.company.project.module.clan.service.impl.SuccessionIntakeAndReviewBoundaryTest.xml",
+      "sha256": "6165afd61de1052332eed568b20c1c29551b51aaf9cbd610085c1b0e28598bfd",
+      "tests": 57,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.company.project.module.donation.EventFinanceIntegrationTest.xml",
+      "sha256": "19039e0b50e83bf80df0edb1c4d1c7261c7650f4be23f927f8abf6a848e423a7",
+      "tests": 42,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.company.project.module.familytree.controller.GenealogyImportIntegrationTest.xml",
+      "sha256": "889a4524a66c6443ac5c8c86209e1a4ceaf9f83fb4a4e578267fa9d5d5b4fac6",
+      "tests": 118,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "file": "TEST-com.company.project.module.familytree.service.impl.MemberLifecycleDecisionBoundaryTest.xml",
+      "sha256": "cc47fa646a2d56f371832c8b9eb11ab3bf7f8863e56608aa9af2ca8032b73789",
+      "tests": 49,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ]
+}

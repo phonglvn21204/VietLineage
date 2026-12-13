@@ -1,0 +1,27 @@
+{
+  "baseCommit": "9cf0ff6f81127e5678e47d3c7b192148bdecc05f",
+  "scope": "Raw bytes of all tracked protected files plus full src and pom inventories",
+  "valid": true,
+  "baselineSourceFileCount": 1726,
+  "currentSourceFileCount": 1728,
+  "added": [
+    "src/test/java/com/company/project/module/clan/service/impl/SuccessionIntakeAndReviewBoundaryTest.java",
+    "src/test/java/com/company/project/module/familytree/service/impl/MemberLifecycleDecisionBoundaryTest.java"
+  ],
+  "modified": [
+    "src/test/java/com/company/project/module/donation/EventFinanceIntegrationTest.java",
+    "src/test/java/com/company/project/module/familytree/controller/GenealogyImportIntegrationTest.java"
+  ],
+  "removed": [],
+  "protectedTrackedFileCount": 2028,
+  "protectedDifferences": [],
+  "baselineSourceManifestSha256": "08e15ac8ef524d2aacd93538e9ccb4e52fd6a192dcd6301f48e6381ba93a95bb",
+  "currentSourceManifestSha256": "cad8f8ca28de4c0bac2fb891f890d493fb7d5a2fad178bdcd349e84f543d5d88",
+  "changedSourceSha256": {
+    "src/test/java/com/company/project/module/clan/service/impl/SuccessionIntakeAndReviewBoundaryTest.java": "2e80c96aca6ccae3143d2eb0623f4c681fee3157f66922cf456f9d93ce970a46",
+    "src/test/java/com/company/project/module/donation/EventFinanceIntegrationTest.java": "337d306c133a896dfbc2e33a424f2d758282a1bcba1851ac8b8600e44598737d",
+    "src/test/java/com/company/project/module/familytree/controller/GenealogyImportIntegrationTest.java": "6c96c23e756c419647cfdac0d1f95075fedcd8d0de3d59091289f995f4308896",
+    "src/test/java/com/company/project/module/familytree/service/impl/MemberLifecycleDecisionBoundaryTest.java": "0597740497d853c6a1b18605f29838547a127d850229494e26011f3bf412a372"
+  },
+  "preserved": "Production, POM, migrations, FE, configuration, coverage denominator/exclusions/thresholds, all original test bytes outside the two appended integration files"
+}

@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "kind": "maven-run-evidence",
+  "run": "batch02-focused-03",
+  "validatorSha256": "dee7fd26dea40bb96ecffa330f6fc7ca1baaf2c85f09dc30758270dec4836a85",
+  "scope": "Independent validation of declared run evidence; coverage acceptance is reported separately",
+  "valid": true,
+  "checks": {
+    "zeroMavenExit": true,
+    "recordedSourceUnchanged": true,
+    "currentSourceUnchanged": true,
+    "buildLogValid": true,
+    "testsValid": true,
+    "coverageEvidenceValid": true,
+    "productionBytecodeValidWhenRequested": true,
+    "coverageCounters90IfRequired": true,
+    "coverageGateRunIfRequired": true,
+    "coverageGatePassedIfRequired": true
+  },
+  "paths": {
+    "verified": true,
+    "runDirectory": "/workspace/scratch/046cde76478e/runs/batch02-focused-03",
+    "buildDirectory": "/workspace/scratch/046cde76478e/runs/batch02-focused-03/build",
+    "reusedBuildDirectory": false,
+    "reportDirectory": "/workspace/scratch/046cde76478e/runs/batch02-focused-03/reports",
+    "jacocoXml": "/workspace/scratch/046cde76478e/runs/batch02-focused-03/jacoco/jacoco.xml",
+    "jacocoExec": "/workspace/scratch/046cde76478e/runs/batch02-focused-03/jacoco.exec"
+  },
+  "coverageGateRun": false,
+  "coverageGatePassed": false,
+  "baselineMeasurement": true,
+  "exitCode": 0,
+  "source": {
+    "scope": [
+      "pom.xml",
+      "src/**"
+    ],
+    "recordedFileCount": 1728,
+    "currentFileCount": 1728,
+    "recordedInventorySha256": "cea064e30ceb939e1575cb3945ed3a099e979f8ea5747d0f262edf6b6a361ac2",
+    "currentInventorySha256": "cea064e30ceb939e1575cb3945ed3a099e979f8ea5747d0f262edf6b6a361ac2",
+    "unchanged": true,
+    "changed": [],
+    "added": [],
+    "removed": []
+  },
+  "buildLog": {
+    "buildSuccessMarkers": 1,
+    "buildFailureMarkers": 0,
+    "jacocoClassMismatchWarning": false,
+    "jacocoExecutionSkipped": true,
+    "unexpectedJacocoExecutionSkipped": false,
+    "authorizedCheckSkipCount": 1,
+    "coverageGateRun": false,
+    "coverageGatePassed": false,
+    "baselineMeasurement": true,
+    "sha256": "fefb70ed496ff17be25ae81f719fd29a96059a631e80ed1eb91935c0771c4eb6",
+    "valid": true
+  },
+  "tests": {
+    "tests": 266,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "reportCount": 4,
+    "summaryAndSuiteAndCaseCountsMatch": true,
+    "duplicateTestcaseIdentities": 0,
+    "contradictoryTestcaseStatuses": 0,
+    "retryOrFlakyResultElements": 0,
+    "minimumTests": 1,
+    "expectedTests": 266,
+    "inventorySha256": "568d9e55c7fa4efee775e59ead5c078497fd75139a807411b37b4d9855aa1635",
+    "reports": [
+      {
+        "file": "TEST-com.company.project.module.clan.service.impl.SuccessionIntakeAndReviewBoundaryTest.xml",
+        "bytes": 63608,
+        "sha256": "5ad82802f8f66b80cbeab48405479b0d7abecf2913cc7e8318d65511b21e3551",
+        "tests": 57,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.EventFinanceIntegrationTest.xml",
+        "bytes": 68454,
+        "sha256": "d81905b6ea4d8ca5b6169e454af2a92971012c27dd1f276ef35fa1b42efc7618",
+        "tests": 42,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.GenealogyImportIntegrationTest.xml",
+        "bytes": 114610,
+        "sha256": "0624ba4c7dc2e2d33cc8253bbcf2f2174eb5a9eaf87a8a31384e03b790518f05",
+        "tests": 118,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.MemberLifecycleDecisionBoundaryTest.xml",
+        "bytes": 63048,
+        "sha256": "b346f7c375f9956b1731e6f556cf1e945bac7fc69ca0b70b4e2f183a3475128e",
+        "tests": 49,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "diagnosticFileNames": [],
+    "additionalXmlFiles": [],
+    "selectorVerification": {
+      "status": "MATCH",
+      "requestedClassCount": 4,
+      "missingClasses": []
+    },
+    "valid": true
+  },
+  "coverage": {
+    "metrics": {
+      "LINE": {
+        "covered": 7678,
+        "missed": 20598,
+        "total": 28276,
+        "percent": 27.15377,
+        "atLeast90Percent": false
+      },
+      "BRANCH": {
+        "covered": 2493,
+        "missed": 13987,
+        "total": 16480,
+        "percent": 15.127427,
+        "atLeast90Percent": false
+      }
+    },
+    "bothLineAndBranchAtLeast90Percent": false,
+    "classCount": 1410,
+    "classNamesSha256": "c385c10287d6db0dbf0a84c2a7690833d073c962f9d08f601da39e47ce8fe30e",
+    "sessionCount": 1,
+    "sourceFileLineAndAdditiveClassCountersReconcile": true,
+    "xmlSha256": "fcd1678d2b9ee305c840d6c602a225be03575adbec26bde5af6492190396e3ff",
+    "execSha256": "29134d4e6544e4f57ee75594df09d5e575893f5f447bc6c8e846f9da373f647d",
+    "referenceComparison": {
+      "status": "MATCH",
+      "classInventoryMatches": true,
+      "denominatorsMatch": true,
+      "referenceXmlSha256": "27593197528e537d822b6d50742fa20e84346c0115b6eadf7e48ed2812a81407"
+    },
+    "valid": true
+  },
+  "productionClasses": {
+    "scope": "All production .class files, compared by relative path and SHA-256",
+    "originalDirectory": "/workspace/scratch/046cde76478e/runs/batch02-baseline-h2-01/build/classes",
+    "currentDirectory": "/workspace/scratch/046cde76478e/runs/batch02-focused-03/build/classes",
+    "expectedClassCount": 1410,
+    "originalClassCount": 1410,
+    "currentClassCount": 1410,
+    "identicalClassCount": 1410,
+    "expectedCountsMatch": true,
+    "bytecodeEqual": true,
+    "originalInventorySha256": "bbc4abdf3f9e8f84e37a950f131c65dae601bf5ef72752ae798e228cb4dcbcf3",
+    "currentInventorySha256": "bbc4abdf3f9e8f84e37a950f131c65dae601bf5ef72752ae798e228cb4dcbcf3",
+    "changed": [],
+    "added": [],
+    "removed": [],
+    "valid": true
+  },
+  "artifactSha256": {
+    "summary.json": "7fe0d3a5ed994287b6012f1971997851114321571625df43d2da88f4de2e0817",
+    "source-files.json": "b4126069ef6bbfa6005c8728f207e1a6aafd758163e2c60d92c24b1fa86f9273",
+    "command.json": "6cb8455d663b1494ddc6e133d27250f0a388b2c1bfee3a23d7bc7eabee87409a"
+  },
+  "warnings": []
+}

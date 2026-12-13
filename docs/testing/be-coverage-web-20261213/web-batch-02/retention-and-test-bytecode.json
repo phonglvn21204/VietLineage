@@ -1,0 +1,42 @@
+{
+  "valid": true,
+  "baseCommit": "9cf0ff6f81127e5678e47d3c7b192148bdecc05f",
+  "testRetention": {
+    "baselineRun": "batch02-baseline-h2-01",
+    "finalRun": "batch02-full-h2-01",
+    "baselineTests": 5112,
+    "finalTests": 5272,
+    "retainedBaselineTests": 5112,
+    "removed": [],
+    "addedTests": 160,
+    "newMethodCount": 88,
+    "allAddedCasesMatchRequirementInventory": true
+  },
+  "originalIntegrationTestBodies": {
+    "GenealogyImportIntegrationTest": {
+      "allOriginalLinesPreserved": true,
+      "oldLineCount": 1865,
+      "newLineCount": 2471,
+      "differenceKinds": [
+        "insert"
+      ]
+    },
+    "EventFinanceIntegrationTest": {
+      "allOriginalLinesPreserved": true,
+      "oldLineCount": 718,
+      "newLineCount": 1183,
+      "differenceKinds": [
+        "insert"
+      ]
+    }
+  },
+  "testBytecode": {
+    "focusedRun": "batch02-focused-03",
+    "fullRun": "batch02-full-h2-01",
+    "scope": "Every test .class relative path and raw SHA-256",
+    "classCount": 506,
+    "identical": true,
+    "inventorySha256": "a86735938662dfb3fa75d5b7bb3ab7a11b79e245a72ab049c001d20e323f33ce"
+  },
+  "validatorSha256": "5c6876b68fca6ee830abc892b0b659e578e8136730a5db9285227a8ecbb4896b"
+}

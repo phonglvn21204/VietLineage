@@ -1,0 +1,12 @@
+{
+  "executables": {
+    "postgres": null,
+    "initdb": null,
+    "pg_ctl": null,
+    "psql": null,
+    "docker": null,
+    "podman": null,
+    "pwsh": null
+  },
+  "postgresInstallDirectoryExists": false
+}
