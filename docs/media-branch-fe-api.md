@@ -19,7 +19,7 @@ Cập nhật: 11/12/2026. Base `/api/v1`; JWT bắt buộc cho API dòng họ.
 | Thêm tư liệu | Owner hoặc membership ACTIVE theo luồng hiện có |
 | Sửa/xóa một tư liệu | Người tải lên hoặc owner, đồng thời phải có quyền đọc tư liệu |
 | Gắn/gỡ tư liệu với hồ sơ | Owner hoặc CLAN_MANAGER ACTIVE, phải được đọc hồ sơ và tư liệu |
-| Trưởng chi chỉ có chức danh | Không được cấp thêm quyền album/media từ chức danh |
+| Trưởng chi có managementEnabled | Không được cấp thêm quyền album/media từ grant này |
 
 FE không suy quyền owner từ tên role. Giới hạn tab owner-only đã triển khai ở FE là quyết định giao diện; bảng trên mô tả quyền API media hiện hành.
 
@@ -37,7 +37,7 @@ FE không suy quyền owner từ tên role. Giới hạn tab owner-only đã tri
 ```
 
 - `branchId` tùy chọn, null/không gửi = chưa phân chi; nếu có phải là số nguyên dương.
-- Chi phải cùng dòng họ, đang ACTIVE. Người gán phải được đọc người gốc nếu chi có gốc. Không yêu cầu chi có trưởng chi.
+- Chi phải cùng dòng họ, đang ACTIVE. Người gán phải được đọc người gốc nếu chi có gốc. Không yêu cầu chi có trưởng chi hoặc managementEnabled.
 - Giữ validation tên/mô tả cũ, tên album duy nhất trong **toàn dòng họ**, không chỉ riêng chi.
 
 Ví dụ các trường chính trong response:
