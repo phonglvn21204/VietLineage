@@ -15,9 +15,12 @@ class NotificationInputDecisionBoundaryTest {
     @Test
     void objectRequiresExactShapeAndAllowlistedFields() throws Exception {
         assertInvalid(() -> NotificationInput.object(null, Set.of("x"), 1));
-        assertInvalid(() -> NotificationInput.object(json.readTree("[]"), Set.of("x"), 1));
-        assertInvalid(() -> NotificationInput.object(json.readTree("{}"), Set.of("x"), 1));
-        assertInvalid(() -> NotificationInput.object(json.readTree("{\"y\":1}"), Set.of("x"), 1));
+        var array = json.readTree("[]");
+        var emptyObject = json.readTree("{}");
+        var unknownField = json.readTree("{\"y\":1}");
+        assertInvalid(() -> NotificationInput.object(array, Set.of("x"), 1));
+        assertInvalid(() -> NotificationInput.object(emptyObject, Set.of("x"), 1));
+        assertInvalid(() -> NotificationInput.object(unknownField, Set.of("x"), 1));
         NotificationInput.object(json.readTree("{\"x\":1}"), Set.of("x"), 1);
     }
 

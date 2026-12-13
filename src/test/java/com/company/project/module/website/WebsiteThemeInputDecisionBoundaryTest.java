@@ -64,9 +64,12 @@ class WebsiteThemeInputDecisionBoundaryTest {
     @Test
     void configurationRejectsNonobjectUnknownAndMissingRequiredFields() throws Exception {
         assertInvalid(() -> WebsiteThemeInput.configuration(null));
-        assertInvalid(() -> WebsiteThemeInput.configuration(json.readTree("[]")));
-        assertInvalid(() -> WebsiteThemeInput.configuration(json.readTree("{\"unknown\":1}")));
-        assertInvalid(() -> WebsiteThemeInput.configuration(json.readTree("{\"layout\":\"DEFAULT\"}")));
+        var array = json.readTree("[]");
+        var unknownField = json.readTree("{\"unknown\":1}");
+        var missingFields = json.readTree("{\"layout\":\"DEFAULT\"}");
+        assertInvalid(() -> WebsiteThemeInput.configuration(array));
+        assertInvalid(() -> WebsiteThemeInput.configuration(unknownField));
+        assertInvalid(() -> WebsiteThemeInput.configuration(missingFields));
 
         var config = WebsiteThemeInput.configuration(json.readTree("""
                 {"layout":"DEFAULT","font":"SERIF","primaryColor":"#000000",
