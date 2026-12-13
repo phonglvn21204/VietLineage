@@ -1,0 +1,25 @@
+{
+  "valid": true,
+  "baseCommit": "f9a7d1da55c4b4b8293ef332297968d4d7e168dc",
+  "testRetention": {
+    "baselineRun": "batch03-baseline-h2-02",
+    "finalRun": "batch03-full-h2-01",
+    "baselineTests": 5272,
+    "finalTests": 5432,
+    "retainedBaselineTests": 5272,
+    "removed": [],
+    "addedTests": 160,
+    "newMethodCount": 75,
+    "allAddedCasesMatchRequirementInventory": true
+  },
+  "originalTests": "Every baseline source file is byte-identical; see source-comparison.json",
+  "testBytecode": {
+    "focusedRun": "batch03-focused-01",
+    "fullRun": "batch03-full-h2-01",
+    "scope": "All test class relative paths and raw SHA-256",
+    "classCount": 515,
+    "identical": true,
+    "inventorySha256": "bc0bc0148ee66ffb413662bd0ec6f9f5bf3189c9bbafd10f2ffece03c29eaf37"
+  },
+  "validatorSha256": "35cd05a1a32a79ff373c510e71af8e2bdbd6713a8a946c4cb7941059da5c17f3"
+}

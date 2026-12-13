@@ -1,0 +1,518 @@
+{
+  "baseCommit": "f9a7d1da55c4b4b8293ef332297968d4d7e168dc",
+  "countBasis": "SOURCE_ONLY; runtime reconciliation required",
+  "classes": {
+    "DonationFinancialReadAndCorrectionIntegrationTest": {
+      "file": "src/test/java/com/company/project/module/donation/DonationFinancialReadAndCorrectionIntegrationTest.java",
+      "sourceSha256": "fac3763415f0b56f4c67a7f37bc721a3c8419bab2a7e530142ac1c673fbc942b",
+      "baselineMethods": 0,
+      "baselineInvocations": 0,
+      "newMethods": 13,
+      "newInvocations": 18,
+      "totalInvocations": 18,
+      "methods": {
+        "ownerCanInspectTheDonationButCannotReadAnotherDonorsTransferInstructions": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aLegacyDonorCannotObtainTransferInstructionsWithoutACampaign": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "decidedClaimsCannotIssueNewPaymentInstructions": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"SUCCESS\"",
+            "\"FAILED\""
+          ]
+        },
+        "enablingLinkedPaymentsDoesNotInventAnIntentForAnOlderManualClaim": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aChangedLinkedEnvironmentOrAccountCannotReuseTheOriginalInstructions": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"LIVE,synthetic-account\"",
+            "\"SANDBOX,replacement-account\""
+          ]
+        },
+        "expiredInstructionsStayPendingWithoutExtendingOrReplacingTheIntent": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "providerReceiptConsentMustIdentifyThePersistedTransactionAndExactBankTime": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"reference\"",
+            "\"time\""
+          ]
+        },
+        "disablingLinkedPaymentsDoesNotEraseTheProviderBasisOfAnExistingCampaignSummary": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "zeroOrIncreasedCorrectionNeedsOwnerAuthorityAndPreservesTheOriginalReceipt": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"0,FAILED\"",
+            "\"130,SUCCESS\""
+          ]
+        },
+        "changingPurposeRejectsEitherStaleCampaignVersionWithoutAllocatingMoney": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"source\"",
+            "\"target\""
+          ]
+        },
+        "choosingRefundForACancelledPurposeRecordsConsentWithoutTransferringOrReservingMoney": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "missingCampaignCannotCreateADonationJournalIntentOrCommand": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "ownerLedgerPaginatesBothDonorsWithoutReturningAnotherClansDonation": {
+          "expectedInvocations": 1,
+          "parameters": []
+        }
+      }
+    },
+    "DonationFinancialReplayBoundaryTest": {
+      "file": "src/test/java/com/company/project/module/donation/service/impl/DonationFinancialReplayBoundaryTest.java",
+      "sourceSha256": "94b46ca9c7482a5d5c1ff2eaa8cb26c7689261f29bc24a92f59a5ed05caa37e7",
+      "baselineMethods": 0,
+      "baselineInvocations": 0,
+      "newMethods": 2,
+      "newInvocations": 3,
+      "totalInvocations": 3,
+      "methods": {
+        "creationCommittedDuringTheCampaignWaitReplaysWithoutIssuingAnotherClaimOrIntent": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "reviewCommittedDuringTheDonationWaitReplaysOnlyWithCurrentOwnerAuthority": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "false",
+            "true"
+          ]
+        }
+      }
+    },
+    "FamilyRelationshipDecisionIntegrationTest": {
+      "file": "src/test/java/com/company/project/module/familytree/controller/FamilyRelationshipDecisionIntegrationTest.java",
+      "sourceSha256": "777b7ca3e248c5ba5b7edb7c1b7216e3b0574b582ce27904cf26a0bfdb1b3125",
+      "baselineMethods": 0,
+      "baselineInvocations": 0,
+      "newMethods": 14,
+      "newInvocations": 48,
+      "totalInvocations": 48,
+      "methods": {
+        "partnershipWarningsRespectSourceBoundsWithoutInventingExactDates": {
+          "expectedInvocations": 10,
+          "parameters": [
+            "Source provider partnershipPeriods: 10 explicit expansions; reconcile with Surefire XML"
+          ]
+        },
+        "canonicalEndpointPositionsStillIdentifyTheSharedPartner": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"0,1,1,2\"",
+            "\"1,2,0,1\"",
+            "\"0,2,1,2\""
+          ]
+        },
+        "unrelatedCouplesAndParentFactsDoNotProducePartnershipWarnings": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"DISJOINT_COUPLE\"",
+            "\"PARENT_SOURCE\""
+          ]
+        },
+        "unacceptedBiologicalSourceDoesNotCreateACounterpartOrBecomeReaderVisible": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"PROPOSED\"",
+            "\"DISPUTED\"",
+            "\"REJECTED\""
+          ]
+        },
+        "unusualParentAgeRequiresBothSourceBoundsAndRemainsAnOwnerWarning": {
+          "expectedInvocations": 6,
+          "parameters": [
+            "Source provider parentBirthBounds: 6 explicit expansions; reconcile with Surefire XML"
+          ]
+        },
+        "otherParentMustBeDistinctFromBothRecordedEndpoints": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"TREE,PARENT\"",
+            "\"TREE,CHILD\"",
+            "\"CLAN,PARENT\"",
+            "\"CLAN,CHILD\""
+          ]
+        },
+        "otherParentLookupCannotCrossTheAuthorizedScope": {
+          "expectedInvocations": 5,
+          "parameters": [
+            "\"TREE,MISSING\"",
+            "\"TREE,OTHER_TREE\"",
+            "\"TREE,FOREIGN_CLAN\"",
+            "\"CLAN,MISSING\"",
+            "\"CLAN,FOREIGN_CLAN\""
+          ]
+        },
+        "unknownOriginCannotCreateOrReplaceARelationship": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"TREE,CREATE\"",
+            "\"TREE,PATCH\"",
+            "\"CLAN,CREATE\"",
+            "\"CLAN,PATCH\""
+          ]
+        },
+        "acceptedPartnershipsWithOtherPeopleCannotAuthorizeTheRequestedParents": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"SPOUSE\"",
+            "\"PARTNER\""
+          ]
+        },
+        "anExistingOtherParentFactIsRetainedWithoutCreatingADuplicate": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anotherChildsParentFactDoesNotSuppressTheRequiredCounterpart": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "reverseCanonicalParentPairCreatesTheExactCounterpartInItsOwnTree": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"MOTHER,FATHER\"",
+            "\"UNSPECIFIED,UNSPECIFIED\""
+          ]
+        },
+        "automaticCounterpartFailureRollsBackThePrimaryFactAuditAndTreeChanges": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"PARENT_CONFLICT\"",
+            "\"PARENT_DATE_CONFLICT\"",
+            "\"MEMBER_ARCHIVED\""
+          ]
+        },
+        "aForeignClanFactCannotBeAddressedThroughAnAuthorizedClanRoute": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"GET\"",
+            "\"PATCH\""
+          ]
+        }
+      }
+    },
+    "GenealogyExcelDecisionIntegrationTest": {
+      "file": "src/test/java/com/company/project/module/familytree/controller/GenealogyExcelDecisionIntegrationTest.java",
+      "sourceSha256": "a3dfbf076ea917ffd89683e5d35ac9af892a00b81f7143ba97db36f6500acae4",
+      "baselineMethods": 0,
+      "baselineInvocations": 0,
+      "newMethods": 18,
+      "newInvocations": 32,
+      "totalInvocations": 32,
+      "methods": {
+        "unknownNamesRemainSeparateEvenWhenTheirPlaceholderMatchesAnExistingName": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "mixedUnknownAndNamedRowsUseOnlyKnownNamesForClanDuplicateChecks": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "equalFoldedNamesWithDifferentExactBirthDatesRemainDistinctWorkbookPeople": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "duplicateWorkbookKeysCannotOverwriteTheEarlierProfile": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "invalidProfileSemanticsRejectTheWholeAppendBeforeAnyMemberIsWritten": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"ALIVE_WITH_DEATH\"",
+            "\"DEATH_BEFORE_BIRTH\""
+          ]
+        },
+        "nonBiologicalParentImportsItsEpisodeWithoutInventingAPartner": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"ADOPTIVE\"",
+            "\"LEGAL\""
+          ]
+        },
+        "partnershipsAndNonBiologicalParentageRequireAnExplicitEpisode": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"SPOUSE\"",
+            "\"PARTNER\"",
+            "\"ADOPTIVE\"",
+            "\"LEGAL\""
+          ]
+        },
+        "episodesCannotBeAttachedToBiologicalOrSiblingFacts": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"BIOLOGICAL\"",
+            "\"SIBLING_ASSERTION\""
+          ]
+        },
+        "unconfirmedBiologicalParentRemainsUnconfirmedWithoutInventedFamilyEdges": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"PROPOSED\"",
+            "\"DISPUTED\"",
+            "\"REJECTED\""
+          ]
+        },
+        "unrelatedFactsCannotCompleteAnAcceptedBiologicalFamily": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"PROPOSED_SECOND_PARENT\"",
+            "\"ADOPTIVE_SECOND_PARENT\"",
+            "\"DIFFERENT_CHILD\"",
+            "\"UNRELATED_PARTNERSHIP\""
+          ]
+        },
+        "acceptedPartnerAndBothExplicitParentsWorkAlongsideUnrelatedPartnerships": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "siblingAssertionDefaultsToAcceptedAndNormalizesActualIdsWithoutChangingItsFacts": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "reversedSiblingRowsCannotCreateTheSameAssertionTwice": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "completedReceiptReplayRemainsBoundToItsOriginalActorAfterOwnershipTransfer": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "completedReceiptReplayRequiresTheOriginalPreviewVersion": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "memberProfileManagerCannotUseOwnerOnlyExcelOperations": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"template\"",
+            "\"export\"",
+            "\"preview\"",
+            "\"confirm\""
+          ]
+        },
+        "aNewClanDuplicateAfterPreviewBlocksConfirmationWithoutCreatingAReceipt": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "relationshipAuditFailureRollsBackFlushedMembersAliasesAndEdgesAndTheSameCommandCanRetry": {
+          "expectedInvocations": 1,
+          "parameters": []
+        }
+      }
+    },
+    "GenealogyExcelCapacityBoundaryTest": {
+      "file": "src/test/java/com/company/project/module/familytree/service/impl/GenealogyExcelCapacityBoundaryTest.java",
+      "sourceSha256": "b95a10c4fcb6be14cb2b8a66e1645175b1e01db5b8010bceff3481f709b712aa",
+      "baselineMethods": 0,
+      "baselineInvocations": 0,
+      "newMethods": 8,
+      "newInvocations": 13,
+      "totalInvocations": 13,
+      "methods": {
+        "exportRefusesAnOverLimitVisibleMemberCountBeforeReadingAnyRelationships": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "exportAtTheMemberLimitIncludesEveryVisibleProfileWithoutAccountOrAvatarFields": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "exportRefusesAnOverLimitRelationshipCountWithoutReturningAPartialWorkbook": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "exportAtTheRelationshipLimitPreservesAllExplicitEpisodes": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "moreThanFiveThousandPotentialMatchesRefusePreviewWithoutTryingAPartialDuplicateDecision": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "exactlyFiveThousandDifferentBirthMatchesPermitAReadOnlyPreview": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "invalidConfirmationShapeStopsBeforeAuthorityOrImportLookup": {
+          "expectedInvocations": 5,
+          "parameters": [
+            "Source provider invalidConfirmations: 5 explicit expansions; reconcile with Surefire XML"
+          ]
+        },
+        "nullOrOversizedConfirmationWorkbookStopsBeforeIdempotencyLookup": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "Source provider invalidWorkbooks: 2 explicit expansions; reconcile with Surefire XML"
+          ]
+        }
+      }
+    },
+    "ReportServiceDecisionBoundaryTest": {
+      "file": "src/test/java/com/company/project/module/moderation/service/impl/ReportServiceDecisionBoundaryTest.java",
+      "sourceSha256": "9fcd74f0732dafbf0e3b82d0432f2293eee9d2b3b46f3066146c9797284bd3e1",
+      "baselineMethods": 0,
+      "baselineInvocations": 0,
+      "newMethods": 20,
+      "newInvocations": 46,
+      "totalInvocations": 46,
+      "methods": {
+        "recognizedUniqueRaceReplaysTheWinnerInANewTransactionAndProjectsCurrentVisibility": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"uk_report_request\"",
+            "\"uk_report_open\""
+          ]
+        },
+        "recognizedUniqueRaceWithoutTheSameRequestCannotInventAReplay": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"uk_report_request\"",
+            "\"uk_report_open\""
+          ]
+        },
+        "aPrincipalRevokedAfterUniqueFailureCannotReplayOrReceiveTheWinningReceipt": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aUniqueRaceStillRejectsAWinningRequestBoundToDifferentContent": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aLostLiveReferenceIsUnavailableWithoutRetryingTheWriteOrAccounting": {
+          "expectedInvocations": 5,
+          "parameters": [
+            "\"fk_report_live_website\"",
+            "\"fk_report_live_post\"",
+            "\"fk_report_live_tree\"",
+            "\"fk_report_live_member\"",
+            "\"fk_report_live_relationship\""
+          ]
+        },
+        "anUnrecognizedDatabaseFailureIsPropagatedWithoutRecoveryOrWriteRetry": {
+          "expectedInvocations": 5,
+          "parameters": [
+            "\"23505,unrelated_unique\"",
+            "\"23503,fk_report_history_audit\"",
+            "\"23514,uk_report_open\"",
+            "\"40001,uk_report_request\"",
+            "\"08006,uk_report_open\""
+          ]
+        },
+        "replayDiscoveredAfterTargetResolutionSkipsNewIntakeAndAllCaseWrites": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "invalidCurrentFingerprintKeyStopsBeforeDigestAdmissionOrPersistence": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"\"",
+            "\"key with whitespace\"",
+            "\"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abc\"",
+            "null"
+          ]
+        },
+        "invalidPolicyDigestCannotCreateOrReplayAReport": {
+          "expectedInvocations": 6,
+          "parameters": [
+            "Source provider invalidDigests: 6 explicit expansions; reconcile with Surefire XML"
+          ]
+        },
+        "unsupportedStoredFingerprintVersionCannotBeReinterpretedUnderTheCurrentPolicy": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "2",
+            "null"
+          ]
+        },
+        "scrubbedContentStaysHiddenFromBothReadersEvenWhenTheLiveTargetRemainsReadable": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"reporter\"",
+            "\"reviewer\""
+          ]
+        },
+        "managedQueueRedactsUnavailableTargetAndReasonWhileRetainingSelectionMetadata": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"scrubbed\"",
+            "\"removed\""
+          ]
+        },
+        "scrubbedReportCannotExposeHistoryOrBeReviewedDespiteMatchingTargetAccess": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"history\"",
+            "\"start\"",
+            "\"conclude\""
+          ]
+        },
+        "reviewerRevocationBetweenPageSelectionAndHydrationPreventsQueuedContentFromEscaping": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "incompleteReviewHistoryCannotAuthorizeAConclusionOrRepairTheStoredReport": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "reviewLifecycleTimeNeverMovesBackwardsWhenStoredStateIsAheadOfTheClock": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"start\"",
+            "\"conclude\""
+          ]
+        },
+        "hibernateSerializationFailureRetriesOnlyMetadataWithFreshRepeatableReadAndAuthorization": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"own\"",
+            "\"managed\""
+          ]
+        },
+        "aDifferentFailureOnTheSecondMetadataReadIsPreservedAndNeverRetriedAgain": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"authorization\"",
+            "\"integrity\""
+          ]
+        },
+        "repeatedHibernateSerializationFailureStopsAfterTwoReadsWithSanitizedStoreError": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aHibernateConnectionFailureOnTheFirstPageReadIsNotTreatedAsSerialization": {
+          "expectedInvocations": 1,
+          "parameters": []
+        }
+      }
+    }
+  },
+  "newMethods": 75,
+  "newInvocations": 160,
+  "focusedExpectedInvocations": 160,
+  "fullH2ExpectedInvocations": 5432,
+  "validatorSha256": "35cd05a1a32a79ff373c510e71af8e2bdbd6713a8a946c4cb7941059da5c17f3"
+}

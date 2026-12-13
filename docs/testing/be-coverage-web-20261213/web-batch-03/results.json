@@ -1,0 +1,336 @@
+{
+  "baseCommit": "f9a7d1da55c4b4b8293ef332297968d4d7e168dc",
+  "branch": "codex/be-coverage-90-20261212",
+  "scope": "Six added BE test files and handoff/memory only",
+  "newMethods": 75,
+  "newTestInvocations": 160,
+  "baseline": {
+    "run": "batch03-baseline-h2-02",
+    "exitCode": 0,
+    "sourceUnchanged": true,
+    "durationSeconds": 659.143,
+    "buildDirectory": "/workspace/scratch/d03e63de22e3/runs/batch03-baseline-h2-02/build",
+    "command": [
+      "/workspace/scratch/d03e63de22e3/runtime/apache-maven-3.9.9/bin/mvn",
+      "-B",
+      "-ntp",
+      "-o",
+      "-s",
+      "/workspace/scratch/d03e63de22e3/runs/batch03-baseline-h2-02/settings.xml",
+      "-Dmaven.repo.local=/workspace/scratch/d03e63de22e3/runtime/m2",
+      "-Duser.timezone=UTC",
+      "-DexcludedGroups=postgres-concurrency",
+      "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+      "-Dvietlineage.coverage.check.skip=true",
+      "-Dvietlineage.build.directory=/workspace/scratch/d03e63de22e3/runs/batch03-baseline-h2-02/build",
+      "-Dvietlineage.test.reports=/workspace/scratch/d03e63de22e3/runs/batch03-baseline-h2-02/reports",
+      "-Dvietlineage.coverage.data=/workspace/scratch/d03e63de22e3/runs/batch03-baseline-h2-02/jacoco.exec",
+      "-Dvietlineage.coverage.report=/workspace/scratch/d03e63de22e3/runs/batch03-baseline-h2-02/jacoco",
+      "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/d03e63de22e3/runs/batch03-baseline-h2-02/tmp -javaagent:/workspace/scratch/d03e63de22e3/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+      "clean",
+      "install"
+    ],
+    "reports": 289,
+    "tests": 5272,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "coverage": {
+      "INSTRUCTION": {
+        "covered": 157074,
+        "missed": 19449
+      },
+      "BRANCH": {
+        "covered": 13247,
+        "missed": 3233
+      },
+      "LINE": {
+        "covered": 26118,
+        "missed": 2158
+      },
+      "COMPLEXITY": {
+        "covered": 13764,
+        "missed": 4614
+      },
+      "METHOD": {
+        "covered": 8271,
+        "missed": 1782
+      },
+      "CLASS": {
+        "covered": 1163,
+        "missed": 13
+      }
+    }
+  },
+  "focused": {
+    "run": "batch03-focused-01",
+    "exitCode": 0,
+    "sourceUnchanged": true,
+    "durationSeconds": 124.55,
+    "buildDirectory": "/workspace/scratch/d03e63de22e3/runs/batch03-focused-01/build",
+    "command": [
+      "/workspace/scratch/d03e63de22e3/runtime/apache-maven-3.9.9/bin/mvn",
+      "-B",
+      "-ntp",
+      "-o",
+      "-s",
+      "/workspace/scratch/d03e63de22e3/runs/batch03-focused-01/settings.xml",
+      "-Dmaven.repo.local=/workspace/scratch/d03e63de22e3/runtime/m2",
+      "-Duser.timezone=UTC",
+      "-DexcludedGroups=postgres-concurrency",
+      "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+      "-Dspring.test.context.cache.maxSize=8",
+      "-Dspring.datasource.hikari.minimum-idle=0",
+      "-Dvietlineage.coverage.check.skip=true",
+      "-Dvietlineage.build.directory=/workspace/scratch/d03e63de22e3/runs/batch03-focused-01/build",
+      "-Dvietlineage.test.reports=/workspace/scratch/d03e63de22e3/runs/batch03-focused-01/reports",
+      "-Dvietlineage.coverage.data=/workspace/scratch/d03e63de22e3/runs/batch03-focused-01/jacoco.exec",
+      "-Dvietlineage.coverage.report=/workspace/scratch/d03e63de22e3/runs/batch03-focused-01/jacoco",
+      "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/d03e63de22e3/runs/batch03-focused-01/tmp -javaagent:/workspace/scratch/d03e63de22e3/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+      "-Dtest=FamilyRelationshipDecisionIntegrationTest,GenealogyExcelDecisionIntegrationTest,GenealogyExcelCapacityBoundaryTest,DonationFinancialReadAndCorrectionIntegrationTest,DonationFinancialReplayBoundaryTest,ReportServiceDecisionBoundaryTest",
+      "clean",
+      "install"
+    ],
+    "reports": 6,
+    "tests": 160,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "coverage": {
+      "INSTRUCTION": {
+        "covered": 31255,
+        "missed": 145268
+      },
+      "BRANCH": {
+        "covered": 1537,
+        "missed": 14943
+      },
+      "LINE": {
+        "covered": 4564,
+        "missed": 23712
+      },
+      "COMPLEXITY": {
+        "covered": 2500,
+        "missed": 15878
+      },
+      "METHOD": {
+        "covered": 2124,
+        "missed": 7929
+      },
+      "CLASS": {
+        "covered": 618,
+        "missed": 558
+      }
+    }
+  },
+  "fullH2": {
+    "run": "batch03-full-h2-01",
+    "exitCode": 0,
+    "sourceUnchanged": true,
+    "durationSeconds": 714.558,
+    "buildDirectory": "/workspace/scratch/d03e63de22e3/runs/batch03-full-h2-01/build",
+    "command": [
+      "/workspace/scratch/d03e63de22e3/runtime/apache-maven-3.9.9/bin/mvn",
+      "-B",
+      "-ntp",
+      "-o",
+      "-s",
+      "/workspace/scratch/d03e63de22e3/runs/batch03-full-h2-01/settings.xml",
+      "-Dmaven.repo.local=/workspace/scratch/d03e63de22e3/runtime/m2",
+      "-Duser.timezone=UTC",
+      "-DexcludedGroups=postgres-concurrency",
+      "-Dspring.jpa.properties.hibernate.hbm2ddl.halt_on_error=true",
+      "-Dspring.test.context.cache.maxSize=8",
+      "-Dspring.datasource.hikari.minimum-idle=0",
+      "-Dvietlineage.coverage.check.skip=true",
+      "-Dvietlineage.build.directory=/workspace/scratch/d03e63de22e3/runs/batch03-full-h2-01/build",
+      "-Dvietlineage.test.reports=/workspace/scratch/d03e63de22e3/runs/batch03-full-h2-01/reports",
+      "-Dvietlineage.coverage.data=/workspace/scratch/d03e63de22e3/runs/batch03-full-h2-01/jacoco.exec",
+      "-Dvietlineage.coverage.report=/workspace/scratch/d03e63de22e3/runs/batch03-full-h2-01/jacoco",
+      "-DargLine=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:-UsePerfData -Duser.timezone=UTC -Djava.io.tmpdir=/workspace/scratch/d03e63de22e3/runs/batch03-full-h2-01/tmp -javaagent:/workspace/scratch/d03e63de22e3/runtime/m2/net/bytebuddy/byte-buddy-agent/1.14.13/byte-buddy-agent-1.14.13.jar",
+      "clean",
+      "install"
+    ],
+    "reports": 295,
+    "tests": 5432,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "coverage": {
+      "INSTRUCTION": {
+        "covered": 157436,
+        "missed": 19087
+      },
+      "BRANCH": {
+        "covered": 13354,
+        "missed": 3126
+      },
+      "LINE": {
+        "covered": 26171,
+        "missed": 2105
+      },
+      "COMPLEXITY": {
+        "covered": 13886,
+        "missed": 4492
+      },
+      "METHOD": {
+        "covered": 8297,
+        "missed": 1756
+      },
+      "CLASS": {
+        "covered": 1163,
+        "missed": 13
+      }
+    }
+  },
+  "fullCounters": {
+    "INSTRUCTION": {
+      "missed": 19087,
+      "covered": 157436,
+      "total": 176523,
+      "percent6": "89.187245",
+      "percent2": "89.19",
+      "atLeast90Percent": false
+    },
+    "BRANCH": {
+      "missed": 3126,
+      "covered": 13354,
+      "total": 16480,
+      "percent6": "81.031553",
+      "percent2": "81.03",
+      "atLeast90Percent": false
+    },
+    "LINE": {
+      "missed": 2105,
+      "covered": 26171,
+      "total": 28276,
+      "percent6": "92.555524",
+      "percent2": "92.56",
+      "atLeast90Percent": true
+    },
+    "COMPLEXITY": {
+      "missed": 4492,
+      "covered": 13886,
+      "total": 18378,
+      "percent6": "75.557732",
+      "percent2": "75.56",
+      "atLeast90Percent": false
+    },
+    "METHOD": {
+      "missed": 1756,
+      "covered": 8297,
+      "total": 10053,
+      "percent6": "82.532577",
+      "percent2": "82.53",
+      "atLeast90Percent": false
+    },
+    "CLASS": {
+      "missed": 13,
+      "covered": 1163,
+      "total": 1176,
+      "percent6": "98.894558",
+      "percent2": "98.89",
+      "atLeast90Percent": true
+    }
+  },
+  "baselineCounters": {
+    "INSTRUCTION": {
+      "missed": 19449,
+      "covered": 157074,
+      "total": 176523,
+      "percent6": "88.982172",
+      "percent2": "88.98",
+      "atLeast90Percent": false
+    },
+    "BRANCH": {
+      "missed": 3233,
+      "covered": 13247,
+      "total": 16480,
+      "percent6": "80.382282",
+      "percent2": "80.38",
+      "atLeast90Percent": false
+    },
+    "LINE": {
+      "missed": 2158,
+      "covered": 26118,
+      "total": 28276,
+      "percent6": "92.368086",
+      "percent2": "92.37",
+      "atLeast90Percent": true
+    },
+    "COMPLEXITY": {
+      "missed": 4614,
+      "covered": 13764,
+      "total": 18378,
+      "percent6": "74.893895",
+      "percent2": "74.89",
+      "atLeast90Percent": false
+    },
+    "METHOD": {
+      "missed": 1782,
+      "covered": 8271,
+      "total": 10053,
+      "percent6": "82.273948",
+      "percent2": "82.27",
+      "atLeast90Percent": false
+    },
+    "CLASS": {
+      "missed": 13,
+      "covered": 1163,
+      "total": 1176,
+      "percent6": "98.894558",
+      "percent2": "98.89",
+      "atLeast90Percent": true
+    }
+  },
+  "branch90Required": 14832,
+  "additionalCoveredBranchesRequired": 1478,
+  "coverageGate": "NOT_RUN",
+  "coverage90ObjectiveMet": false,
+  "nativeGroupsThisBatch": "NOT_RUN",
+  "userReportedInputVerification": {
+    "H2": 5272,
+    "pgFinance": 69,
+    "LINEpercentRounded": 92.38,
+    "BRANCHpercentRounded": 80.41,
+    "attribution": "User/AI local at input commit; not reproduced native execution in this batch"
+  },
+  "attempts": {
+    "batch03-baseline-h2-01": {
+      "exitCode": 1,
+      "tests": 0,
+      "reports": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "durationSeconds": 4.597
+    },
+    "batch03-baseline-h2-02": {
+      "exitCode": 0,
+      "tests": 5272,
+      "reports": 289,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "durationSeconds": 659.143
+    },
+    "batch03-focused-01": {
+      "exitCode": 0,
+      "tests": 160,
+      "reports": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "durationSeconds": 124.55
+    },
+    "batch03-full-h2-01": {
+      "exitCode": 0,
+      "tests": 5432,
+      "reports": 295,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "durationSeconds": 714.558
+    }
+  }
+}

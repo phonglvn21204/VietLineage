@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent-run-validation",
+  "run": "batch03-baseline-h2-01",
+  "validatorSha256": "4bb169c91b6c891218b6cb5b2a7d47568bce043b451153c8fe8bf1c33f0773b9",
+  "valid": false,
+  "scope": "H2 measurement evidence; native execution and coverage gate are reported separately",
+  "checks": {
+    "sourceUnchanged": true,
+    "mavenSuccess": false,
+    "freshCleanInstall": true,
+    "surefireCounts": true,
+    "allTestsPass": false,
+    "expectedTestCount": false,
+    "noRetryOrFlaky": true,
+    "noBytecodeMismatchWarning": true,
+    "jacocoEvidenceValid": false,
+    "productionClassCount": false
+  },
+  "source": {
+    "beforeCount": 1728,
+    "afterCount": 1728,
+    "identicalCount": 1728,
+    "changed": [],
+    "added": [],
+    "removed": [],
+    "equal": true,
+    "beforeInventorySha256": "cad8f8ca28de4c0bac2fb891f890d493fb7d5a2fad178bdcd349e84f543d5d88",
+    "afterInventorySha256": "cad8f8ca28de4c0bac2fb891f890d493fb7d5a2fad178bdcd349e84f543d5d88",
+    "launcherRecordedUnchanged": true
+  },
+  "exitCode": 1,
+  "durationSeconds": 4.597,
+  "buildLog": {
+    "buildSuccessMarkers": 0,
+    "buildFailureMarkers": 1,
+    "jacocoBytecodeMismatchWarning": false,
+    "logSha256": "bd9f534a46ee7baf0c2a30b65ba7d0088c93293fe0c47cdc25be1505e5b84ada",
+    "cleanInstallRequested": true,
+    "freshBuildDirectory": true,
+    "coverageCheckSkipRequested": true,
+    "coverageGateStatus": "NOT_RUN",
+    "postgresConcurrencyExcluded": true
+  },
+  "artifactSha256": {
+    "command.json": "5ebf1faf91d29da5bf2fec132c643e9143b973015c94fba8f62890cc87e973d6",
+    "summary.json": "5d02be1d22cf31b931387e43e58507ee506d9487b22a0897adf84e1d9157aaa9",
+    "source-files.json": "b4126069ef6bbfa6005c8728f207e1a6aafd758163e2c60d92c24b1fa86f9273"
+  },
+  "tests": {
+    "tests": 0,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "reportCount": 0,
+    "uniqueInvocationCount": 0,
+    "duplicateInvocationCount": 0,
+    "duplicateSuiteCount": 0,
+    "contradictoryOutcomes": 0,
+    "suiteCounterMismatches": 0,
+    "retryOrFlakyElements": 0,
+    "reportInventorySha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "invocationInventorySha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "perClass": [],
+    "reports": [],
+    "diagnosticFiles": [],
+    "unexpectedXmlFiles": [],
+    "internallyConsistent": true,
+    "summaryCountersMatch": true,
+    "summaryReportCountMatches": true,
+    "expectedTests": 5272,
+    "expectedCountMatches": false
+  },
+  "coverage": {
+    "available": false,
+    "diagnostic": "MISSING_JACOCO_XML"
+  },
+  "productionClasses": {
+    "count": 0,
+    "expectedCount": 1410
+  }
+}
