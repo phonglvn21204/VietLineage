@@ -1,0 +1,1519 @@
+{
+  "baseline": "batch03-baseline-h2-02",
+  "final": "batch03-full-h2-01",
+  "reportMetrics": {
+    "INSTRUCTION": {
+      "coveredDelta": 362,
+      "denominatorUnchanged": true
+    },
+    "BRANCH": {
+      "coveredDelta": 107,
+      "denominatorUnchanged": true
+    },
+    "LINE": {
+      "coveredDelta": 53,
+      "denominatorUnchanged": true
+    },
+    "COMPLEXITY": {
+      "coveredDelta": 122,
+      "denominatorUnchanged": true
+    },
+    "METHOD": {
+      "coveredDelta": 26,
+      "denominatorUnchanged": true
+    },
+    "CLASS": {
+      "coveredDelta": 0,
+      "denominatorUnchanged": true
+    }
+  },
+  "classInventoryUnchanged": true,
+  "priorityClasses": {
+    "com/company/project/module/familytree/service/impl/FamilyRelationshipServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 1236,
+          "missed": 80,
+          "total": 1316,
+          "percent": 93.920973
+        },
+        "BRANCH": {
+          "covered": 113,
+          "missed": 35,
+          "total": 148,
+          "percent": 76.351351
+        },
+        "LINE": {
+          "covered": 252,
+          "missed": 6,
+          "total": 258,
+          "percent": 97.674419
+        },
+        "COMPLEXITY": {
+          "covered": 78,
+          "missed": 32,
+          "total": 110,
+          "percent": 70.909091
+        },
+        "METHOD": {
+          "covered": 32,
+          "missed": 4,
+          "total": 36,
+          "percent": 88.888889
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 1308,
+          "missed": 8,
+          "total": 1316,
+          "percent": 99.392097
+        },
+        "BRANCH": {
+          "covered": 144,
+          "missed": 4,
+          "total": 148,
+          "percent": 97.297297
+        },
+        "LINE": {
+          "covered": 258,
+          "missed": 0,
+          "total": 258,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 105,
+          "missed": 5,
+          "total": 110,
+          "percent": 95.454545
+        },
+        "METHOD": {
+          "covered": 35,
+          "missed": 1,
+          "total": 36,
+          "percent": 97.222222
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 72,
+        "BRANCH": 31,
+        "LINE": 6,
+        "COMPLEXITY": 27,
+        "METHOD": 3,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/familytree/service/impl/GenealogyExcelServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 1350,
+          "missed": 57,
+          "total": 1407,
+          "percent": 95.948827
+        },
+        "BRANCH": {
+          "covered": 117,
+          "missed": 33,
+          "total": 150,
+          "percent": 78.0
+        },
+        "LINE": {
+          "covered": 196,
+          "missed": 6,
+          "total": 202,
+          "percent": 97.029703
+        },
+        "COMPLEXITY": {
+          "covered": 65,
+          "missed": 33,
+          "total": 98,
+          "percent": 66.326531
+        },
+        "METHOD": {
+          "covered": 23,
+          "missed": 0,
+          "total": 23,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 1401,
+          "missed": 6,
+          "total": 1407,
+          "percent": 99.573561
+        },
+        "BRANCH": {
+          "covered": 148,
+          "missed": 2,
+          "total": 150,
+          "percent": 98.666667
+        },
+        "LINE": {
+          "covered": 200,
+          "missed": 2,
+          "total": 202,
+          "percent": 99.009901
+        },
+        "COMPLEXITY": {
+          "covered": 96,
+          "missed": 2,
+          "total": 98,
+          "percent": 97.959184
+        },
+        "METHOD": {
+          "covered": 23,
+          "missed": 0,
+          "total": 23,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 51,
+        "BRANCH": 31,
+        "LINE": 4,
+        "COMPLEXITY": 31,
+        "METHOD": 0,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/donation/service/impl/DonationFinancialServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 2044,
+          "missed": 70,
+          "total": 2114,
+          "percent": 96.688742
+        },
+        "BRANCH": {
+          "covered": 162,
+          "missed": 29,
+          "total": 191,
+          "percent": 84.816754
+        },
+        "LINE": {
+          "covered": 324,
+          "missed": 18,
+          "total": 342,
+          "percent": 94.736842
+        },
+        "COMPLEXITY": {
+          "covered": 100,
+          "missed": 29,
+          "total": 129,
+          "percent": 77.51938
+        },
+        "METHOD": {
+          "covered": 29,
+          "missed": 1,
+          "total": 30,
+          "percent": 96.666667
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 2102,
+          "missed": 12,
+          "total": 2114,
+          "percent": 99.432356
+        },
+        "BRANCH": {
+          "covered": 179,
+          "missed": 12,
+          "total": 191,
+          "percent": 93.717277
+        },
+        "LINE": {
+          "covered": 338,
+          "missed": 4,
+          "total": 342,
+          "percent": 98.830409
+        },
+        "COMPLEXITY": {
+          "covered": 117,
+          "missed": 12,
+          "total": 129,
+          "percent": 90.697674
+        },
+        "METHOD": {
+          "covered": 30,
+          "missed": 0,
+          "total": 30,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 58,
+        "BRANCH": 17,
+        "LINE": 14,
+        "COMPLEXITY": 17,
+        "METHOD": 1,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/moderation/service/impl/ReportServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 1734,
+          "missed": 72,
+          "total": 1806,
+          "percent": 96.013289
+        },
+        "BRANCH": {
+          "covered": 181,
+          "missed": 29,
+          "total": 210,
+          "percent": 86.190476
+        },
+        "LINE": {
+          "covered": 278,
+          "missed": 14,
+          "total": 292,
+          "percent": 95.205479
+        },
+        "COMPLEXITY": {
+          "covered": 127,
+          "missed": 29,
+          "total": 156,
+          "percent": 81.410256
+        },
+        "METHOD": {
+          "covered": 48,
+          "missed": 2,
+          "total": 50,
+          "percent": 96.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 1801,
+          "missed": 5,
+          "total": 1806,
+          "percent": 99.723145
+        },
+        "BRANCH": {
+          "covered": 203,
+          "missed": 7,
+          "total": 210,
+          "percent": 96.666667
+        },
+        "LINE": {
+          "covered": 291,
+          "missed": 1,
+          "total": 292,
+          "percent": 99.657534
+        },
+        "COMPLEXITY": {
+          "covered": 149,
+          "missed": 7,
+          "total": 156,
+          "percent": 95.512821
+        },
+        "METHOD": {
+          "covered": 50,
+          "missed": 0,
+          "total": 50,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 67,
+        "BRANCH": 22,
+        "LINE": 13,
+        "COMPLEXITY": 22,
+        "METHOD": 2,
+        "CLASS": 0
+      }
+    }
+  },
+  "changedClasses": {
+    "com/company/project/module/donation/entity/DonationCommand$DonationCommandBuilder": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 51,
+          "missed": 24,
+          "total": 75,
+          "percent": 68.0
+        },
+        "LINE": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 8,
+          "missed": 2,
+          "total": 10,
+          "percent": 80.0
+        },
+        "METHOD": {
+          "covered": 8,
+          "missed": 2,
+          "total": 10,
+          "percent": 80.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 56,
+          "missed": 19,
+          "total": 75,
+          "percent": 74.666667
+        },
+        "LINE": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 9,
+          "missed": 1,
+          "total": 10,
+          "percent": 90.0
+        },
+        "METHOD": {
+          "covered": 9,
+          "missed": 1,
+          "total": 10,
+          "percent": 90.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 5,
+        "LINE": 0,
+        "COMPLEXITY": 1,
+        "METHOD": 1,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/moderation/service/impl/ReportServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 1734,
+          "missed": 72,
+          "total": 1806,
+          "percent": 96.013289
+        },
+        "BRANCH": {
+          "covered": 181,
+          "missed": 29,
+          "total": 210,
+          "percent": 86.190476
+        },
+        "LINE": {
+          "covered": 278,
+          "missed": 14,
+          "total": 292,
+          "percent": 95.205479
+        },
+        "COMPLEXITY": {
+          "covered": 127,
+          "missed": 29,
+          "total": 156,
+          "percent": 81.410256
+        },
+        "METHOD": {
+          "covered": 48,
+          "missed": 2,
+          "total": 50,
+          "percent": 96.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 1801,
+          "missed": 5,
+          "total": 1806,
+          "percent": 99.723145
+        },
+        "BRANCH": {
+          "covered": 203,
+          "missed": 7,
+          "total": 210,
+          "percent": 96.666667
+        },
+        "LINE": {
+          "covered": 291,
+          "missed": 1,
+          "total": 292,
+          "percent": 99.657534
+        },
+        "COMPLEXITY": {
+          "covered": 149,
+          "missed": 7,
+          "total": 156,
+          "percent": 95.512821
+        },
+        "METHOD": {
+          "covered": 50,
+          "missed": 0,
+          "total": 50,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 67,
+        "BRANCH": 22,
+        "LINE": 13,
+        "COMPLEXITY": 22,
+        "METHOD": 2,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/familytree/validator/RelationshipRequestValidator": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 91,
+          "missed": 30,
+          "total": 121,
+          "percent": 75.206612
+        },
+        "BRANCH": {
+          "covered": 22,
+          "missed": 14,
+          "total": 36,
+          "percent": 61.111111
+        },
+        "LINE": {
+          "covered": 26,
+          "missed": 6,
+          "total": 32,
+          "percent": 81.25
+        },
+        "COMPLEXITY": {
+          "covered": 12,
+          "missed": 14,
+          "total": 26,
+          "percent": 46.153846
+        },
+        "METHOD": {
+          "covered": 8,
+          "missed": 0,
+          "total": 8,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 96,
+          "missed": 25,
+          "total": 121,
+          "percent": 79.338843
+        },
+        "BRANCH": {
+          "covered": 24,
+          "missed": 12,
+          "total": 36,
+          "percent": 66.666667
+        },
+        "LINE": {
+          "covered": 27,
+          "missed": 5,
+          "total": 32,
+          "percent": 84.375
+        },
+        "COMPLEXITY": {
+          "covered": 14,
+          "missed": 12,
+          "total": 26,
+          "percent": 53.846154
+        },
+        "METHOD": {
+          "covered": 8,
+          "missed": 0,
+          "total": 8,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 5,
+        "BRANCH": 2,
+        "LINE": 1,
+        "COMPLEXITY": 2,
+        "METHOD": 0,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/moderation/entity/Report": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 220,
+          "missed": 105,
+          "total": 325,
+          "percent": 67.692308
+        },
+        "LINE": {
+          "covered": 28,
+          "missed": 7,
+          "total": 35,
+          "percent": 80.0
+        },
+        "COMPLEXITY": {
+          "covered": 38,
+          "missed": 28,
+          "total": 66,
+          "percent": 57.575758
+        },
+        "METHOD": {
+          "covered": 38,
+          "missed": 28,
+          "total": 66,
+          "percent": 57.575758
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 258,
+          "missed": 67,
+          "total": 325,
+          "percent": 79.384615
+        },
+        "LINE": {
+          "covered": 34,
+          "missed": 1,
+          "total": 35,
+          "percent": 97.142857
+        },
+        "COMPLEXITY": {
+          "covered": 49,
+          "missed": 17,
+          "total": 66,
+          "percent": 74.242424
+        },
+        "METHOD": {
+          "covered": 49,
+          "missed": 17,
+          "total": 66,
+          "percent": 74.242424
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 38,
+        "LINE": 6,
+        "COMPLEXITY": 11,
+        "METHOD": 11,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/moderation/entity/ReportHistory": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 162,
+          "missed": 103,
+          "total": 265,
+          "percent": 61.132075
+        },
+        "LINE": {
+          "covered": 20,
+          "missed": 9,
+          "total": 29,
+          "percent": 68.965517
+        },
+        "COMPLEXITY": {
+          "covered": 26,
+          "missed": 28,
+          "total": 54,
+          "percent": 48.148148
+        },
+        "METHOD": {
+          "covered": 26,
+          "missed": 28,
+          "total": 54,
+          "percent": 48.148148
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 168,
+          "missed": 97,
+          "total": 265,
+          "percent": 63.396226
+        },
+        "LINE": {
+          "covered": 22,
+          "missed": 7,
+          "total": 29,
+          "percent": 75.862069
+        },
+        "COMPLEXITY": {
+          "covered": 28,
+          "missed": 26,
+          "total": 54,
+          "percent": 51.851852
+        },
+        "METHOD": {
+          "covered": 28,
+          "missed": 26,
+          "total": 54,
+          "percent": 51.851852
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 6,
+        "LINE": 2,
+        "COMPLEXITY": 2,
+        "METHOD": 2,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/moderation/entity/ReportHistory$ReportHistoryBuilder": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 152,
+          "missed": 103,
+          "total": 255,
+          "percent": 59.607843
+        },
+        "BRANCH": {
+          "covered": 2,
+          "missed": 0,
+          "total": 2,
+          "percent": 100.0
+        },
+        "LINE": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 20,
+          "missed": 9,
+          "total": 29,
+          "percent": 68.965517
+        },
+        "METHOD": {
+          "covered": 19,
+          "missed": 9,
+          "total": 28,
+          "percent": 67.857143
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 162,
+          "missed": 93,
+          "total": 255,
+          "percent": 63.529412
+        },
+        "BRANCH": {
+          "covered": 2,
+          "missed": 0,
+          "total": 2,
+          "percent": 100.0
+        },
+        "LINE": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 22,
+          "missed": 7,
+          "total": 29,
+          "percent": 75.862069
+        },
+        "METHOD": {
+          "covered": 21,
+          "missed": 7,
+          "total": 28,
+          "percent": 75.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 10,
+        "BRANCH": 0,
+        "LINE": 0,
+        "COMPLEXITY": 2,
+        "METHOD": 2,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/donation/service/impl/DonationFinancialServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 2044,
+          "missed": 70,
+          "total": 2114,
+          "percent": 96.688742
+        },
+        "BRANCH": {
+          "covered": 162,
+          "missed": 29,
+          "total": 191,
+          "percent": 84.816754
+        },
+        "LINE": {
+          "covered": 324,
+          "missed": 18,
+          "total": 342,
+          "percent": 94.736842
+        },
+        "COMPLEXITY": {
+          "covered": 100,
+          "missed": 29,
+          "total": 129,
+          "percent": 77.51938
+        },
+        "METHOD": {
+          "covered": 29,
+          "missed": 1,
+          "total": 30,
+          "percent": 96.666667
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 2102,
+          "missed": 12,
+          "total": 2114,
+          "percent": 99.432356
+        },
+        "BRANCH": {
+          "covered": 179,
+          "missed": 12,
+          "total": 191,
+          "percent": 93.717277
+        },
+        "LINE": {
+          "covered": 338,
+          "missed": 4,
+          "total": 342,
+          "percent": 98.830409
+        },
+        "COMPLEXITY": {
+          "covered": 117,
+          "missed": 12,
+          "total": 129,
+          "percent": 90.697674
+        },
+        "METHOD": {
+          "covered": 30,
+          "missed": 0,
+          "total": 30,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 58,
+        "BRANCH": 17,
+        "LINE": 14,
+        "COMPLEXITY": 17,
+        "METHOD": 1,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/familytree/service/impl/FamilyRelationshipServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 1236,
+          "missed": 80,
+          "total": 1316,
+          "percent": 93.920973
+        },
+        "BRANCH": {
+          "covered": 113,
+          "missed": 35,
+          "total": 148,
+          "percent": 76.351351
+        },
+        "LINE": {
+          "covered": 252,
+          "missed": 6,
+          "total": 258,
+          "percent": 97.674419
+        },
+        "COMPLEXITY": {
+          "covered": 78,
+          "missed": 32,
+          "total": 110,
+          "percent": 70.909091
+        },
+        "METHOD": {
+          "covered": 32,
+          "missed": 4,
+          "total": 36,
+          "percent": 88.888889
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 1308,
+          "missed": 8,
+          "total": 1316,
+          "percent": 99.392097
+        },
+        "BRANCH": {
+          "covered": 144,
+          "missed": 4,
+          "total": 148,
+          "percent": 97.297297
+        },
+        "LINE": {
+          "covered": 258,
+          "missed": 0,
+          "total": 258,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 105,
+          "missed": 5,
+          "total": 110,
+          "percent": 95.454545
+        },
+        "METHOD": {
+          "covered": 35,
+          "missed": 1,
+          "total": 36,
+          "percent": 97.222222
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 72,
+        "BRANCH": 31,
+        "LINE": 6,
+        "COMPLEXITY": 27,
+        "METHOD": 3,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/familytree/service/impl/GenealogyExcelServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 1350,
+          "missed": 57,
+          "total": 1407,
+          "percent": 95.948827
+        },
+        "BRANCH": {
+          "covered": 117,
+          "missed": 33,
+          "total": 150,
+          "percent": 78.0
+        },
+        "LINE": {
+          "covered": 196,
+          "missed": 6,
+          "total": 202,
+          "percent": 97.029703
+        },
+        "COMPLEXITY": {
+          "covered": 65,
+          "missed": 33,
+          "total": 98,
+          "percent": 66.326531
+        },
+        "METHOD": {
+          "covered": 23,
+          "missed": 0,
+          "total": 23,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 1401,
+          "missed": 6,
+          "total": 1407,
+          "percent": 99.573561
+        },
+        "BRANCH": {
+          "covered": 148,
+          "missed": 2,
+          "total": 150,
+          "percent": 98.666667
+        },
+        "LINE": {
+          "covered": 200,
+          "missed": 2,
+          "total": 202,
+          "percent": 99.009901
+        },
+        "COMPLEXITY": {
+          "covered": 96,
+          "missed": 2,
+          "total": 98,
+          "percent": 97.959184
+        },
+        "METHOD": {
+          "covered": 23,
+          "missed": 0,
+          "total": 23,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 51,
+        "BRANCH": 31,
+        "LINE": 4,
+        "COMPLEXITY": 31,
+        "METHOD": 0,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/familytree/service/impl/FamilyRelationshipInvariantServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 524,
+          "missed": 50,
+          "total": 574,
+          "percent": 91.289199
+        },
+        "BRANCH": {
+          "covered": 99,
+          "missed": 17,
+          "total": 116,
+          "percent": 85.344828
+        },
+        "LINE": {
+          "covered": 125,
+          "missed": 11,
+          "total": 136,
+          "percent": 91.911765
+        },
+        "COMPLEXITY": {
+          "covered": 53,
+          "missed": 17,
+          "total": 70,
+          "percent": 75.714286
+        },
+        "METHOD": {
+          "covered": 12,
+          "missed": 0,
+          "total": 12,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 524,
+          "missed": 50,
+          "total": 574,
+          "percent": 91.289199
+        },
+        "BRANCH": {
+          "covered": 101,
+          "missed": 15,
+          "total": 116,
+          "percent": 87.068966
+        },
+        "LINE": {
+          "covered": 125,
+          "missed": 11,
+          "total": 136,
+          "percent": 91.911765
+        },
+        "COMPLEXITY": {
+          "covered": 55,
+          "missed": 15,
+          "total": 70,
+          "percent": 78.571429
+        },
+        "METHOD": {
+          "covered": 12,
+          "missed": 0,
+          "total": 12,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 0,
+        "BRANCH": 2,
+        "LINE": 0,
+        "COMPLEXITY": 2,
+        "METHOD": 0,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/familytree/entity/GenealogyExcelImport": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 79,
+          "missed": 71,
+          "total": 150,
+          "percent": 52.666667
+        },
+        "LINE": {
+          "covered": 12,
+          "missed": 6,
+          "total": 18,
+          "percent": 66.666667
+        },
+        "COMPLEXITY": {
+          "covered": 12,
+          "missed": 19,
+          "total": 31,
+          "percent": 38.709677
+        },
+        "METHOD": {
+          "covered": 12,
+          "missed": 19,
+          "total": 31,
+          "percent": 38.709677
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 82,
+          "missed": 68,
+          "total": 150,
+          "percent": 54.666667
+        },
+        "LINE": {
+          "covered": 13,
+          "missed": 5,
+          "total": 18,
+          "percent": 72.222222
+        },
+        "COMPLEXITY": {
+          "covered": 13,
+          "missed": 18,
+          "total": 31,
+          "percent": 41.935484
+        },
+        "METHOD": {
+          "covered": 13,
+          "missed": 18,
+          "total": 31,
+          "percent": 41.935484
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 3,
+        "LINE": 1,
+        "COMPLEXITY": 1,
+        "METHOD": 1,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/donation/controller/DonationFinancialController": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 383,
+          "missed": 10,
+          "total": 393,
+          "percent": 97.455471
+        },
+        "LINE": {
+          "covered": 48,
+          "missed": 1,
+          "total": 49,
+          "percent": 97.959184
+        },
+        "COMPLEXITY": {
+          "covered": 21,
+          "missed": 1,
+          "total": 22,
+          "percent": 95.454545
+        },
+        "METHOD": {
+          "covered": 21,
+          "missed": 1,
+          "total": 22,
+          "percent": 95.454545
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 393,
+          "missed": 0,
+          "total": 393,
+          "percent": 100.0
+        },
+        "LINE": {
+          "covered": 49,
+          "missed": 0,
+          "total": 49,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 22,
+          "missed": 0,
+          "total": 22,
+          "percent": 100.0
+        },
+        "METHOD": {
+          "covered": 22,
+          "missed": 0,
+          "total": 22,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 10,
+        "LINE": 1,
+        "COMPLEXITY": 1,
+        "METHOD": 1,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/auth/service/impl/AuthServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 1506,
+          "missed": 68,
+          "total": 1574,
+          "percent": 95.679797
+        },
+        "BRANCH": {
+          "covered": 120,
+          "missed": 20,
+          "total": 140,
+          "percent": 85.714286
+        },
+        "LINE": {
+          "covered": 344,
+          "missed": 11,
+          "total": 355,
+          "percent": 96.901408
+        },
+        "COMPLEXITY": {
+          "covered": 92,
+          "missed": 23,
+          "total": 115,
+          "percent": 80.0
+        },
+        "METHOD": {
+          "covered": 42,
+          "missed": 3,
+          "total": 45,
+          "percent": 93.333333
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 1507,
+          "missed": 67,
+          "total": 1574,
+          "percent": 95.743329
+        },
+        "BRANCH": {
+          "covered": 121,
+          "missed": 19,
+          "total": 140,
+          "percent": 86.428571
+        },
+        "LINE": {
+          "covered": 344,
+          "missed": 11,
+          "total": 355,
+          "percent": 96.901408
+        },
+        "COMPLEXITY": {
+          "covered": 93,
+          "missed": 22,
+          "total": 115,
+          "percent": 80.869565
+        },
+        "METHOD": {
+          "covered": 42,
+          "missed": 3,
+          "total": 45,
+          "percent": 93.333333
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 1,
+        "BRANCH": 1,
+        "LINE": 0,
+        "COMPLEXITY": 1,
+        "METHOD": 0,
+        "CLASS": 0
+      }
+    },
+    "com/company/project/module/subscription/service/impl/SubscriptionSePayServiceImpl": {
+      "before": {
+        "INSTRUCTION": {
+          "covered": 542,
+          "missed": 61,
+          "total": 603,
+          "percent": 89.883914
+        },
+        "BRANCH": {
+          "covered": 54,
+          "missed": 18,
+          "total": 72,
+          "percent": 75.0
+        },
+        "LINE": {
+          "covered": 103,
+          "missed": 16,
+          "total": 119,
+          "percent": 86.554622
+        },
+        "COMPLEXITY": {
+          "covered": 33,
+          "missed": 18,
+          "total": 51,
+          "percent": 64.705882
+        },
+        "METHOD": {
+          "covered": 13,
+          "missed": 2,
+          "total": 15,
+          "percent": 86.666667
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "after": {
+        "INSTRUCTION": {
+          "covered": 578,
+          "missed": 25,
+          "total": 603,
+          "percent": 95.854063
+        },
+        "BRANCH": {
+          "covered": 55,
+          "missed": 17,
+          "total": 72,
+          "percent": 76.388889
+        },
+        "LINE": {
+          "covered": 108,
+          "missed": 11,
+          "total": 119,
+          "percent": 90.756303
+        },
+        "COMPLEXITY": {
+          "covered": 35,
+          "missed": 16,
+          "total": 51,
+          "percent": 68.627451
+        },
+        "METHOD": {
+          "covered": 15,
+          "missed": 0,
+          "total": 15,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        }
+      },
+      "coveredDelta": {
+        "INSTRUCTION": 36,
+        "BRANCH": 1,
+        "LINE": 5,
+        "COMPLEXITY": 2,
+        "METHOD": 2,
+        "CLASS": 0
+      }
+    }
+  },
+  "attribution": "Observed run-to-run counters. Runtime order/context controls may vary paths outside targeted tests; do not attribute unrelated changes solely to this batch."
+}

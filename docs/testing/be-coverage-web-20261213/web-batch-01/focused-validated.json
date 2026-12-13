@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "kind": "maven-run-evidence",
+  "run": "focused-02",
+  "validatorSha256": "dee7fd26dea40bb96ecffa330f6fc7ca1baaf2c85f09dc30758270dec4836a85",
+  "scope": "Independent validation of declared run evidence; coverage acceptance is reported separately",
+  "valid": true,
+  "checks": {
+    "zeroMavenExit": true,
+    "recordedSourceUnchanged": true,
+    "currentSourceUnchanged": true,
+    "buildLogValid": true,
+    "testsValid": true,
+    "coverageEvidenceValid": true,
+    "productionBytecodeValidWhenRequested": true,
+    "coverageCounters90IfRequired": true,
+    "coverageGateRunIfRequired": true,
+    "coverageGatePassedIfRequired": true
+  },
+  "paths": {
+    "verified": true,
+    "runDirectory": "/workspace/scratch/046cde76478e/runs/focused-02",
+    "buildDirectory": "/workspace/scratch/046cde76478e/runs/focused-01/build",
+    "reusedBuildDirectory": true,
+    "reportDirectory": "/workspace/scratch/046cde76478e/runs/focused-02/reports",
+    "jacocoXml": "/workspace/scratch/046cde76478e/runs/focused-02/jacoco/jacoco.xml",
+    "jacocoExec": "/workspace/scratch/046cde76478e/runs/focused-02/jacoco.exec"
+  },
+  "coverageGateRun": false,
+  "coverageGatePassed": false,
+  "baselineMeasurement": true,
+  "exitCode": 0,
+  "source": {
+    "scope": [
+      "pom.xml",
+      "src/**"
+    ],
+    "recordedFileCount": 1726,
+    "currentFileCount": 1726,
+    "recordedInventorySha256": "37f749ef23ef9bc4ca32bd0a133c8459d52a2e005eee64f51ddd4acd5ec11a25",
+    "currentInventorySha256": "37f749ef23ef9bc4ca32bd0a133c8459d52a2e005eee64f51ddd4acd5ec11a25",
+    "unchanged": true,
+    "changed": [],
+    "added": [],
+    "removed": []
+  },
+  "buildLog": {
+    "buildSuccessMarkers": 1,
+    "buildFailureMarkers": 0,
+    "jacocoClassMismatchWarning": false,
+    "jacocoExecutionSkipped": true,
+    "unexpectedJacocoExecutionSkipped": false,
+    "authorizedCheckSkipCount": 1,
+    "coverageGateRun": false,
+    "coverageGatePassed": false,
+    "baselineMeasurement": true,
+    "sha256": "74532d3cffaa94dd21b96551d0b3e69fc2149bbbe2e6892c18399c442110c28d",
+    "valid": true
+  },
+  "tests": {
+    "tests": 316,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "reportCount": 6,
+    "summaryAndSuiteAndCaseCountsMatch": true,
+    "duplicateTestcaseIdentities": 0,
+    "contradictoryTestcaseStatuses": 0,
+    "retryOrFlakyResultElements": 0,
+    "minimumTests": 1,
+    "expectedTests": 316,
+    "inventorySha256": "902953acf9e9053a6ec31219ffce22a7c94812dec8787777313c5e953c35eb8d",
+    "reports": [
+      {
+        "file": "TEST-com.company.project.module.clan.service.impl.ClanMembershipDecisionBoundaryTest.xml",
+        "bytes": 57376,
+        "sha256": "0421bde79c15fc478d6946ef488befab270c57a0db820abdbc29b73a7e0309aa",
+        "tests": 25,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.support.SuccessionCouncilBoundaryTest.xml",
+        "bytes": 60408,
+        "sha256": "f2fa5fd5b0c2c0c3f3d4a6a4b987fde414f22ae4bcce88fb35529fcfe299f121",
+        "tests": 44,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.BankHubIntegrationTest.xml",
+        "bytes": 76248,
+        "sha256": "29fdfb27c463e77accc63d086af40a22239bc439b48308a446d4c91ba585aec8",
+        "tests": 86,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.GenealogyImportIntegrationTest.xml",
+        "bytes": 92916,
+        "sha256": "1542e2bc6cdde50c634bfe59d89ce6bbcef0fd4da7177a89d6a40a1482f44890",
+        "tests": 92,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.FamilyBranchDecisionBoundaryTest.xml",
+        "bytes": 60889,
+        "sha256": "5247aef12bdfb8715432dcdfe49eb644dfc237b5c49a04b4b8c34b9436de01d8",
+        "tests": 42,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.service.impl.WebsitePublicationDecisionBoundaryTest.xml",
+        "bytes": 59235,
+        "sha256": "7cf825ee16d335fca282950ccbe2d8fbdacc9a73cc997610b7e06c1482de6bdc",
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "diagnosticFileNames": [],
+    "additionalXmlFiles": [],
+    "selectorVerification": {
+      "status": "MATCH",
+      "requestedClassCount": 6,
+      "missingClasses": []
+    },
+    "valid": true
+  },
+  "coverage": {
+    "metrics": {
+      "LINE": {
+        "covered": 5285,
+        "missed": 22991,
+        "total": 28276,
+        "percent": 18.690762,
+        "atLeast90Percent": false
+      },
+      "BRANCH": {
+        "covered": 1986,
+        "missed": 14494,
+        "total": 16480,
+        "percent": 12.050971,
+        "atLeast90Percent": false
+      }
+    },
+    "bothLineAndBranchAtLeast90Percent": false,
+    "classCount": 1410,
+    "classNamesSha256": "c385c10287d6db0dbf0a84c2a7690833d073c962f9d08f601da39e47ce8fe30e",
+    "sessionCount": 1,
+    "sourceFileLineAndAdditiveClassCountersReconcile": true,
+    "xmlSha256": "42f1dfbb2dcd029af80b4de20ef9d6ed1f65866b5303015aba2e85a2b7e4eab9",
+    "execSha256": "2313e0be2dd18d7e2b59d596b993d09166bca485d49c3110d157377c2a355fc8",
+    "referenceComparison": {
+      "status": "NOT_RUN",
+      "reason": "Reference JaCoCo XML not supplied"
+    },
+    "valid": true
+  },
+  "productionClasses": {
+    "scope": "All production .class files, compared by relative path and SHA-256",
+    "originalDirectory": "/workspace/scratch/046cde76478e/runs/base-h2-02/build/classes",
+    "currentDirectory": "/workspace/scratch/046cde76478e/runs/focused-01/build/classes",
+    "expectedClassCount": 1410,
+    "originalClassCount": 1410,
+    "currentClassCount": 1410,
+    "identicalClassCount": 1410,
+    "expectedCountsMatch": true,
+    "bytecodeEqual": true,
+    "originalInventorySha256": "bbc4abdf3f9e8f84e37a950f131c65dae601bf5ef72752ae798e228cb4dcbcf3",
+    "currentInventorySha256": "bbc4abdf3f9e8f84e37a950f131c65dae601bf5ef72752ae798e228cb4dcbcf3",
+    "changed": [],
+    "added": [],
+    "removed": [],
+    "valid": true
+  },
+  "artifactSha256": {
+    "summary.json": "3b690226e26e1658ae3dd0a3ad0711538d61aecefc2de0ab2c134277e99e3808",
+    "source-files.json": "5281cdd3208697a84bc748ec2788675e75d26f660fe38ee1cd1da26749f4ba38",
+    "command.json": "2de12622ca0dc28356358fc9d1524b23d394b6782c19d4caad3e8f7a0bb34f05"
+  },
+  "warnings": []
+}

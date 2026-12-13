@@ -1,0 +1,223 @@
+{
+  "date": "2026-12-13",
+  "dateTimezone": "Asia/Saigon",
+  "baseCommit": "9cf0ff6f81127e5678e47d3c7b192148bdecc05f",
+  "branch": "codex/be-coverage-90-20261212",
+  "scope": "BE tests and evidence only; Batch02 completed for AI local review, not 90% coverage acceptance",
+  "baseline": {
+    "run": "batch02-baseline-h2-01",
+    "status": "PASS",
+    "mavenExitCode": 0,
+    "durationSeconds": 452.214,
+    "reports": 287,
+    "tests": 5112,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "freshCleanInstall": true,
+    "sourceUnchanged": true,
+    "coverageCheckSkipped": true,
+    "coverageGateRun": false
+  },
+  "focused": {
+    "run": "batch02-focused-03",
+    "status": "PASS",
+    "mavenExitCode": 0,
+    "durationSeconds": 121.877,
+    "reports": 4,
+    "tests": 266,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "freshCleanInstall": true,
+    "sourceUnchanged": true,
+    "coverageCheckSkipped": true,
+    "coverageGateRun": false
+  },
+  "fullH2": {
+    "run": "batch02-full-h2-01",
+    "status": "PASS",
+    "mavenExitCode": 0,
+    "durationSeconds": 520.533,
+    "reports": 289,
+    "tests": 5272,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "freshCleanInstall": true,
+    "sourceUnchanged": true,
+    "coverageCheckSkipped": true,
+    "coverageGateRun": false
+  },
+  "newMethods": 88,
+  "newInvocations": 160,
+  "classCounts": {
+    "SuccessionIntakeAndReviewBoundaryTest": {
+      "newMethods": 32,
+      "newInvocations": 57,
+      "totalInvocations": 57
+    },
+    "MemberLifecycleDecisionBoundaryTest": {
+      "newMethods": 24,
+      "newInvocations": 49,
+      "totalInvocations": 49
+    },
+    "GenealogyImportIntegrationTest": {
+      "newMethods": 13,
+      "newInvocations": 26,
+      "totalInvocations": 118
+    },
+    "EventFinanceIntegrationTest": {
+      "newMethods": 19,
+      "newInvocations": 28,
+      "totalInvocations": 42
+    }
+  },
+  "coverage": {
+    "LINE": {
+      "covered": 26118,
+      "missed": 2158,
+      "total": 28276,
+      "percent": 92.368086,
+      "atLeast90Percent": true,
+      "requiredCoveredFor90Percent": 25449,
+      "additionalCoveredNeededFor90Percent": 0
+    },
+    "BRANCH": {
+      "covered": 13248,
+      "missed": 3232,
+      "total": 16480,
+      "percent": 80.38835,
+      "atLeast90Percent": false,
+      "requiredCoveredFor90Percent": 14832,
+      "additionalCoveredNeededFor90Percent": 1584
+    }
+  },
+  "coverageDeltaFromFreshBaseline": {
+    "LINE": {
+      "baseline": {
+        "covered": 25921,
+        "missed": 2355,
+        "total": 28276,
+        "percent": 91.671382
+      },
+      "current": {
+        "covered": 26118,
+        "missed": 2158,
+        "total": 28276,
+        "percent": 92.368086
+      },
+      "coveredDelta": 197,
+      "percentagePointDelta": 0.696704
+    },
+    "BRANCH": {
+      "baseline": {
+        "covered": 13059,
+        "missed": 3421,
+        "total": 16480,
+        "percent": 79.241505
+      },
+      "current": {
+        "covered": 13248,
+        "missed": 3232,
+        "total": 16480,
+        "percent": 80.38835
+      },
+      "coveredDelta": 189,
+      "percentagePointDelta": 1.146845
+    }
+  },
+  "coverage90ObjectiveMet": false,
+  "coverageGate": {
+    "status": "NOT RUN",
+    "passed": false,
+    "reason": "Every H2 run explicitly uses -Dvietlineage.coverage.check.skip=true as a baseline/measurement; unchanged POM thresholds are LINE0.90 and BRANCH0.90."
+  },
+  "postgres": {
+    "status": "NOT RUN",
+    "groups": [
+      "pg-main",
+      "pg-finance",
+      "pg-bank",
+      "pg-clan"
+    ],
+    "reason": "No postgres/initdb/pg_ctl/psql, Docker/Podman or pwsh, and no provisioned owned disposable PostgreSQL16 database satisfying the existing native guards.",
+    "sourceExpectedMinimum": 432,
+    "sourceExpectedGroupMinima": {
+      "pg-main": 323,
+      "pg-finance": 69,
+      "pg-bank": 22,
+      "pg-clan": 18
+    },
+    "historical404IsNotCurrentVerification": true
+  },
+  "acceptanceWorkflow": {
+    "status": "NOT RUN",
+    "reason": "Native PostgreSQL prerequisites unavailable; both90% counters and executed threshold checks are required for acceptance."
+  },
+  "runtimeProperties": {
+    "java.version": "21.0.10",
+    "user.timezone": "UTC",
+    "spring.test.context.cache.maxSize": "8",
+    "spring.datasource.hikari.minimum-idle": "0"
+  },
+  "productionClassCount": 1410,
+  "productionClassInventorySha256": "bbc4abdf3f9e8f84e37a950f131c65dae601bf5ef72752ae798e228cb4dcbcf3",
+  "allProductionClassBytesMatchFreshBaseline": true,
+  "protectedTrackedFilesUnchanged": 2028,
+  "sourceFilesDuringFocusedAndFull": 1728,
+  "sourceInventorySha256": "cea064e30ceb939e1575cb3945ed3a099e979f8ea5747d0f262edf6b6a361ac2",
+  "sourceInventoryDigestAlgorithm": "Sorted relative path UTF-8 + NUL + raw SHA256 bytes; see validator evidence",
+  "allBaselineTestcasesRetained": true,
+  "compiledTestClassCount": 506,
+  "compiledTestBytesMatchFocusedAndFull": true,
+  "attemptHistory": [
+    {
+      "run": "batch02-focused-01",
+      "status": "FAILED",
+      "exitCode": 1,
+      "tests": 266,
+      "passed": 260,
+      "failures": 6,
+      "errors": 0,
+      "skipped": 0,
+      "sourceUnchangedDuringRun": true
+    },
+    {
+      "run": "batch02-focused-02",
+      "status": "FAILED",
+      "exitCode": 1,
+      "tests": 266,
+      "passed": 265,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "sourceUnchangedDuringRun": true
+    }
+  ],
+  "failureCorrections": [
+    "Focused01: exact plan version oracle +1 corrected to +2 to match existing two-flush behavior; budget revision remains exact+1.",
+    "Focused01: compare budgetItemId as exact numeric value, avoiding LongNode/IntNode implementation-type mismatch.",
+    "Focused01: two future-time fixtures use exact second precision required by the19-character input grammar, preserving ACL403 and owner400 assertions.",
+    "Focused01: two nested-branch preview cases use exact source label; persisted destination name/version/parent/relation assertions remain unchanged.",
+    "Focused02: new command receipt assertion uses the DTO field resultVersion; exact persisted version equality remains."
+  ],
+  "localReviewBaselineReference": {
+    "source": "User report of AI local verification for 9cf0ff6f81127e5678e47d3c7b192148bdecc05f",
+    "tests": 5112,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "roundedLinePercent": 91.69,
+    "roundedBranchPercent": 79.28,
+    "rawCountersAvailableHere": false,
+    "note": "Attributed local result only; no exact-counter delta inferred from rounded percentages."
+  },
+  "limits": [
+    "No native PostgreSQL execution, locking/concurrency or acceptance claim.",
+    "Succession/lifecycle unit tests use mocked repository/authority boundaries; JPA Specification construction is checked without claiming SQL execution.",
+    "Integration evidence is committed-state H2 with synthetic provider data; no live bank-provider verification.",
+    "No merging of focused, failed, historical or full JaCoCo execution data."
+  ],
+  "coverageDeltaCaveat": "One of the observed189 additional covered branches is AuthServiceImpl returning from120 to121, the same path variation observed between the prior Batch01 web report and fresh baseline. It is not attributed to new Batch02 tests. The four priority classes add159 covered branches."
+}

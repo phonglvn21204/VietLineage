@@ -1,0 +1,2721 @@
+{
+  "schemaVersion": 1,
+  "kind": "maven-run-evidence",
+  "run": "full-h2-03",
+  "validatorSha256": "dee7fd26dea40bb96ecffa330f6fc7ca1baaf2c85f09dc30758270dec4836a85",
+  "scope": "Independent validation of declared run evidence; coverage acceptance is reported separately",
+  "valid": true,
+  "checks": {
+    "zeroMavenExit": true,
+    "recordedSourceUnchanged": true,
+    "currentSourceUnchanged": true,
+    "buildLogValid": true,
+    "testsValid": true,
+    "coverageEvidenceValid": true,
+    "productionBytecodeValidWhenRequested": true,
+    "coverageCounters90IfRequired": true,
+    "coverageGateRunIfRequired": true,
+    "coverageGatePassedIfRequired": true
+  },
+  "paths": {
+    "verified": true,
+    "runDirectory": "/workspace/scratch/046cde76478e/runs/full-h2-03",
+    "buildDirectory": "/workspace/scratch/046cde76478e/runs/full-h2-03/build",
+    "reusedBuildDirectory": false,
+    "reportDirectory": "/workspace/scratch/046cde76478e/runs/full-h2-03/reports",
+    "jacocoXml": "/workspace/scratch/046cde76478e/runs/full-h2-03/jacoco/jacoco.xml",
+    "jacocoExec": "/workspace/scratch/046cde76478e/runs/full-h2-03/jacoco.exec"
+  },
+  "coverageGateRun": false,
+  "coverageGatePassed": false,
+  "baselineMeasurement": true,
+  "exitCode": 0,
+  "source": {
+    "scope": [
+      "pom.xml",
+      "src/**"
+    ],
+    "recordedFileCount": 1726,
+    "currentFileCount": 1726,
+    "recordedInventorySha256": "37f749ef23ef9bc4ca32bd0a133c8459d52a2e005eee64f51ddd4acd5ec11a25",
+    "currentInventorySha256": "37f749ef23ef9bc4ca32bd0a133c8459d52a2e005eee64f51ddd4acd5ec11a25",
+    "unchanged": true,
+    "changed": [],
+    "added": [],
+    "removed": []
+  },
+  "buildLog": {
+    "buildSuccessMarkers": 1,
+    "buildFailureMarkers": 0,
+    "jacocoClassMismatchWarning": false,
+    "jacocoExecutionSkipped": true,
+    "unexpectedJacocoExecutionSkipped": false,
+    "authorizedCheckSkipCount": 1,
+    "coverageGateRun": false,
+    "coverageGatePassed": false,
+    "baselineMeasurement": true,
+    "sha256": "9020e44a1d5dfd72ecfb81884f27ea4c471847fc1c8d7204dc5ce9c61ded8917",
+    "valid": true
+  },
+  "tests": {
+    "tests": 5112,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "reportCount": 287,
+    "summaryAndSuiteAndCaseCountsMatch": true,
+    "duplicateTestcaseIdentities": 0,
+    "contradictoryTestcaseStatuses": 0,
+    "retryOrFlakyResultElements": 0,
+    "minimumTests": 1,
+    "expectedTests": 5112,
+    "inventorySha256": "718a826fe99eef598fceed4966484bdab8d9882e38ff1f656076270324751bdf",
+    "reports": [
+      {
+        "file": "TEST-com.company.project.common.config.CommitteeLocalMigrationHistoryTest.xml",
+        "bytes": 53220,
+        "sha256": "f1d55cf19379b34d6a84f83357e2c62cf85418b585ab646514c2b360365f9aab",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.common.config.DonationMigrationHistoryTest.xml",
+        "bytes": 53345,
+        "sha256": "b5fa685c00a2b7c7b594aa50e17e53d0096eb16423661fd013d22959a782c6b9",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.common.config.FreshPostgresMigrationStrategyTest.xml",
+        "bytes": 55186,
+        "sha256": "6e6db2f7bca06d4a8935bb0c829bca21f93c117d537a9612273c4e237ced58af",
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.common.config.FreshPostgresUpgradeStrategyTest.xml",
+        "bytes": 74509,
+        "sha256": "f9b2ca129933ca09ba44cb0fbebb1fbdfe2e812d294929e8898296f5b9455371",
+        "tests": 124,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.common.exception.DatabaseConstraintsTest.xml",
+        "bytes": 54142,
+        "sha256": "2e1890b7b4491fe4d64344e66e9d87f005e9a3d64cf6f2ce92ae3a8997a8751b",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.common.exception.DisconnectedClientExceptionHandlerTest.xml",
+        "bytes": 68474,
+        "sha256": "970497ea2139167f81126036ef470def981d64d2234048af48d6fccb418cfb4d",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.common.security.JwtSecurityValidatorTest.xml",
+        "bytes": 53121,
+        "sha256": "323f4a1fe330c22604e92bff770263cf7d7a9cdcd4810f929f71ebb907a80ba6",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.common.service.mail.impl.AsyncMailIntegrationTest.xml",
+        "bytes": 64619,
+        "sha256": "059eae24c95de19693cebaf563c4f69908c5fbe09811f5a8d8e00423a33a0e13",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.common.service.mail.impl.MailServiceImplTest.xml",
+        "bytes": 54266,
+        "sha256": "110ca63fb94c5969963ec9c41ed1342bea371040a53d4b3381adb34faf47ad6f",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.common.time.BusinessTimeTest.xml",
+        "bytes": 53271,
+        "sha256": "f3621c37f012259bbffe32b46fe5eebf240d5ba2fa2e1f2f10e6a92e4dd5eef9",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.audit.AuditLogIntegrationTest.xml",
+        "bytes": 61441,
+        "sha256": "d835a23f018bd940784ed50ad941c984db9edc6003d7353075eb21d28987aabd",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.audit.validator.AuditValidatorTest.xml",
+        "bytes": 52854,
+        "sha256": "5413252b7134f6702258031482c826894af5c05d8d0d1fda85955f100138d286",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.AuthControllerTest.xml",
+        "bytes": 66993,
+        "sha256": "1321b97620b4969e34097313f80c77786fe488a4c4cc6f04dfe40883f3c194dd",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.ChangePasswordIntegrationTest.xml",
+        "bytes": 77545,
+        "sha256": "2272050969ec129e79d40f0caf288dbc457202c82647fade20ba1edca733bd95",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.ChangePasswordRollbackTest.xml",
+        "bytes": 54143,
+        "sha256": "9a026b45b7772981bbd2f9d3a3354e8859b00cd7caef2f6affe4dde28a862b51",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.EmailVerificationIntegrationTest.xml",
+        "bytes": 70642,
+        "sha256": "221ccfc5625338cb1f1e7294545e8ebffee3aed04ae840294e5de21b74302410",
+        "tests": 25,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.EmailVerificationRollbackTest.xml",
+        "bytes": 60036,
+        "sha256": "6a6292f79dea3a037688f076e951dfa77d1c5da9c009501b0d55c12c456c2fb5",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.ForgotPasswordConcurrencyIntegrationTest.xml",
+        "bytes": 71219,
+        "sha256": "e18e8a48f331c5dccc8ad0f35a44cdacd7d353551781b1c1e1ecdb1284398cf9",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.ForgotPasswordGlobalLimitTest.xml",
+        "bytes": 61772,
+        "sha256": "186ed8c4cc1500b92dcbdd927d8009f71187058efec7d1638b7f5b75d0bda950",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.GoogleLoginIntegrationTest.xml",
+        "bytes": 67548,
+        "sha256": "1d296ad0d66a35d3d121af1b38dd3f77e536167fba6b8b659b262358799a13e4",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.PasswordResetIntegrationTest.xml",
+        "bytes": 79870,
+        "sha256": "279c883ade9011f28904d7e5a7184a8e53a6e2de2a1406f7b3fa01021c317dcc",
+        "tests": 32,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.PasswordResetRollbackTest.xml",
+        "bytes": 60408,
+        "sha256": "8781bfa8346698218329cea2b18215e4bb3847b057f9464f449173ddca837049",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.controller.RefreshTokenFamilyIntegrationTest.xml",
+        "bytes": 73093,
+        "sha256": "2dc2c49766335591f7d1ec3481ea713098ba24cd7d285cceb823271ffa027a65",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.AuthValueServiceTest.xml",
+        "bytes": 53160,
+        "sha256": "8eadb98393eaa920174a31a3adbbc3a7d410f66608d28d9cc3c12ba0a601d031",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.EmailVerificationRateLimiterTest.xml",
+        "bytes": 52856,
+        "sha256": "f7dcf10b61d482b95b5d30dffc56c9729b4722bc7fc03b694a2b4228e24e6fce",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.ForgotPasswordRateLimiterTest.xml",
+        "bytes": 52866,
+        "sha256": "e718e8a6683e110517e9df62525e90f3e458282362494b129de9a90c9bab1658",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.impl.AuthRefreshIntegrationTest.xml",
+        "bytes": 68222,
+        "sha256": "15a798efcc300d963982fbddc63b21ec86543cd1fd5591dffe90999007a3c832",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.impl.AuthSecurityIntegrationTest.xml",
+        "bytes": 68361,
+        "sha256": "f807bbca6f23a82f74ecaaafb4f9d1737695426d9aa30e79533104ddd30c415d",
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.impl.AuthServiceImplTest.xml",
+        "bytes": 59840,
+        "sha256": "c9846fb30488fc3c238b82373e2dbb84d420e7b7559a22ea892c2828956502e7",
+        "tests": 34,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.impl.GoogleAccountBindingFailureTest.xml",
+        "bytes": 54494,
+        "sha256": "8a412034046485d0664daf9dceee3f9bf52ebc0bde769c09c28cb4ff8306f164",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.impl.GoogleIdTokenVerifierAdapterTest.xml",
+        "bytes": 53530,
+        "sha256": "be41677f95680767532ce3a1f49c7d427b8358d7e3db23e13edf28db284b821c",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.impl.GoogleIdentityBoundaryTest.xml",
+        "bytes": 54282,
+        "sha256": "35ba2a9ebb39c019edebd1718e0705ddb032f3351bbf05d9ab3f394da01fb3b3",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.impl.PhoneVerificationSecurityIntegrationTest.xml",
+        "bytes": 70162,
+        "sha256": "1eddc75dea6f145ef32c1f59a2e11815916df23845f5d2dbbe0b03aa288a95eb",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.impl.PhoneVerificationServiceImplTest.xml",
+        "bytes": 64378,
+        "sha256": "512bd2574bb99f617eeb769e3b91372e6f3a3ecebceec499ec82336b71045545",
+        "tests": 34,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.service.impl.PhoneVerificationTransactionIntegrationTest.xml",
+        "bytes": 66434,
+        "sha256": "46edabb25b4dadfb4644e77d7e272f587898769f2fc8b554218a9ffdee75bf40",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.auth.support.RefreshCookieSupportTest.xml",
+        "bytes": 52852,
+        "sha256": "501803a30deef2efee8a9a9e294ed2eab74b593f84511031ae5cb059e96ae463",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.ClanCommitteeTermIntegrationTest.xml",
+        "bytes": 53893,
+        "sha256": "257765136f069a3eee70c30af8f5782f15927b9db3645c260836fe18fe8fb20f",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.ClanDirectoryIntegrationTest.xml",
+        "bytes": 62103,
+        "sha256": "fc966aa521d03e673bde85b938d61f9cf29458ab8b2c67914a9af106072b5229",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.ClanHeritageIntegrationTest.xml",
+        "bytes": 57786,
+        "sha256": "982a436a3ae9d2d0ca7745e17fd5dc1088767350cd02242fc24dfede51e4fb17",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.ClanOwnershipTransferIntegrationTest.xml",
+        "bytes": 54836,
+        "sha256": "8d54e6b7e092a82d8ff6d826135cf8802612defedb52bd3738a34e8818f72713",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.CommitteeTermApiIntegrationTest.xml",
+        "bytes": 63870,
+        "sha256": "9564a9a4d378e663f520af979ceeaf6823c89ae6e3e4b60b60f87cb86653cfb5",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.CommitteeTermBoundaryIntegrationTest.xml",
+        "bytes": 59335,
+        "sha256": "77c80632f4dc19ee05e2d157b2ce7d00042c085f53cd75ca851c4998f009b310",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.SingleClanAdministratorMigrationTest.xml",
+        "bytes": 52743,
+        "sha256": "2bfad7c44d6756a9fcc8dce7310e2e0b0576efb7d600bcd286ebb633fa53c007",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.SuccessionIntegrationTest.xml",
+        "bytes": 76023,
+        "sha256": "f0d78b52387252b131bc44795673385c0cb057c4716cb64d6eada7b2ec6e2c71",
+        "tests": 23,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.controller.ClanMemberCandidateIntegrationTest.xml",
+        "bytes": 60808,
+        "sha256": "bcffd03b9f0501be75d7a842b8eed8df7c9e987ac6cb490ea9a037dd1e4aa336",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.controller.ClanMemberLifecycleIntegrationTest.xml",
+        "bytes": 57074,
+        "sha256": "c41dd1b1062281d179c1040210b27943c0bc1372c0843a63e215554b0a9965d7",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.controller.ClanPrivilegeEscalationAuditTest.xml",
+        "bytes": 65235,
+        "sha256": "a57f3481f7c496acd9710191e1d27e8214653e8c1a2b9e36a0a8e88048145d70",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.service.ClanAuthorizationTest.xml",
+        "bytes": 53028,
+        "sha256": "10752d028b606c4a44ff099a1bdf0551f72d976e7cc5458eb92744417f8df445",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.service.CommitteeTermDecisionBoundaryTest.xml",
+        "bytes": 61147,
+        "sha256": "67620d077b7281d447193c7427606fa2b7481dd53a6c585c017fcd6740d65c9b",
+        "tests": 43,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.service.impl.ClanMembershipDecisionBoundaryTest.xml",
+        "bytes": 57688,
+        "sha256": "1db60d9fdd85e486771af11def6bc2171e8758c4ec4e36c1946b05faf6e29648",
+        "tests": 25,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.service.impl.ClanServiceImplTest.xml",
+        "bytes": 56272,
+        "sha256": "5bf91d01eb12820858dc99f9e639bb27708caa0941f39dc50b0d8323e5b26958",
+        "tests": 23,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.service.impl.SuccessionDecisionBoundaryTest.xml",
+        "bytes": 57168,
+        "sha256": "f2ea16617e128a707678fd75c84866a3e6de6c6cf7788091defe4170126d8c2e",
+        "tests": 25,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.support.SuccessionCouncilBoundaryTest.xml",
+        "bytes": 60720,
+        "sha256": "18b0a8cedb5e47227703e34c8f3b809a6a7c4ba2a667fa551dae1501394cb8e8",
+        "tests": 44,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.clan.validator.HeritageAndSuccessionBoundaryTest.xml",
+        "bytes": 58576,
+        "sha256": "9eb93734e3ce576b8a0ec38c81498af90930492efcf0bed199c5aecabef572c8",
+        "tests": 32,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.BankHubIntegrationTest.xml",
+        "bytes": 76158,
+        "sha256": "2138a2ceb3ca70c2116cc708eff6b3fae80cffa3ec4beee3d93a507adc8693ec",
+        "tests": 86,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationConfigurationIntegrationTest.xml",
+        "bytes": 76967,
+        "sha256": "2b1e29f64607aefbafdae0a7ddcc67940911d97fba46ca4f6d2a31011b34cbec",
+        "tests": 90,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationEventIntegrationTest.xml",
+        "bytes": 53577,
+        "sha256": "575ba908547e7e9e0a1aef177b95976906b65a701b21516bd2eabaeca9614b9a",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationFinancialIntegrationTest.xml",
+        "bytes": 58275,
+        "sha256": "f8ebee241d7827685fe2de7ab869ec73e72f7277a900ac76e79af46e01057a00",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationFinancialPolicyTest.xml",
+        "bytes": 53828,
+        "sha256": "c0a3a6a4787bfc167d300273dad114011ea399c0097a201fa887ad7941d2fa46",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationHardeningIntegrationTest.xml",
+        "bytes": 55294,
+        "sha256": "9e9af0bf32d056ac3b46994d1d472f723962f45006c0139d04db2415a7f26332",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationModelTest.xml",
+        "bytes": 102934,
+        "sha256": "2a50185f5b6545d00e297f39ba73c7d1c49a9af8bd835f9467e3724fa2ad6d64",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationNotificationIntegrationTest.xml",
+        "bytes": 65893,
+        "sha256": "f4a79b918aae80cdc8ab7b82f5ed938b552b66d040bee4cb4d1a32eb92d99b6c",
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationProofHardeningIntegrationTest.xml",
+        "bytes": 62013,
+        "sha256": "0ea9eaeedcd880eea938b308656e8589f263e542e53629a012aa4c4a27b06cca",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationProofIntegrationTest.xml",
+        "bytes": 55841,
+        "sha256": "a9746486afacd07c4e554d27ab86bccaf646507f7c057945ee3c834a850f6bbe",
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationProviderReceiptIntegrationTest.xml",
+        "bytes": 64099,
+        "sha256": "bf32ff4c0ccd0569ed3c876b35326503eba51df0a6b285c73b1ebaa20980cfaf",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationRefundReceiptIntegrationTest.xml",
+        "bytes": 53996,
+        "sha256": "ef087947ddae764606f78f6c32792f7fbcd9e2076276664a39cb6fb133099ac2",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.DonationRollbackIntegrationTest.xml",
+        "bytes": 61677,
+        "sha256": "803acdd96bd8a128201d0c4359aa9d9db1c2864147aceae510415d32e29d3678",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.EventFinanceExceptionHandlerTest.xml",
+        "bytes": 54141,
+        "sha256": "229f25d7af2c386bd7dc1c92a50f948c777316bab292b84d3bd1de2dd2afc6fc",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.EventFinanceInputTest.xml",
+        "bytes": 53936,
+        "sha256": "59b795f5c103a2838a24aec55d6d33e03ca411c1e61f49c3f62a95678458a296",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.EventFinanceIntegrationTest.xml",
+        "bytes": 63275,
+        "sha256": "051f505bbcaaeec592bb58a6a3c27a707da926a8399b1b1ce05474d0bf797048",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.RefundReceiptStateTest.xml",
+        "bytes": 52826,
+        "sha256": "0dae426704cf4424f3914b53e3c06698e3d4d704f5fb847b844e3d3b603d7a17",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.SandboxPaymentIntegrationTest.xml",
+        "bytes": 55141,
+        "sha256": "efaf428bd21aa1ff76ba7b746d4c68a9aebefcc2696729a3035d3da95dcaad7c",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.SePayDonationIntegrationTest.xml",
+        "bytes": 64037,
+        "sha256": "e9fa1e751cabfbc89af07e69d2f5571131bf946499f56794846ebdc9a2cd1e50",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.SePayReconciliationIntegrationTest.xml",
+        "bytes": 61313,
+        "sha256": "c6d1e5fcf270b95c0c781b7bf9ced1f6e9c332b63f049bb69fb09e2c4cd764e0",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.SePayRefundIntegrationTest.xml",
+        "bytes": 62349,
+        "sha256": "6c7f25168935ab0c99f1896cbc4649acbed18394460c766009ab7bacad447f10",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.dto.request.CreateDonationRequestTest.xml",
+        "bytes": 61445,
+        "sha256": "062abdb1e765cdbcc4c184d12c4dc0e2193b441c8c7f0378c2057afdb968846d",
+        "tests": 54,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.dto.request.DonationCommandInputBoundaryTest.xml",
+        "bytes": 69662,
+        "sha256": "eda7adcb43a3199fa47fa594b9a4f10de13d8492846a5446990c9079c148afaa",
+        "tests": 79,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.model.DonationAmountsTest.xml",
+        "bytes": 55637,
+        "sha256": "fae0aaee5142498db6a185d801406e6f666974d8708644f734343119878f935c",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.model.DonationTotalsTest.xml",
+        "bytes": 53705,
+        "sha256": "a5ccfa7025529136e58f1269b36d60e7a21778e7dd643b3984d46ce911c98067",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.model.DonationWindowTest.xml",
+        "bytes": 53622,
+        "sha256": "967f07b812d2bf863933ae4543238739bdf6591f69aa636ad556a2f7860a2a49",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.service.impl.DonationFinancialDecisionBoundaryTest.xml",
+        "bytes": 60435,
+        "sha256": "436f2044ce507e75b3426c260655d1dbb007e5328f62d6455a252f7f68444fd7",
+        "tests": 36,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.service.impl.DonationProofLifecycleBoundaryTest.xml",
+        "bytes": 66787,
+        "sha256": "304207f53ea6dbce8cf5e6c651ee2a0e71c6720d16ab5560be355eb0d8c8b455",
+        "tests": 69,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.support.BankHubVerifiedAccountTest.xml",
+        "bytes": 53111,
+        "sha256": "9559f198ca912c11cd4fa702babd5a131e5c438e1ac946d4445a3dc1dba0d21b",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.support.DonationCampaignLifecycleTest.xml",
+        "bytes": 56556,
+        "sha256": "93a9af80c0071986e814f8eb25d4583996d70061b9ebd2f6c87fbb2f4f2cd5c5",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.support.DonationConstraintViolationTest.xml",
+        "bytes": 55639,
+        "sha256": "ffe85698243d5294fd10a30d4ba91f473d025f54e13280d2a37e5e38584ebff9",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.support.SePayBankHubClientTest.xml",
+        "bytes": 63353,
+        "sha256": "eabdc6af389fb3b615eb11995565564859504767f3b6e2e5a4963ffb86cca9f3",
+        "tests": 63,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.support.SePayProviderResponseBoundaryTest.xml",
+        "bytes": 65509,
+        "sha256": "eab1f48dfa0c8016c00d1a3042a8daa8eb588e6a96caea4582e0b341428195aa",
+        "tests": 69,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.validator.DonationValidatorTest.xml",
+        "bytes": 53018,
+        "sha256": "f1a04a064dbb462c904a3ed625ed67b8076382edecbf26a955610fa3ddef31fc",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.validator.SePayCallbackBodyTest.xml",
+        "bytes": 52863,
+        "sha256": "1ce55be966fd56489d7941901cd0bad47832c129b70aca55855f84a5814a1538",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.donation.validator.SePayIpnValidatorTest.xml",
+        "bytes": 56863,
+        "sha256": "cabfb66485fc692f117cd5e298e59446149f5e47e74f3040ed69cd917218edf0",
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.EventMediaIntegrationTest.xml",
+        "bytes": 65510,
+        "sha256": "22112e1ed6dc5e410b38d142983b616873eacd7d52e668cf29e4913c74ed4796",
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.controller.EventAnniversaryIntegrationTest.xml",
+        "bytes": 62902,
+        "sha256": "a71910ad1520155c6ad63e79d78266705ac0deb36c6a4f76a8620b810169765f",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.controller.EventApiIntegrationTest.xml",
+        "bytes": 107722,
+        "sha256": "cb4df393366832fbb41b01b4eb743d95e6f4287893f1d606792cfb4c134782aa",
+        "tests": 104,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.controller.EventRangeIntegrationTest.xml",
+        "bytes": 56480,
+        "sha256": "b8817143ccb58ab21f13f4f57a363b0c4391e5646a55c4c2dbb5c388941ca2a6",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.controller.EventRecurrenceIntegrationTest.xml",
+        "bytes": 54441,
+        "sha256": "5199e552c9b53be32ecb15bc34166c613ed0e79a640302213883414f86764252",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.controller.EventReferenceIntegrationTest.xml",
+        "bytes": 58598,
+        "sha256": "28a4d9637876d4ee9fd7bab85c3d69c0832e6b10e4dd766dab0a469a495fff14",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.controller.EventResponsibilityIntegrationTest.xml",
+        "bytes": 57004,
+        "sha256": "508316e425d34fa164580bf30e71650df8df12e768e20e4890eabb341f8cbcc5",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.dto.EventRequestTest.xml",
+        "bytes": 64943,
+        "sha256": "9bcb40006588f14fce8b237164801a890eadfca74ad5e0cf6627fe360a5a60b0",
+        "tests": 77,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.dto.EventResponseTest.xml",
+        "bytes": 53652,
+        "sha256": "7813542530b1710363616848fc239520eceabc5d0f8e1dd4ad4c0d8a6adbb6d9",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.dto.request.RecurrenceRequestBoundaryTest.xml",
+        "bytes": 56705,
+        "sha256": "d41b122146c01ede2b54934c9ef292bdc544da32fcdb77d5c7a98a91b45e7b00",
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.exception.EventExceptionHandlerTest.xml",
+        "bytes": 54055,
+        "sha256": "f5b18d3bbc79f1e0a21a8ee3abd7b94b5107079b98a781ef3a06dc7e8244e6be",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.mapper.EventMapperTest.xml",
+        "bytes": 53479,
+        "sha256": "9fb253ddf5299c1b463c910d1a4145d13b09a0fe7952aceae244e85f70aaa5e8",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.repository.EventModelTest.xml",
+        "bytes": 111799,
+        "sha256": "906b811f5a87598f67322294edcf85f8e0da06a65bf89c55d6689cc4af14b29f",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.service.impl.AnniversaryEventVisibilityBoundaryTest.xml",
+        "bytes": 63263,
+        "sha256": "8f5fc3883db0a1b7f6002c3060b43f11ed5bc01fe0831132e9e4897182e4a2ab",
+        "tests": 49,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.service.impl.EventRecurrenceServiceBoundaryTest.xml",
+        "bytes": 59150,
+        "sha256": "678f3fa01326c7c2bb191c258b644b66a5850875ceecfb07f2154323e290fdfc",
+        "tests": 32,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.support.EventAnniversaryCalculatorTest.xml",
+        "bytes": 54679,
+        "sha256": "84ab5663414f50409a713142c4987aa2fb36087240fdfcbe71680c9a365987a1",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.support.EventAuthorizationBoundaryTest.xml",
+        "bytes": 55049,
+        "sha256": "92911ae5b53e7a6bd72d8ab41a3888da79a3cc66d9076d074dea9b9e6dd845eb",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.support.EventCandidateFactoryTest.xml",
+        "bytes": 54190,
+        "sha256": "3ea70da4ded5515bf4eb834c1cc9f2dca59de277eb7da06bd83588c385f04609",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.support.EventConstraintViolationTest.xml",
+        "bytes": 54574,
+        "sha256": "fc06a1cb64c4e52b3093e3f4a84e6ea87644360680d290a87ace869c8b8f01b2",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.support.EventLunarCalendarTest.xml",
+        "bytes": 54396,
+        "sha256": "97058aa1639b6e48c169497f9dfdddbe4761e40a7dce7a5120b32717ba50baf5",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.support.RecurrenceScheduleBoundaryTest.xml",
+        "bytes": 60917,
+        "sha256": "cda959c463d60cb668e6f3653272a79ec85b3f661b52d11d510da8fc54c79e36",
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.support.RecurrenceScheduleTest.xml",
+        "bytes": 53603,
+        "sha256": "52b40200748c338299bcc376139eb9a758d1e55b7de2b48e4d59f30fc99af5fd",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.event.validator.EventResponsibleInputTest.xml",
+        "bytes": 53188,
+        "sha256": "4d7ec7e4a5e2074e4939b2b02bf8456ce8b30f07382bb1bc733eb2268e0eda25",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.eventfinance.service.impl.EventFinanceDecisionBoundaryTest.xml",
+        "bytes": 58227,
+        "sha256": "e9b56d85e3a814a889a2b13f3fa40ca7db74ff472c6fabb0b9766651e7f81c31",
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.eventfinance.validator.EventFinanceInputBoundaryTest.xml",
+        "bytes": 62452,
+        "sha256": "2de07928b88ca18c9d565dca00696102872954e0a0a729cc595922cc49982e7e",
+        "tests": 53,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.eventfinance.validator.EventFinanceInputCoverageTest.xml",
+        "bytes": 53071,
+        "sha256": "efdcd8612e712ad63f80f93cdd809a8d69e6f83222eceb6c53110689ad13d95d",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.BranchGraphContinuationIntegrationTest.xml",
+        "bytes": 58182,
+        "sha256": "56a3a25c59eebcd7141814c6c8e885bbbc4018f3eb17b812a054f355120783f9",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.ChangeProposalIntegrationTest.xml",
+        "bytes": 57153,
+        "sha256": "49a26d9b9e54cc901bc23a9e1c952c192b7baf2c157ac214ab46fff88c3833ab",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.ClanRelationshipIntegrationTest.xml",
+        "bytes": 60222,
+        "sha256": "a90dc467592d5467be3cac53949ea4b542e99237da281e7f31f661fac57f416d",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.DuplicateReviewIntegrationTest.xml",
+        "bytes": 117679,
+        "sha256": "c1bdbafbb713bbb567ab0e445186efc8e845be43ede13ebc064029a84d9128c8",
+        "tests": 43,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyBranchIntegrationTest.xml",
+        "bytes": 60591,
+        "sha256": "d8e196356947335a351abae5140edd63f356ddd4435c9f5e5e6f45c87b87a59b",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyGraphIntegrationTest.xml",
+        "bytes": 56596,
+        "sha256": "a1f634e129ce5eeb39fac384a06a79ca6837d7f9a46fc97bf3b0ba2a81b67bbe",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyKinshipIntegrationTest.xml",
+        "bytes": 55536,
+        "sha256": "aa7c441b230f8ac636554924f50bc7243ac9dcf0a1214284457b20f24363489a",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyMemberGraphFilterIntegrationTest.xml",
+        "bytes": 55649,
+        "sha256": "911f69f1d9453196a749bab9dd935d161dbc9ee7ebdc47bb9af210565adb86c4",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyMemberSearchIntegrationTest.xml",
+        "bytes": 57285,
+        "sha256": "f33d127bcfc176d18ff7db4a4813882b5f0e79b14dc9e89551dbe24db7a11685",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyMemberUpdateIntegrationTest.xml",
+        "bytes": 58170,
+        "sha256": "2634eb9a4e652f5be9e578b712ee0560ec07a3896aba29f800b34774ecbb1469",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyMemberVersionIntegrationTest.xml",
+        "bytes": 55354,
+        "sha256": "9c3032ce440c8ffba7e5b1f6add22c1819933a0fc3e032e4970d05245f61a441",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyRelationshipIntegrationTest.xml",
+        "bytes": 60741,
+        "sha256": "94b06898ad5400db6693ab400f8e0d2c36e8e6ca8a120c462b4b729a6e739848",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyTreeSecurityIntegrationTest.xml",
+        "bytes": 62458,
+        "sha256": "1e7e6d8f3fd3cd8c9deefa553d7eb57d22310e47731fc64711167f38da0d239e",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.GenealogyApiFlowIntegrationTest.xml",
+        "bytes": 54860,
+        "sha256": "ad64ec6a4a71145fec7d4925a9311700fb89a531a4e7b438161227fcfe580dbc",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.GenealogyExcelBoundaryIntegrationTest.xml",
+        "bytes": 69647,
+        "sha256": "df26414b110e0edf32fb6c7c7d60ed99f2e3af5682d611a3f047e6d2ef150107",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.GenealogyExcelContractIntegrationTest.xml",
+        "bytes": 66114,
+        "sha256": "922b5599858ce48b4c3dfe73162de71a53acae0dd2f0faf0dfd3352b51c11c90",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.GenealogyExcelIntegrationTest.xml",
+        "bytes": 54980,
+        "sha256": "3ec1982b59605c4a84be088e3f2fc35b1a45928167884e45c28f552fbef5bce9",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.GenealogyImportIntegrationTest.xml",
+        "bytes": 85636,
+        "sha256": "d0f9c99ec77c2cd45d9e0f7d4c007c92f21c1c011bc85e13132087c685f98c82",
+        "tests": 92,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.KinshipIntegrationTest.xml",
+        "bytes": 55291,
+        "sha256": "3ef46539e49248d78932197103ac0c91bf97d8c022d595d1694f99439eb29ce4",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.KinshipQueryVocabularyIntegrationTest.xml",
+        "bytes": 65035,
+        "sha256": "42ed4a8a7bda4c8ca29a155cb21ce5eb31d10196d80eb8e1e2c93f5f13e3a5da",
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.KinshipVocabularySettingsIntegrationTest.xml",
+        "bytes": 64737,
+        "sha256": "3c5f24a71ffdd07b51943b0d22b13c0a238e01cc93185afb4c143270c5181338",
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.MemberAccountLinkSecurityIntegrationTest.xml",
+        "bytes": 57136,
+        "sha256": "f89d4bfb8a062cc4ab69b632324cad55cc7d051e7aba946cd4a52517f6e21aaa",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.MemberDuplicateCheckIntegrationTest.xml",
+        "bytes": 54254,
+        "sha256": "e94215aa6a7c6146eb118025c6845ad06587e76a78322315737b8ff9d5a65ac9",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.MemberDuplicateIntegrationTest.xml",
+        "bytes": 62717,
+        "sha256": "2c160dcfbd76815300af4f70b71e115854f44b33b5c1e1fdddfa1180dad84bdf",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.MemberLifecycleIntegrationTest.xml",
+        "bytes": 59350,
+        "sha256": "39da8a2153317967c7eaef31f9db7f159f8295f685d0475cf3a962c3fa6b5aaf",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.MemberPrivacyIntegrationTest.xml",
+        "bytes": 65318,
+        "sha256": "d848a9874b4f168827b867ed2e802008ce62cdc015f949f23a941113bcef763b",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.MemberPrivacySiblingOrderIntegrationTest.xml",
+        "bytes": 62854,
+        "sha256": "0d2feeec78842662b9b4d02d8054355744221f25c7f53fce734ba7d6c84fa586",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.RelationshipBusinessRulesIntegrationTest.xml",
+        "bytes": 55716,
+        "sha256": "a55fd218c97c04a9f03c468a8ed96027021bb85a8814ca83504b47cefe320289",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.RetiredGenealogyLinkInvitationTest.xml",
+        "bytes": 60099,
+        "sha256": "f324e9adb8a1aab47f61859ae00ded9f9ef3c1f3831ca8dfe575032a2a2ae6fb",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.SiblingOrderIntegrationTest.xml",
+        "bytes": 56191,
+        "sha256": "0e65e6ffe29a9731b6440f208525f64e7965e1ca243a3f5bea53ac799557afd4",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.SourceEvidenceSecurityIntegrationTest.xml",
+        "bytes": 57366,
+        "sha256": "40d50372c5196b7ec997279924ed38d70ca822d1c73c927d0a2c762dac767704",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.TreeNavigationLinkIntegrationTest.xml",
+        "bytes": 55599,
+        "sha256": "3648086e47fb05d4b43dea8eada996dcdb5aea53007ba79223d9aae1e847d2ef",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.VietnameseSourceFactsIntegrationTest.xml",
+        "bytes": 54720,
+        "sha256": "f6d731aae9de6afee93e8bd4c0c64084ab2ea64f8df43eaf50aceb4aa1606df9",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.entity.GenealogyDateBoundaryTest.xml",
+        "bytes": 61207,
+        "sha256": "dd0652a9413dc870e212c9368818a5502084d45d2fe89c837abefa02e68230e1",
+        "tests": 45,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.entity.GenealogyDateTest.xml",
+        "bytes": 54035,
+        "sha256": "35464cf6ac3fbd77b7f3572989f6ee27338c4e7f7b224fe4a799e0336b03879c",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.entity.GenealogyModelIntegrationTest.xml",
+        "bytes": 53916,
+        "sha256": "51ba9e672135479a9e0dc125c6ddb734a999361e577ab55f4057a8622fa1f2cf",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.exception.GenealogyExceptionHandlerTest.xml",
+        "bytes": 54157,
+        "sha256": "0518d6d10aeae2b52594123a64ff2ed3f146bc5d8495901c51b7d0a14f84244c",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.mapper.FamilyGraphMapperTest.xml",
+        "bytes": 53049,
+        "sha256": "751a6913dbc3c49589af735c2f377896ad27d1a8de899c26a4edc414365b4808",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.FamilyBranchDecisionBoundaryTest.xml",
+        "bytes": 61112,
+        "sha256": "868220c82d73245f52226d08719fef00423c96f07e95a0b84dd1aa1a6d996d8b",
+        "tests": 42,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.FamilyMemberServiceImplTest.xml",
+        "bytes": 53228,
+        "sha256": "86de13f80184af22500dd37d6f23b57f9f8bb63af44917e85812819d51e60bf1",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.FamilyTreeServiceImplTest.xml",
+        "bytes": 53227,
+        "sha256": "bd179196e3fc8e5266bb51c75ff25b39415c6f942e7a1e196201091045fba7f2",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.ImportIdentityAndBranchBoundaryTest.xml",
+        "bytes": 60713,
+        "sha256": "5f533b80bd6286a921284389873b49145831a6d92e9fe808261e934d2c38bf45",
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.ImportPlanningDisclosureBoundaryTest.xml",
+        "bytes": 58673,
+        "sha256": "7b94f720b40aec5366a932183e03ec68d3d14827ae888a887762b7507c1a88b8",
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.MemberDuplicateServiceImplTest.xml",
+        "bytes": 53606,
+        "sha256": "194555a30c194d0109ab322174eafd9ff836689591c8f6e21440de357a7def8b",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.PrivateEvidenceFileStorageBoundaryTest.xml",
+        "bytes": 58502,
+        "sha256": "9998d08102a2784ebda67b232feab2fb4827b5749ba63c545b3590e73604456e",
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.PrivateEvidenceFileStorageTest.xml",
+        "bytes": 53958,
+        "sha256": "387dc00a5cdbe77375a6b93186b22a2153afe1128a0b8304ca07e1b68148edcc",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.service.impl.SourceEvidenceServiceBoundaryTest.xml",
+        "bytes": 57895,
+        "sha256": "5d86f498d71f09555f60b3e8e8b5ebe636ac742d01e57bc12b5034e1462a96b8",
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.ClanGraphSnapshotIntegrationTest.xml",
+        "bytes": 62644,
+        "sha256": "d6457c60dc8a7aa589849e3c60395bf01f25573ac7f48e1c6d0f0719f26593c6",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.DuplicateReviewConstraintsTest.xml",
+        "bytes": 53056,
+        "sha256": "7db718234cd70d05fe3d155d2eb6ad0b612ab6fbd0e5f21ad6103bf6c78eebda",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.DuplicateReviewContextTest.xml",
+        "bytes": 53257,
+        "sha256": "6ca2fee5ec80fc737d5f84dcd7a25d10ce61e073ddab14dad7553438df10fcdb",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.DuplicateReviewCorpusTest.xml",
+        "bytes": 53195,
+        "sha256": "ddc35ea60ae62cba3923e07986e77330c2665934fb365ce0225b7f510cfcb459",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.GenealogyExcelPackageBoundaryTest.xml",
+        "bytes": 61093,
+        "sha256": "6001e5f0f4747511c79825339b118277fe63e363ddc7e5d1307f541b0337061f",
+        "tests": 44,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.GenealogyExcelWorkbookTest.xml",
+        "bytes": 53195,
+        "sha256": "68e3d5bd7fd9a4f2bccadd6c8e92cf262396ffdc8ae3670a1ce1f5d221fa299b",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.MemberDuplicateMatcherTest.xml",
+        "bytes": 56406,
+        "sha256": "119b5b87b042333d9b25d7744bc27c38512f79fe399cc7982bdb73d1ac013cc8",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.MemberGraphFilterTest.xml",
+        "bytes": 53593,
+        "sha256": "c7ad3fdf66c9b94e706882947f9147f3e20600618205ed5c72ec0f5bdf23f46f",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.VietnameseNameNormalizerTest.xml",
+        "bytes": 53517,
+        "sha256": "0d5e3961f237fd68ad0e84ec7ecfdee193b389d02092bc9c5209ad4691d955c1",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.BloodKinshipCalculatorTest.xml",
+        "bytes": 56673,
+        "sha256": "a444f1e9f9dd420afbbad94a2ab2e3dc07f386014afa60f779a25ac3c9cf8e80",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.FamilyKinshipCalculatorTest.xml",
+        "bytes": 54841,
+        "sha256": "6cbaa4d6d9d651c329689a78029caffd25d144a7150eadd52396580ea686ac78",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.KinshipOrderResolverTest.xml",
+        "bytes": 53250,
+        "sha256": "fbab882a695a9c7f26c5b37e28eaf428d95611328ed4ea6c656ff794d88d38b6",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.KinshipProofBoundaryTest.xml",
+        "bytes": 68869,
+        "sha256": "85bf9b5aeebd026a0a8f0fda80592d880eba23f14aee364c2763b68d5a851b5c",
+        "tests": 80,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.KinshipVocabularyBoundaryTest.xml",
+        "bytes": 67422,
+        "sha256": "45f455b47da08a3b2f986db86160390f82dd9236e1a62c24c134813fc613695c",
+        "tests": 61,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.RelationshipTemporalEvaluatorTest.xml",
+        "bytes": 54530,
+        "sha256": "b4641b7e5217b4b40ea1cf2395ad75f3dd27b4dc3b59118e6c465f68f8b4659b",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.RelationshipTimeBoundaryTest.xml",
+        "bytes": 61706,
+        "sha256": "c797732444605a62efb0d794071361608fb2ac6436a1ad0f9219ef222fa6b64a",
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.RelativeOrderTest.xml",
+        "bytes": 53623,
+        "sha256": "39d36f521a9f21bfc6a580124052b197b8472df523df62fbd8977416fb04de71",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.VietnameseKinshipExtendedGenerationTest.xml",
+        "bytes": 108026,
+        "sha256": "c91b10df0f69356c31b907e731834b2732d23825d7606311c459eea0c9e1f16f",
+        "tests": 213,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.VietnameseKinshipResolverTest.xml",
+        "bytes": 54244,
+        "sha256": "fb4b7ce2cdd99a592fad19be976b23f5190ef364615918d425235a560901a88e",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.support.kinship.VietnameseKinshipVocabularyTest.xml",
+        "bytes": 83834,
+        "sha256": "402522cea6a813745d701541f34cd21a89fa310f332dc450b04abbeff58ef838",
+        "tests": 135,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.validator.EvidenceObjectKeyValidatorTest.xml",
+        "bytes": 53854,
+        "sha256": "0a8add68715292e6b05d6ec2c2b55e04dc7e0bbb9e4325cd9564495b45cafcd9",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.validator.GenealogyImportInputBoundaryTest.xml",
+        "bytes": 58882,
+        "sha256": "5097689d8097195f86373fb4824d8c208039c6774cdb617236e1baf0720d0ac6",
+        "tests": 31,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.validator.MemberProfileBoundaryTest.xml",
+        "bytes": 56383,
+        "sha256": "c056bc10683ffd98f43c6a0203a7d558246aeec45eef7397612fed59abd50aa9",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.validator.NavigationAndSearchBoundaryTest.xml",
+        "bytes": 56875,
+        "sha256": "cea9173fc7aba91f5a614aab21a187b260b9b641abbae9d2c37864bacf55a566",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.validator.PatchRequestParserTest.xml",
+        "bytes": 53202,
+        "sha256": "d8532349913d16798c97bbe438e57884b7a5e5a94efd416aab992b4c5ee3e91a",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.validator.ProposalPayloadBoundaryTest.xml",
+        "bytes": 57378,
+        "sha256": "5e68978bf59b0c323b13441bd28b9cd3a5b28283eae078c2ad6c0dad2e731083",
+        "tests": 25,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.geocoding.controller.GoongMapsControllerTest.xml",
+        "bytes": 63469,
+        "sha256": "4a0e4e36aaea8e8f18d98a7bc45bf04942665fd899bef6d1091a1b77304d727b",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.geocoding.service.GoongRateLimiterTest.xml",
+        "bytes": 52706,
+        "sha256": "c693886cb056764d23b52d1ca5dc0b81116c0730acd862c9207e5706538e090e",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.geocoding.service.impl.GoongMapsServiceImplTest.xml",
+        "bytes": 54241,
+        "sha256": "2861ad0f31b881e0718c6b29f1f2b2b8bf2ef4546b23fa8ec6d99de6baaa39d5",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.geocoding.service.impl.GoongProviderBoundaryTest.xml",
+        "bytes": 61899,
+        "sha256": "44440d7b8d2d1956b255c87b6066f86ffe9b73536161c88774a15fe5de13c56a",
+        "tests": 47,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.invitation.controller.InvitationIntegrationTest.xml",
+        "bytes": 63540,
+        "sha256": "7c77144ec92cbbe1c2e9be89fe38d2d818852dfc495a8b5e55dc0943b96876a2",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.invitation.service.impl.InvitationServiceImplTest.xml",
+        "bytes": 53088,
+        "sha256": "aa6c14470a1585148e73c530b8532ab6fb5ed02cdc37c2a0919bde057307c65d",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.location.controller.LocationSecurityIntegrationTest.xml",
+        "bytes": 65200,
+        "sha256": "625bc2848122aa5ccb5420ee96fc32e6fb8b52fd134f1c380cdc37048cf6c24f",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.location.repository.AncestralLocationModelTest.xml",
+        "bytes": 58403,
+        "sha256": "41d49d88aa9d55c4147535f68b2391fbb86a1cdaf883e5effc0bcdfe533ef9c9",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.location.repository.LocationVisibilityRepositoryTest.xml",
+        "bytes": 62830,
+        "sha256": "ee50b3e6dca2bb6e6436b71aab8732f96777f662416c2978fc6a0faf484d2861",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.location.support.LocationConstraintViolationTest.xml",
+        "bytes": 54277,
+        "sha256": "972a789b3e0ca61301c1bef1b514f8e38fe984b118fa15b7010b89275529bb6b",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.media.MediaIntegrationTest.xml",
+        "bytes": 60972,
+        "sha256": "8b53f44770c7be84180e5a07158bf25fed3b5e486789f0f4da7ffdae5a0b7856",
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.media.mapper.MediaMapperTest.xml",
+        "bytes": 53379,
+        "sha256": "b883ccb0ff4abfafe0e546c8c7cc535171cadf2b3e61e8ae0af1f466cab86aa7",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.media.validator.MediaInputValidatorTest.xml",
+        "bytes": 54897,
+        "sha256": "3049fefc65f8b3d8e42ca0ffe5024e5ada413bc93276548ea5a6cc0bb44b72e8",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportApiIntegrationTest.xml",
+        "bytes": 60468,
+        "sha256": "0c99daabd2e51e87bba6251d51232749c32b2a17e9963cc68c9436e6496ef084",
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportDefaultPolicyIntegrationTest.xml",
+        "bytes": 61247,
+        "sha256": "eb2ddbf566e63a0df93bcb8e1878cb6f41fbf4bebf48a95ab11ebf8d50343a70",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportFoundationTest.xml",
+        "bytes": 55625,
+        "sha256": "ea376be5988902f05baa399285e0270be2a4d2cd7904261f3bab0bc581e421fb",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportHttpRuntimeTest.xml",
+        "bytes": 54166,
+        "sha256": "2b0f0312397a11559f9dd096cb102a5dde26bf312ebd1787c02b2f855afd6208",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportInputTest.xml",
+        "bytes": 59055,
+        "sha256": "a530e4212928e4144bf53a71dc3ee7af90b86b8f06e7b0c066b8a8ffa3bb63a3",
+        "tests": 47,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportOwnerReviewIntegrationTest.xml",
+        "bytes": 61729,
+        "sha256": "bd6d7491e679233a935a7bf4df3b82bc22f867dddb445505b28c69467eb1c165",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportPagingSnapshotIntegrationTest.xml",
+        "bytes": 61907,
+        "sha256": "5f55ff4e549d4c95bf809dedaba30f7f2b48d06203c5c65da979ffb225c345af",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportQuotaAccountingIntegrationTest.xml",
+        "bytes": 61277,
+        "sha256": "adb523ce9a39060c56f0d4ce2850d7a2ac36a29177e77d932c3096009484ea91",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportQuotaAdmissionTest.xml",
+        "bytes": 56106,
+        "sha256": "8f76675769219c29e7e8b7c161bce63bdc64fb47a868dd3efab8eba032f5400a",
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportQuotaFiltersTest.xml",
+        "bytes": 53999,
+        "sha256": "ca2e7a2b972d666c9c4bc5df892f0dc8a1d1a70cd01f8313dcb9d691a7a6700e",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportQuotaHttpIntegrationTest.xml",
+        "bytes": 61393,
+        "sha256": "0d2386d726b27b14051989341464b1150cf7051ce44243fdcd89082979a12ed0",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportQuotaTokensTest.xml",
+        "bytes": 54295,
+        "sha256": "62e4742a6756588acc5f11c63d32629807114a6d5e3428c770388ad660709ede",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportRecoveryQuarantineTest.xml",
+        "bytes": 56671,
+        "sha256": "90d6d5a223c7f086f0bfa045331e9f74028fa530096dafa9db10def8936b9af5",
+        "tests": 25,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportRepositoryIntegrationTest.xml",
+        "bytes": 61084,
+        "sha256": "86b65c67811a0b0d61921761ee817b0401c625d3bf42982f23204db00aa93253",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportRollbackIntegrationTest.xml",
+        "bytes": 62849,
+        "sha256": "29f84c8a0dc31a9dd30f978412a97ad3d44ff79ac96e5eb2b10e3a9e7dfb0781",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportTestTransportTest.xml",
+        "bytes": 55852,
+        "sha256": "220cecfda45a820a17cc33d55e8232d665aec3c3288ff3ca99e3d4f7ffd610d1",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.ReportTwoNodeControlTest.xml",
+        "bytes": 53173,
+        "sha256": "b7c4aeda700dcfab1fc7b72b6faf828dd449cc9135e5564b1af465a58fb544f4",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.service.impl.ReportEvidenceBoundaryTest.xml",
+        "bytes": 59642,
+        "sha256": "e9a2e293102674213898c2366d12491655f4e591bb2c82c5b33b05f8ad7834fe",
+        "tests": 36,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.moderation.support.ReportTargetReadBoundaryTest.xml",
+        "bytes": 60033,
+        "sha256": "4e6b9360731e1ac6c8a0b7a43fdf72b1bbddaebeb8eaca5f8e202b87a671bf0e",
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.notification.controller.NotificationReminderIntegrationTest.xml",
+        "bytes": 70192,
+        "sha256": "ceabf2c026e5bd7f03a553dab7ffc78930b192d8132e008c4424f5aeed285f9e",
+        "tests": 22,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.notification.service.impl.ReminderDeliveryBoundaryTest.xml",
+        "bytes": 60606,
+        "sha256": "91432bdd582cecbff19f4460b3097da86c998fbce0165ff2aa02f5d1b8333b64",
+        "tests": 41,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.notification.support.NotificationInputTest.xml",
+        "bytes": 52862,
+        "sha256": "bc1ace9afc1d26cd360e8eac89bfc30586a847b571a1c8f2c2c0616329e4277c",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.notification.support.NotificationSchedulerTest.xml",
+        "bytes": 53136,
+        "sha256": "f874597259e2b0ab33715971c178f3cab69f370ace1136e944d688263101efb9",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.platformadmin.PlatformAdminEndpointsIntegrationTest.xml",
+        "bytes": 64901,
+        "sha256": "04613d69e409c5e33c7f10c1544d23efa972705fab5bebcb6d9129fdcf6d9347",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.profileshare.ProfileShareHttpIntegrationTest.xml",
+        "bytes": 63102,
+        "sha256": "b161cce4c491fd3d71276b536752e5188e678bb3003beeee36ed4b125a90065f",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.profileshare.ProfileShareIntegrationTest.xml",
+        "bytes": 57674,
+        "sha256": "45856fcab157257e811e9eb8c11b597b7517406e35dcdf190a8e28d8466bf575",
+        "tests": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.profileshare.validator.ProfileShareInputTest.xml",
+        "bytes": 53034,
+        "sha256": "90da77e2b2eb0c59cf7aafe5776d6161d5034d01bf3e775510c840daa393e630",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.restoration.RestorationImageBoundaryTest.xml",
+        "bytes": 56665,
+        "sha256": "82e696fc944a57b9c1186431a377c9a2960c7fff53d7dc1d8658d35dcceebe89",
+        "tests": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.restoration.RestorationInputAndImagesTest.xml",
+        "bytes": 55722,
+        "sha256": "4ecd202abc9c9a60a93ca835860303329f130542ba02e2dc2bd2adae5a059e26",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.restoration.RestorationIntegrationTest.xml",
+        "bytes": 177076,
+        "sha256": "78159224b9004236c0fc3f2b6c45813d72f6069acda1ec2d53792074e4513792",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.restoration.RestorationWorkerTest.xml",
+        "bytes": 53405,
+        "sha256": "6f170b7a77c74868907d6db8f1096dd21bbec54a4cef38a9006a2493164cfccc",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.restoration.service.impl.CloudflareRestorationProviderTest.xml",
+        "bytes": 61986,
+        "sha256": "da9e8c4a718074215427d287cc5dad0dce209426260a1a0730f4e4dd13abeef0",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.restoration.service.impl.GeminiRestorationProviderTest.xml",
+        "bytes": 54951,
+        "sha256": "7c90a916fdb24ef7cac6fd02a4adf444fa83d9ce3030047d0624a2b6bc08749a",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.restoration.service.impl.RestorationServiceBoundaryTest.xml",
+        "bytes": 66150,
+        "sha256": "cbfa8378f9223a84b07971920757bd4571775f7de33aa14434f1f9f8084c792d",
+        "tests": 63,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.restoration.service.impl.RestorationWorkerBoundaryTest.xml",
+        "bytes": 170374,
+        "sha256": "24b4c6ef3c1eac5b8ed99df9e44b6910ad98d112e8582c4c242c134b2094a55e",
+        "tests": 34,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.restoration.service.impl.S3RestorationStorageTest.xml",
+        "bytes": 53867,
+        "sha256": "ad72d45556c8fe0d927281fa56598bdef9ab72321e72111a9b0b9d6107c5093c",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.storage.config.StorageConfigTest.xml",
+        "bytes": 52879,
+        "sha256": "f916ceb6e6cba77b03358cefcc9ade24d05607e536100ac0a1e7c7d546f4a76c",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.storage.controller.StorageControllerSecurityIntegrationTest.xml",
+        "bytes": 63401,
+        "sha256": "ee2f5839c63bd272f80da60455c65916df172bfc047a704017e2447d807d6cce",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.storage.service.impl.S3StorageBoundaryTest.xml",
+        "bytes": 62199,
+        "sha256": "82fa48f0ef1f98b093f1a5e540c88f7f3be1586c214d48dffe741530b0427787",
+        "tests": 33,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.storage.service.impl.StorageServiceTest.xml",
+        "bytes": 55057,
+        "sha256": "a5378d92506da1e6302b91ae42f4274b599a7bf53187aed9b23ec588850cc259",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.storage.support.PrivateFinancialObjectsBoundaryTest.xml",
+        "bytes": 63008,
+        "sha256": "d8f166ae3bba05649c2b677150994c58cbdec68096615f22a036aa7887f8d8e6",
+        "tests": 51,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.storage.support.PrivateFinancialObjectsTest.xml",
+        "bytes": 53579,
+        "sha256": "bf0630f645d2d62dfb04ad0feef35e7c43336cd358aeda59d1ac7f38dd1f0e22",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.storage.support.PrivateMediaObjectsTest.xml",
+        "bytes": 55236,
+        "sha256": "5c9c52f4027c7aad9c104a71b05d63294ffc1bb38554f6e670f0d8b2249306d1",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.storage.support.WebsiteMediaObjectsTest.xml",
+        "bytes": 54421,
+        "sha256": "b440f5c946a5f3b839a47d1088b28bc5c9cd8247292a49bc53498b4a41f6d64b",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.storage.support.WebsiteMediaPolicyBoundaryTest.xml",
+        "bytes": 61448,
+        "sha256": "fb35bc094eacc5353753ca0d557b4277d655b870aaa3e57fff211f945a45b4b6",
+        "tests": 45,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.SubscriptionAdminWriteFlowIntegrationTest.xml",
+        "bytes": 61665,
+        "sha256": "57b6a73759956e8cf5f68df3a2db07ec1dc53d83f767038849c4af8756bdc14b",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.SubscriptionIntegrationTest.xml",
+        "bytes": 186923,
+        "sha256": "938b65eb0fed9f000487068b32c0f9c474401b23eb20ed71536676c7c8362c1d",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.SubscriptionSePayIntegrationTest.xml",
+        "bytes": 66131,
+        "sha256": "bfe4cce91b593d63adcb7bab2ea7c5f3e7cf61f548a55fc6a436edbd162c3afa",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.VnpayGatewayTest.xml",
+        "bytes": 52842,
+        "sha256": "5d224be4cbf41922ec5db8799fde1c276d4ee94e3a5c8f7dcf2762c51d10494c",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.service.impl.SubscriptionAdminObservationBoundaryTest.xml",
+        "bytes": 61724,
+        "sha256": "1f0f0c1cc4c87ccd9bbd0c6199223ed02c1cd99aadf0d24f3cc70224eb41e27f",
+        "tests": 42,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.service.impl.SubscriptionCheckoutBoundaryTest.xml",
+        "bytes": 58346,
+        "sha256": "4f0e60a19eb6c1e59b5614d2f199548ce60ac74c73e598bdc28a9d7fed74533d",
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.support.SubscriptionSettlementPrecisionTest.xml",
+        "bytes": 54008,
+        "sha256": "ffa62618c5365bf82a99954a125def70272a54c9bc07d4d7f2cdd6fc6543c32c",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.validator.PlatformAdminInputBoundaryTest.xml",
+        "bytes": 62172,
+        "sha256": "7f5693cd3534d6f721eb471b7f7940026dcb071b3ada8e94afc290e1324d0a99",
+        "tests": 49,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.validator.PlatformAdminInputTest.xml",
+        "bytes": 52884,
+        "sha256": "382852b924565b7b5943ac5a2251351c16824fb6533c3e241439d60cb3697473",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.validator.SubscriptionInputTest.xml",
+        "bytes": 52882,
+        "sha256": "0e5e551d6735159b6727f65a839dd7733f197af4f48d912323158f2ac7925fa8",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.subscription.validator.SubscriptionSePayWebhookValidatorTest.xml",
+        "bytes": 55409,
+        "sha256": "9fd378e6374d78ffaf92286d831dffc95501f3b6bce1f5320fbbaa9f6146d41c",
+        "tests": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.user.controller.Auth01UserPrivacyIntegrationTest.xml",
+        "bytes": 56010,
+        "sha256": "5ef3c47b5d4bce2df98e0b0f11355d4b12ffdb2570e1e260828640e5cce311d2",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.user.controller.MyProfileIntegrationTest.xml",
+        "bytes": 71586,
+        "sha256": "c73916c9fc0e94139206a7fddb4061a7bf08a83cec7fe840ab2fa04e04bb0a2c",
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.user.controller.UserMeIntegrationTest.xml",
+        "bytes": 66237,
+        "sha256": "956f4024c5b46b486ed459ecf02ace44d7b23b3c94bc35c29d0b01a342520caa",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.user.service.impl.MyProfileServiceTest.xml",
+        "bytes": 53734,
+        "sha256": "db591ab0f6ace6770a34788bcec5b2b2d7849c921b6128db4a18b5fdeb60af65",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.user.service.impl.UserServiceImplTest.xml",
+        "bytes": 53376,
+        "sha256": "2c043285623ce77fb2b5648d81edd3b86fe6352080a8e15eb4702c47bd8ba183",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.user.validator.AdminUserInputTest.xml",
+        "bytes": 52847,
+        "sha256": "e6febe1a12db631395c4da86fe7032aeff7a1acfa8f85ac98027e4a3971c4e6d",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.ConfiguredWebsiteSharingIntegrationTest.xml",
+        "bytes": 62368,
+        "sha256": "1e81d292fb9bc1dd927106c8b3590d6654b995c93177a529c4052d3844f7cc25",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.ConfiguredWebsiteSharingPolicyTest.xml",
+        "bytes": 54740,
+        "sha256": "87d406898c33f19b58a24b97f28c3b7c6f6669d9f26323d5969ecbea318adb94",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.LocalProtectedSharingIntegrationTest.xml",
+        "bytes": 64653,
+        "sha256": "8b23e0feaa4f08c3e996598e895defcfdd2aa423a74626423b59becb867b1fc7",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.LocalProtectedSharingPolicyTest.xml",
+        "bytes": 53993,
+        "sha256": "faf92bf58021dad0ebfd92026c6a3b1a491bd052ec9c434a8e32d5029927daf4",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.LocalSharingArtifactsTest.xml",
+        "bytes": 53042,
+        "sha256": "87c3a24e4141e7c356d2691924c5ef74f3b0373b5bdb78bfbdfe1c4c060a9e3d",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.LocalSharingPolicyBoundaryTest.xml",
+        "bytes": 60061,
+        "sha256": "f87b2abef8b1c356655042f8033125c9e1845f75116327c9b3b0d2d4f5f9a72c",
+        "tests": 42,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.LocalSharingTransportTest.xml",
+        "bytes": 53650,
+        "sha256": "a2bdd281af99b0d0df90896f617013ab01d7138a06a4e0b8e8fb73832c237ef4",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.PostInputBoundaryTest.xml",
+        "bytes": 57355,
+        "sha256": "5fdab4a3291b81a9964b33f8d42acd3b0c0f3f47ff016e29fa5becba190958e3",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.PostInputTest.xml",
+        "bytes": 57975,
+        "sha256": "615bae595666f9832a6f9a6f24879d00641ae6d3a8d5c778b29a4fcd05dd98ec",
+        "tests": 38,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.PostIntegrationTest.xml",
+        "bytes": 72994,
+        "sha256": "8ba8bcfc173b31002c757bcab60fc9f3f0615852f0c63615d78f1ece65a9a68e",
+        "tests": 28,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteInputTest.xml",
+        "bytes": 56703,
+        "sha256": "55f687430ffa4b29844e2bbb270f8d97c000f6db3c9284ec51e1e7032720e81d",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteIntegrationTest.xml",
+        "bytes": 71833,
+        "sha256": "2a641278e696173570679d317b9c3d8d68a9a797e0207177613e859178eec5d9",
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsitePostMediaIntegrationTest.xml",
+        "bytes": 65161,
+        "sha256": "1eeb13f7acca1c665fc7216267a56ab2304fe53eaaa0a7cf19f33a02844e8a7a",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteRequestLimitsTest.xml",
+        "bytes": 52714,
+        "sha256": "087d1d84431165d4c158ef0517d82d6a7600df0d8f3411fef8507e5cc7cb1c6c",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteSharingGateIntegrationTest.xml",
+        "bytes": 53443,
+        "sha256": "b43b9ddf0f92e77bcffbbc6b6061ed6718ac80131238d2d0f439b587a995b735",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteSharingInputTest.xml",
+        "bytes": 55518,
+        "sha256": "6f6cfd654639563ec3a8c3d919f8c23d632055eb1cd53a6cab53a17d572f4105",
+        "tests": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteSharingIntegrationTest.xml",
+        "bytes": 83089,
+        "sha256": "f1f742cd210fd3867cf2598759e3ce66f21e608cc2361cd56d70e6ec0263db66",
+        "tests": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteSlugGeneratorTest.xml",
+        "bytes": 53017,
+        "sha256": "0585f410aa01d84a4468b53f828313cae588efae497c20b5e2a6fde5ac3220f8",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteSlugSuggestionIntegrationTest.xml",
+        "bytes": 54525,
+        "sha256": "c8e5a2d81abd2bfb0f5d4825d429c2d6c0dcec6f97e72e4bb8fe86e21c8b7202",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteThemeInputTest.xml",
+        "bytes": 56216,
+        "sha256": "5488fcad925acb7edf63ad30065f0fdd3b3b1b4789dc18d9ee90fdc9f4a55019",
+        "tests": 24,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.WebsiteThemeIntegrationTest.xml",
+        "bytes": 57641,
+        "sha256": "aa5904d27fe1f4e8712b99530cb807fff9ae1e9a2601c754c2b9b05ecc9aac17",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.service.impl.WebsitePublicationDecisionBoundaryTest.xml",
+        "bytes": 59141,
+        "sha256": "7c0fd68e64d1437d650928fb505fcbd5f3ec154b34385b8af1e9c5a0bd6b655e",
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "file": "TEST-com.company.project.module.website.support.LocalSharingRuntimeBoundaryTest.xml",
+        "bytes": 59086,
+        "sha256": "80e4db25035344ee5497307f636ecd33ee1ffc8d7714ad78245cd3106c727b8d",
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "diagnosticFileNames": [],
+    "additionalXmlFiles": [],
+    "selectorVerification": {
+      "status": "DEFAULT_DISCOVERY",
+      "missingClasses": []
+    },
+    "valid": true
+  },
+  "coverage": {
+    "metrics": {
+      "LINE": {
+        "covered": 25921,
+        "missed": 2355,
+        "total": 28276,
+        "percent": 91.671382,
+        "atLeast90Percent": true
+      },
+      "BRANCH": {
+        "covered": 13060,
+        "missed": 3420,
+        "total": 16480,
+        "percent": 79.247573,
+        "atLeast90Percent": false
+      }
+    },
+    "bothLineAndBranchAtLeast90Percent": false,
+    "classCount": 1410,
+    "classNamesSha256": "c385c10287d6db0dbf0a84c2a7690833d073c962f9d08f601da39e47ce8fe30e",
+    "sessionCount": 1,
+    "sourceFileLineAndAdditiveClassCountersReconcile": true,
+    "xmlSha256": "c134889749aaba7d4845b8f22abd3330bfaf40da6caea1defefb0803a6f18404",
+    "execSha256": "bf5eeabd318c59b47788ca005efae3647d75eae7e4614349ef1cc0e1283a12db",
+    "referenceComparison": {
+      "status": "MATCH",
+      "classInventoryMatches": true,
+      "denominatorsMatch": true,
+      "referenceXmlSha256": "42f1dfbb2dcd029af80b4de20ef9d6ed1f65866b5303015aba2e85a2b7e4eab9"
+    },
+    "valid": true
+  },
+  "productionClasses": {
+    "scope": "All production .class files, compared by relative path and SHA-256",
+    "originalDirectory": "/workspace/scratch/046cde76478e/runs/base-h2-02/build/classes",
+    "currentDirectory": "/workspace/scratch/046cde76478e/runs/full-h2-03/build/classes",
+    "expectedClassCount": 1410,
+    "originalClassCount": 1410,
+    "currentClassCount": 1410,
+    "identicalClassCount": 1410,
+    "expectedCountsMatch": true,
+    "bytecodeEqual": true,
+    "originalInventorySha256": "bbc4abdf3f9e8f84e37a950f131c65dae601bf5ef72752ae798e228cb4dcbcf3",
+    "currentInventorySha256": "bbc4abdf3f9e8f84e37a950f131c65dae601bf5ef72752ae798e228cb4dcbcf3",
+    "changed": [],
+    "added": [],
+    "removed": [],
+    "valid": true
+  },
+  "artifactSha256": {
+    "summary.json": "164219dbd2b758dc2771d64ff2a188919fdcdf3b7a58d87b282232bb53c05217",
+    "source-files.json": "5281cdd3208697a84bc748ec2788675e75d26f660fe38ee1cd1da26749f4ba38",
+    "command.json": "627951de6cfd26415a0b70ec07aad227e4282128820e4f63b0fdd265611818c6"
+  },
+  "warnings": []
+}

@@ -1,0 +1,31 @@
+[
+  {
+    "name": "h2-full",
+    "kind": "h2",
+    "minTests": 5272
+  },
+  {
+    "name": "pg-main",
+    "kind": "postgres",
+    "tests": "ClanHeritageBranchMigrationPostgresTest,SuccessionMigrationPostgresTest,DonationConfigurationConcurrencyTest,DonationFinancialConcurrencyTest,DonationFinancialSchemaIntegrationTest,DonationHardeningConcurrencyTest,DonationNotificationConcurrencyTest,DonationNotificationSchemaTest,DonationReferenceConcurrencyTest,DonationRefundReceiptConcurrencyTest,EventMediaConcurrencyTest,EventAnniversaryConcurrencyTest,EventConcurrencyIntegrationTest,DuplicateReviewHttpPostgresTest,DuplicateReviewMigrationIntegrationTest,BranchGraphScopeMigrationPostgresTest,DuplicateReviewPostgresConcurrencyTest,DuplicateReviewPostgresConstraintTest,FamilyMemberVersionConcurrencyIntegrationTest,GenealogyImportMigrationPostgresTest,MemberPrivacyPostgresPerformanceIntegrationTest,ReportPostgresApiConcurrencyTest,ReportPostgresFoundationTest,ReportQuotaMultiProcessTest,ReportQuotaPostgresAdmissionTest,NotificationConcurrencyTest,ProfileShareMigrationPostgresTest,RestorationPostgresMigrationTest,SubscriptionSePayMigrationPostgresTest,SubscriptionSePayPostgresIntegrationTest,LocalProtectedSharingPostgresTest,PostPostgresConcurrencyTest,WebsiteAuthorityRevocationPostgresTest,WebsiteMigrationIntegrationTest,WebsitePostgresConcurrencyTest,WebsiteSharingPostgresConcurrencyTest,WebsiteThemeMigrationPostgresTest",
+    "minTests": 323
+  },
+  {
+    "name": "pg-finance",
+    "kind": "postgres",
+    "tests": "EventFinancePostgresIntegrationTest,SandboxPaymentPostgresIntegrationTest,MigrationLineagePostgresTest",
+    "minTests": 69
+  },
+  {
+    "name": "pg-bank",
+    "kind": "postgres",
+    "tests": "SePayClockRecoveryPostgresIntegrationTest,SePayPostgresIntegrationTest",
+    "minTests": 22
+  },
+  {
+    "name": "pg-clan",
+    "kind": "postgres",
+    "tests": "ClanRelationshipPostgresConcurrencyTest",
+    "minTests": 18
+  }
+]

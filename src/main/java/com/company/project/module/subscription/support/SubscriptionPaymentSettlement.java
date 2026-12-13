@@ -6,6 +6,7 @@ import com.company.project.module.subscription.entity.SubscriptionOrder;
 import com.company.project.module.subscription.enums.SubscriptionOrderState;
 import com.company.project.module.subscription.repository.ClanSubscriptionPeriodRepository;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -40,7 +41,10 @@ public class SubscriptionPaymentSettlement {
                 && !order.getPlanCodeSnapshot().equals(last.get().getOrder().getPlanCodeSnapshot())) {
             return null;
         }
-        Instant start = last.map(ClanSubscriptionPeriod::getEndsAt).filter(end -> end.isAfter(now)).orElse(now);
+        // The database stores microseconds. Rounding a new start upwards can hide a just-paid period
+        // until a coarse system clock advances; existing renewal boundaries must stay exact.
+        Instant start = last.map(ClanSubscriptionPeriod::getEndsAt).filter(end -> end.isAfter(now))
+                .orElse(now.truncatedTo(ChronoUnit.MICROS));
         Instant end = start.plusSeconds(Math.multiplyExact(order.getDurationDaysSnapshot().longValue(), 86400));
         var period = periods.saveAndFlush(ClanSubscriptionPeriod.builder().clan(clan).order(order)
                 .startsAt(start).endsAt(end).build());

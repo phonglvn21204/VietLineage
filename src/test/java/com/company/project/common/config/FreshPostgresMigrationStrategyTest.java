@@ -16,6 +16,8 @@ import java.security.MessageDigest;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.ResultSet;
 import java.util.HexFormat;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,6 +26,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyString;
 
 class FreshPostgresMigrationStrategyTest {
     private final Flyway flyway = mock(Flyway.class);
@@ -100,6 +103,74 @@ class FreshPostgresMigrationStrategyTest {
         assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
                 .hasMessage("Unable to verify the fresh PostgreSQL baseline target").hasNoCause();
         verify(flyway, never()).migrate();
+    }
+
+    @Test
+    void pristineSchemaAndExactProtectedHistoryAreTheOnlyAcceptedTargets() throws Exception {
+        stubTarget(0, -1, "", false);
+        strategy().migrate(flyway);
+        verify(flyway).migrate();
+
+        org.mockito.Mockito.reset(source, flyway);
+        when(flyway.getConfiguration()).thenReturn(config);
+        stubTarget(1, -1, "", false);
+        strategy().migrate(flyway);
+        org.mockito.Mockito.verify(flyway).migrate();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"version", "type", "script", "success", "extra", "empty"})
+    void existingHistoryMustContainExactlyOneSuccessfulCanonicalBaseline(String defect) throws Exception {
+        stubTarget(1, -1, defect, false);
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different migration lineage");
+        verify(flyway, never()).migrate();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3})
+    void anyExistingUserObjectRefusesFreshBaseline(int objectQuery) throws Exception {
+        stubTarget(0, objectQuery, "", false);
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("existing schema");
+        verify(flyway, never()).migrate();
+    }
+
+    @Test
+    void malformedCountQueryDoesNotTreatUnknownSchemaAsEmpty() throws Exception {
+        stubTarget(0, -1, "", true);
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("existing schema");
+        verify(flyway, never()).migrate();
+    }
+
+    private void stubTarget(long historyCount, int existingObjectQuery, String historyDefect, boolean missingCountRow)
+            throws Exception {
+        Connection connection = mock(Connection.class);
+        DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+        Statement statement = mock(Statement.class);
+        when(source.getConnection()).thenReturn(connection);
+        when(connection.getMetaData()).thenReturn(metadata);
+        when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");
+        when(metadata.getDatabaseMajorVersion()).thenReturn(16);
+        when(connection.createStatement()).thenReturn(statement);
+        java.util.concurrent.atomic.AtomicInteger objectIndex = new java.util.concurrent.atomic.AtomicInteger();
+        when(statement.executeQuery(anyString())).thenAnswer(call -> {
+            String sql = call.getArgument(0);
+            ResultSet rows = mock(ResultSet.class);
+            if (sql.contains("order by installed_rank")) {
+                when(rows.next()).thenReturn(!historyDefect.equals("empty"), historyDefect.equals("extra"));
+                when(rows.getString(1)).thenReturn(historyDefect.equals("version") ? "2" : "1");
+                when(rows.getString(2)).thenReturn(historyDefect.equals("type") ? "BASELINE" : "SQL");
+                when(rows.getString(3)).thenReturn(historyDefect.equals("script") ? "other.sql" : FreshPostgresMigrationStrategy.SCRIPT);
+                when(rows.getBoolean(4)).thenReturn(!historyDefect.equals("success"));
+            } else {
+                int index = sql.contains("flyway_schema_history") ? -1 : objectIndex.getAndIncrement();
+                when(rows.next()).thenReturn(!missingCountRow);
+                when(rows.getLong(1)).thenReturn(index == -1 ? historyCount : index == existingObjectQuery ? 1L : 0L);
+            }
+            return rows;
+        });
     }
 
     @Test

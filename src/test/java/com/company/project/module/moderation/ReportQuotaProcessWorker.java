@@ -41,7 +41,10 @@ public final class ReportQuotaProcessWorker {
             require(root.startsWith(Path.of(System.getenv("TEMP")).toRealPath())
                     && root.getFileName().toString().startsWith("vietlineage-donation01f-"));
             Path classes = Path.of(ReportQuotaProcessWorker.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toRealPath();
-            require(classes.equals(root.resolve("source/target/test-classes").toRealPath()));
+            Path expectedClasses = Path.of(System.getProperty("report.quota.worker.test-classes",
+                    root.resolve("source/target/test-classes").toString())).toRealPath();
+            require(expectedClasses.startsWith(root) && expectedClasses.getFileName().toString().equals("test-classes")
+                    && classes.equals(expectedClasses));
             DriverManagerDataSource source = new DriverManagerDataSource(url, "vl_donation01f", "");
             try (var connection = source.getConnection(); var statement = connection.createStatement();
                     var row = statement.executeQuery("show data_directory")) {

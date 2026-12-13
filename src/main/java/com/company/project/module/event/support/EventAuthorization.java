@@ -14,8 +14,11 @@ import com.company.project.module.clan.repository.ClanRepository;
 import com.company.project.module.clan.service.ClanAuthorization;
 import com.company.project.module.event.exception.EventException;
 import com.company.project.module.user.entity.User;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Component
 @RequiredArgsConstructor
@@ -24,6 +27,7 @@ public class EventAuthorization {
     private final BranchAccess branches;
     private final ClanRepository clans;
     private final ClanMembershipRepository memberships;
+    private final EntityManager em;
 
     public User caller(Long principalId) {
         User user = caller.caller();
@@ -35,6 +39,17 @@ public class EventAuthorization {
 
     public Clan clan(Long id) {
         requireId(id);
+        if (TransactionSynchronizationManager.isActualTransactionActive()
+                && !TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            // Genealogy writers lock clan before tree. Take the shared authority lock first:
+            // inserting an Event later also needs a clan foreign-key lock on PostgreSQL.
+            Clan clan = em.find(Clan.class, id, LockModeType.PESSIMISTIC_READ);
+            if (clan == null) {
+                throw notFound();
+            }
+            em.refresh(clan);
+            return clan;
+        }
         return clans.findById(id).orElseThrow(EventAuthorization::notFound);
     }
 

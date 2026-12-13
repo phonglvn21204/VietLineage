@@ -6,17 +6,22 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 
+import com.company.project.module.clan.enums.MembershipStatus;
 import com.company.project.module.event.entity.Event;
 import com.company.project.module.event.enums.EventStatus;
 import com.company.project.module.eventfinance.support.EventCollectionScheduler;
 import com.company.project.module.eventfinance.support.EventCollectionWindow;
 import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.storage.support.PrivateFinancialObjects;
+import com.company.project.module.user.entity.User;
+import com.company.project.module.user.enums.UserStatus;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.TestPropertySource;
@@ -26,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -539,6 +545,465 @@ class EventFinanceIntegrationTest extends DonationFinancialFixture {
         api(owner, "GET", fp + "/cash-contributions?size=101", null, 400);
         api(reader, "GET", fp + "/entries", null, 403);
         api(null, "GET", fp + "/report", null, 401);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "inactive", "pending", "outsider"})
+    void draftReplacementChecksEveryAssigneeBeforeRemovingExistingBudget(String invalid) throws Exception {
+        createPlan("SANDBOX");
+        User candidate = newUser();
+        long assignee = candidate.getId();
+        switch (invalid) {
+            case "missing" -> assignee = Long.MAX_VALUE;
+            case "inactive" -> {
+                membership(candidate, clan, MembershipStatus.ACTIVE);
+                candidate.setStatus(UserStatus.INACTIVE);
+                users.saveAndFlush(candidate);
+            }
+            case "pending" -> membership(candidate, clan, MembershipStatus.PENDING);
+            case "outsider" -> { }
+            default -> throw new IllegalArgumentException(invalid);
+        }
+        JsonNode original = plan();
+        ObjectNode body = planBody("LIVE").put("expectedVersion", original.path("version").asLong())
+                .put("name", "Replacement must not persist");
+        ((ObjectNode) body.path("items").get(0)).put("assigneeId", owner.getId());
+        ((ObjectNode) body.path("items").get(1)).put("assigneeId", assignee);
+        assertFinanceFailure(reader, "PUT", fp + "/plan", body, UUID.randomUUID().toString(), 403, null);
+        assertFinanceFailure(owner, "PUT", fp + "/plan", body, UUID.randomUUID().toString(),
+                400, "INVALID_EVENT_FINANCE_REQUEST");
+        assertThat(plan()).isEqualTo(original);
+    }
+
+    @Test
+    void draftReplacementAllowsOwnerAndUnassignedItemsAndReplaysWithoutReplacingThemAgain() throws Exception {
+        createPlan("SANDBOX");
+        JsonNode before = plan();
+        ObjectNode body = planBody("LIVE").put("expectedVersion", before.path("version").asLong())
+                .put("name", "Revised draft").put("purpose", "Revised purpose");
+        ((ObjectNode) body.path("items").get(0)).put("assigneeId", owner.getId()).put("quantity", 3);
+        assertFinanceFailure(reader, "PUT", fp + "/plan", body, UUID.randomUUID().toString(), 403, null);
+        String key = UUID.randomUUID().toString();
+        JsonNode result = api(owner, "PUT", fp + "/plan", body, key, 200);
+        JsonNode after = plan();
+        assertThat(after.path("name").asText()).isEqualTo("Revised draft");
+        assertThat(after.path("purpose").asText()).isEqualTo("Revised purpose");
+        assertThat(after.path("environment").asText()).isEqualTo("LIVE");
+        assertThat(after.path("state").asText()).isEqualTo("DRAFT");
+        assertThat(after.path("budgetTotal").asInt()).isEqualTo(130000);
+        assertThat(after.path("budgetRevision").asInt()).isEqualTo(before.path("budgetRevision").asInt() + 1);
+        // Existing implementation flushes the changed budget, then touches and flushes the plan.
+        assertThat(after.path("version").asLong()).isEqualTo(before.path("version").asLong() + 2);
+        assertThat(result.path("resultVersion").asLong()).isEqualTo(after.path("version").asLong());
+        assertThat(after.path("items").findValues("id")).doesNotContainAnyElementsOf(before.path("items").findValues("id"));
+        assertThat(after.at("/items/0/assigneeId").asLong()).isEqualTo(owner.getId());
+        assertThat(after.at("/items/1/assigneeId").isNull()).isTrue();
+        var saved = financeSnapshot();
+        assertThat(api(owner, "PUT", fp + "/plan", body, key, 200)).isEqualTo(result);
+        assertThat(financeSnapshot()).isEqualTo(saved);
+    }
+
+    @Test
+    void creationReplayRechecksCurrentOwnerBeforeReturningItsStoredReceipt() throws Exception {
+        ObjectNode body = planBody("SANDBOX");
+        String key = UUID.randomUUID().toString();
+        JsonNode created = api(owner, "POST", fp + "/plan", body, key, 201);
+        var saved = financeSnapshot();
+        assertThat(api(owner, "POST", fp + "/plan", body, key, 201)).isEqualTo(created);
+        assertThat(financeSnapshot()).isEqualTo(saved);
+        assertFinanceFailure(reader, "POST", fp + "/plan", body, key, 403, null);
+        // Sequential authority revocation fixture; this does not claim a concurrent lock race.
+        jdbc.update("update clans set owner_id=? where id=?", reader.getId(), clan.getId());
+        assertFinanceFailure(owner, "POST", fp + "/plan", body, key, 403, null);
+        JsonNode retained = api(reader, "GET", fp + "/plan", null, 200);
+        assertThat(retained.path("id").asLong()).isEqualTo(created.path("resourceId").asLong());
+        assertThat(retained.path("items").size()).isEqualTo(2);
+    }
+
+    @Test
+    void onlyOwnerMayUpdateAssignedWorkAndReplayCannotOverwriteLaterProgress() throws Exception {
+        startPlan("SANDBOX");
+        JsonNode before = plan();
+        JsonNode item = before.path("items").get(0);
+        String path = fp + "/plan/items/" + item.path("id").asLong() + "/progress";
+        var first = Map.of("expectedVersion", item.path("version").asLong(), "workState", "IN_PROGRESS");
+        assertFinanceFailure(reader, "PATCH", path, first, UUID.randomUUID().toString(), 403, null);
+        String key = UUID.randomUUID().toString();
+        JsonNode receipt = api(owner, "PATCH", path, first, key, 200);
+        JsonNode advanced = plan();
+        assertThat(advanced.at("/items/0/workState").asText()).isEqualTo("IN_PROGRESS");
+        assertThat(advanced.at("/items/0/version").asLong()).isEqualTo(item.path("version").asLong() + 1);
+        assertThat(advanced.path("budgetTotal")).isEqualTo(before.path("budgetTotal"));
+        assertThat(advanced.path("budgetRevision")).isEqualTo(before.path("budgetRevision"));
+        assertThat(advanced.path("items").get(1)).isEqualTo(before.path("items").get(1));
+        api(owner, "PATCH", path, Map.of("expectedVersion", advanced.at("/items/0/version").asLong(),
+                "workState", "DONE"), 200);
+        var saved = financeSnapshot();
+        assertThat(api(owner, "PATCH", path, first, key, 200)).isEqualTo(receipt);
+        assertThat(financeSnapshot()).isEqualTo(saved);
+        assertThat(plan().at("/items/0/workState").asText()).isEqualTo("DONE");
+        assertFinanceFailure(owner, "PATCH", path, first, UUID.randomUUID().toString(),
+                409, "EVENT_FINANCE_VERSION_CONFLICT");
+    }
+
+    @Test
+    void cancelledEventCannotChangeCollectionDeadlineOrCreateAnAuditCommand() throws Exception {
+        createPlan("SANDBOX");
+        jdbc.update("update events set status='CANCELLED' where id=?", financeEvent.getId());
+        ObjectNode body = json.createObjectNode().put("expectedVersion", plan().path("version").asLong())
+                .put("reason", "Synthetic deadline").putNull("closesAt");
+        assertFinanceFailure(reader, "PATCH", fp + "/plan/collection-deadline", body,
+                UUID.randomUUID().toString(), 403, null);
+        assertFinanceFailure(owner, "PATCH", fp + "/plan/collection-deadline", body,
+                UUID.randomUUID().toString(), 409, "EVENT_FINANCE_STATE_CONFLICT");
+    }
+
+    @Test
+    void eventWithoutEndMayUseExplicitDeadlineAndItsReplayKeepsVersionAndAuditStable() throws Exception {
+        createPlan("SANDBOX");
+        jdbc.update("update events set end_time=null where id=?", financeEvent.getId());
+        JsonNode original = plan();
+        String deadline = EventCollectionWindow.now().plusDays(2).withNano(0).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        var body = Map.of("expectedVersion", original.path("version").asLong(),
+                "reason", "Synthetic deadline", "closesAt", deadline);
+        assertFinanceFailure(reader, "PATCH", fp + "/plan/collection-deadline", body,
+                UUID.randomUUID().toString(), 403, null);
+        String key = UUID.randomUUID().toString();
+        JsonNode receipt = api(owner, "PATCH", fp + "/plan/collection-deadline", body, key, 200);
+        assertThat(LocalDateTime.parse(plan().path("collectionClosesAt").asText())).isEqualTo(LocalDateTime.parse(deadline));
+        assertThat(plan().path("version").asLong()).isEqualTo(original.path("version").asLong() + 1);
+        assertThat(plan().path("items")).isEqualTo(original.path("items"));
+        var saved = financeSnapshot();
+        assertThat(api(owner, "PATCH", fp + "/plan/collection-deadline", body, key, 200)).isEqualTo(receipt);
+        assertThat(financeSnapshot()).isEqualTo(saved);
+    }
+
+    @Test
+    void openBankCampaignPreventsManualClosingWithoutChangingEitherLifecycle() throws Exception {
+        createPlan("LIVE");
+        planAction("APPROVE", 200);
+        JsonNode campaign = campaign(account(), financeEvent.getId());
+        ObjectNode body = action(plan(), "CLOSE");
+        assertFinanceFailure(reader, "POST", fp + "/plan/actions", body, UUID.randomUUID().toString(), 403, null);
+        assertFinanceFailure(owner, "POST", fp + "/plan/actions", body, UUID.randomUUID().toString(),
+                409, "EVENT_FINANCE_STATE_CONFLICT");
+        assertThat(plan().path("state").asText()).isEqualTo("FUNDRAISING");
+        assertThat(jdbc.queryForObject("select status from donation_campaigns where id=?", String.class,
+                campaign.path("id").asLong())).isEqualTo("OPEN");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CONFIRM", "REJECT"})
+    void cashDecisionReplayDoesNotDuplicateItsEntryOrRewriteTheDecision(String decision) throws Exception {
+        startPlan("SANDBOX");
+        JsonNode receipt = cash(10000, "decision-" + UUID.randomUUID());
+        String path = fp + "/cash-contributions/" + receipt.path("id").asLong() + "/actions";
+        ObjectNode body = action(receipt, decision);
+        if (decision.equals("CONFIRM")) {
+            body.put("proofId", proof(receipt, "CASH_RECEIPT", true).path("id").asLong());
+        }
+        assertFinanceFailure(reader, "POST", path, body, UUID.randomUUID().toString(), 403, null);
+        String key = UUID.randomUUID().toString();
+        JsonNode result = api(owner, "POST", path, body, key, 200);
+        assertThat(result.path("state").asText()).isEqualTo(decision.equals("CONFIRM") ? "CONFIRMED" : "REJECTED");
+        var saved = financeSnapshot();
+        assertThat(api(owner, "POST", path, body, key, 200)).isEqualTo(result);
+        assertThat(financeSnapshot()).isEqualTo(saved);
+        assertThat(api(owner, "GET", fp + "/entries", null, 200).path("totalElements").asInt())
+                .isEqualTo(decision.equals("CONFIRM") ? 1 : 0);
+    }
+
+    @Test
+    void expenseCreationReplayCannotCreateAnotherExpenseOrSwitchItsBudgetItem() throws Exception {
+        startPlan("SANDBOX");
+        ObjectNode body = expenseBody(10000, "CASH", 0);
+        assertFinanceFailure(reader, "POST", fp + "/expenses", body, UUID.randomUUID().toString(), 403, null);
+        String key = UUID.randomUUID().toString();
+        JsonNode created = api(owner, "POST", fp + "/expenses", body, key, 201);
+        var saved = financeSnapshot();
+        assertThat(api(owner, "POST", fp + "/expenses", body, key, 201)).isEqualTo(created);
+        assertThat(financeSnapshot()).isEqualTo(saved);
+        assertFinanceFailure(owner, "POST", fp + "/expenses", body.deepCopy()
+                .put("budgetItemId", plan().at("/items/1/id").asLong()), key,
+                409, "EVENT_FINANCE_COMMAND_CONFLICT");
+        assertThat(api(owner, "GET", fp + "/expenses", null, 200).path("totalElements").asInt()).isEqualTo(1);
+        assertThat(created.path("state").asText()).isEqualTo("DRAFT");
+    }
+
+    @Test
+    void rejectedExpenseMayBeEditedAndOldEditReplayCannotResetItsLaterSubmission() throws Exception {
+        startPlan("SANDBOX");
+        JsonNode expense = expenseAction(expense(10000, "CASH", 0), "SUBMIT");
+        String path = fp + "/expenses/" + expense.path("id").asLong();
+        assertFinanceFailure(reader, "POST", path + "/actions", action(expense, "REJECT"),
+                UUID.randomUUID().toString(), 403, null);
+        expense = expenseAction(expense, "REJECT");
+        assertThat(expense.path("state").asText()).isEqualTo("REJECTED");
+        assertThat(expense.path("decisionReason").asText()).isEqualTo("Synthetic financial operation");
+        ObjectNode body = expenseBody(12000, "CASH", 1).put("expectedVersion", expense.path("version").asLong())
+                .put("payee", "Revised synthetic supplier");
+        assertFinanceFailure(reader, "PUT", path, body, UUID.randomUUID().toString(), 403, null);
+        String key = UUID.randomUUID().toString();
+        JsonNode edited = api(owner, "PUT", path, body, key, 200);
+        JsonNode current = api(owner, "GET", path, null, 200);
+        assertThat(current.path("state").asText()).isEqualTo("DRAFT");
+        assertThat(current.path("amount").asInt()).isEqualTo(12000);
+        assertThat(current.path("budgetItemId").asLong()).isEqualTo(body.path("budgetItemId").asLong());
+        assertThat(current.path("payee").asText()).isEqualTo("Revised synthetic supplier");
+        expenseAction(current, "SUBMIT");
+        var saved = financeSnapshot();
+        assertThat(api(owner, "PUT", path, body, key, 200)).isEqualTo(edited);
+        assertThat(financeSnapshot()).isEqualTo(saved);
+        assertThat(api(owner, "GET", path, null, 200).path("state").asText()).isEqualTo("SUBMITTED");
+    }
+
+    @Test
+    void approvalReplayAfterPaymentDoesNotReserveFundsOrChangePaidExpenseAgain() throws Exception {
+        startPlan("SANDBOX");
+        confirmCash(cash(100000, "income-" + UUID.randomUUID()));
+        JsonNode expense = expenseAction(expense(30000, "CASH", 0), "SUBMIT");
+        String path = fp + "/expenses/" + expense.path("id").asLong() + "/actions";
+        ObjectNode approval = action(expense, "APPROVE");
+        assertFinanceFailure(reader, "POST", path, approval, UUID.randomUUID().toString(), 403, null);
+        String key = UUID.randomUUID().toString();
+        JsonNode receipt = api(owner, "POST", path, approval, key, 200);
+        expense = expenseCurrent(expense);
+        payExpense(expense, "paid-" + UUID.randomUUID());
+        var saved = financeSnapshot();
+        assertThat(api(owner, "POST", path, approval, key, 200)).isEqualTo(receipt);
+        assertThat(financeSnapshot()).isEqualTo(saved);
+        assertThat(expenseCurrent(expense).path("state").asText()).isEqualTo("PAID");
+        assertThat(report().at("/cash/expenseReserved").asInt()).isZero();
+        assertThat(report().at("/cash/available").asInt()).isEqualTo(70000);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"before-receipt", "above-remainder", "future"})
+    void invalidCashRefundPreservesReceiptProofBalancesAndCommandHistory(String invalid) throws Exception {
+        startPlan("SANDBOX");
+        JsonNode receipt = confirmCash(cash(100000, "refund-" + UUID.randomUUID()));
+        JsonNode proof = proof(receipt, "CASH_REFUND", true);
+        String occurred = invalid.equals("future")
+                ? EventCollectionWindow.now().plusDays(1).withNano(0).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                : invalid.equals("before-receipt") ? "2026-01-01T11:59:59" : "2026-01-02T12:00:00";
+        ObjectNode body = action(receipt, "REFUND").put("proofId", proof.path("id").asLong())
+                .put("amount", invalid.equals("above-remainder") ? 100001 : 10000)
+                .put("reference", "rejected-" + UUID.randomUUID()).put("occurredAt", occurred);
+        String path = fp + "/cash-contributions/" + receipt.path("id").asLong() + "/actions";
+        assertFinanceFailure(reader, "POST", path, body, UUID.randomUUID().toString(), 403, null);
+        assertFinanceFailure(owner, "POST", path, body, UUID.randomUUID().toString(),
+                invalid.equals("future") ? 400 : 409,
+                invalid.equals("future") ? "INVALID_EVENT_FINANCE_REQUEST" : "EVENT_FINANCE_INSUFFICIENT_FUNDS");
+        assertThat(report().path("totalRefunded").asInt()).isZero();
+        assertThat(report().at("/cash/available").asInt()).isEqualTo(100000);
+    }
+
+    @Test
+    void cashRefundMayReturnTheEntireBalanceAtTheExactReceiptTime() throws Exception {
+        startPlan("SANDBOX");
+        JsonNode receipt = confirmCash(cash(100000, "full-refund-" + UUID.randomUUID()));
+        JsonNode proof = proof(receipt, "CASH_REFUND", true);
+        ObjectNode body = action(receipt, "REFUND").put("proofId", proof.path("id").asLong()).put("amount", 100000)
+                .put("reference", "full-refund-" + UUID.randomUUID()).put("occurredAt", "2026-01-01T12:00:00");
+        String path = fp + "/cash-contributions/" + receipt.path("id").asLong() + "/actions";
+        assertFinanceFailure(reader, "POST", path, body, UUID.randomUUID().toString(), 403, null);
+        api(owner, "POST", path, body, 200);
+        JsonNode retained = api(owner, "GET", fp + "/cash-contributions/" + receipt.path("id").asLong(), null, 200);
+        assertThat(retained.path("state").asText()).isEqualTo("CONFIRMED");
+        assertThat(retained.path("amount").asInt()).isEqualTo(100000);
+        assertThat(retained.path("refundedAmount").asInt()).isEqualTo(100000);
+        assertThat(report().at("/cash/available").asInt()).isZero();
+        assertThat(api(owner, "GET", fp + "/entries", null, 200).path("totalElements").asInt()).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"before-payment", "above-remainder", "future"})
+    void invalidExpenseReturnPreservesPaymentProofAndFinancialHistory(String invalid) throws Exception {
+        startPlan("SANDBOX");
+        confirmCash(cash(100000, "income-" + UUID.randomUUID()));
+        JsonNode expense = expenseAction(expenseAction(expense(30000, "CASH", 0), "SUBMIT"), "APPROVE");
+        expense = payExpense(expense, "payment-" + UUID.randomUUID());
+        JsonNode proof = proof(expense, "EXPENSE_RETURN", false);
+        String occurred = invalid.equals("future")
+                ? EventCollectionWindow.now().plusDays(1).withNano(0).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                : invalid.equals("before-payment") ? "2026-01-02T11:59:59" : "2026-01-03T12:00:00";
+        ObjectNode body = action(expense, "RECORD_RETURN").put("proofId", proof.path("id").asLong())
+                .put("amount", invalid.equals("above-remainder") ? 30001 : 10000)
+                .put("reference", "rejected-" + UUID.randomUUID()).put("occurredAt", occurred);
+        String path = fp + "/expenses/" + expense.path("id").asLong() + "/actions";
+        assertFinanceFailure(reader, "POST", path, body, UUID.randomUUID().toString(), 403, null);
+        assertFinanceFailure(owner, "POST", path, body, UUID.randomUUID().toString(),
+                invalid.equals("future") ? 400 : 409,
+                invalid.equals("future") ? "INVALID_EVENT_FINANCE_REQUEST" : "EVENT_FINANCE_INSUFFICIENT_FUNDS");
+        assertThat(report().path("totalReturned").asInt()).isZero();
+        assertThat(expenseCurrent(expense).path("state").asText()).isEqualTo("PAID");
+    }
+
+    @Test
+    void exactTimeFullExpenseReturnKeepsAnotherApprovedReservationIntact() throws Exception {
+        startPlan("SANDBOX");
+        confirmCash(cash(100000, "income-" + UUID.randomUUID()));
+        JsonNode expense = expenseAction(expenseAction(expense(30000, "CASH", 0), "SUBMIT"), "APPROVE");
+        expense = payExpense(expense, "payment-" + UUID.randomUUID());
+        JsonNode other = expenseAction(expenseAction(expense(20000, "CASH", 1), "SUBMIT"), "APPROVE");
+        JsonNode proof = proof(expense, "EXPENSE_RETURN", false);
+        ObjectNode body = action(expense, "RECORD_RETURN").put("proofId", proof.path("id").asLong())
+                .put("amount", 30000).put("reference", "return-" + UUID.randomUUID())
+                .put("occurredAt", "2026-01-02T12:00:00");
+        String path = fp + "/expenses/" + expense.path("id").asLong() + "/actions";
+        assertFinanceFailure(reader, "POST", path, body, UUID.randomUUID().toString(), 403, null);
+        api(owner, "POST", path, body, 200);
+        assertThat(expenseCurrent(other)).isEqualTo(other);
+        assertThat(expenseCurrent(expense).path("returnedAmount").asInt()).isEqualTo(30000);
+        assertThat(report().path("totalReturned").asInt()).isEqualTo(30000);
+        assertThat(report().at("/cash/expenseReserved").asInt()).isEqualTo(20000);
+        assertThat(report().at("/cash/available").asInt()).isEqualTo(80000);
+    }
+
+    @Test
+    void bankExpenseCannotReuseDonationRefundReferenceAndFailedAttemptLeavesProofReusable() throws Exception {
+        createPlan("LIVE");
+        planAction("APPROVE", 200);
+        JsonNode campaign = campaign(account(), financeEvent.getId());
+        JsonNode donation = confirm(pending(reader, campaign, 100000), 100000, "incoming-" + UUID.randomUUID())
+                .path("donation");
+        JsonNode refund = refundRequest(donation, 10000);
+        long refundId = refund.at("/entry/refundRequestId").asLong();
+        donation = approve(refund.path("donation"), refundId, 10000).path("donation");
+        JsonNode bankProof = proof(donation, "REFUND_TRANSFER", refundId);
+        String reference = "outgoing-" + UUID.randomUUID();
+        api(owner, "POST", dp(donation) + "/refund-requests/" + refundId + "/transfers",
+                bankBody(donation, 10000, bankProof, reference).put("expectedRequestVersion", 1), 200);
+        JsonNode expense = expenseAction(expenseAction(expense(30000, "BANK_TRANSFER", 0), "SUBMIT"), "APPROVE");
+        JsonNode proof = proof(expense, "EXPENSE_PAYMENT", false);
+        ObjectNode body = action(expense, "RECORD_PAYMENT").put("proofId", proof.path("id").asLong())
+                .put("reference", reference).put("occurredAt", "2026-01-02T12:00:00");
+        String path = fp + "/expenses/" + expense.path("id").asLong() + "/actions";
+        assertFinanceFailure(reader, "POST", path, body, UUID.randomUUID().toString(), 403, null);
+        assertFinanceFailure(owner, "POST", path, body, UUID.randomUUID().toString(),
+                409, "EVENT_FINANCE_COMMAND_CONFLICT");
+        assertThat(expenseCurrent(expense).path("state").asText()).isEqualTo("APPROVED");
+        api(owner, "POST", path, body.deepCopy().put("reference", "unused-" + UUID.randomUUID()), 200);
+        JsonNode paid = expenseCurrent(expense);
+        assertThat(paid.path("state").asText()).isEqualTo("PAID");
+        assertThat(report().at("/bank/expenseReserved").asInt()).isZero();
+        assertThat(report().at("/bank/available").asInt()).isEqualTo(60000);
+        assertThat(jdbc.queryForObject("select count(*) from event_finance_entries where proof_id=?",
+                Long.class, proof.path("id").asLong())).isEqualTo(1);
+    }
+
+    @Test
+    void duplicatePaymentReferenceRollsBackExpensePlanTouchAuditAndProofConsumption() throws Exception {
+        startPlan("SANDBOX");
+        confirmCash(cash(100000, "income-" + UUID.randomUUID()));
+        JsonNode first = expenseAction(expenseAction(expense(20000, "CASH", 0), "SUBMIT"), "APPROVE");
+        JsonNode second = expenseAction(expenseAction(expense(20000, "CASH", 1), "SUBMIT"), "APPROVE");
+        String reference = "duplicate-" + UUID.randomUUID();
+        payExpense(first, reference);
+        JsonNode proof = proof(second, "EXPENSE_PAYMENT", false);
+        JsonNode beforeAttempt = expenseCurrent(second);
+        ObjectNode body = action(second, "RECORD_PAYMENT").put("proofId", proof.path("id").asLong())
+                .put("reference", reference).put("occurredAt", "2026-01-02T12:00:00");
+        String path = fp + "/expenses/" + second.path("id").asLong() + "/actions";
+        assertFinanceFailure(reader, "POST", path, body, UUID.randomUUID().toString(), 403, null);
+        assertFinanceFailure(owner, "POST", path, body, UUID.randomUUID().toString(),
+                409, "EVENT_FINANCE_COMMAND_CONFLICT");
+        assertThat(expenseCurrent(second)).isEqualTo(beforeAttempt);
+        assertThat(report().at("/cash/expenseReserved").asInt()).isEqualTo(20000);
+        api(owner, "POST", path, body.deepCopy().put("reference", "unique-" + UUID.randomUUID()), 200);
+        assertThat(report().at("/cash/expenseReserved").asInt()).isZero();
+        assertThat(report().at("/cash/available").asInt()).isEqualTo(60000);
+        assertThat(api(owner, "GET", fp + "/entries", null, 200).path("totalElements").asInt()).isEqualTo(3);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"expense", "progress"})
+    void anotherEventsBudgetItemCannotBeUsedAndBothPlansRemainUnchanged(String command) throws Exception {
+        startPlan("SANDBOX");
+        String originalPath = fp;
+        Event second = event(EventStatus.PUBLISHED, financeEvent.getStartTime(), financeEvent.getEndTime(), null, null);
+        fp = base + "/" + second.getId() + "/finance";
+        createPlan("SANDBOX");
+        long foreignItem = plan().at("/items/0/id").asLong();
+        fp = originalPath;
+        String path = command.equals("expense") ? fp + "/expenses" : fp + "/plan/items/" + foreignItem + "/progress";
+        String method = command.equals("expense") ? "POST" : "PATCH";
+        Object body = command.equals("expense") ? expenseBody(10000, "CASH", 0).put("budgetItemId", foreignItem)
+                : Map.of("expectedVersion", 0, "workState", "DONE");
+        assertFinanceFailure(reader, method, path, body, UUID.randomUUID().toString(), 403, null);
+        assertFinanceFailure(owner, method, path, body, UUID.randomUUID().toString(), 404, "RESOURCE_NOT_FOUND");
+    }
+
+    @Test
+    void automaticClosureHistoryUsesSystemActorAndRepeatedProcessingAddsNoCommand() throws Exception {
+        startPlan("SANDBOX");
+        LocalDateTime cutoff = EventCollectionWindow.now().minusMinutes(1).withNano(0);
+        api(owner, "PATCH", fp + "/plan/collection-deadline", Map.of("expectedVersion", plan().path("version").asLong(),
+                "reason", "Synthetic cutoff", "closesAt", cutoff.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)), 200);
+        collectionScheduler.processDue(cutoff);
+        JsonNode history = api(owner, "GET", fp + "/history", null, 200).path("content");
+        List<JsonNode> automatic = new ArrayList<>();
+        history.forEach(row -> {
+            if (row.path("operation").asText().startsWith("PLAN_AUTO_CLOSE:")) {
+                automatic.add(row);
+            }
+        });
+        assertThat(automatic).hasSize(1);
+        assertThat(automatic.get(0).path("actorId").isNull()).isTrue();
+        assertThat(automatic.get(0).path("actorName").isNull()).isTrue();
+        assertThat(plan().path("state").asText()).isEqualTo("CLOSED");
+        assertFinanceFailure(reader, "GET", fp + "/history", null, null, 403, null);
+        var saved = financeSnapshot();
+        collectionScheduler.processDue(cutoff);
+        assertThat(financeSnapshot()).isEqualTo(saved);
+    }
+
+    private JsonNode payExpense(JsonNode expense, String reference) throws Exception {
+        JsonNode proof = proof(expense, "EXPENSE_PAYMENT", false);
+        api(owner, "POST", fp + "/expenses/" + expense.path("id").asLong() + "/actions",
+                action(expense, "RECORD_PAYMENT").put("proofId", proof.path("id").asLong())
+                        .put("reference", reference).put("occurredAt", "2026-01-02T12:00:00"), 200);
+        return expenseCurrent(expense);
+    }
+
+    private void assertFinanceFailure(User caller, String method, String path, Object body, String key,
+            int expectedStatus, String expectedCode) throws Exception {
+        var before = financeSnapshot();
+        FinanceResult response = finance(caller, method, path, body, key);
+        assertThat(response.status()).as("%s %s", method, path).isEqualTo(expectedStatus);
+        if (expectedCode != null) {
+            assertThat(response.body().path("errorCode").asText()).isEqualTo(expectedCode);
+        }
+        assertThat(financeSnapshot()).as("Denied command preserves scoped rows, versions, proof and audit")
+                .isEqualTo(before);
+    }
+
+    private Map<String, List<List<String>>> financeSnapshot() {
+        Map<String, List<List<String>>> snapshot = new LinkedHashMap<>();
+        snapshot.put("clan", financeRows("select * from clans where id=?", clan.getId()));
+        snapshot.put("events", financeRows("select * from events where clan_id=? order by id", clan.getId()));
+        snapshot.put("memberships", financeRows("select * from clan_memberships where clan_id=? order by id", clan.getId()));
+        snapshot.put("plans", financeRows("select * from event_finance_plans where clan_id=? order by id", clan.getId()));
+        for (String table : List.of("event_budget_items", "event_cash_contributions", "event_expenses",
+                "event_finance_commands", "event_finance_entries", "event_finance_proof_uploads")) {
+            snapshot.put(table, financeRows("select t.* from " + table
+                    + " t join event_finance_plans p on p.id=t.plan_id where p.clan_id=? order by t.id", clan.getId()));
+        }
+        snapshot.put("campaigns", financeRows("select * from donation_campaigns where clan_id=? order by id", clan.getId()));
+        snapshot.put("donations", financeRows("select * from donations where clan_id=? order by id", clan.getId()));
+        snapshot.put("bank", financeRows("select b.* from donation_bank_transactions b join donations d on d.id=b.donation_id"
+                + " where d.clan_id=? order by b.id", clan.getId()));
+        return snapshot;
+    }
+
+    private List<List<String>> financeRows(String query, Object... arguments) {
+        return jdbc.query(query, (rows, rowNumber) -> {
+            List<String> values = new ArrayList<>();
+            for (int index = 1; index <= rows.getMetaData().getColumnCount(); index++) {
+                values.add(rows.getString(index));
+            }
+            return values;
+        }, arguments);
     }
 
     protected ObjectNode planBody(String environment) {

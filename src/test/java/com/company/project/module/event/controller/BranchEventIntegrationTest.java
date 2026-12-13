@@ -132,6 +132,22 @@ class BranchEventIntegrationTest extends EventIntegrationFixture {
     }
 
     @Test
+    void announcementsRequirePublishedEventsWithAnExactVersion() throws Exception {
+        long draftId = create().path("id").longValue();
+        send(head, "POST", base + "/" + draftId + "/announcements",
+                Map.of("expectedEventVersion", 0, "idempotencyKey", "draft-event-001"), 409);
+
+        long publishedId = published();
+        send(head, "POST", base + "/" + publishedId + "/announcements",
+                Map.of("expectedEventVersion", 0, "idempotencyKey", "stale-event-001"), 409);
+
+        var wholeClanEvent = event(com.company.project.module.event.enums.EventStatus.PUBLISHED,
+                LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1).withSecond(1).withNano(0), null, member, null);
+        send(owner, "POST", base + "/" + wholeClanEvent.getId() + "/announcements",
+                Map.of("expectedEventVersion", 0, "idempotencyKey", "whole-clan-01"), 400);
+    }
+
+    @Test
     void revokedRecipientAfterClaimReceivesNothing() throws Exception {
         long id = published();
         long ruleId = send(head, "POST", base + "/" + id + "/announcements",
@@ -163,7 +179,8 @@ class BranchEventIntegrationTest extends EventIntegrationFixture {
 
     private JsonNode create() throws Exception {
         return send(head, "POST", base, Map.of("name", "Branch event", "branchId", branch.getId(),
-                "startTime", LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1).withNano(0).toString()), 201).path("data");
+                "startTime", LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1)
+                        .withSecond(1).withNano(0).toString()), 201).path("data");
     }
 
     private long published() throws Exception {

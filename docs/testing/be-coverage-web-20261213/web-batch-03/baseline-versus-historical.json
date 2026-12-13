@@ -1,0 +1,65 @@
+{
+  "historicalRun": "batch02-full-h2-01",
+  "historicalEvidenceNotReexecuted": true,
+  "freshRun": "batch03-baseline-h2-02",
+  "changedClasses": {
+    "com/company/project/module/auth/service/impl/AuthServiceImpl": {
+      "historical": {
+        "INSTRUCTION": {
+          "missed": 67,
+          "covered": 1507
+        },
+        "BRANCH": {
+          "missed": 19,
+          "covered": 121
+        },
+        "LINE": {
+          "missed": 11,
+          "covered": 344
+        },
+        "COMPLEXITY": {
+          "missed": 22,
+          "covered": 93
+        },
+        "METHOD": {
+          "missed": 3,
+          "covered": 42
+        },
+        "CLASS": {
+          "missed": 0,
+          "covered": 1
+        }
+      },
+      "fresh": {
+        "INSTRUCTION": {
+          "missed": 68,
+          "covered": 1506
+        },
+        "BRANCH": {
+          "missed": 20,
+          "covered": 120
+        },
+        "LINE": {
+          "missed": 11,
+          "covered": 344
+        },
+        "COMPLEXITY": {
+          "missed": 23,
+          "covered": 92
+        },
+        "METHOD": {
+          "missed": 3,
+          "covered": 42
+        },
+        "CLASS": {
+          "missed": 0,
+          "covered": 1
+        }
+      }
+    }
+  },
+  "note": "Observed prior-versus-fresh path variation; no source/POM edit or coverage data merge.",
+  "sourceManifestIdentical": true,
+  "productionClassCount": 1410,
+  "allProductionClassBytesIdentical": true
+}

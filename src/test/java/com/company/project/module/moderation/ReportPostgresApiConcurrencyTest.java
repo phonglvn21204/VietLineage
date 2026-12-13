@@ -255,6 +255,11 @@ class ReportPostgresApiConcurrencyTest extends ReportIntegrationFixture {
         AtomicInteger reviewer = new AtomicInteger();
         AtomicInteger domain = new AtomicInteger();
         AtomicInteger treeCalls = new AtomicInteger();
+        // Review can now wait at clan authority before reaching the target/tree hook.
+        doAnswer(invocation -> {
+            reviewer.set(pid());
+            return invocation.callRealMethod();
+        }).when(access).reviewerReader(eq(owner.getId()), eq(clan.getId()));
         doAnswer(invocation -> {
             reviewer.set(pid());
             Object target = invocation.callRealMethod();

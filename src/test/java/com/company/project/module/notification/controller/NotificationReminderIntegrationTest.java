@@ -9,6 +9,7 @@ import com.company.project.module.location.enums.LocationVisibility;
 import com.company.project.module.notification.NotificationIntegrationFixture;
 import com.company.project.module.notification.enums.ReminderJobStatus;
 import com.company.project.module.notification.enums.NotificationChannel;
+import com.company.project.module.notification.entity.NotificationRule;
 import com.company.project.module.notification.repository.NotificationDeliveryRepository;
 import com.company.project.module.notification.support.EventReminderScheduler;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Map;
 import java.util.HashMap;
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -105,6 +107,18 @@ class NotificationReminderIntegrationTest extends NotificationIntegrationFixture
         send(owner, "POST", path(draft) + "/notification-rules", ruleBody(0, null, false), 201);
         send(owner, "DELETE", path(draft) + "?expectedVersion=0", null, 409);
         tx(() -> rules.findByEventIdOrderById(draft.getId()).forEach(rule -> rule.setEnabled(false)));
+    }
+
+    @Test
+    void ruleListOmitsAlreadyDispatchedRulesAndUpdateRequiresAnUnsentRule() throws Exception {
+        assertThat(send(owner, "GET", rulePath, null, 200).at("/data").size()).isEqualTo(1);
+        send(owner, "PUT", rulePath + "/999999", ruleBody(0, 0L, true), 404);
+        long dispatchedId = rules.saveAndFlush(NotificationRule.builder().event(reminderEvent)
+                .name("Already dispatched").channel(NotificationChannel.IN_APP).enabled(true)
+                .triggerBeforeMinutes(0).dispatchKey("already-dispatched-001").dispatchAt(Instant.now())
+                .dispatchEventVersion(0L).build()).getId();
+        assertThat(send(owner, "GET", rulePath, null, 200).at("/data").size()).isEqualTo(1);
+        send(owner, "PUT", rulePath + "/" + dispatchedId, ruleBody(0, 0L, true), 400);
     }
 
     @Test

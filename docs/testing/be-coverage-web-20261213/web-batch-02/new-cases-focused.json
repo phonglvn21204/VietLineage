@@ -1,0 +1,488 @@
+{
+  "status": "PASS",
+  "scope": "New business-test cases only; no coverage acceptance or native concurrency claim",
+  "run": "batch02-focused-03",
+  "baseCommit": "9cf0ff6f81127e5678e47d3c7b192148bdecc05f",
+  "newMethods": 88,
+  "newInvocations": 160,
+  "inventorySha256": "aa03f88a2a6d872bcf5edd1761c736f1c929b8e7bf5703b0054a221f6d562825",
+  "validatorSha256": "3644f184a67d39cbb1dc7a2c9111270cfef3d031b21d7f7399d8da53763f253b",
+  "classes": {
+    "SuccessionIntakeAndReviewBoundaryTest": {
+      "reportSha256": "5ad82802f8f66b80cbeab48405479b0d7abecf2913cc7e8318d65511b21e3551",
+      "sourceSha256": "2e80c96aca6ccae3143d2eb0623f4c681fee3157f66922cf456f9d93ce970a46",
+      "newMethods": 32,
+      "newInvocations": 57,
+      "wholeClassInvocations": 57,
+      "methods": {
+        "aCouncilConfirmationRequiresExplicitEvidenceVerification": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "aCouncilRejectionRequiresAReasonBeforeRecordingItsDecision": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "aHeadlessBranchCannotCreateADesignationFromTheClanOwnersAuthority": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "aMissingDesignationCannotBeReadOrAccepted": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "aNoticeFromAnotherClanCannotMarkItsUnderlyingNotificationRead": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "aParticipantOrCurrentOwnerCanCancelAfterAuthorityChanges": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "anEligibleConsentingBackupStillPreventsBypassingTheDesignation": {
+          "expected": 5,
+          "actual": 5,
+          "status": "PASS"
+        },
+        "anIndependentCouncilCannotResolveAnUndisputedRequest": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anObjectionDuringInitialReviewDoesNotRequireAWaitingWindow": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anObjectionImmediatelyBeforeTheDeadlineStopsTheWindow": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anObsoleteDesignationCannotBlockIntakeForTheCurrentHolder": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "anOldDesignationVersionCannotOverwriteCurrentConsent": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anOldLeadershipVersionCannotReplaceTheCurrentBranchHead": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anOrdinaryMemberCannotDiscoverTheDesignationEvenWhenItExists": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anOrdinaryMemberCannotReplaceTheHoldersNominees": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anUnknownActionCannotRecordAStatementOrChangeTheRequest": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anUnrelatedActorCannotReplayACompletedTransfer": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "candidateAcceptanceDoesNotLiftAnUnresolvedDispute": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "changedAuthorityBlocksCandidateAcceptanceWithoutRecordingAStatement": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "confirmingAgainInTheSameCouncilDoesNotExtendTheObjectionDeadline": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "currentCouncilReconfirmationRestartsTheWindowForTheFullFourteenDays": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "intakeRequiresAnExistingHolderAndADifferentCandidate": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "objectionsAtOrAfterTheDeadlineCannotReopenTheDispute": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "onlyTheOwnerHolderNomineesAndCurrentCouncilCanReadTheDesignation": {
+          "expected": 5,
+          "actual": 5,
+          "status": "PASS"
+        },
+        "plannedIntakeCannotBindAnotherOrMissingDesignation": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "plannedIntakeNeedsTheSelectedNomineesConsentToThisRevision": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "theBackupNomineeCanWithdrawWithoutRemovingThePrimaryNomineesConsent": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "theCandidateCanAmendAndMustObtainFreshConsentAndReview": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "theClanOwnerCannotAmendAnotherParticipantsRequest": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "theCurrentBranchHolderCanReplaceNomineesAndInvalidateOnlyThatScope": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "twoConfirmationsCannotOpenTheWindowWithoutCandidateConsentToThisRevision": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "unplannedIntakeRemainsAvailableWhenNeitherNomineeHasCurrentEligibleConsent": {
+          "expected": 6,
+          "actual": 6,
+          "status": "PASS"
+        }
+      }
+    },
+    "EventFinanceIntegrationTest": {
+      "reportSha256": "d81905b6ea4d8ca5b6169e454af2a92971012c27dd1f276ef35fa1b42efc7618",
+      "sourceSha256": "337d306c133a896dfbc2e33a424f2d758282a1bcba1851ac8b8600e44598737d",
+      "newMethods": 19,
+      "newInvocations": 28,
+      "wholeClassInvocations": 42,
+      "methods": {
+        "anotherEventsBudgetItemCannotBeUsedAndBothPlansRemainUnchanged": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "approvalReplayAfterPaymentDoesNotReserveFundsOrChangePaidExpenseAgain": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "automaticClosureHistoryUsesSystemActorAndRepeatedProcessingAddsNoCommand": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "bankExpenseCannotReuseDonationRefundReferenceAndFailedAttemptLeavesProofReusable": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "cancelledEventCannotChangeCollectionDeadlineOrCreateAnAuditCommand": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "cashDecisionReplayDoesNotDuplicateItsEntryOrRewriteTheDecision": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "cashRefundMayReturnTheEntireBalanceAtTheExactReceiptTime": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "creationReplayRechecksCurrentOwnerBeforeReturningItsStoredReceipt": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "draftReplacementAllowsOwnerAndUnassignedItemsAndReplaysWithoutReplacingThemAgain": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "draftReplacementChecksEveryAssigneeBeforeRemovingExistingBudget": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "duplicatePaymentReferenceRollsBackExpensePlanTouchAuditAndProofConsumption": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "eventWithoutEndMayUseExplicitDeadlineAndItsReplayKeepsVersionAndAuditStable": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "exactTimeFullExpenseReturnKeepsAnotherApprovedReservationIntact": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "expenseCreationReplayCannotCreateAnotherExpenseOrSwitchItsBudgetItem": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "invalidCashRefundPreservesReceiptProofBalancesAndCommandHistory": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "invalidExpenseReturnPreservesPaymentProofAndFinancialHistory": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "onlyOwnerMayUpdateAssignedWorkAndReplayCannotOverwriteLaterProgress": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "openBankCampaignPreventsManualClosingWithoutChangingEitherLifecycle": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "rejectedExpenseMayBeEditedAndOldEditReplayCannotResetItsLaterSubmission": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        }
+      }
+    },
+    "GenealogyImportIntegrationTest": {
+      "reportSha256": "0624ba4c7dc2e2d33cc8253bbcf2f2174eb5a9eaf87a8a31384e03b790518f05",
+      "sourceSha256": "6c96c23e756c419647cfdac0d1f95075fedcd8d0de3d59091289f995f4308896",
+      "newMethods": 13,
+      "newInvocations": 26,
+      "wholeClassInvocations": 118,
+      "methods": {
+        "aDistinctPersonDecisionMustIdentifyTheExactDuplicatePairAndExplainIt": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "anArchivedNestedDestinationBranchCannotBeReactivatedByIdentityReuse": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anExistingNonRootBranchMayOnlyKeepItsCurrentParent": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "archivedMetadataHierarchyImportsWithoutReactivatingHistoricalBranches": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "convergingDestinationAncestryCannotInventAPathToTheImportedBranchRoot": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "convergingSiblingOrdersRemainAValidPartialOrderAndCopyEachAssertionOnce": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "excludingABranchRootKeepsActiveBranchConflictsVisibleAndArchivedHistoryAtSource": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "historicalSiblingOrderCannotSurviveWithoutBothDirectParentEdges": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "matchingRelationshipIdentityCannotOverwriteConflictingAcceptedFacts": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "nestedBranchReuseKeepsItsExistingParentNameAndRelationship": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "newPartnershipNormalizesTemporaryAndPersistedEndpointsWithoutChangingSourceFacts": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "partnershipStateConflictCannotReplaceTheDestinationEpisode": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "sharedEvidenceDoesNotReplaceTheExplanationForAnAdditionalReusedIdentity": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        }
+      }
+    },
+    "MemberLifecycleDecisionBoundaryTest": {
+      "reportSha256": "b346f7c375f9956b1731e6f556cf1e945bac7fc69ca0b70b4e2f183a3475128e",
+      "sourceSha256": "0597740497d853c6a1b18605f29838547a127d850229494e26011f3bf412a372",
+      "newMethods": 24,
+      "newInvocations": 49,
+      "wholeClassInvocations": 49,
+      "methods": {
+        "aSourceOrTreeVersionChangeAfterPreviewRejectsTheObsoleteCommand": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "aTargetBranchRootIsProtectedEvenWhenTheSourceIsNotARoot": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anEventFromAnotherClanCannotBeRetargetedByTheMerge": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anExistingFormerNameIsRetainedWithoutCreatingAnotherAliasForTheSameName": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "anOverLimitInventoryCannotAuthorizeAPartialMerge": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "choosingADateMovesOrClearsItsStructuredAndLegacyFormsTogether": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "collapsingIdentitiesCannotCreateSelfOrderingOrAnOrderCycle": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "duplicateAliasesKeepTheTargetIdentityAndAllDistinctSourceNotes": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "duplicateOrdersKeepOneRowAndTheStrictestVisibilityForEveryReboundRole": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "inactiveOrLegacyMergedIdentitiesCannotEnterMergePlanning": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        },
+        "independentParentGroupsAndConvergingOrderPathsRemainValidAfterRebinding": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "individuallyValidProfilesCannotBeCombinedIntoImpossibleDates": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "losingWriteAuthorityAfterPreviewPreventsAllMergeReadsAndWrites": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "malformedRecoveryFailsClosedWithoutDisclosingOrOverwritingTheSnapshot": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "pendingSourceConsentAndBothPendingProposalRolesAreCancelledWithoutAConsentTransfer": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "recoveryLookupCannotRevealAMissingOrDifferentlyScopedSnapshot": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "repeatingTheCurrentArchiveStateDoesNotMutateOrAudit": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "replacementReordersSymmetricRelationshipEndpointsWithoutLosingProvenance": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "restoringAnArchivedParentRechecksDatesBeforeChangingItsArchiveState": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "sharedMediaMovesOnceWhileTargetOnlyMediaAndTheRecoveryInventoryAreRetained": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "unconfirmedSourceAssertionsKeepTheirStatusWhenReboundBesideAcceptedFacts": {
+          "expected": 3,
+          "actual": 3,
+          "status": "PASS"
+        },
+        "unknownNamePlaceholdersDoNotBecomeSearchableFormerAliases": {
+          "expected": 2,
+          "actual": 2,
+          "status": "PASS"
+        },
+        "unrelatedRelationshipsInTheClanDoNotChangeTheirTreeOrProvenance": {
+          "expected": 1,
+          "actual": 1,
+          "status": "PASS"
+        },
+        "unscopedOrForeignLegacyRelationshipsRequireReviewWithoutRewiring": {
+          "expected": 4,
+          "actual": 4,
+          "status": "PASS"
+        }
+      }
+    }
+  }
+}

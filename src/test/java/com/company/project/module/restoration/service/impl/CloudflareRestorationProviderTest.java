@@ -116,11 +116,53 @@ class CloudflareRestorationProviderTest {
                 });
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {401, 503})
+    void httpResponseClassifiesKnownRejectionsAndAmbiguousServerFailures(int status) throws Exception {
+        assertThatThrownBy(() -> respondingWith("{}", status).restore(fixture("png"), RestorationMode.RESTORE,
+                config("@cf/black-forest-labs/flux-2-klein-4b")))
+                .isInstanceOfSatisfying(RestorationProviderException.class, ex -> {
+                    assertThat(ex.code()).isEqualTo("PROVIDER_HTTP_" + status);
+                    assertThat(ex.definitive()).isEqualTo(status == 401);
+                });
+    }
+
+    @Test
+    void malformedReferenceIsRejectedBeforeAnyProviderRequest() {
+        assertThatThrownBy(() -> provider("synthetic-account", "synthetic-token", ENDPOINT)
+                .restore(new byte[]{1, 2, 3}, RestorationMode.RESTORE,
+                        config("@cf/black-forest-labs/flux-2-klein-4b")))
+                .isInstanceOfSatisfying(RestorationProviderException.class, ex -> {
+                    assertThat(ex.code()).isEqualTo("PROVIDER_INVALID_IMAGE");
+                    assertThat(ex.definitive()).isTrue();
+                });
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void failedHttpFutureHasUnknownOutcome() throws Exception {
+        HttpClient client = mock(HttpClient.class);
+        when(client.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("transport lost")));
+        var gateway = new CloudflareRestorationProvider(client, "synthetic-account", "synthetic-token", ENDPOINT, "V1");
+        assertThatThrownBy(() -> gateway.restore(fixture("png"), RestorationMode.RESTORE,
+                config("@cf/black-forest-labs/flux-2-klein-4b")))
+                .isInstanceOfSatisfying(RestorationProviderException.class, ex -> {
+                    assertThat(ex.code()).isEqualTo("PROVIDER_OUTCOME_UNKNOWN");
+                    assertThat(ex.definitive()).isFalse();
+                });
+    }
+
     @SuppressWarnings("unchecked")
     private CloudflareRestorationProvider respondingWith(String body) {
+        return respondingWith(body, 200);
+    }
+
+    @SuppressWarnings("unchecked")
+    private CloudflareRestorationProvider respondingWith(String body, int status) {
         HttpClient client = mock(HttpClient.class);
         HttpResponse<byte[]> response = mock(HttpResponse.class);
-        when(response.statusCode()).thenReturn(200);
+        when(response.statusCode()).thenReturn(status);
         when(response.headers()).thenReturn(HttpHeaders.of(Map.of(), (name, value) -> true));
         when(response.body()).thenReturn(body.getBytes(StandardCharsets.UTF_8));
         when(client.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))

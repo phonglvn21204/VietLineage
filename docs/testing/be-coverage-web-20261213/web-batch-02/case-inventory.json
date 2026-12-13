@@ -1,0 +1,555 @@
+{
+  "baseCommit": "9cf0ff6f81127e5678e47d3c7b192148bdecc05f",
+  "countBasis": "SOURCE_ONLY; runtime reconciliation required",
+  "classes": {
+    "SuccessionIntakeAndReviewBoundaryTest": {
+      "file": "src/test/java/com/company/project/module/clan/service/impl/SuccessionIntakeAndReviewBoundaryTest.java",
+      "sourceSha256": "2e80c96aca6ccae3143d2eb0623f4c681fee3157f66922cf456f9d93ce970a46",
+      "baselineMethods": 0,
+      "baselineInvocations": 0,
+      "newMethods": 32,
+      "newInvocations": 57,
+      "totalInvocations": 57,
+      "methods": {
+        "onlyTheOwnerHolderNomineesAndCurrentCouncilCanReadTheDesignation": {
+          "expectedInvocations": 5,
+          "parameters": [
+            "1L",
+            "2L",
+            "4L",
+            "5L",
+            "6L"
+          ]
+        },
+        "anOrdinaryMemberCannotDiscoverTheDesignationEvenWhenItExists": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aMissingDesignationCannotBeReadOrAccepted": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"read\"",
+            "\"accept\""
+          ]
+        },
+        "aHeadlessBranchCannotCreateADesignationFromTheClanOwnersAuthority": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anOrdinaryMemberCannotReplaceTheHoldersNominees": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anOldDesignationVersionCannotOverwriteCurrentConsent": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "theCurrentBranchHolderCanReplaceNomineesAndInvalidateOnlyThatScope": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "theBackupNomineeCanWithdrawWithoutRemovingThePrimaryNomineesConsent": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "intakeRequiresAnExistingHolderAndADifferentCandidate": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"headless\"",
+            "\"same-holder\""
+          ]
+        },
+        "plannedIntakeCannotBindAnotherOrMissingDesignation": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"absent\"",
+            "\"different-id\""
+          ]
+        },
+        "plannedIntakeNeedsTheSelectedNomineesConsentToThisRevision": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"primary-old-consent\"",
+            "\"backup-old-consent\"",
+            "\"not-a-nominee\""
+          ]
+        },
+        "anEligibleConsentingBackupStillPreventsBypassingTheDesignation": {
+          "expectedInvocations": 5,
+          "parameters": [
+            "\"withdrawn\"",
+            "\"old-consent\"",
+            "\"inactive-account\"",
+            "\"unverified-email\"",
+            "\"inactive-membership\""
+          ]
+        },
+        "unplannedIntakeRemainsAvailableWhenNeitherNomineeHasCurrentEligibleConsent": {
+          "expectedInvocations": 6,
+          "parameters": [
+            "\"no-backup\"",
+            "\"withdrawn\"",
+            "\"old-consent\"",
+            "\"inactive-account\"",
+            "\"unverified-email\"",
+            "\"inactive-membership\""
+          ]
+        },
+        "anObsoleteDesignationCannotBlockIntakeForTheCurrentHolder": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"revoked\"",
+            "\"previous-holder\"",
+            "\"previous-holder-version\""
+          ]
+        },
+        "theClanOwnerCannotAmendAnotherParticipantsRequest": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "theCandidateCanAmendAndMustObtainFreshConsentAndReview": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anUnrelatedActorCannotReplayACompletedTransfer": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "changedAuthorityBlocksCandidateAcceptanceWithoutRecordingAStatement": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aParticipantOrCurrentOwnerCanCancelAfterAuthorityChanges": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "1L",
+            "2L",
+            "3L",
+            "4L"
+          ]
+        },
+        "anIndependentCouncilCannotResolveAnUndisputedRequest": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "candidateAcceptanceDoesNotLiftAnUnresolvedDispute": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "twoConfirmationsCannotOpenTheWindowWithoutCandidateConsentToThisRevision": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"not-accepted\"",
+            "\"previous-revision\""
+          ]
+        },
+        "confirmingAgainInTheSameCouncilDoesNotExtendTheObjectionDeadline": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "currentCouncilReconfirmationRestartsTheWindowForTheFullFourteenDays": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "objectionsAtOrAfterTheDeadlineCannotReopenTheDispute": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "0L",
+            "1L"
+          ]
+        },
+        "anObjectionImmediatelyBeforeTheDeadlineStopsTheWindow": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anObjectionDuringInitialReviewDoesNotRequireAWaitingWindow": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aCouncilConfirmationRequiresExplicitEvidenceVerification": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aCouncilRejectionRequiresAReasonBeforeRecordingItsDecision": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anUnknownActionCannotRecordAStatementOrChangeTheRequest": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anOldLeadershipVersionCannotReplaceTheCurrentBranchHead": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aNoticeFromAnotherClanCannotMarkItsUnderlyingNotificationRead": {
+          "expectedInvocations": 1,
+          "parameters": []
+        }
+      }
+    },
+    "MemberLifecycleDecisionBoundaryTest": {
+      "file": "src/test/java/com/company/project/module/familytree/service/impl/MemberLifecycleDecisionBoundaryTest.java",
+      "sourceSha256": "0597740497d853c6a1b18605f29838547a127d850229494e26011f3bf412a372",
+      "baselineMethods": 0,
+      "baselineInvocations": 0,
+      "newMethods": 24,
+      "newInvocations": 49,
+      "totalInvocations": 49,
+      "methods": {
+        "repeatingTheCurrentArchiveStateDoesNotMutateOrAudit": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "false",
+            "true"
+          ]
+        },
+        "inactiveOrLegacyMergedIdentitiesCannotEnterMergePlanning": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"source-archived\"",
+            "\"target-archived\"",
+            "\"source-merged\"",
+            "\"target-merged\""
+          ]
+        },
+        "choosingADateMovesOrClearsItsStructuredAndLegacyFormsTogether": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"birthDate,true\"",
+            "\"birthDate,false\"",
+            "\"deathDate,true\"",
+            "\"deathDate,false\""
+          ]
+        },
+        "individuallyValidProfilesCannotBeCombinedIntoImpossibleDates": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"birthDate\"",
+            "\"deathDate\""
+          ]
+        },
+        "aTargetBranchRootIsProtectedEvenWhenTheSourceIsNotARoot": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anOverLimitInventoryCannotAuthorizeAPartialMerge": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"relationships\"",
+            "\"orders\""
+          ]
+        },
+        "unscopedOrForeignLegacyRelationshipsRequireReviewWithoutRewiring": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"outgoing,missing-tree\"",
+            "\"outgoing,foreign-clan\"",
+            "\"incoming,missing-tree\"",
+            "\"incoming,foreign-clan\""
+          ]
+        },
+        "anEventFromAnotherClanCannotBeRetargetedByTheMerge": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "collapsingIdentitiesCannotCreateSelfOrderingOrAnOrderCycle": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"self\"",
+            "\"cycle\""
+          ]
+        },
+        "duplicateOrdersKeepOneRowAndTheStrictestVisibilityForEveryReboundRole": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"parent\"",
+            "\"older\"",
+            "\"younger\""
+          ]
+        },
+        "independentParentGroupsAndConvergingOrderPathsRemainValidAfterRebinding": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "replacementReordersSymmetricRelationshipEndpointsWithoutLosingProvenance": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"SPOUSE\"",
+            "\"PARTNER\"",
+            "\"SIBLING_ASSERTION\""
+          ]
+        },
+        "unconfirmedSourceAssertionsKeepTheirStatusWhenReboundBesideAcceptedFacts": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"PROPOSED\"",
+            "\"DISPUTED\"",
+            "\"REJECTED\""
+          ]
+        },
+        "unrelatedRelationshipsInTheClanDoNotChangeTheirTreeOrProvenance": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "duplicateAliasesKeepTheTargetIdentityAndAllDistinctSourceNotes": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"no-source-note\"",
+            "\"same-note\"",
+            "\"no-target-note\"",
+            "\"different-notes\""
+          ]
+        },
+        "anExistingFormerNameIsRetainedWithoutCreatingAnotherAliasForTheSameName": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "unknownNamePlaceholdersDoNotBecomeSearchableFormerAliases": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"source\"",
+            "\"target\""
+          ]
+        },
+        "sharedMediaMovesOnceWhileTargetOnlyMediaAndTheRecoveryInventoryAreRetained": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "pendingSourceConsentAndBothPendingProposalRolesAreCancelledWithoutAConsentTransfer": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "aSourceOrTreeVersionChangeAfterPreviewRejectsTheObsoleteCommand": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"source\"",
+            "\"tree\""
+          ]
+        },
+        "losingWriteAuthorityAfterPreviewPreventsAllMergeReadsAndWrites": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "restoringAnArchivedParentRechecksDatesBeforeChangingItsArchiveState": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "recoveryLookupCannotRevealAMissingOrDifferentlyScopedSnapshot": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"absent\"",
+            "\"other-tree\""
+          ]
+        },
+        "malformedRecoveryFailsClosedWithoutDisclosingOrOverwritingTheSnapshot": {
+          "expectedInvocations": 1,
+          "parameters": []
+        }
+      }
+    },
+    "GenealogyImportIntegrationTest": {
+      "file": "src/test/java/com/company/project/module/familytree/controller/GenealogyImportIntegrationTest.java",
+      "sourceSha256": "6c96c23e756c419647cfdac0d1f95075fedcd8d0de3d59091289f995f4308896",
+      "baselineMethods": 58,
+      "baselineInvocations": 92,
+      "newMethods": 13,
+      "newInvocations": 26,
+      "totalInvocations": 118,
+      "methods": {
+        "aDistinctPersonDecisionMustIdentifyTheExactDuplicatePairAndExplainIt": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"wrong-source\"",
+            "\"wrong-target\"",
+            "\"missing-reason\"",
+            "\"blank-reason\""
+          ]
+        },
+        "sharedEvidenceDoesNotReplaceTheExplanationForAnAdditionalReusedIdentity": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"missing\"",
+            "\"blank\""
+          ]
+        },
+        "convergingDestinationAncestryCannotInventAPathToTheImportedBranchRoot": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "matchingRelationshipIdentityCannotOverwriteConflictingAcceptedFacts": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"parent-role\"",
+            "\"start-date\"",
+            "\"end-date\""
+          ]
+        },
+        "partnershipStateConflictCannotReplaceTheDestinationEpisode": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"SPOUSE\"",
+            "\"PARTNER\""
+          ]
+        },
+        "newPartnershipNormalizesTemporaryAndPersistedEndpointsWithoutChangingSourceFacts": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"SPOUSE\"",
+            "\"PARTNER\""
+          ]
+        },
+        "nestedBranchReuseKeepsItsExistingParentNameAndRelationship": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "false",
+            "true"
+          ]
+        },
+        "anArchivedNestedDestinationBranchCannotBeReactivatedByIdentityReuse": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anExistingNonRootBranchMayOnlyKeepItsCurrentParent": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "false",
+            "true"
+          ]
+        },
+        "archivedMetadataHierarchyImportsWithoutReactivatingHistoricalBranches": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "excludingABranchRootKeepsActiveBranchConflictsVisibleAndArchivedHistoryAtSource": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "ACTIVE",
+            "ARCHIVED"
+          ]
+        },
+        "historicalSiblingOrderCannotSurviveWithoutBothDirectParentEdges": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"older\"",
+            "\"younger\"",
+            "\"partnership\""
+          ]
+        },
+        "convergingSiblingOrdersRemainAValidPartialOrderAndCopyEachAssertionOnce": {
+          "expectedInvocations": 1,
+          "parameters": []
+        }
+      }
+    },
+    "EventFinanceIntegrationTest": {
+      "file": "src/test/java/com/company/project/module/donation/EventFinanceIntegrationTest.java",
+      "sourceSha256": "337d306c133a896dfbc2e33a424f2d758282a1bcba1851ac8b8600e44598737d",
+      "baselineMethods": 14,
+      "baselineInvocations": 14,
+      "newMethods": 19,
+      "newInvocations": 28,
+      "totalInvocations": 42,
+      "methods": {
+        "draftReplacementChecksEveryAssigneeBeforeRemovingExistingBudget": {
+          "expectedInvocations": 4,
+          "parameters": [
+            "\"missing\"",
+            "\"inactive\"",
+            "\"pending\"",
+            "\"outsider\""
+          ]
+        },
+        "draftReplacementAllowsOwnerAndUnassignedItemsAndReplaysWithoutReplacingThemAgain": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "creationReplayRechecksCurrentOwnerBeforeReturningItsStoredReceipt": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "onlyOwnerMayUpdateAssignedWorkAndReplayCannotOverwriteLaterProgress": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "cancelledEventCannotChangeCollectionDeadlineOrCreateAnAuditCommand": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "eventWithoutEndMayUseExplicitDeadlineAndItsReplayKeepsVersionAndAuditStable": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "openBankCampaignPreventsManualClosingWithoutChangingEitherLifecycle": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "cashDecisionReplayDoesNotDuplicateItsEntryOrRewriteTheDecision": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"CONFIRM\"",
+            "\"REJECT\""
+          ]
+        },
+        "expenseCreationReplayCannotCreateAnotherExpenseOrSwitchItsBudgetItem": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "rejectedExpenseMayBeEditedAndOldEditReplayCannotResetItsLaterSubmission": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "approvalReplayAfterPaymentDoesNotReserveFundsOrChangePaidExpenseAgain": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "invalidCashRefundPreservesReceiptProofBalancesAndCommandHistory": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"before-receipt\"",
+            "\"above-remainder\"",
+            "\"future\""
+          ]
+        },
+        "cashRefundMayReturnTheEntireBalanceAtTheExactReceiptTime": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "invalidExpenseReturnPreservesPaymentProofAndFinancialHistory": {
+          "expectedInvocations": 3,
+          "parameters": [
+            "\"before-payment\"",
+            "\"above-remainder\"",
+            "\"future\""
+          ]
+        },
+        "exactTimeFullExpenseReturnKeepsAnotherApprovedReservationIntact": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "bankExpenseCannotReuseDonationRefundReferenceAndFailedAttemptLeavesProofReusable": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "duplicatePaymentReferenceRollsBackExpensePlanTouchAuditAndProofConsumption": {
+          "expectedInvocations": 1,
+          "parameters": []
+        },
+        "anotherEventsBudgetItemCannotBeUsedAndBothPlansRemainUnchanged": {
+          "expectedInvocations": 2,
+          "parameters": [
+            "\"expense\"",
+            "\"progress\""
+          ]
+        },
+        "automaticClosureHistoryUsesSystemActorAndRepeatedProcessingAddsNoCommand": {
+          "expectedInvocations": 1,
+          "parameters": []
+        }
+      }
+    }
+  },
+  "newMethods": 88,
+  "newInvocations": 160,
+  "focusedExpectedInvocations": 266
+}

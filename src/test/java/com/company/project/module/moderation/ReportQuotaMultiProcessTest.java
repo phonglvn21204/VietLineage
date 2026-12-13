@@ -311,9 +311,13 @@ class ReportQuotaMultiProcessTest {
 
         private Worker() throws Exception {
             Path directory = Files.createDirectory(root.resolve("report-quota-worker-" + UUID.randomUUID()));
+            Path testClasses = Path.of(ReportQuotaProcessWorker.class.getProtectionDomain().getCodeSource()
+                    .getLocation().toURI()).toRealPath();
+            assertThat(testClasses.startsWith(root)).isTrue();
             String classpath = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
             ProcessBuilder builder = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin/java.exe").toString(),
-                    "-Duser.timezone=UTC", "-cp", classpath, ReportQuotaProcessWorker.class.getName());
+                    "-Duser.timezone=UTC", "-Dreport.quota.worker.test-classes=" + testClasses,
+                    "-cp", classpath, ReportQuotaProcessWorker.class.getName());
             builder.environment().put("REPORT_QUOTA_WORKER_URL", url);
             builder.redirectError(directory.resolve("worker-error.log").toFile());
             process = builder.start();

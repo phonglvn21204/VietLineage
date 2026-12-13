@@ -268,6 +268,7 @@ class ClanRelationshipIntegrationTest extends GenealogyTestFixture {
                     .toMember(spouse)
                     .relationshipType(RelationshipType.SPOUSE)
                     .partnershipState(PartnershipState.ACTIVE)
+                    .episode("synthetic-fixture")
                     .status(RelationshipStatus.ACCEPTED)
                     .visibility(GenealogyVisibility.RESTRICTED)
                     .canonicalKey("spouse-" + member.getId() + "-" + spouse.getId())

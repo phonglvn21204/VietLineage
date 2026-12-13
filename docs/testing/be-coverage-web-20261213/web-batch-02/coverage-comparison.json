@@ -1,0 +1,774 @@
+{
+  "source": "Independent, completed full H2 JaCoCo reports; no merged or focused execution data",
+  "baselineXmlSha256": "27593197528e537d822b6d50742fa20e84346c0115b6eadf7e48ed2812a81407",
+  "currentXmlSha256": "1297d23b3aaa3241608c85c6432c0a37aca993211045d42da6bfa1fe28dd81b0",
+  "report": {
+    "LINE": {
+      "baseline": {
+        "covered": 25921,
+        "missed": 2355,
+        "total": 28276,
+        "percent": 91.671382
+      },
+      "current": {
+        "covered": 26118,
+        "missed": 2158,
+        "total": 28276,
+        "percent": 92.368086
+      },
+      "coveredDelta": 197,
+      "percentagePointDelta": 0.696704
+    },
+    "BRANCH": {
+      "baseline": {
+        "covered": 13059,
+        "missed": 3421,
+        "total": 16480,
+        "percent": 79.241505
+      },
+      "current": {
+        "covered": 13248,
+        "missed": 3232,
+        "total": 16480,
+        "percent": 80.38835
+      },
+      "coveredDelta": 189,
+      "percentagePointDelta": 1.146845
+    }
+  },
+  "priorityClasses": {
+    "com/company/project/module/clan/service/impl/SuccessionServiceImpl": {
+      "LINE": {
+        "baseline": {
+          "covered": 272,
+          "missed": 33,
+          "total": 305,
+          "percent": 89.180328
+        },
+        "current": {
+          "covered": 289,
+          "missed": 16,
+          "total": 305,
+          "percent": 94.754098
+        },
+        "coveredDelta": 17,
+        "percentagePointDelta": 5.57377
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 156,
+          "missed": 53,
+          "total": 209,
+          "percent": 74.641148
+        },
+        "current": {
+          "covered": 208,
+          "missed": 1,
+          "total": 209,
+          "percent": 99.521531
+        },
+        "coveredDelta": 52,
+        "percentagePointDelta": 24.880383
+      }
+    },
+    "com/company/project/module/eventfinance/service/impl/EventFinanceServiceImpl": {
+      "LINE": {
+        "baseline": {
+          "covered": 512,
+          "missed": 90,
+          "total": 602,
+          "percent": 85.049834
+        },
+        "current": {
+          "covered": 589,
+          "missed": 13,
+          "total": 602,
+          "percent": 97.840532
+        },
+        "coveredDelta": 77,
+        "percentagePointDelta": 12.790698
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 148,
+          "missed": 36,
+          "total": 184,
+          "percent": 80.434783
+        },
+        "current": {
+          "covered": 177,
+          "missed": 7,
+          "total": 184,
+          "percent": 96.195652
+        },
+        "coveredDelta": 29,
+        "percentagePointDelta": 15.76087
+      }
+    },
+    "com/company/project/module/familytree/service/impl/GenealogyImportPlanning": {
+      "LINE": {
+        "baseline": {
+          "covered": 779,
+          "missed": 27,
+          "total": 806,
+          "percent": 96.650124
+        },
+        "current": {
+          "covered": 792,
+          "missed": 14,
+          "total": 806,
+          "percent": 98.263027
+        },
+        "coveredDelta": 13,
+        "percentagePointDelta": 1.612903
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 490,
+          "missed": 62,
+          "total": 552,
+          "percent": 88.768116
+        },
+        "current": {
+          "covered": 525,
+          "missed": 27,
+          "total": 552,
+          "percent": 95.108696
+        },
+        "coveredDelta": 35,
+        "percentagePointDelta": 6.34058
+      }
+    },
+    "com/company/project/module/familytree/service/impl/MemberLifecycleServiceImpl": {
+      "LINE": {
+        "baseline": {
+          "covered": 398,
+          "missed": 36,
+          "total": 434,
+          "percent": 91.705069
+        },
+        "current": {
+          "covered": 422,
+          "missed": 12,
+          "total": 434,
+          "percent": 97.235023
+        },
+        "coveredDelta": 24,
+        "percentagePointDelta": 5.529954
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 130,
+          "missed": 44,
+          "total": 174,
+          "percent": 74.712644
+        },
+        "current": {
+          "covered": 173,
+          "missed": 1,
+          "total": 174,
+          "percent": 99.425287
+        },
+        "coveredDelta": 43,
+        "percentagePointDelta": 24.712644
+      }
+    }
+  },
+  "allClassesWithLineOrBranchChanges": {
+    "com/company/project/module/auth/service/impl/AuthServiceImpl": {
+      "LINE": {
+        "baseline": {
+          "covered": 344,
+          "missed": 11,
+          "total": 355,
+          "percent": 96.901408
+        },
+        "current": {
+          "covered": 344,
+          "missed": 11,
+          "total": 355,
+          "percent": 96.901408
+        },
+        "coveredDelta": 0,
+        "percentagePointDelta": 0.0
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 120,
+          "missed": 20,
+          "total": 140,
+          "percent": 85.714286
+        },
+        "current": {
+          "covered": 121,
+          "missed": 19,
+          "total": 140,
+          "percent": 86.428571
+        },
+        "coveredDelta": 1,
+        "percentagePointDelta": 0.714286
+      }
+    },
+    "com/company/project/module/clan/entity/SuccessionStatement": {
+      "LINE": {
+        "baseline": {
+          "covered": 10,
+          "missed": 1,
+          "total": 11,
+          "percent": 90.909091
+        },
+        "current": {
+          "covered": 11,
+          "missed": 0,
+          "total": 11,
+          "percent": 100.0
+        },
+        "coveredDelta": 1,
+        "percentagePointDelta": 9.090909
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 0,
+          "missed": 0,
+          "total": 0,
+          "percent": null
+        },
+        "current": {
+          "covered": 0,
+          "missed": 0,
+          "total": 0,
+          "percent": null
+        },
+        "coveredDelta": 0,
+        "percentagePointDelta": null
+      }
+    },
+    "com/company/project/module/clan/service/impl/SuccessionServiceImpl": {
+      "LINE": {
+        "baseline": {
+          "covered": 272,
+          "missed": 33,
+          "total": 305,
+          "percent": 89.180328
+        },
+        "current": {
+          "covered": 289,
+          "missed": 16,
+          "total": 305,
+          "percent": 94.754098
+        },
+        "coveredDelta": 17,
+        "percentagePointDelta": 5.57377
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 156,
+          "missed": 53,
+          "total": 209,
+          "percent": 74.641148
+        },
+        "current": {
+          "covered": 208,
+          "missed": 1,
+          "total": 209,
+          "percent": 99.521531
+        },
+        "coveredDelta": 52,
+        "percentagePointDelta": 24.880383
+      }
+    },
+    "com/company/project/module/eventfinance/controller/EventFinanceController": {
+      "LINE": {
+        "baseline": {
+          "covered": 55,
+          "missed": 6,
+          "total": 61,
+          "percent": 90.163934
+        },
+        "current": {
+          "covered": 61,
+          "missed": 0,
+          "total": 61,
+          "percent": 100.0
+        },
+        "coveredDelta": 6,
+        "percentagePointDelta": 9.836066
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 0,
+          "missed": 0,
+          "total": 0,
+          "percent": null
+        },
+        "current": {
+          "covered": 0,
+          "missed": 0,
+          "total": 0,
+          "percent": null
+        },
+        "coveredDelta": 0,
+        "percentagePointDelta": null
+      }
+    },
+    "com/company/project/module/eventfinance/service/impl/EventFinanceServiceImpl": {
+      "LINE": {
+        "baseline": {
+          "covered": 512,
+          "missed": 90,
+          "total": 602,
+          "percent": 85.049834
+        },
+        "current": {
+          "covered": 589,
+          "missed": 13,
+          "total": 602,
+          "percent": 97.840532
+        },
+        "coveredDelta": 77,
+        "percentagePointDelta": 12.790698
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 148,
+          "missed": 36,
+          "total": 184,
+          "percent": 80.434783
+        },
+        "current": {
+          "covered": 177,
+          "missed": 7,
+          "total": 184,
+          "percent": 96.195652
+        },
+        "coveredDelta": 29,
+        "percentagePointDelta": 15.76087
+      }
+    },
+    "com/company/project/module/eventfinance/support/EventFinanceAccess": {
+      "LINE": {
+        "baseline": {
+          "covered": 44,
+          "missed": 2,
+          "total": 46,
+          "percent": 95.652174
+        },
+        "current": {
+          "covered": 45,
+          "missed": 1,
+          "total": 46,
+          "percent": 97.826087
+        },
+        "coveredDelta": 1,
+        "percentagePointDelta": 2.173913
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 26,
+          "missed": 4,
+          "total": 30,
+          "percent": 86.666667
+        },
+        "current": {
+          "covered": 29,
+          "missed": 1,
+          "total": 30,
+          "percent": 96.666667
+        },
+        "coveredDelta": 3,
+        "percentagePointDelta": 10.0
+      }
+    },
+    "com/company/project/module/familytree/entity/FamilyTree$FamilyTreeBuilder": {
+      "LINE": {
+        "baseline": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        },
+        "current": {
+          "covered": 1,
+          "missed": 0,
+          "total": 1,
+          "percent": 100.0
+        },
+        "coveredDelta": 0,
+        "percentagePointDelta": 0.0
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 10,
+          "missed": 10,
+          "total": 20,
+          "percent": 50.0
+        },
+        "current": {
+          "covered": 11,
+          "missed": 9,
+          "total": 20,
+          "percent": 55.0
+        },
+        "coveredDelta": 1,
+        "percentagePointDelta": 5.0
+      }
+    },
+    "com/company/project/module/familytree/entity/MemberAccountLink": {
+      "LINE": {
+        "baseline": {
+          "covered": 14,
+          "missed": 2,
+          "total": 16,
+          "percent": 87.5
+        },
+        "current": {
+          "covered": 15,
+          "missed": 1,
+          "total": 16,
+          "percent": 93.75
+        },
+        "coveredDelta": 1,
+        "percentagePointDelta": 6.25
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 0,
+          "missed": 0,
+          "total": 0,
+          "percent": null
+        },
+        "current": {
+          "covered": 0,
+          "missed": 0,
+          "total": 0,
+          "percent": null
+        },
+        "coveredDelta": 0,
+        "percentagePointDelta": null
+      }
+    },
+    "com/company/project/module/familytree/entity/MemberMergeRecord": {
+      "LINE": {
+        "baseline": {
+          "covered": 5,
+          "missed": 6,
+          "total": 11,
+          "percent": 45.454545
+        },
+        "current": {
+          "covered": 10,
+          "missed": 1,
+          "total": 11,
+          "percent": 90.909091
+        },
+        "coveredDelta": 5,
+        "percentagePointDelta": 45.454545
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 0,
+          "missed": 0,
+          "total": 0,
+          "percent": null
+        },
+        "current": {
+          "covered": 0,
+          "missed": 0,
+          "total": 0,
+          "percent": null
+        },
+        "coveredDelta": 0,
+        "percentagePointDelta": null
+      }
+    },
+    "com/company/project/module/familytree/mapper/FamilyMemberMapperImpl": {
+      "LINE": {
+        "baseline": {
+          "covered": 70,
+          "missed": 10,
+          "total": 80,
+          "percent": 87.5
+        },
+        "current": {
+          "covered": 73,
+          "missed": 7,
+          "total": 80,
+          "percent": 91.25
+        },
+        "coveredDelta": 3,
+        "percentagePointDelta": 3.75
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 9,
+          "missed": 9,
+          "total": 18,
+          "percent": 50.0
+        },
+        "current": {
+          "covered": 11,
+          "missed": 7,
+          "total": 18,
+          "percent": 61.111111
+        },
+        "coveredDelta": 2,
+        "percentagePointDelta": 11.111111
+      }
+    },
+    "com/company/project/module/familytree/service/impl/FamilyRelationshipInvariantServiceImpl": {
+      "LINE": {
+        "baseline": {
+          "covered": 121,
+          "missed": 15,
+          "total": 136,
+          "percent": 88.970588
+        },
+        "current": {
+          "covered": 125,
+          "missed": 11,
+          "total": 136,
+          "percent": 91.911765
+        },
+        "coveredDelta": 4,
+        "percentagePointDelta": 2.941176
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 94,
+          "missed": 22,
+          "total": 116,
+          "percent": 81.034483
+        },
+        "current": {
+          "covered": 99,
+          "missed": 17,
+          "total": 116,
+          "percent": 85.344828
+        },
+        "coveredDelta": 5,
+        "percentagePointDelta": 4.310345
+      }
+    },
+    "com/company/project/module/familytree/service/impl/GenealogyImportPlanning": {
+      "LINE": {
+        "baseline": {
+          "covered": 779,
+          "missed": 27,
+          "total": 806,
+          "percent": 96.650124
+        },
+        "current": {
+          "covered": 792,
+          "missed": 14,
+          "total": 806,
+          "percent": 98.263027
+        },
+        "coveredDelta": 13,
+        "percentagePointDelta": 1.612903
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 490,
+          "missed": 62,
+          "total": 552,
+          "percent": 88.768116
+        },
+        "current": {
+          "covered": 525,
+          "missed": 27,
+          "total": 552,
+          "percent": 95.108696
+        },
+        "coveredDelta": 35,
+        "percentagePointDelta": 6.34058
+      }
+    },
+    "com/company/project/module/familytree/service/impl/GenealogyImportWriter": {
+      "LINE": {
+        "baseline": {
+          "covered": 243,
+          "missed": 39,
+          "total": 282,
+          "percent": 86.170213
+        },
+        "current": {
+          "covered": 273,
+          "missed": 9,
+          "total": 282,
+          "percent": 96.808511
+        },
+        "coveredDelta": 30,
+        "percentagePointDelta": 10.638298
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 88,
+          "missed": 22,
+          "total": 110,
+          "percent": 80.0
+        },
+        "current": {
+          "covered": 94,
+          "missed": 16,
+          "total": 110,
+          "percent": 85.454545
+        },
+        "coveredDelta": 6,
+        "percentagePointDelta": 5.454545
+      }
+    },
+    "com/company/project/module/familytree/service/impl/MemberLifecycleServiceImpl": {
+      "LINE": {
+        "baseline": {
+          "covered": 398,
+          "missed": 36,
+          "total": 434,
+          "percent": 91.705069
+        },
+        "current": {
+          "covered": 422,
+          "missed": 12,
+          "total": 434,
+          "percent": 97.235023
+        },
+        "coveredDelta": 24,
+        "percentagePointDelta": 5.529954
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 130,
+          "missed": 44,
+          "total": 174,
+          "percent": 74.712644
+        },
+        "current": {
+          "covered": 173,
+          "missed": 1,
+          "total": 174,
+          "percent": 99.425287
+        },
+        "coveredDelta": 43,
+        "percentagePointDelta": 24.712644
+      }
+    },
+    "com/company/project/module/familytree/support/GenealogyImportInventory": {
+      "LINE": {
+        "baseline": {
+          "covered": 177,
+          "missed": 23,
+          "total": 200,
+          "percent": 88.5
+        },
+        "current": {
+          "covered": 192,
+          "missed": 8,
+          "total": 200,
+          "percent": 96.0
+        },
+        "coveredDelta": 15,
+        "percentagePointDelta": 7.5
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 74,
+          "missed": 30,
+          "total": 104,
+          "percent": 71.153846
+        },
+        "current": {
+          "covered": 86,
+          "missed": 18,
+          "total": 104,
+          "percent": 82.692308
+        },
+        "coveredDelta": 12,
+        "percentagePointDelta": 11.538462
+      }
+    }
+  },
+  "previousBatch01WebToFreshBaseline": {
+    "previousXmlSha256": "c134889749aaba7d4845b8f22abd3330bfaf40da6caea1defefb0803a6f18404",
+    "report": {
+      "LINE": {
+        "baseline": {
+          "covered": 25921,
+          "missed": 2355,
+          "total": 28276,
+          "percent": 91.671382
+        },
+        "current": {
+          "covered": 25921,
+          "missed": 2355,
+          "total": 28276,
+          "percent": 91.671382
+        },
+        "coveredDelta": 0,
+        "percentagePointDelta": 0.0
+      },
+      "BRANCH": {
+        "baseline": {
+          "covered": 13060,
+          "missed": 3420,
+          "total": 16480,
+          "percent": 79.247573
+        },
+        "current": {
+          "covered": 13059,
+          "missed": 3421,
+          "total": 16480,
+          "percent": 79.241505
+        },
+        "coveredDelta": -1,
+        "percentagePointDelta": -0.006068
+      }
+    },
+    "changedClasses": {
+      "com/company/project/module/auth/service/impl/AuthServiceImpl": {
+        "LINE": {
+          "baseline": {
+            "covered": 344,
+            "missed": 11,
+            "total": 355,
+            "percent": 96.901408
+          },
+          "current": {
+            "covered": 344,
+            "missed": 11,
+            "total": 355,
+            "percent": 96.901408
+          },
+          "coveredDelta": 0,
+          "percentagePointDelta": 0.0
+        },
+        "BRANCH": {
+          "baseline": {
+            "covered": 121,
+            "missed": 19,
+            "total": 140,
+            "percent": 86.428571
+          },
+          "current": {
+            "covered": 120,
+            "missed": 20,
+            "total": 140,
+            "percent": 85.714286
+          },
+          "coveredDelta": -1,
+          "percentagePointDelta": -0.714286
+        }
+      }
+    },
+    "interpretation": "Observed coverage-path variation with equal production source/bytecode. Cause not diagnosed."
+  },
+  "localReviewReference": {
+    "source": "User report of AI local verification for 9cf0ff6f81127e5678e47d3c7b192148bdecc05f",
+    "tests": 5112,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "roundedLinePercent": 91.69,
+    "roundedBranchPercent": 79.28,
+    "rawCountersAvailableHere": false,
+    "note": "Attributed local result only; no exact-counter delta inferred from rounded percentages."
+  }
+}

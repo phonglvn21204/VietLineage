@@ -84,8 +84,17 @@ class SubscriptionSePayIntegrationTest extends EventIntegrationFixture {
         assertThat(current()).isEqualTo("FREE");
         notify(event, "Apikey synthetic-subscription-key", 200);
         notify(event, "Apikey synthetic-subscription-key", 200);
-        assertThat(current()).isEqualTo(plan.getCode());
-        assertThat(periods.findFirstByClanIdOrderByEndsAtDesc(clan.getId())).isPresent();
+        SubscriptionSePayEvent receipt = inbox.findByEnvironmentAndBankAccountXidAndTransactionId("SANDBOX", "SEPAY_WEBHOOK",
+                event.path("id").asText()).orElseThrow();
+        assertThat(receipt.getState()).as("receipt reason=%s, occurred=%s, checkout=%s", receipt.getReason(),
+                receipt.getBankOccurredAt(), orders.findById(order.path("id").asLong()).orElseThrow().getCheckoutCreatedAt())
+                .isEqualTo("APPLIED");
+        Instant observedBefore = Instant.now();
+        String activePlan = current();
+        Instant observedAfter = Instant.now();
+        var appliedPeriod = periods.findFirstByClanIdOrderByEndsAtDesc(clan.getId()).orElseThrow();
+        assertThat(activePlan).as("period=%s..%s, observed=%s..%s", appliedPeriod.getStartsAt(),
+                appliedPeriod.getEndsAt(), observedBefore, observedAfter).isEqualTo(plan.getCode());
         assertThat(inbox.findByEnvironmentAndBankAccountXidAndTransactionId("SANDBOX", "SEPAY_WEBHOOK",
                 event.path("id").asText()).orElseThrow().getState()).isEqualTo("APPLIED");
         long count = periods.count();

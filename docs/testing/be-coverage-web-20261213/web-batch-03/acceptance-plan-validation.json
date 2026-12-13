@@ -1,0 +1,14 @@
+{
+  "valid": true,
+  "scope": "PLAN_STRUCTURE_ONLY; no group or acceptance gate executed",
+  "validator": "scripts/coverage-run.py::validate_plan",
+  "h2Minimum": 5432,
+  "nativeClasses": 43,
+  "nativeMinima": {
+    "pg-main": 323,
+    "pg-finance": 69,
+    "pg-bank": 22,
+    "pg-clan": 18
+  },
+  "newIntegrationClasses": "Not inherited into native subclasses; any additional PostgreSQL execution needs an explicitly guarded test setup."
+}

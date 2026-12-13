@@ -1,0 +1,11 @@
+{
+  "postgres": null,
+  "initdb": null,
+  "pg_ctl": null,
+  "psql": null,
+  "docker": null,
+  "podman": null,
+  "pwsh": null,
+  "nativeRunThisBatch": "NOT_RUN",
+  "note": "No native group is claimed. User-reported local69finance belongs to input f9a7d1d. No provisioned disposable PG16 connection accepted by native guards was supplied."
+}

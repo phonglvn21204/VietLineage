@@ -2,6 +2,7 @@ package com.company.project.module.donation;
 
 import com.company.project.common.config.FreshPostgresMigrationStrategy;
 import com.company.project.common.config.FreshPostgresUpgradeStrategy;
+import com.company.project.support.MigrationHistoryAssertions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import java.util.Arrays;
@@ -21,10 +22,16 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 class DonationFinancialSchemaIntegrationTest extends DonationFinancialFixture {
     @Autowired private Environment environment;
     @Test
-    void realPostgresAndVersionThreeHaveValidatedFinancialConstraintsWithoutCascade() {
+    void realPostgresAndVersionThreeHaveValidatedFinancialConstraintsWithoutCascade() throws Exception {
         assertThat(jdbc.queryForObject("select current_setting('server_version_num')::integer", Integer.class)).isBetween(160000, 169999);
         boolean fresh = Arrays.asList(environment.getActiveProfiles()).contains("postgres-fresh-upgrade");
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(fresh ? 8 : 11);
+        if (fresh) {
+            boolean local = Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE);
+            MigrationHistoryAssertions.matchesSqlInventory(jdbc, FreshPostgresMigrationStrategy.LOCATION,
+                    local ? FreshPostgresUpgradeStrategy.LOCAL_UPGRADE_LOCATION : FreshPostgresUpgradeStrategy.UPGRADE_LOCATION);
+        } else {
+            MigrationHistoryAssertions.matchesSqlInventory(jdbc, "classpath:db/migration");
+        }
         if (fresh) {
             assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where version='1' and type='SQL' and success and script=?",
                     Long.class, FreshPostgresMigrationStrategy.SCRIPT)).isEqualTo(1);

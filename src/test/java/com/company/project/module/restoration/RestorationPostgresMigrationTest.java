@@ -3,8 +3,10 @@ package com.company.project.module.restoration;
 import com.company.project.common.config.FreshPostgresMigrationStrategy;
 import com.company.project.common.config.FreshPostgresUpgradeStrategy;
 import com.company.project.module.donation.DonationBackupVerification;
+import com.company.project.support.CurrentSchemaAssertions;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.List;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -22,6 +24,7 @@ class RestorationPostgresMigrationTest {
     private static DriverManagerDataSource legacy;
     private static DriverManagerDataSource fresh;
     private static long legacyRequest;
+    private static List<String> retainedInvitationSchema;
 
     @BeforeAll
     static void migrateOwnedDatabases() throws Exception {
@@ -54,14 +57,15 @@ class RestorationPostgresMigrationTest {
             }
         }
         assertThat(legacyFlyway("14").migrate().migrationsExecuted).isEqualTo(1);
-        legacyFlyway("15").migrate();
+        legacyFlyway("17").migrate();
+        retainedInvitationSchema = CurrentSchemaAssertions.retainedInvitations(legacy);
+        legacyFlyway("latest").migrate();
         upgrade().migrate(freshFlyway());
     }
 
     @Test
-    void chainsHaveEquivalentCanonicalSchema() throws Exception {
-        assertThat(DonationBackupVerification.schemaFingerprint(fresh))
-                .isEqualTo(DonationBackupVerification.schemaFingerprint(legacy));
+    void chainsHaveEquivalentCurrentSchemaAndPreserveRetiredHistory() throws Exception {
+        CurrentSchemaAssertions.currentSchemaMatchesAndRetiredHistoryRemains(legacy, fresh, retainedInvitationSchema);
     }
 
     @Test
@@ -83,7 +87,7 @@ class RestorationPostgresMigrationTest {
         upgrade().migrate(freshFlyway());
         assertThat(freshFlyway().migrate().migrationsExecuted).isZero();
         assertThat(DonationBackupVerification.databaseFingerprint(fresh)).isEqualTo(before);
-        assertThat(legacyFlyway("15").migrate().migrationsExecuted).isZero();
+        assertThat(legacyFlyway("latest").migrate().migrationsExecuted).isZero();
         var wrong = Flyway.configure().dataSource(legacy)
                 .locations(FreshPostgresMigrationStrategy.LOCATION, FreshPostgresUpgradeStrategy.UPGRADE_LOCATION)
                 .target("11").schemas("public").defaultSchema("public").cleanDisabled(true).load();

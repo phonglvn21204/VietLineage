@@ -1,5 +1,9 @@
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
+> Cập nhật lần cuối: 2026-12-14 (Merge `origin/main` vào `codex/be-coverage-90-20261213`, bổ sung boundary/integration test và xác nhận branch coverage mọi module trong ảnh đạt ít nhất 90%.)
+> VERIFY SAU MERGE: JDK22/Maven 3.9.9 `clean install` H2 5.770/5.770 PASS, 0 failure/error/skip; loại `postgres-concurrency`, JaCoCo gate toàn repo được skip theo cấu hình sẵn có. JaCoCo branch: donation 90,03%; subscription 90,34%; event 90,07%; eventfinance 90,98%; restoration 90,27%; moderation 90,78%; user 90,11%; notification 90,50%; invitation 92,31%; common 91,37%. Chưa chạy native PostgreSQL.
+> TRẠNG THÁI MERGE: `origin/main` 36b41c3 (11 commit sau base eaa797a) đã tích hợp; conflict ở memory và FamilyRelationshipServiceImpl đã xử lý, không còn unmerged path. Thêm test kiểm tra JSON donation, validation event, EventMapper null-ID, notification inbox filters/routing, reminder requests/listing và announcement conflict. `git diff --check` PASS; đã tạo merge commit theo yêu cầu đồng bộ remote.
+
 > Cập nhật lần cuối: 2026-12-13 (Đồng bộ remote để commit/push hộp thư cá nhân theo yêu cầu; giữ nhánh codex/personal-notifications-20261213.)
 > TRẠNG THÁI HIỆN TẠI: BE pull --ff-only origin main: đã mới nhất67e6f3d. FE pull --ff-only từ4369744 lên50efc9c, thêm21commits về quan hệ liên cây; không conflict, đối chiếu hash17file thay đổi giữ nguyên. Không đổi source BE sau lượt mvn clean install focused83/83PASS ghi bên dưới. Git author cấu hình yakimo123 / lequanghung471@gmail.com.
 > VIỆC TIẾP THEO: Người dùng đã yêu cầu commit/push cả hai repo lên nhánh riêng; không tự tạo PR hoặc merge main. Review hai nhánh cùng tên; BE phải được triển khai trước FE. Các giới hạn full suite và PostgreSQL ở mục trước vẫn áp dụng.

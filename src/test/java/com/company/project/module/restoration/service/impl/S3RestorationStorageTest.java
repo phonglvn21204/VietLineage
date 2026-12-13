@@ -84,6 +84,83 @@ class S3RestorationStorageTest {
                 .isInstanceOf(RestorationException.class);
     }
 
+    @Test
+    void privateStorageNeedsBucketAndCredentials() {
+        for (String[] values : new String[][]{{"", "public", "access", "secret"},
+                {"private", "public", "", "secret"}, {"private", "public", "access", ""}}) {
+            var candidate = new S3RestorationStorage(client, signer, values[0], values[1], values[2], values[3], true);
+            assertThatThrownBy(candidate::requireReady).isInstanceOf(RestorationException.class);
+        }
+    }
+
+    @Test
+    void uploadHeadMustMatchDeclaredLengthTypeAndEtag() {
+        String key = "restoration/pending/1/" + UUID.randomUUID();
+        for (HeadObjectResponse head : new HeadObjectResponse[]{
+                HeadObjectResponse.builder().contentType("image/png").eTag("etag").build(),
+                HeadObjectResponse.builder().contentLength(2L).contentType("image/png").eTag("etag").build(),
+                HeadObjectResponse.builder().contentLength(3L).contentType("image/jpeg").eTag("etag").build(),
+                HeadObjectResponse.builder().contentLength(3L).contentType("image/png").build()}) {
+            when(client.headObject(any(HeadObjectRequest.class))).thenReturn(head);
+            assertThatThrownBy(() -> storage.readUpload(key, "image/png", 3)).isInstanceOf(RestorationException.class);
+        }
+        when(client.headObject(any(HeadObjectRequest.class)))
+                .thenThrow(S3Exception.builder().statusCode(503).build());
+        assertThatThrownBy(() -> storage.readUpload(key, "image/png", 3)).isInstanceOf(RestorationException.class);
+    }
+
+    @Test
+    void readDistinguishesMissingObjectFromStorageFailure() {
+        String key = "restoration/result/1/" + UUID.randomUUID();
+        when(client.getObject(any(GetObjectRequest.class)))
+                .thenThrow(S3Exception.builder().statusCode(404).build())
+                .thenThrow(S3Exception.builder().statusCode(503).build());
+        assertThat(storage.read(key)).isEmpty();
+        assertThatThrownBy(() -> storage.read(key)).isInstanceOf(RestorationException.class);
+    }
+
+    @Test
+    void streamLengthMustBePositiveWithinOutputBound() {
+        String key = "restoration/result/1/" + UUID.randomUUID();
+        for (long size : new long[]{0, -1, 100000000}) {
+            when(client.getObject(any(GetObjectRequest.class))).thenReturn(stream(new byte[]{1}, size));
+            assertThatThrownBy(() -> storage.read(key)).isInstanceOf(RestorationException.class);
+        }
+    }
+
+    @Test
+    void signingAndWriteFailuresAreUnavailable() {
+        String pending = "restoration/pending/1/" + UUID.randomUUID();
+        String result = "restoration/result/1/" + UUID.randomUUID();
+        assertThatThrownBy(() -> storage.upload(pending, "image/png", 3))
+                .isInstanceOf(RestorationException.class);
+        assertThatThrownBy(() -> storage.download(result))
+                .isInstanceOf(RestorationException.class);
+        when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenThrow(S3Exception.builder().statusCode(503).build());
+        assertThatThrownBy(() -> storage.write(result, new byte[]{1}, "image/png"))
+                .isInstanceOf(RestorationException.class);
+    }
+
+    @Test
+    void writesRejectEmptyAndOversizedResultsBeforeCallingS3() {
+        String key = "restoration/result/1/" + UUID.randomUUID();
+        assertThatThrownBy(() -> storage.write(key, new byte[0], "image/png"))
+                .isInstanceOf(RestorationException.class);
+        assertThatThrownBy(() -> storage.write(key, new byte[com.company.project.module.restoration.validator.RestorationInput.OUTPUT_BYTES + 1], "image/png"))
+                .isInstanceOf(RestorationException.class);
+        verifyNoInteractions(client, signer);
+    }
+
+    @Test
+    void resultReadRejectsMalformedKeysBeforeStorageAccess() {
+        for (String key : new String[]{null, "restoration/result/0/" + UUID.randomUUID(),
+                "restoration/source/1/not-a-uuid", "restoration/pending/1/" + UUID.randomUUID()}) {
+            assertThatThrownBy(() -> storage.read(key)).isInstanceOf(RestorationException.class);
+        }
+        verifyNoInteractions(client, signer);
+    }
+
     private ResponseInputStream<GetObjectResponse> stream(byte[] bytes, long size) {
         return new ResponseInputStream<>(GetObjectResponse.builder().contentLength(size).build(), new ByteArrayInputStream(bytes));
     }
