@@ -1,5 +1,6 @@
 package com.company.project.module.website;
 
+import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.website.dto.request.CreateAccessCodeRequest;
@@ -195,12 +196,16 @@ class LocalProtectedSharingPolicyDecisionBoundaryTest {
             case "MULTIPLE_USES" -> maxUses = 2;
             case "NOT_AFTER_NOW" -> expires = now;
             case "OVER_ONE_HOUR" -> expires = now.plusSeconds(3601);
-            case "AFTER_DEADLINE" -> expires = START.plusSeconds(7201);
+            case "AFTER_DEADLINE" -> {
+                now = START.plusSeconds(7100);
+                expires = START.plusSeconds(7201);
+            }
             default -> throw new IllegalArgumentException(scenario);
         }
         CreateAccessCodeRequest request = new CreateAccessCodeRequest(expires, maxUses);
+        Instant issuedAt = now;
 
-        assertThatThrownBy(() -> policy.requireCode(website, now, request))
+        assertThatThrownBy(() -> policy.requireCode(website, issuedAt, request))
                 .isInstanceOf(WebsiteException.class)
                 .extracting("errorCode")
                 .isEqualTo("WEBSITE_INVALID_REQUEST");
@@ -232,14 +237,17 @@ class LocalProtectedSharingPolicyDecisionBoundaryTest {
             case "ISSUED_BEFORE_START" -> issued = START.minusSeconds(1);
             case "VALID_NOT_AFTER_ISSUED" -> valid = issued;
             case "VALID_OVER_ONE_HOUR" -> valid = issued.plusSeconds(3601);
-            case "VALID_AFTER_DEADLINE" -> valid = START.plusSeconds(7201);
+            case "VALID_AFTER_DEADLINE" -> {
+                issued = START.plusSeconds(7100);
+                valid = START.plusSeconds(7201);
+            }
             case "MULTIPLE_USES" -> maxUses = 2;
             default -> throw new IllegalArgumentException(scenario);
         }
         AccessCode code = AccessCode.builder().issuedAt(issued).validUntil(valid).maxUses(maxUses).build();
 
         assertThatThrownBy(() -> policy.requireExchange(website, code))
-                .isInstanceOf(RuntimeException.class);
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @ParameterizedTest
@@ -263,7 +271,12 @@ class LocalProtectedSharingPolicyDecisionBoundaryTest {
             case "CODE_BEFORE_START" -> codeIssued = START.minusSeconds(1);
             case "CODE_NOT_FORWARD" -> codeExpires = codeIssued;
             case "CODE_OVER_HOUR" -> codeExpires = codeIssued.plusSeconds(3601);
-            case "CODE_AFTER_DEADLINE" -> codeExpires = START.plusSeconds(7201);
+            case "CODE_AFTER_DEADLINE" -> {
+                codeIssued = START.plusSeconds(7100);
+                codeExpires = START.plusSeconds(7201);
+                grantIssued = codeIssued.plusSeconds(1);
+                grantExpires = grantIssued.plusSeconds(60);
+            }
             case "MULTIPLE_USES" -> maxUses = 2;
             case "GRANT_BEFORE_CODE" -> grantIssued = codeIssued.minusSeconds(1);
             case "GRANT_NOT_FORWARD" -> grantExpires = grantIssued;

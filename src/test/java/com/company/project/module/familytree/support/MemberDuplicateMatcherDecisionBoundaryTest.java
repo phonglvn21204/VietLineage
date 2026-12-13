@@ -47,7 +47,13 @@ class MemberDuplicateMatcherDecisionBoundaryTest {
 
         assertThat(match.signals())
                 .contains(DuplicateMatchSignal.NORMALIZED_FULL_NAME_MATCH, DuplicateMatchSignal.SHARED_PARTNER)
-                .doesNotContain(DuplicateMatchSignal.BIRTH_DATE_MATCH, DuplicateMatchSignal.BIRTH_YEAR_MATCH);
+                .doesNotContain(DuplicateMatchSignal.BIRTH_DATE_MATCH);
+        if (scenario.equals("MULTI_DAY")) {
+            assertThat(match.signals()).contains(DuplicateMatchSignal.BIRTH_YEAR_MATCH);
+            assertThat(match.warnings()).contains(DuplicateMatchWarning.PARTIAL_BIRTH_DATE_ONLY);
+        } else {
+            assertThat(match.signals()).doesNotContain(DuplicateMatchSignal.BIRTH_YEAR_MATCH);
+        }
         assertThat(match.warnings()).contains(
                 DuplicateMatchWarning.MANUAL_REVIEW_REQUIRED,
                 DuplicateMatchWarning.SHARED_FAMILY_IS_NOT_IDENTITY);
