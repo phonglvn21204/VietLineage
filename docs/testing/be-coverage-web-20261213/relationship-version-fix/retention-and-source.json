@@ -1,0 +1,84 @@
+{
+  "parent": "eaa797ae4dcbda78d98d812f3a8a968a7d839f3b",
+  "sourceComparison": {
+    "beforeCount": 1734,
+    "afterCount": 1735,
+    "identicalCount": 1733,
+    "changed": [
+      "src/main/java/com/company/project/module/familytree/service/impl/FamilyRelationshipServiceImpl.java"
+    ],
+    "added": [
+      "src/test/java/com/company/project/module/familytree/controller/FamilyRelationshipTreeVersionIntegrationTest.java"
+    ],
+    "removed": [],
+    "equal": false,
+    "beforeInventorySha256": "05434f5f647c475b65fdf022284509ea2372bb026fdb8c5f4d0097e5e3e52b60",
+    "afterInventorySha256": "3a00648ef18de7d8acd118ae2f785cbae9e029196e78761c10e071f1b2c64c84"
+  },
+  "productionClassComparison": {
+    "beforeCount": 1410,
+    "afterCount": 1410,
+    "identicalCount": 1409,
+    "changed": [
+      "com/company/project/module/familytree/service/impl/FamilyRelationshipServiceImpl.class"
+    ],
+    "added": [],
+    "removed": [],
+    "equal": false,
+    "beforeInventorySha256": "3c7dda574f24ee48c6897d7c0dee3ba4df69f204bdcfb150882f1d8888a72c1e",
+    "afterInventorySha256": "b8682db333ea1a07391a23ace0ed7be7d77a75a3d7a6201a7a42118c98948f90"
+  },
+  "existingAssertionsAndFixturesByteIdentical": true,
+  "baselineTests": 5432,
+  "retainedBaselineInvocations": 5432,
+  "addedInvocations": [
+    {
+      "identitySha256": "038feb018742e69eca2df8431d609fc28f21cf78c68d9a7e861e2c0db5aea279",
+      "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+      "method": "crossTreeClanCreationConsumesOneRevisionOfEachEndpointTree"
+    },
+    {
+      "identitySha256": "0f119007ee99f4e44b26096b50f9074e311934b408085be346245e9f64280f17",
+      "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+      "method": "anUnauthorizedCreatePreservesTreeRevisionsAndEveryScopedRow"
+    },
+    {
+      "identitySha256": "5e41c3fb926b09a4d1b9a888958e328cdcc31a838fd3c6ed2037ff6d274553db",
+      "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+      "method": "sameTreeCreationConsumesOneRevisionWhenUpdatedAtDoesNotChange"
+    },
+    {
+      "identitySha256": "70ea02f0a8a77b7db8be9c105ae1801634e256a62dc88547496c8eceb2d49f9c",
+      "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+      "method": "anAuditFailureRollsBackTheAlreadyFlushedFactAndTreeRevision"
+    },
+    {
+      "identitySha256": "82be98bea1fee6ecb4105d4ab60af5201b1d2049eecd7900ec5eacfa38a5dc01",
+      "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+      "method": "consecutiveCreatesAtTheSameTimestampEachInvalidateThePreviousTreeRevision"
+    },
+    {
+      "identitySha256": "836200d162a51c4f70cb50dd68a699d994a94ba4bd8a43708897d2dac47dcdf2",
+      "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+      "method": "crossTreeClanCreationConsumesOneRevisionOfEachEndpointTree"
+    },
+    {
+      "identitySha256": "a30adb8bfa0ee8790ec80e6a76f6801b84635ed4ff1483972cd7617a3f3a7398",
+      "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+      "method": "aNaturallyDirtyTimestampDoesNotCauseAnAdditionalForcedRevision"
+    },
+    {
+      "identitySha256": "aa8c68b47bd0831733f29bae0dbdfc0186f59aad4307840c95366fa394111999",
+      "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+      "method": "sameTreeCreationConsumesOneRevisionWhenUpdatedAtDoesNotChange"
+    },
+    {
+      "identitySha256": "e2e362609186024919924e2e1d938fd98e1c8dc913caf782910b2d0ca2acbdb4",
+      "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+      "method": "aLaterCounterpartFailureRollsBackThePrimaryFactAuditAndForcedTreeRevision"
+    }
+  ],
+  "regressionSourceSha256RedAndGreen": "89a9f8a50232a883696be7cfaa76b0ab63327d092bb5af6bc2b6db493e79829e",
+  "pomUnchanged": true,
+  "allOriginalTestFilesUnchanged": true
+}

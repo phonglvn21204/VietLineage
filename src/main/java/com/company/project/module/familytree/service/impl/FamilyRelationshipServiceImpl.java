@@ -27,6 +27,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Pageable;
@@ -53,6 +56,7 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     private final FamilyRelationshipMapper mapper;
     private final ObjectMapper json;
     private final GenealogyAudit audit;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional
@@ -85,7 +89,20 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     private FamilyRelationshipResponse saveNew(FamilyRelationship edge) {
         relationshipInvariants.validate(edge);
         FamilyRelationship saved = relationships.saveAndFlush(edge);
+        FamilyTree fromTree = edge.getFromMember().getFamilyTree();
+        FamilyTree toTree = edge.getToMember().getFamilyTree();
+        long fromVersion = fromTree.getVersion();
+        long toVersion = toTree.getVersion();
         touchTrees(edge);
+        relationships.flush();
+        // A creation must invalidate each endpoint tree even when its timestamp is unchanged.
+        // The existing clan write lock and transaction already protect these same trees.
+        if (fromTree.getVersion() == fromVersion) {
+            entityManager.lock(fromTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        }
+        if (!fromTree.getId().equals(toTree.getId()) && toTree.getVersion() == toVersion) {
+            entityManager.lock(toTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        }
         audit.record(edge.getFamilyTree(), "CREATE", "RELATIONSHIP", saved.getId(), null, saved.getVersion());
         return response(saved);
     }

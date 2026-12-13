@@ -1,0 +1,6 @@
+{
+  "beforeSha256": "6360ec9c4ff4c6e80da119465a79cfa3ef77a836a8a375f5469cdce4c8fed02d",
+  "afterSha256": "bc5ee8e111bb4453e7696af1ae7741287051e4efc897c1819af157ec11dc60f2",
+  "historyPreserved": true,
+  "change": "Prepend verified baseline block; retain all historical contents."
+}

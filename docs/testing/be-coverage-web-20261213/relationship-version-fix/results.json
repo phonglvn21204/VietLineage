@@ -1,0 +1,160 @@
+{
+  "parent": "eaa797ae4dcbda78d98d812f3a8a968a7d839f3b",
+  "scope": "Relationship creation version fix; precedes Person 1 Batch 04",
+  "red": {
+    "tests": 9,
+    "failures": 7,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 1
+  },
+  "focused": {
+    "run": "p1-version-focused-01",
+    "tests": 98,
+    "reports": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 0
+  },
+  "freshFullH2": {
+    "run": "p1-version-full-h2-01",
+    "tests": 5441,
+    "reports": 296,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exitCode": 0
+  },
+  "coverage": {
+    "INSTRUCTION": {
+      "missed": 19087,
+      "covered": 157482,
+      "total": 176569,
+      "percent6": "89.190062",
+      "percent2": "89.19",
+      "atLeast90Percent": false
+    },
+    "BRANCH": {
+      "missed": 3126,
+      "covered": 13360,
+      "total": 16486,
+      "percent6": "81.038457",
+      "percent2": "81.04",
+      "atLeast90Percent": false
+    },
+    "LINE": {
+      "missed": 2105,
+      "covered": 26180,
+      "total": 28285,
+      "percent6": "92.557893",
+      "percent2": "92.56",
+      "atLeast90Percent": true
+    },
+    "COMPLEXITY": {
+      "missed": 4492,
+      "covered": 13889,
+      "total": 18381,
+      "percent6": "75.561721",
+      "percent2": "75.56",
+      "atLeast90Percent": false
+    },
+    "METHOD": {
+      "missed": 1756,
+      "covered": 8297,
+      "total": 10053,
+      "percent6": "82.532577",
+      "percent2": "82.53",
+      "atLeast90Percent": false
+    },
+    "CLASS": {
+      "missed": 13,
+      "covered": 1163,
+      "total": 1176,
+      "percent6": "98.894558",
+      "percent2": "98.89",
+      "atLeast90Percent": true
+    }
+  },
+  "comparisonWithBatch03": {
+    "INSTRUCTION": {
+      "before": {
+        "covered": 157436,
+        "missed": 19087
+      },
+      "after": {
+        "covered": 157482,
+        "missed": 19087
+      },
+      "coveredDelta": 46,
+      "totalDelta": 46
+    },
+    "BRANCH": {
+      "before": {
+        "covered": 13354,
+        "missed": 3126
+      },
+      "after": {
+        "covered": 13360,
+        "missed": 3126
+      },
+      "coveredDelta": 6,
+      "totalDelta": 6
+    },
+    "LINE": {
+      "before": {
+        "covered": 26171,
+        "missed": 2105
+      },
+      "after": {
+        "covered": 26180,
+        "missed": 2105
+      },
+      "coveredDelta": 9,
+      "totalDelta": 9
+    },
+    "COMPLEXITY": {
+      "before": {
+        "covered": 13886,
+        "missed": 4492
+      },
+      "after": {
+        "covered": 13889,
+        "missed": 4492
+      },
+      "coveredDelta": 3,
+      "totalDelta": 3
+    },
+    "METHOD": {
+      "before": {
+        "covered": 8297,
+        "missed": 1756
+      },
+      "after": {
+        "covered": 8297,
+        "missed": 1756
+      },
+      "coveredDelta": 0,
+      "totalDelta": 0
+    },
+    "CLASS": {
+      "before": {
+        "covered": 1163,
+        "missed": 13
+      },
+      "after": {
+        "covered": 1163,
+        "missed": 13
+      },
+      "coveredDelta": 0,
+      "totalDelta": 0
+    }
+  },
+  "thresholdsAndExclusionsChanged": false,
+  "denominatorChangeReason": "Only the explicitly authorized production fix adds 9 LINE and 6 BRANCH obligations. Batch04 must use this verified fixed baseline with identical production bytes.",
+  "coverageGateExecuted": false,
+  "nativePostgres": "NOT_RUN",
+  "sharedFixtureEdits": [],
+  "newRegressionMethods": 7,
+  "newRegressionInvocations": 9
+}

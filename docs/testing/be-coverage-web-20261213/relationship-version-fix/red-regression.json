@@ -1,0 +1,57 @@
+{
+  "run": "p1-version-red-01",
+  "exitCode": 1,
+  "expectedOutcome": "RED: unchanged tree version reproduces the bug",
+  "sourceUnchanged": true,
+  "tests": {
+    "tests": 9,
+    "failures": 7,
+    "errors": 0,
+    "skipped": 0,
+    "reportCount": 1,
+    "uniqueInvocationCount": 9,
+    "duplicateInvocationCount": 0,
+    "duplicateSuiteCount": 0,
+    "contradictoryOutcomes": 0,
+    "suiteCounterMismatches": 0,
+    "retryOrFlakyElements": 0,
+    "reportInventorySha256": "f1564b9bcc62b43ff6a67d75bcac490baa80116f11f16024985837d578201fac",
+    "invocationInventorySha256": "56684b874adaccde2e85c943b6f109921810af70c69bf67b12380a663580b7f1",
+    "perClass": [
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+        "tests": 9,
+        "failures": 7,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "reports": [
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest.xml",
+        "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+        "sha256": "f268d9c12d623617d1cf1a5af74a912864249795763abd41d02f13c2c23a2f86",
+        "suiteCounters": {
+          "tests": 9,
+          "failures": 7,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testcaseCounters": {
+          "tests": 9,
+          "failures": 7,
+          "errors": 0,
+          "skipped": 0
+        },
+        "countersMatch": true
+      }
+    ],
+    "diagnosticFiles": [],
+    "unexpectedXmlFiles": [],
+    "internallyConsistent": true
+  },
+  "failureClassification": "All seven assertion failures: expected tree revision 1, actual 0; zero errors/skips.",
+  "jacocoReportAvailable": false,
+  "notAPassingRun": true,
+  "logSha256": "a4ed11a9a13ee901d3c1ac8e72928710c8dc8254eb47400e9453ad14ea81d84d"
+}

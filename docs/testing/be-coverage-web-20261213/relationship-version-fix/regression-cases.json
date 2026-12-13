@@ -1,0 +1,40 @@
+{
+  "class": "src/test/java/com/company/project/module/familytree/controller/FamilyRelationshipTreeVersionIntegrationTest.java",
+  "methods": [
+    {
+      "method": "sameTreeCreationConsumesOneRevisionWhenUpdatedAtDoesNotChange",
+      "invocations": 2,
+      "businessOracle": "TREE and CLAN API; one created edge, exact +1 tree revision, identical timestamp and unrelated tree unchanged."
+    },
+    {
+      "method": "crossTreeClanCreationConsumesOneRevisionOfEachEndpointTree",
+      "invocations": 2,
+      "businessOracle": "Both endpoint orderings; each endpoint tree +1, third tree unchanged."
+    },
+    {
+      "method": "consecutiveCreatesAtTheSameTimestampEachInvalidateThePreviousTreeRevision",
+      "invocations": 1,
+      "businessOracle": "Two distinct successful relationships consume two successive tree revisions at the same timestamp."
+    },
+    {
+      "method": "aNaturallyDirtyTimestampDoesNotCauseAnAdditionalForcedRevision",
+      "invocations": 1,
+      "businessOracle": "Natural timestamp dirtiness consumes exactly one revision; no double increment."
+    },
+    {
+      "method": "anUnauthorizedCreatePreservesTreeRevisionsAndEveryScopedRow",
+      "invocations": 1,
+      "businessOracle": "Rejected authorization leaves scoped clan/membership/tree/member/relationship/audit rows unchanged."
+    },
+    {
+      "method": "aLaterCounterpartFailureRollsBackThePrimaryFactAuditAndForcedTreeRevision",
+      "invocations": 1,
+      "businessOracle": "Observe primary fact, audit and forced revision inside the transaction; later counterpart rejection restores the full scoped snapshot."
+    },
+    {
+      "method": "anAuditFailureRollsBackTheAlreadyFlushedFactAndTreeRevision",
+      "invocations": 1,
+      "businessOracle": "Audit failure after flush restores relationship, audit and tree revision snapshots."
+    }
+  ]
+}
