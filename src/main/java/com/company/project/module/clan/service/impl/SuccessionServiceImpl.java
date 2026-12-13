@@ -365,6 +365,7 @@ class SuccessionServiceImpl implements SuccessionService {
             var branch = access.branch(clan.getId(), request.getBranchId());
             branch.setHeadUser(users.findById(request.getCandidateUserId()).orElseThrow());
             branch.setLeadershipVersion(branch.getLeadershipVersion() + 1);
+            branch.setManagementEnabled(false);
             branch.setUpdatedAt(LocalDateTime.now());
             branch.getTree().setUpdatedAt(LocalDateTime.now());
             invalidate(clan.getId(), request.getScopeKey(), request.getId());
@@ -388,6 +389,7 @@ class SuccessionServiceImpl implements SuccessionService {
         }
         branch.setHeadUser(head);
         branch.setLeadershipVersion(branch.getLeadershipVersion() + 1);
+        branch.setManagementEnabled(false);
         branch.setUpdatedAt(LocalDateTime.now());
         branch.getTree().setUpdatedAt(LocalDateTime.now());
         invalidate(clanId, SuccessionAccess.scope(branchId), null);

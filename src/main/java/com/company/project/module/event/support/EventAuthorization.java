@@ -3,6 +3,10 @@ package com.company.project.module.event.support;
 import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.event.entity.Event;
+import com.company.project.module.familytree.support.BranchAccess;
+import java.util.List;
+import java.util.HashSet;
 import com.company.project.module.clan.enums.MembershipStatus;
 import com.company.project.module.clan.enums.ClanRoleType;
 import com.company.project.module.clan.repository.ClanMembershipRepository;
@@ -17,6 +21,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class EventAuthorization {
     private final ClanAuthorization caller;
+    private final BranchAccess branches;
     private final ClanRepository clans;
     private final ClanMembershipRepository memberships;
 
@@ -56,6 +61,32 @@ public class EventAuthorization {
         if (!canManageEvents(user, clan)) {
             throw new AccessDeniedException("Only the verified clan owner or active manager may manage events");
         }
+    }
+
+    public void requireWrite(User user, Event event) {
+        if (canManageEvents(user, event.getClan())) {
+            return;
+        }
+        if (event.getBranch() == null) {
+            throw new AccessDeniedException("Clan-wide events require a clan manager");
+        }
+        branches.requireManage(event.getBranch(), user.getId());
+    }
+
+    public List<Long> managedBranches(User user, Clan clan) {
+        List<Long> ids = branches.managedBranches(user.getId(), clan.getId());
+        return ids.isEmpty() ? List.of(0L) : ids;
+    }
+
+    public List<Long> readableBranches(User user, Clan clan) {
+        var ids = new HashSet<>(branches.audienceBranches(user.getId()));
+        ids.addAll(managedBranches(user, clan));
+        return List.copyOf(ids);
+    }
+
+    public Clan lockClan(Long id) {
+        clans.lockId(id).orElseThrow(EventAuthorization::notFound);
+        return clan(id);
     }
 
     public static void requireId(Long id) {

@@ -77,6 +77,9 @@ public class DonationConfigurationLocks {
             return null;
         }
         Event event = events.findByIdAndClanId(id, clanId).orElseThrow(DonationException::invalidReference);
+        if (event.getBranch() != null) {
+            throw DonationException.invalidReference();
+        }
         if (opening && event.getStatus() != EventStatus.PUBLISHED) {
             throw DonationException.stateConflict();
         }
@@ -102,6 +105,9 @@ public class DonationConfigurationLocks {
         for (Long id : eventIds) {
             events.lockIdByIdAndClanId(id, clanId).orElseThrow(DonationException::invalidReference);
             Event event = events.findByIdAndClanId(id, clanId).orElseThrow(DonationException::invalidReference);
+            if (event.getBranch() != null) {
+                throw DonationException.invalidReference();
+            }
             em.refresh(event);
             references.requireCurrent(event, treeIds);
             if (event.getLocation() != null) {

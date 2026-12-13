@@ -125,7 +125,7 @@ Ví dụ minh họa shape, không phải dữ liệu thật. graph dùng DTO nod
 - Mở chi bắt đầu tại rootMemberId, mở hậu duệ của gốc đó và dừng tại gốc chi con/chi khác gặp trên đường. Bấm chi con gọi endpoint mở chi con.
 - Phối ngẫu trực tiếp là ngữ cảnh bổ sung của những người trong tuyến đã chọn; không duyệt tiếp lên cha mẹ hoặc sang gia đình của phối ngẫu.
 - Chi chưa có gốc không xuất hiện trong markers và chưa mở được. Archive chi bỏ điểm thu gọn, không archive người hoặc giấu hậu duệ.
-- Chỉ dùng node/cạnh được phép đọc, cạnh ACCEPTED và cùng cây. Hồ sơ merged/archive/đang xóa hoặc đã xóa định danh không làm cầu nối.
+- Chỉ dùng node/cạnh được phép đọc, cạnh ACCEPTED và cùng cây. Hồ sơ đã lưu trữ thông thường hiện thành nút nối có `archived=true`, tên cố định “Hồ sơ đã lưu trữ”, các dữ kiện riêng `null`; hậu duệ vẫn nối theo cạnh thật. Hồ sơ merged/đang xóa/đã xóa định danh không làm cầu nối; `RESTRICTED` vẫn theo quyền. Gốc chi lưu trữ chỉ hiện marker cho chủ; thành viên tiếp tục qua nút nối.
 - depth 0..20; maxNodes 1..1000 (mặc định 500), maxEdges 1..4000 (mặc định 1000). Tổng quan depth mặc định 3; mở chi mặc định 2. Các tham số ngoài allowlist bị từ chối.
 - hasMore bao gồm giới hạn độ sâu, các chi đang thu gọn hoặc chạm giới hạn. limitReached báo giới hạn tài nguyên; không coi kết quả đó là toàn bộ cây.
 - Kiểm phân cấp khi ghi chi vẫn dùng snapshot giới hạn 10.000 người, 40.000 cạnh và 10.000 assertion thứ bậc; từ chối nếu nguồn bị cắt. Từ 10/12, luồng **xem** branch-graph/graph chi đọc theo phạm vi và ngân sách từng request, không tải snapshot toàn cây.
@@ -149,7 +149,7 @@ Ví dụ minh họa shape, không phải dữ liệu thật. graph dùng DTO nod
 
 Migration tiến: canonical/committee/local-donation V43 (heritage), V44 (branches); fresh V39/V40; local-donation-fresh V40/V41. Cập nhật guard/profile tương ứng. Không sửa V1, migration đã có hoặc file .env. Khi rollout cần kiểm tra SPRING_FLYWAY_TARGET đang ghim và đúng lịch sử DB; không đổi location/repair để chuyển lịch sử.
 
-Bổ sung kế nhiệm ngày 09/12/2026 thêm `headUserId` và `leadershipVersion` vào response chi; chức danh không cấp quyền hệ thống. Đích schema hiện tại đã lên legacy V45, fresh V41, local-fresh V42. Xem [hợp đồng kế nhiệm](clan-succession-api.md) để chọn migration và API bổ nhiệm/chuyển chức danh.
+Bổ sung kế nhiệm ngày 09/12/2026 thêm `headUserId` và `leadershipVersion` vào response chi; chức danh không cấp quyền hệ thống. Các migration của chức danh là legacy V45, fresh V41, local-fresh V42. Từ 11/12/2026, chủ có thể bật quyền quản lý riêng cho trưởng chi qua `PUT /api/v1/family-trees/{treeId}/branches/{branchId}/management`. Migration quản lý chi là legacy V48, fresh V44, local-fresh V45. Xem [hợp đồng kế nhiệm](clan-succession-api.md) để chọn migration và API bổ nhiệm/chuyển chức danh.
 
 Kiểm thử migration native opt-in: ClanHeritageBranchMigrationPostgresTest với -Dheritage.pg.enabled=true. Chỉ dùng cụm test PostgreSQL16 loopback 15479/user heritage_test, tự tạo/xóa DB có tên UUID riêng; không nhắm DB vận hành.
 

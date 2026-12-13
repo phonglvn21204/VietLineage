@@ -2,6 +2,9 @@ package com.company.project.module.familytree.service.impl;
 
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.module.familytree.entity.FamilyBranch;
+import com.company.project.module.familytree.support.BranchAccess;
 import com.company.project.module.familytree.dto.request.CreateFamilyRelationshipRequest;
 import com.company.project.module.familytree.dto.response.FamilyRelationshipResponse;
 import com.company.project.module.familytree.entity.FamilyRelationship;
@@ -46,6 +49,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     private final FamilyTreeAuthorization authorization;
+    private final BranchAccess branchAccess;
     private final FamilyMemberRepository members;
     private final FamilyRelationshipRepository relationships;
     private final FamilyRelationshipInvariantService relationshipInvariants;
@@ -80,6 +84,62 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         FamilyRelationshipResponse response = saveNew(edge);
         autoCreateOtherParentEdgeIfMissing(edge, data, null);
         return response;
+    }
+
+    @Override
+    @Transactional
+    public FamilyRelationshipResponse createInBranch(Long treeId, Long branchId, CreateFamilyRelationshipRequest data) {
+        return attachNewBranchMember(treeId, branchId, data, null);
+    }
+
+    @Override
+    @Transactional
+    public FamilyRelationshipResponse attachNewBranchMember(Long treeId, Long branchId,
+            CreateFamilyRelationshipRequest data, Long newMemberId) {
+        FamilyBranch branch = branchAccess.lockForWrite(treeId, branchId);
+        FamilyRelationship edge = FamilyRelationship.builder().familyTree(branch.getTree()).build();
+        apply(edge, data, null);
+        requireBranchEdge(branch, edge, newMemberId);
+        if (data.getOtherParentId() != null) {
+            branchAccess.requireMember(branch, members.findById(data.getOtherParentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", data.getOtherParentId())));
+        }
+        if (data.getRelationshipType() == RelationshipType.PARENT_CHILD && data.getParentageKind() == ParentageKind.BIOLOGICAL) {
+            validateBiologicalChildParents(edge, data, null);
+        }
+        FamilyRelationshipResponse result = saveNew(edge);
+        autoCreateOtherParentEdgeIfMissing(edge, data, null);
+        branchAccess.requireMember(branch, edge.getToMember());
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public FamilyRelationshipResponse updateInBranch(Long treeId, Long branchId, Long id, JsonNode body) {
+        FamilyBranch branch = branchAccess.lockForWrite(treeId, branchId);
+        FamilyRelationship edge = find(treeId, id);
+        requireBranchEdge(branch, edge, null);
+        requestValidator.requirePatchShape(body);
+        // Moving endpoints or removing an accepted link can reassign entire descendant branches.
+        for (String field : List.of("fromMemberId", "toMemberId", "relationshipType", "status", "otherParentId")) {
+            if (body.has(field)) {
+                throw new AccessDeniedException("Structural relationship changes require the clan owner");
+            }
+        }
+        if (body.has("visibility") && !"MEMBERS_ONLY".equals(body.get("visibility").asText())) {
+            throw new AccessDeniedException("Branch relationships must remain member-visible");
+        }
+        return updateEdge(edge, body, null);
+    }
+
+    private void requireBranchEdge(FamilyBranch branch, FamilyRelationship edge, Long newMemberId) {
+        if (edge.getStatus() != RelationshipStatus.ACCEPTED || edge.getVisibility() != GenealogyVisibility.MEMBERS_ONLY) {
+            throw new AccessDeniedException("Only accepted member-visible relationships can be managed by a branch");
+        }
+        branchAccess.requireMember(branch, edge.getFromMember());
+        if (newMemberId == null || !newMemberId.equals(edge.getToMember().getId())) {
+            branchAccess.requireMember(branch, edge.getToMember());
+        }
     }
 
     private FamilyRelationshipResponse saveNew(FamilyRelationship edge) {

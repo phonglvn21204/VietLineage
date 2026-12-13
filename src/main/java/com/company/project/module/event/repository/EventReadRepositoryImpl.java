@@ -31,10 +31,16 @@ public class EventReadRepositoryImpl implements EventReadRepository {
 
     @Override
     public Page<Event> findVisible(Long clanId, boolean owner, EventListRequest request) {
+        return findVisible(clanId, owner, request, List.of(0L), List.of(0L));
+    }
+
+    @Override
+    public Page<Event> findVisible(Long clanId, boolean owner, EventListRequest request,
+            List<Long> readableBranches, List<Long> managedBranches) {
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<Event> query = cb.createQuery(Event.class);
         Root<Event> root = query.from(Event.class);
-        query.select(root).where(filtered(cb, root, clanId, owner, request))
+        query.select(root).where(filtered(cb, root, clanId, owner, request, readableBranches, managedBranches))
                 .orderBy(
                         cb.asc(cb.<Integer>selectCase().when(cb.isNull(root.get("startTime")), 1).otherwise(0)),
                         cb.asc(root.get("startTime")), cb.asc(root.get("id")));
@@ -43,24 +49,34 @@ public class EventReadRepositoryImpl implements EventReadRepository {
                 .setMaxResults(request.size()).getResultList();
         CriteriaQuery<Long> count = cb.createQuery(Long.class);
         Root<Event> countRoot = count.from(Event.class);
-        count.select(cb.count(countRoot)).where(filtered(cb, countRoot, clanId, owner, request));
+        count.select(cb.count(countRoot)).where(filtered(cb, countRoot, clanId, owner, request, readableBranches, managedBranches));
         long total = em.createQuery(count).getSingleResult();
         return new PageImpl<>(content, PageRequest.of(request.page(), request.size()), total);
     }
 
     @Override
     public Optional<Event> findVisibleById(Long clanId, Long eventId, boolean owner) {
+        return findVisibleById(clanId, eventId, owner, List.of(0L), List.of(0L));
+    }
+
+    @Override
+    public Optional<Event> findVisibleById(Long clanId, Long eventId, boolean owner,
+            List<Long> readableBranches, List<Long> managedBranches) {
         CriteriaBuilder cb = em.getCriteriaBuilder();
         CriteriaQuery<Event> query = cb.createQuery(Event.class);
         Root<Event> root = query.from(Event.class);
-        query.select(root).where(visible(cb, root, clanId, owner), cb.equal(root.get("id"), eventId));
+        query.select(root).where(visible(cb, root, clanId, owner, readableBranches, managedBranches), cb.equal(root.get("id"), eventId));
         return em.createQuery(query).getResultStream().findFirst();
     }
 
     private Predicate filtered(
-            CriteriaBuilder cb, Root<Event> root, Long clanId, boolean owner, EventListRequest request) {
+            CriteriaBuilder cb, Root<Event> root, Long clanId, boolean owner, EventListRequest request,
+            List<Long> readableBranches, List<Long> managedBranches) {
         List<Predicate> terms = new ArrayList<>();
-        terms.add(visible(cb, root, clanId, owner));
+        terms.add(visible(cb, root, clanId, owner, readableBranches, managedBranches));
+        if (request.branchId() != null) {
+            terms.add(cb.equal(root.get("branch").get("id"), request.branchId()));
+        }
         if (request.type() != null) {
             terms.add(cb.equal(root.get("type"), request.type()));
         }
@@ -79,7 +95,8 @@ public class EventReadRepositoryImpl implements EventReadRepository {
         return cb.and(terms.toArray(Predicate[]::new));
     }
 
-    private Predicate visible(CriteriaBuilder cb, Root<Event> root, Long clanId, boolean owner) {
+    private Predicate visible(CriteriaBuilder cb, Root<Event> root, Long clanId, boolean owner,
+            List<Long> readableBranches, List<Long> managedBranches) {
         Join<Event, FamilyMember> member = root.join("relatedMember", JoinType.LEFT);
         Join<Event, Location> location = root.join("location", JoinType.LEFT);
         Predicate memberAllowed = cb.and(
@@ -90,7 +107,10 @@ public class EventReadRepositoryImpl implements EventReadRepository {
         Predicate locationAllowed = cb.equal(location.join("clan", JoinType.LEFT).get("id"), clanId);
         Predicate statusAllowed = cb.conjunction();
         if (!owner) {
-            statusAllowed = root.get("status").in(EventStatus.PUBLISHED, EventStatus.CANCELLED);
+            statusAllowed = cb.and(
+                    cb.or(cb.isNull(root.get("branch")), root.get("branch").get("id").in(readableBranches)),
+                    cb.or(root.get("status").in(EventStatus.PUBLISHED, EventStatus.CANCELLED),
+                            root.get("branch").get("id").in(managedBranches)));
             memberAllowed = cb.and(memberAllowed,
                     cb.equal(member.get("visibility"), GenealogyVisibility.MEMBERS_ONLY),
                     cb.isFalse(member.get("archived")), cb.isNull(member.get("mergedInto")));

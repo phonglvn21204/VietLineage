@@ -14,6 +14,7 @@ import com.company.project.module.user.enums.UserStatus;
 /** Call only after authorization of the Event and all its references. */
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface EventMapper {
+    @Mapping(target = "branchId", source = "branch.id")
     @Mapping(target = "clanId", source = "clan.id")
     @Mapping(target = "organizerId", source = "organizer.id")
     @Mapping(target = "relatedMemberId", source = "relatedMember.id")
@@ -23,6 +24,7 @@ public interface EventMapper {
     @Mapping(target = "responsibleName", source = "responsibleUser", qualifiedByName = "activeResponsibleName")
     EventResponse toResponse(Event event);
 
+    @Mapping(target = "branchId", source = "branch.id")
     @Mapping(target = "clanId", source = "clan.id")
     @Mapping(target = "organizerId", source = "organizer.id")
     @Mapping(target = "relatedMemberId", source = "relatedMember.id")

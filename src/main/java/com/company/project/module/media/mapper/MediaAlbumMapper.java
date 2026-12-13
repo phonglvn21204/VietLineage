@@ -9,6 +9,8 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface MediaAlbumMapper {
 
+    @Mapping(target = "branchId", source = "album.branch.id")
+    @Mapping(target = "treeId", source = "album.branch.tree.id")
     @Mapping(target = "clanId", source = "album.clan.id")
     @Mapping(target = "assetCount", source = "assetCount")
     @Mapping(target = "id", source = "album.id")
@@ -22,6 +24,7 @@ public interface MediaAlbumMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "clan", ignore = true)
+    @Mapping(target = "branch", ignore = true)
     @Mapping(target = "assets", ignore = true)
     MediaAlbum toEntity(CreateMediaAlbumRequest request);
 }

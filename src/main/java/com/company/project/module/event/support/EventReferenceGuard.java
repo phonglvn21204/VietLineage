@@ -1,6 +1,7 @@
 package com.company.project.module.event.support;
 
 import com.company.project.module.event.entity.Event;
+import com.company.project.module.clan.repository.ClanRepository;
 import com.company.project.module.event.exception.EventException;
 import com.company.project.module.event.model.EventReferences;
 import com.company.project.module.event.model.EventValues;
@@ -28,11 +29,14 @@ public class EventReferenceGuard {
     private final FamilyTreeRepository trees;
     private final EventRepository events;
     private final EntityManager em;
+    private final ClanRepository clans;
 
     public Set<Long> lockTrees(Long clanId, Long eventId, Long candidateMemberId) {
+        clans.lockId(clanId).orElseThrow(EventAuthorization::notFound);
         Set<Long> ids = new TreeSet<>();
         Long currentTreeId = null;
         if (eventId != null) {
+            events.findBranchTreeId(clanId, eventId).ifPresent(ids::add);
             currentTreeId = events.findRelatedTreeId(clanId, eventId).orElse(null);
             if (currentTreeId != null) {
                 ids.add(currentTreeId);
@@ -55,6 +59,10 @@ public class EventReferenceGuard {
     }
 
     public void requireCurrent(Event event, Set<Long> lockedTrees) {
+        if (event.getBranch() != null && (!event.getBranch().getTree().getClan().getId().equals(event.getClan().getId())
+                || !lockedTrees.contains(event.getBranch().getTree().getId()))) {
+            throw EventException.versionConflict();
+        }
         FamilyMember member = event.getRelatedMember();
         if (member != null) {
             if (!event.getClan().getId().equals(member.getFamilyTree().getClan().getId())) {

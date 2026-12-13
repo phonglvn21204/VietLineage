@@ -54,7 +54,7 @@ class GuestWebsiteResourcesService implements WebsiteGuestResourcesService {
         ClanWebsite website = readable(slug, token);
         List<GuestWebsiteResources.Event> result = new ArrayList<>();
         for (Long id : selected(website, "guestEventIds")) {
-            em.createQuery("select e from Event e where e.id=:id and e.clan.id=:clanId and e.status=:status",
+            em.createQuery("select e from Event e where e.id=:id and e.clan.id=:clanId and e.branch is null and e.status=:status",
                     com.company.project.module.event.entity.Event.class)
                     .setParameter("id", id).setParameter("clanId", website.getClan().getId())
                     .setParameter("status", EventStatus.PUBLISHED).getResultStream().findFirst()
@@ -82,7 +82,7 @@ class GuestWebsiteResourcesService implements WebsiteGuestResourcesService {
         if (!selected(website, "guestAlbumIds").contains(albumId)) throw WebsiteAuthorization.notFound();
         var album = albums.findByIdAndClanId(albumId, website.getClan().getId())
                 .orElseThrow(WebsiteAuthorization::notFound);
-        var images = assets.findByAlbumIdAndMediaType(albumId, MediaType.IMAGE, PageRequest.of(page, 24))
+        var images = assets.findReadable(website.getClan().getId(), albumId, MediaType.IMAGE, null, false, PageRequest.of(page, 24))
                 .map(this::image);
         return new GuestWebsiteResources.AlbumDetail(album.getId(), album.getName(), album.getDescription(),
                 PageResponse.from(images));
