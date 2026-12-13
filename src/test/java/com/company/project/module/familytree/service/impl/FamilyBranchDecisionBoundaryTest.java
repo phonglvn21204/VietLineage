@@ -27,6 +27,7 @@ import com.company.project.module.familytree.repository.FamilyBranchRepository;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
 import com.company.project.module.familytree.service.FamilyGraphService;
 import com.company.project.module.familytree.support.BranchGraphReader;
+import com.company.project.module.familytree.support.BranchAccess;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import java.util.List;
 import java.util.Map;
@@ -61,9 +62,10 @@ class FamilyBranchDecisionBoundaryTest {
     private final ClanAuthorization caller = mock(ClanAuthorization.class);
     private final FamilyGraphService graphs = mock(FamilyGraphService.class);
     private final BranchGraphReader reader = mock(BranchGraphReader.class);
+    private final BranchAccess branchAccess = mock(BranchAccess.class);
     private final AuditLogService audit = mock(AuditLogService.class);
     private final FamilyBranchServiceImpl service = new FamilyBranchServiceImpl(branches, members, auth, caller,
-            graphs, new FamilyBranchMapper(), reader, audit);
+            graphs, new FamilyBranchMapper(), reader, branchAccess, audit);
     private final FamilyTree tree = FamilyTree.builder().id(10L).clan(Clan.builder().id(20L).build()).build();
     private FamilyMember child;
     private FamilyMember ancestor;

@@ -99,6 +99,15 @@ public record FamilyGraphSnapshot(
                     earliestDeath, latestDeath, archived, mergedIntoId, null);
         }
 
+        /** Display-only projection; archived profiles retain identity and topology, not private facts. */
+        public static Node forDisplay(FamilyMember member) {
+            if (member.isArchived()) {
+                return new Node(member.getId(), "Hồ sơ đã lưu trữ", null, null, null,
+                        null, null, null, null, true, null, null);
+            }
+            return from(member);
+        }
+
         public static Node from(FamilyMember m) {
             var birth =
                     m.getBirthDate() == null

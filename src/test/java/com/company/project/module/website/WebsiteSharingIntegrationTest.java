@@ -6,8 +6,15 @@ import com.company.project.module.user.entity.User;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.event.entity.Event;
 import com.company.project.module.event.enums.EventStatus;
+import com.company.project.module.event.enums.EventType;
+import com.company.project.module.familytree.entity.FamilyBranch;
+import com.company.project.module.familytree.repository.FamilyBranchRepository;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
 import com.company.project.module.media.entity.MediaAlbum;
+import com.company.project.module.media.entity.MediaAsset;
+import static com.company.project.module.media.enums.MediaType.IMAGE;
+import com.company.project.module.media.repository.MediaAssetRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.company.project.module.media.repository.MediaAlbumRepository;
 import org.springframework.data.domain.PageRequest;
 import com.company.project.module.website.entity.AccessCode;
@@ -29,14 +36,45 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.clearInvocations;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
 class WebsiteSharingIntegrationTest extends WebsiteSharingFixture {
+    @Autowired private MediaAssetRepository assets;
     @SpyBean private AuditLogRepository audit;
     @org.springframework.beans.factory.annotation.Autowired private MediaAlbumRepository albums;
+    @Autowired private FamilyBranchRepository branches;
+
+    @Test
+    void sharedAlbumRechecksProfilePrivacyBeforePaging() throws Exception {
+        JsonNode website = site("PUBLIC");
+        MediaAlbum album = albums.saveAndFlush(MediaAlbum.builder().clan(clan).name("Shared fixture").build());
+        MediaAsset hidden = assets.saveAndFlush(MediaAsset.builder().album(album).uploader(owner)
+                .mediaType(IMAGE).caption("Private caption").fileUrl("https://example.test/hidden.jpg").build());
+        tx(() -> {
+            var profile = members.findById(member.getId()).orElseThrow();
+            profile.getMediaAssets().add(hidden);
+            profile.setVisibility(GenealogyVisibility.RESTRICTED);
+        });
+        send(owner, "PUT", web() + "/selection", Map.of("version", website.path("version").asLong(),
+                "treeIds", List.of(), "eventIds", List.of(), "albumIds", List.of(album.getId()),
+                "guestAlbumIds", List.of(album.getId())), 200);
+        JsonNode result = guestCall("GET", "/albums/" + album.getId(), null, null, 200);
+        assertThat(result.at("/data/images/totalElements").asLong()).isZero();
+        assertThat(result.toString()).doesNotContain("Private caption", "hidden.jpg");
+        tx(() -> members.findById(member.getId()).orElseThrow().setVisibility(GenealogyVisibility.MEMBERS_ONLY));
+        assertThat(guestCall("GET", "/albums/" + album.getId(), null, null, 200)
+                .at("/data/images/totalElements").asLong()).isEqualTo(1);
+        tx(() -> members.findById(member.getId()).orElseThrow().setArchived(true));
+        assertThat(guestCall("GET", "/albums/" + album.getId(), null, null, 200)
+                .at("/data/images/totalElements").asLong()).isZero();
+        verify(storage).mediaAssetDownload(hidden.getFileUrl(), owner.getId());
+        clearInvocations(storage);
+    }
 
     @Test
     void guestTreeRequiresExplicitSelectionAndFiltersRestrictedProfiles() throws Exception {
@@ -91,6 +129,25 @@ class WebsiteSharingIntegrationTest extends WebsiteSharingFixture {
         assertThat(guestCall("GET", "/albums/" + album.getId(), null, null, 200).at("/data/images/content").isArray()).isTrue();
         tx(() -> events.findById(event.getId()).orElseThrow().setStatus(EventStatus.CANCELLED));
         assertThat(guestCall("GET", "/events", null, null, 200).at("/data/0").isMissingNode()).isTrue();
+    }
+
+    @Test
+    void guestEventReadHidesBranchEventsEvenIfAnOldSelectionContainsTheirIds() throws Exception {
+        site("PUBLIC");
+        FamilyBranch branch = new FamilyBranch();
+        branch.setTree(tree);
+        branch.setRootMember(member);
+        branch.setName("Private branch");
+        branch = branches.saveAndFlush(branch);
+        Event branchEvent = events.saveAndFlush(Event.builder().clan(clan).branch(branch).organizer(owner)
+                .financePlanRequired(false).name("Branch-only gathering").type(EventType.OTHER)
+                .status(EventStatus.PUBLISHED).startTime(START).build());
+        tx(() -> websites.findBySlug(slug).orElseThrow()
+                .setSelectionJson("{\"guestEventIds\":[" + branchEvent.getId() + "]}"));
+
+        JsonNode result = guestCall("GET", "/events", null, null, 200);
+        assertThat(result.at("/data/0").isMissingNode()).isTrue();
+        assertThat(result.toString()).doesNotContain("Branch-only gathering");
     }
 
     @Test

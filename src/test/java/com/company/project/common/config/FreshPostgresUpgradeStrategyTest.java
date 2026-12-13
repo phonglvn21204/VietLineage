@@ -35,6 +35,7 @@ class FreshPostgresUpgradeStrategyTest {
     private final Configuration config = mock(Configuration.class);
     private final DataSource source = mock(DataSource.class);
     private final MockEnvironment environment = new MockEnvironment();
+    private ResultSet historyRows;
 
     @BeforeEach
     void fixture() {
@@ -52,7 +53,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"no-postgres", "no-opt-in", "both-fresh", "location", "schema", "table", "target", "baseline", "clean", "validate", "out-of-order"})
+    @ValueSource(strings = {"no-postgres", "no-opt-in", "both-fresh", "location", "schema", "default-schema", "table", "target", "baseline", "clean", "validate", "out-of-order"})
     void rejectsUnsafeConfigurationBeforeConnection(String option) throws Exception {
         switch (option) {
             case "no-postgres" -> environment.setActiveProfiles("postgres-fresh-upgrade");
@@ -60,6 +61,7 @@ class FreshPostgresUpgradeStrategyTest {
             case "both-fresh" -> environment.setActiveProfiles("postgres", "postgres-fresh", "postgres-fresh-upgrade");
             case "location" -> when(config.getLocations()).thenReturn(new Location[]{new Location("classpath:db/migration")});
             case "schema" -> when(config.getSchemas()).thenReturn(new String[]{"other"});
+            case "default-schema" -> when(config.getDefaultSchema()).thenReturn("other");
             case "table" -> when(config.getTable()).thenReturn("other_history");
             case "target" -> when(config.getTarget()).thenReturn(MigrationVersion.LATEST);
             case "baseline" -> when(config.isBaselineOnMigrate()).thenReturn(true);
@@ -105,6 +107,70 @@ class FreshPostgresUpgradeStrategyTest {
         when(source.getConnection()).thenThrow(new SQLException("SYNTHETIC-SENSITIVE-URL"));
         assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
                 .hasMessage("Unable to verify the fresh PostgreSQL upgrade target").hasNoCause();
+    }
+
+    @Test
+    void nonPostgresDatabaseCannotPassVersionCheck() throws Exception {
+        Connection c = mock(Connection.class);
+        DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+        when(source.getConnection()).thenReturn(c);
+        when(c.getMetaData()).thenReturn(metadata);
+        when(metadata.getDatabaseProductName()).thenReturn("H2");
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("PostgreSQL 16");
+        verify(flyway, never()).migrate();
+    }
+
+    @Test
+    void missingCatalogCountRowRejectsUnknownTarget() throws Exception {
+        Connection c = mock(Connection.class);
+        DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+        Statement statement = mock(Statement.class);
+        ResultSet rows = mock(ResultSet.class);
+        when(source.getConnection()).thenReturn(c);
+        when(c.getMetaData()).thenReturn(metadata);
+        when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");
+        when(metadata.getDatabaseMajorVersion()).thenReturn(16);
+        when(c.createStatement()).thenReturn(statement);
+        when(statement.executeQuery(anyString())).thenReturn(rows);
+        when(rows.next()).thenReturn(false);
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different migration lineage");
+        verify(flyway, never()).migrate();
+    }
+
+    @Test
+    void existingUserObjectsRejectFreshUpgrade() throws Exception {
+        Connection c = mock(Connection.class);
+        DatabaseMetaData metadata = mock(DatabaseMetaData.class);
+        Statement statement = mock(Statement.class);
+        ResultSet rows = mock(ResultSet.class);
+        when(source.getConnection()).thenReturn(c);
+        when(c.getMetaData()).thenReturn(metadata);
+        when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");
+        when(metadata.getDatabaseMajorVersion()).thenReturn(16);
+        when(c.createStatement()).thenReturn(statement);
+        when(statement.executeQuery(anyString())).thenReturn(rows);
+        when(rows.next()).thenReturn(true);
+        when(rows.getLong(1)).thenReturn(0L, 1L, 0L, 0L, 0L);
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different migration lineage");
+        verify(flyway, never()).migrate();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"version", "type", "success"})
+    void malformedHistoryRowCannotPassUpgradeGuard(String field) throws Exception {
+        history(1, false);
+        switch (field) {
+            case "version" -> when(historyRows.getString(1)).thenReturn("2");
+            case "type" -> when(historyRows.getString(2)).thenReturn("BASELINE");
+            case "success" -> when(historyRows.getBoolean(4)).thenReturn(false);
+            default -> throw new AssertionError(field);
+        }
+        assertThatThrownBy(() -> strategy().migrate(flyway)).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different migration lineage");
+        verify(flyway, never()).migrate();
     }
 
     @Test
@@ -186,7 +252,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44})
+    @ValueSource(ints = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45})
     void onlyExactOrderedFreshPrefixesThroughCurrentTargetAreAccepted(int prefix) throws Exception {
         history(prefix, false);
         strategy().migrate(flyway);
@@ -202,7 +268,7 @@ class FreshPostgresUpgradeStrategyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45})
+    @ValueSource(ints = {1, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46})
     void localHistoryRequiresExplicitProfileAndExactPrefixes(int prefix) throws Exception {
         environment.setActiveProfiles("postgres", "postgres-fresh-upgrade", FreshPostgresUpgradeStrategy.LOCAL_PROFILE);
         when(config.getLocations()).thenReturn(new Location[]{new Location(FreshPostgresMigrationStrategy.LOCATION),
@@ -227,6 +293,7 @@ class FreshPostgresUpgradeStrategyTest {
         Statement statement = mock(Statement.class);
         ResultSet existence = mock(ResultSet.class);
         ResultSet rows = mock(ResultSet.class);
+        historyRows = rows;
         when(source.getConnection()).thenReturn(c);
         when(c.getMetaData()).thenReturn(metadata);
         when(metadata.getDatabaseProductName()).thenReturn("PostgreSQL");
@@ -253,7 +320,7 @@ class FreshPostgresUpgradeStrategyTest {
             "V32__expanded_kinship_terms.sql", "V33__donation_campaign_notices.sql",
             "V34__platform_daily_stats.sql", "V35__sandbox_payment_optional_sender.sql",
             "V36__standalone_restoration_quota.sql", "V37__single_clan_administrator.sql",
-            "V38__refund_recipient_confirmation.sql", "V39__clan_heritage_profile.sql", "V40__family_branches.sql", "V41__clan_succession.sql", "V42__genealogy_imports.sql", "V43__branch_graph_scope_indexes.sql", "V44__event_recurrence_and_excel.sql"};
+            "V38__refund_recipient_confirmation.sql", "V39__clan_heritage_profile.sql", "V40__family_branches.sql", "V41__clan_succession.sql", "V42__genealogy_imports.sql", "V43__branch_graph_scope_indexes.sql", "V44__event_recurrence_and_excel.sql", "V45__branch_media_albums.sql", "V46__branch_management_and_events.sql", "V47__relationship_historical_record.sql"};
         if (Arrays.asList(environment.getActiveProfiles()).contains(FreshPostgresUpgradeStrategy.LOCAL_PROFILE)) {
             scripts = new String[]{FreshPostgresMigrationStrategy.SCRIPT, FreshPostgresUpgradeStrategy.SCRIPT,
                 FreshPostgresUpgradeStrategy.POST_SCRIPT, FreshPostgresUpgradeStrategy.SHARING_SCRIPT,
@@ -273,7 +340,7 @@ class FreshPostgresUpgradeStrategyTest {
                 "V33__expanded_kinship_terms.sql", "V34__donation_campaign_notices.sql",
                 "V35__platform_daily_stats.sql", "V36__sandbox_payment_optional_sender.sql",
                 "V37__standalone_restoration_quota.sql", "V38__single_clan_administrator.sql",
-                "V39__refund_recipient_confirmation.sql", "V40__clan_heritage_profile.sql", "V41__family_branches.sql", "V42__clan_succession.sql", "V43__genealogy_imports.sql", "V44__branch_graph_scope_indexes.sql", "V45__event_recurrence_and_excel.sql"};
+                "V39__refund_recipient_confirmation.sql", "V40__clan_heritage_profile.sql", "V41__family_branches.sql", "V42__clan_succession.sql", "V43__genealogy_imports.sql", "V44__branch_graph_scope_indexes.sql", "V45__event_recurrence_and_excel.sql", "V46__branch_media_albums.sql", "V47__branch_management_and_events.sql", "V48__relationship_historical_record.sql"};
         }
         final String[] expectedScripts = scripts;
         int[] position = {-1};

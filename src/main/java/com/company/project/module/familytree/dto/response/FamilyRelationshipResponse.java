@@ -37,7 +37,10 @@ public class FamilyRelationshipResponse {
     private GenealogyDate validUntil;
     private String episode;
     private String sourceNote;
+    private String historicalRecordReason;
     private String description;
     private Integer assertedGenerations;
     @Builder.Default private List<String> warnings = List.of();
+    @Builder.Default private List<PartnershipReviewResponse> affectedPartnerships = List.of();
+    private boolean affectedPartnershipsTruncated;
 }

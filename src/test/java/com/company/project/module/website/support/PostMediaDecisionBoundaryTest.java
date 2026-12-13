@@ -6,6 +6,7 @@ import com.company.project.module.media.entity.MediaAlbum;
 import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.media.enums.MediaType;
 import com.company.project.module.media.repository.MediaAssetRepository;
+import com.company.project.module.media.support.MediaReadAccess;
 import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.storage.service.StorageService;
 import com.company.project.module.storage.support.WebsiteMediaPolicy;
@@ -46,6 +47,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -54,6 +56,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PostMediaDecisionBoundaryTest {
     @Mock private MediaAssetRepository assets;
+    @Mock private MediaReadAccess mediaReadAccess;
     @Mock private WebsiteMediaUploadRepository uploads;
     @Mock private WebsitePostAssetRepository postAssets;
     @Mock private StorageService storage;
@@ -68,7 +71,10 @@ class PostMediaDecisionBoundaryTest {
         clan = Clan.builder().id(1L).build();
         website = ClanWebsite.builder().id(10L).clan(clan).build();
         uploader = User.builder().id(7L).build();
-        support = new PostMediaSupport(assets, uploads, postAssets, storage, Mappers.getMapper(PostMapper.class));
+        support = new PostMediaSupport(assets, mediaReadAccess, uploads, postAssets, storage,
+                Mappers.getMapper(PostMapper.class));
+        lenient().when(assets.isReadable(org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(true);
     }
 
     @ParameterizedTest
@@ -111,7 +117,8 @@ class PostMediaDecisionBoundaryTest {
         assertThat(support.signDownload(target, inline)).isSameAs(signed);
 
         verify(storage).websiteMediaDownload("website-media/1/sealed.pdf", "application/pdf", inline);
-        verifyNoInteractions(assets, postAssets);
+        verify(assets).isReadable(100L, false);
+        verifyNoInteractions(postAssets);
     }
 
     @ParameterizedTest
@@ -233,8 +240,7 @@ class PostMediaDecisionBoundaryTest {
         assertThat(result.blocks()).containsExactly(
                 new PostBlockResponse(PostBlockType.TEXT, "Opening", null, null, null, null, null),
                 new PostBlockResponse(PostBlockType.IMAGE, null, 100L, "Album photo", "image/png", 500L, null),
-                new PostBlockResponse(PostBlockType.FILE, null, 101L, "Reviewed PDF", "application/pdf", 900L, "reviewed.pdf"),
-                new PostBlockResponse(PostBlockType.IMAGE, null, 102L, "Retained missing attachment", null, null, null));
+                new PostBlockResponse(PostBlockType.FILE, null, 101L, "Reviewed PDF", "application/pdf", 900L, "reviewed.pdf"));
         assertThat(result.toString()).doesNotContain("do-not-expose-sealed-key", "do-not-expose-source-key");
         verifyNoInteractions(storage, postAssets);
     }

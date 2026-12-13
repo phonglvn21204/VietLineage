@@ -1,30 +1,30 @@
 # 14 — Media: Album và Tài nguyên đa phương tiện dòng họ
 
 > Nguồn: `ClanMediaAlbumController.java`, `ClanMediaAssetController.java`, `MediaAlbumServiceImpl.java`, `MediaAssetServiceImpl.java`, `MediaAuthorization.java`, `MediaInputValidator.java`, DTO/enums.
-> Ngày: 2026-10-29.
+> Cập nhật: 2026-12-11. Bổ sung contract [Album theo chi và quyền hồ sơ](../media-branch-fe-api.md); dùng contract này cho bộ lọc chi, gán/gỡ chi, phân trang, ảnh bìa và quyền đọc tư liệu.
 
 ## Tổng quan
 
-**13 endpoint** quản lý Media Album (bộ sưu tập ảnh/video/tài liệu dòng họ), Media Asset (tệp tin đa phương tiện) và liên kết hồ sơ thành viên dòng họ (`family_member_media`). Tất cả endpoint đều yêu cầu xác thực JWT.
+**15 endpoint** quản lý Media Album (bộ sưu tập ảnh/video/tài liệu dòng họ), Media Asset (tệp tin đa phương tiện) và liên kết hồ sơ thành viên dòng họ (`family_member_media`). Tất cả endpoint đều yêu cầu xác thực JWT.
 
 ### Phân quyền (MediaAuthorization)
 
 1. **Xem (Read)**:
    - Thành viên dòng họ có trạng thái `ACTIVE` (`MembershipStatus.ACTIVE`) hoặc Owner của Clan (`clan.owner_id`).
-   - Người ngoài dòng họ không có quyền xem (HTTP 403 `FORBIDDEN`).
+   - Người ngoài dòng họ không có quyền xem (HTTP 404 `RESOURCE_NOT_FOUND`).
 
 2. **Quản lý Album (Create/Update/Delete Album)**:
-   - Owner của Clan hoặc Thành viên có vai trò quản lý: `CLAN_ADMINISTRATOR` hoặc `CLAN_MANAGER`.
+   - Owner của Clan hoặc thành viên ACTIVE có role `CLAN_MANAGER`.
    - Thành viên thường (`CLAN_MEMBER`) không có quyền tạo/sửa/xóa album.
 
 3. **Thêm tài nguyên (Upload/Create Media Asset)**:
    - Bất kỳ thành viên `ACTIVE` nào trong Clan hoặc Owner đều có thể thêm asset vào album.
 
 4. **Sửa / Xóa tài nguyên (Update/Delete Media Asset)**:
-   - Chính người tải lên (`asset.uploaderId == currentUserId`) HOẶC người có quyền quản trị dòng họ (`CLAN_ADMINISTRATOR`, `CLAN_MANAGER`, Clan Owner).
+   - Chính người tải lên (`asset.uploaderId == currentUserId`) HOẶC Clan Owner; đồng thời phải được đọc tư liệu. CLAN_MANAGER không tự có quyền sửa/xóa file của người khác.
 
 5. **Gán / Gỡ tài nguyên cho thành viên dòng họ (Assign/Remove Member Media)**:
-   - `CLAN_ADMINISTRATOR`, `CLAN_MANAGER` hoặc Clan Owner.
+   - CLAN_MANAGER ACTIVE hoặc Clan Owner, và phải đọc được hồ sơ/tư liệu.
 
 ### Ràng buộc kỹ thuật & Validation (MediaInputValidator)
 
@@ -36,8 +36,8 @@
   - `DOCUMENT`: `application/pdf`
 - **URL kiểm tra**: `fileUrl`, `thumbnailUrl`, `coverUrl` phải có format URL hợp lệ (`http://` hoặc `https://`).
 - **Xóa Album có chứa Asset**:
-  - Mặc định (`cascade=false`), nếu album còn chứa asset sẽ bị chặn với HTTP 400 `MEDIA_ALBUM_NOT_EMPTY`.
-  - Nếu gửi `cascade=true`, toàn bộ asset thuộc album sẽ được xóa tự động.
+  - Mặc định (`cascade=false`), nếu album còn chứa asset sẽ bị chặn với HTTP 409 `ALBUM_NOT_EMPTY`.
+  - Nếu gửi `cascade=true`, BE kiểm tra quyền và tham chiếu từng asset; lỗi ở một asset sẽ rollback toàn bộ thao tác.
 - **Xóa Asset đang được liên kết (In-Use)**:
   - Nếu asset đang được liên kết với thành viên gia phả (`family_member_media`) hoặc sự kiện (`event_media`), việc xóa asset đơn lẻ sẽ bị từ chối với HTTP 409 `MEDIA_ASSET_IN_USE`.
 
@@ -59,9 +59,11 @@
 - **Xác thực/quyền**: JWT (Clan Owner hoặc Member `ACTIVE`).
 - **Path params**: `clanId` (Long).
 - **Query params**:
+  - `branchId` (Long dương, tùy chọn): đúng một chi trong dòng họ; không tự gồm chi con.
+  - `unassigned` (boolean, mặc định false): chỉ album chưa phân chi; không kết hợp với branchId.
   - `keyword` (String, tùy chọn): Tìm kiếm album theo tên (không phân biệt hoa thường).
-  - `page` (int, mặc định `0`): Chỉ số trang.
-  - `size` (int, mặc định `20`): Số lượng mỗi trang.
+  - `page` (int, mặc định `0`): Chỉ số trang 0..10000.
+  - `size` (int, mặc định `20`): Số lượng mỗi trang 1..100.
 - **Response**: **HTTP 200**, `ApiResponse<PageResponse<MediaAlbumResponse>>` (sắp xếp theo `id DESC`).
 
 ```json
@@ -91,7 +93,7 @@
 ```
 
 ### 1.2. POST /api/v1/clans/{clanId}/media-albums: Tạo Album mới
-- **Xác thực/quyền**: JWT (Clan Owner, `CLAN_ADMINISTRATOR`, `CLAN_MANAGER`).
+- **Xác thực/quyền**: JWT (Clan Owner hoặc `CLAN_MANAGER` ACTIVE).
 - **Path params**: `clanId` (Long).
 - **Request body** (`CreateMediaAlbumRequest`):
   | Trường | Kiểu | Bắt buộc | Ràng buộc |
@@ -161,7 +163,7 @@
 ```
 
 ### 1.4. PUT /api/v1/clans/{clanId}/media-albums/{albumId}: Cập nhật Album
-- **Xác thực/quyền**: JWT (Clan Owner, `CLAN_ADMINISTRATOR`, `CLAN_MANAGER`).
+- **Xác thực/quyền**: JWT (Clan Owner hoặc `CLAN_MANAGER` ACTIVE).
 - **Path params**: `clanId` (Long), `albumId` (Long).
 - **Request body** (`UpdateMediaAlbumRequest`):
   | Trường | Kiểu | Bắt buộc | Ràng buộc |
@@ -175,13 +177,13 @@
   - `404 NOT_FOUND`: Album không tồn tại hoặc không thuộc clan.
 
 ### 1.5. DELETE /api/v1/clans/{clanId}/media-albums/{albumId}: Xóa Album
-- **Xác thực/quyền**: JWT (Clan Owner, `CLAN_ADMINISTRATOR`, `CLAN_MANAGER`).
+- **Xác thực/quyền**: JWT (Clan Owner hoặc `CLAN_MANAGER` ACTIVE).
 - **Path params**: `clanId` (Long), `albumId` (Long).
 - **Query params**:
   - `cascade` (boolean, mặc định `false`): Nếu `false` và album còn asset sẽ ném lỗi 400. Nếu `true`, xóa sạch album cùng tất cả assets bên trong.
 - **Response**: **HTTP 204 No Content**.
 - **Lỗi có thể gặp**:
-  - `400 BAD_REQUEST`: `MEDIA_ALBUM_NOT_EMPTY` ("Album is not empty. Provide cascade=true to delete all assets.").
+  - `409 CONFLICT`: `ALBUM_NOT_EMPTY` ("Album contains assets and cannot be deleted without cascade option").
 
 ---
 
@@ -231,7 +233,7 @@
 - **Lỗi có thể gặp**: `404 NOT_FOUND` nếu asset không tồn tại hoặc không thuộc clan.
 
 ### 2.4. PATCH /api/v1/clans/{clanId}/media-assets/{assetId}: Cập nhật Media Asset
-- **Xác thực/quyền**: JWT (Uploader sở hữu asset HOẶC Clan Owner / `CLAN_ADMINISTRATOR` / `CLAN_MANAGER`).
+- **Xác thực/quyền**: JWT (Uploader sở hữu asset hoặc Clan Owner, đồng thời có quyền đọc tư liệu và membership hợp lệ).
 - **Path params**: `clanId` (Long), `assetId` (Long).
 - **Request body** (`UpdateMediaAssetRequest`):
   | Trường | Kiểu | Bắt buộc | Ràng buộc |
@@ -249,7 +251,7 @@
 - **Response**: **HTTP 200**, `ApiResponse<MediaAssetResponse>`.
 
 ### 2.5. DELETE /api/v1/clans/{clanId}/media-assets/{assetId}: Xóa Media Asset
-- **Xác thực/quyền**: JWT (Uploader sở hữu asset HOẶC Clan Owner / `CLAN_ADMINISTRATOR` / `CLAN_MANAGER`).
+- **Xác thực/quyền**: JWT (Uploader sở hữu asset hoặc Clan Owner, đồng thời có quyền đọc tư liệu và membership hợp lệ).
 - **Path params**: `clanId` (Long), `assetId` (Long).
 - **Response**: **HTTP 204 No Content**.
 - **Lỗi có thể gặp**:
@@ -267,13 +269,13 @@
 - **Response**: **HTTP 200**, `ApiResponse<PageResponse<MediaAssetResponse>>`.
 
 ### 3.2. POST /api/v1/clans/{clanId}/media-assets/{assetId}/members/{memberId}: Gán Media Asset cho Thành viên
-- **Xác thực/quyền**: JWT (Clan Owner, `CLAN_ADMINISTRATOR`, `CLAN_MANAGER`).
+- **Xác thực/quyền**: JWT (Clan Owner hoặc `CLAN_MANAGER` ACTIVE).
 - **Path params**: `clanId` (Long), `assetId` (Long), `memberId` (Long).
 - **Hành vi**: Tạo bản ghi trong bảng `family_member_media`. Idempotent nếu đã tồn tại liên kết.
 - **Response**: **HTTP 204 No Content**.
 
 ### 3.3. DELETE /api/v1/clans/{clanId}/media-assets/{assetId}/members/{memberId}: Gỡ Media Asset khỏi Thành viên
-- **Xác thực/quyền**: JWT (Clan Owner, `CLAN_ADMINISTRATOR`, `CLAN_MANAGER`).
+- **Xác thực/quyền**: JWT (Clan Owner hoặc `CLAN_MANAGER` ACTIVE).
 - **Path params**: `clanId` (Long), `assetId` (Long), `memberId` (Long).
 - **Hành vi**: Xóa bản ghi trong bảng `family_member_media`. Không xóa asset gốc.
 - **Response**: **HTTP 204 No Content**.
@@ -285,7 +287,7 @@
 | HTTP | errorCode | Mô tả |
 |------|-----------|-------|
 | 400 | `MEDIA_VALIDATION_ERROR` | Kích thước file vượt quá 20MB, MIME type không được hỗ trợ hoặc không khớp MediaType, URL không hợp lệ |
-| 400 | `MEDIA_ALBUM_NOT_EMPTY` | Cố gắng xóa album khi còn chứa asset mà không truyền query param `cascade=true` |
+| 409 | `ALBUM_NOT_EMPTY` | Cố gắng xóa album khi còn chứa asset mà không truyền query param `cascade=true` |
 | 400 | `DUPLICATE_ALBUM_NAME` | Trùng tên album trong cùng một clan |
 | 403 | `FORBIDDEN` | Không phải thành viên active, hoặc không đủ thẩm quyền quản lý album / sửa asset của người khác |
 | 404 | `MEDIA_ALBUM_NOT_FOUND` | Album không tồn tại hoặc không thuộc Clan được chỉ định |

@@ -13,6 +13,8 @@ public interface FamilyRelationshipMapper {
     @Mapping(target = "fromMemberId", source = "fromMember.id")
     @Mapping(target = "toMemberId", source = "toMember.id")
     @Mapping(target = "warnings", ignore = true)
+    @Mapping(target = "affectedPartnerships", ignore = true)
+    @Mapping(target = "affectedPartnershipsTruncated", ignore = true)
     FamilyRelationshipResponse toResponse(FamilyRelationship entity);
 
     @Mapping(target = "id", ignore = true)

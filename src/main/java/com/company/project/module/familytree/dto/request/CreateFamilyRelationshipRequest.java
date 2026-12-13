@@ -42,6 +42,9 @@ public class CreateFamilyRelationshipRequest {
     @Size(max = 2000)
     private String sourceNote;
 
+    @Size(max = 2000)
+    private String historicalRecordReason;
+
     @Size(max = 255)
     private String description;
 

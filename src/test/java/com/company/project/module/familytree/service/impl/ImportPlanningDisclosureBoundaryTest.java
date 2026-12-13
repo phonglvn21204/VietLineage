@@ -11,6 +11,7 @@ import com.company.project.module.familytree.service.FamilyRelationshipInvariant
 import com.company.project.module.familytree.support.GenealogyImportAccess;
 import com.company.project.module.familytree.support.GenealogyImportInventory;
 import com.company.project.module.familytree.support.GenealogyImportProfiles;
+import com.company.project.module.familytree.support.kinship.VietnamConsanguinityChecker;
 import com.company.project.module.subscription.service.SubscriptionEntitlementService;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.website.entity.ClanWebsite;
@@ -45,7 +46,8 @@ class ImportPlanningDisclosureBoundaryTest {
     private final GenealogyImportProfiles profiles = mock(GenealogyImportProfiles.class);
     private final EntityManager em = mock(EntityManager.class);
     private final GenealogyImportPlanning planner = new GenealogyImportPlanning(inventory, access, profiles,
-            mock(FamilyRelationshipInvariantService.class), mock(SubscriptionEntitlementService.class), em, json);
+            mock(FamilyRelationshipInvariantService.class), mock(VietnamConsanguinityChecker.class),
+            mock(SubscriptionEntitlementService.class), em, json);
     private final Map<String, List<Object>> dependencies = new HashMap<>();
     private final Clan sourceClan = Clan.builder().id(10L).owner(User.builder().id(11L).build()).build();
     private final Clan targetClan = Clan.builder().id(20L).owner(User.builder().id(21L).build()).build();

@@ -1,6 +1,7 @@
 package com.company.project.module.notification.service.impl;
 
 import com.company.project.common.exception.BusinessException;
+import com.company.project.module.familytree.support.BranchAccess;
 import com.company.project.common.exception.UnauthorizedException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.event.enums.EventType;
@@ -36,6 +37,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 class EventNotificationServiceImpl implements EventNotificationService {
     private final EventAuthorization auth;
+    private final BranchAccess branches;
     private final UserRepository users;
     private final NotificationPreferenceRepository preferences;
     private final EventReminderJobRepository jobs;
@@ -70,9 +72,9 @@ class EventNotificationServiceImpl implements EventNotificationService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<EventNotificationResponse> inbox(Long callerId, int page, int size) {
         auth.caller(callerId);
-        var result = jobs.inbox(callerId, PageRequest.of(page, size));
+        var result = jobs.inbox(callerId, branches.audienceBranches(callerId), PageRequest.of(page, size));
         return PageResponse.from(result, result.stream().map(row -> new EventNotificationResponse(
-                row.getId(), row.getEventId(), "Event reminder", NotificationStatus.valueOf(row.getStatus()), row.getCreatedAt())).toList());
+                row.getId(), row.getEventId(), row.getTitle(), NotificationStatus.valueOf(row.getStatus()), row.getCreatedAt())).toList());
     }
 
     @Override
@@ -82,7 +84,7 @@ class EventNotificationServiceImpl implements EventNotificationService {
         if (notificationId == null || notificationId <= 0) {
             throw NotificationException.invalidRequest();
         }
-        Long id = jobs.visibleJobId(callerId, notificationId).orElseThrow(NotificationException::notFound);
+        Long id = jobs.visibleJobId(callerId, notificationId, branches.audienceBranches(callerId)).orElseThrow(NotificationException::notFound);
         Long ruleId = jobs.ruleId(id).orElseThrow(NotificationException::notFound);
         var context = rules.eventContext(ruleId);
         if (context.isEmpty()) {
@@ -100,7 +102,7 @@ class EventNotificationServiceImpl implements EventNotificationService {
         }
         em.createNativeQuery("select id from clan_memberships where user_id=:userId and clan_id=:clanId for update")
                 .setParameter("userId", callerId).setParameter("clanId", context.get(0)[0]).getResultList();
-        jobs.visibleJobId(callerId, notificationId).orElseThrow(NotificationException::notFound);
+        jobs.visibleJobId(callerId, notificationId, branches.audienceBranches(callerId)).orElseThrow(NotificationException::notFound);
         var notification = notifications.findById(notificationId).orElseThrow(NotificationException::notFound);
         notification.setStatus(NotificationStatus.READ);
         notifications.flush();

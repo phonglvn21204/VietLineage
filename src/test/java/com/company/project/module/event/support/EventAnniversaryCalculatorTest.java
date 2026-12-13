@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class EventAnniversaryCalculatorTest {
     private GenealogyDate lunar(int month, int day, Boolean leap) {
@@ -83,5 +84,37 @@ class EventAnniversaryCalculatorTest {
         source.setYear(2024);
         assertThat(AnniversaryCalculator.calculate(source, 2026, AnniversaryLeapPolicy.REGULAR_MONTH,
                 AnniversaryDay30Policy.LAST_DAY).reason()).isEqualTo("RECURRING_DATE_REQUIRED");
+    }
+
+    @Test
+    void yearAndExactSourceShapeAreRequiredBeforeCalendarConversion() {
+        assertThatThrownBy(() -> AnniversaryCalculator.calculate(lunar(1, 1, false), 1899, null, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> AnniversaryCalculator.calculate(lunar(1, 1, false), 2099, null, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        GenealogyDate source = lunar(1, 1, false);
+        source.setPrecision(DatePrecision.MONTH);
+        assertThat(AnniversaryCalculator.calculate(source, 2026, null, null).reason())
+                .isEqualTo("EXACT_ANNIVERSARY_REQUIRED");
+        source = lunar(1, 1, false);
+        source.setMonth(null);
+        assertThat(AnniversaryCalculator.calculate(source, 2026, null, null).reason())
+                .isEqualTo("EXACT_ANNIVERSARY_REQUIRED");
+        source = lunar(1, 1, false);
+        source.setDay(null);
+        assertThat(AnniversaryCalculator.calculate(source, 2026, null, null).reason())
+                .isEqualTo("EXACT_ANNIVERSARY_REQUIRED");
+    }
+
+    @Test
+    void leapAndShortMonthPoliciesMustBeExplicitWhenNeeded() {
+        assertThat(AnniversaryCalculator.calculate(lunar(2, 1, true), 2023, null,
+                AnniversaryDay30Policy.EXACT_ONLY).reason()).isEqualTo("LEAP_POLICY_REQUIRED");
+        int shortMonth = 1;
+        while (VietnameseLunarCalendar.toSolar(new LunarDate(2024, shortMonth, 30, false)).isPresent()) {
+            shortMonth++;
+        }
+        assertThat(AnniversaryCalculator.calculate(lunar(shortMonth, 30, false), 2024,
+                AnniversaryLeapPolicy.UNSPECIFIED, null).reason()).isEqualTo("DAY30_POLICY_REQUIRED");
     }
 }

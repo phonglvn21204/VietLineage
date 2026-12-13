@@ -7,6 +7,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.zip.CRC32;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -99,5 +100,75 @@ class RestorationImageBoundaryTest {
         assertThatThrownBy(() -> RestorationImages.normalizeProviderOutput(null, 100)).isInstanceOf(RestorationException.class);
         assertThatThrownBy(() -> RestorationImages.normalize(new byte[]{-1, -40, -1}, "image/jpeg", 100))
                 .isInstanceOf(RestorationException.class);
+    }
+
+    @Test
+    void animatedPngIsRejectedEvenWhenItsFirstFrameIsAValidStillImage() throws Exception {
+        var image = new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB);
+        var encoded = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", encoded);
+        byte[] original = encoded.toByteArray();
+        byte[] animationControl = new byte[]{'a', 'c', 'T', 'L', 0, 0, 0, 2, 0, 0, 0, 0};
+        var chunk = new ByteArrayOutputStream();
+        chunk.write(ByteBuffer.allocate(4).putInt(8).array());
+        chunk.write(animationControl);
+        CRC32 crc = new CRC32();
+        crc.update(animationControl);
+        chunk.write(ByteBuffer.allocate(4).putInt((int) crc.getValue()).array());
+        var animated = new ByteArrayOutputStream();
+        animated.write(original, 0, 33);
+        animated.write(chunk.toByteArray());
+        animated.write(original, 33, original.length - 33);
+        assertThatThrownBy(() -> RestorationImages.normalize(animated.toByteArray(), "image/png", 100000))
+                .isInstanceOf(RestorationException.class);
+    }
+
+    @Test
+    void invalidPngChunkBoundsCannotBeTreatedAsAStillImage() throws Exception {
+        var encoded = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB), "png", encoded);
+        byte[] original = encoded.toByteArray();
+        for (int length : new int[]{-1, Integer.MAX_VALUE}) {
+            byte[] altered = original.clone();
+            ByteBuffer.wrap(altered).putInt(33, length);
+            assertThatThrownBy(() -> RestorationImages.normalize(altered, "image/png", 100000))
+                    .isInstanceOf(RestorationException.class);
+        }
+    }
+
+    @Test
+    void unrelatedJpegAppSegmentsAreNotMistakenForExifOrientation() throws Exception {
+        byte[] source = jpeg();
+        for (int byteIndex : new int[]{6, 7, 8, 9, 10, 11}) {
+            byte[] unrelated = exif(source, tiff(6, ByteOrder.LITTLE_ENDIAN));
+            unrelated[byteIndex] = 'X';
+            byte[] normalized = RestorationImages.normalize(unrelated, "image/jpeg", 100000);
+            var decoded = ImageIO.read(new ByteArrayInputStream(normalized));
+            assertThat(decoded.getWidth()).as("mutated EXIF header byte %s", byteIndex).isEqualTo(3);
+            assertThat(decoded.getHeight()).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void pngChunksResemblingAnimationControlRemainStillImages() throws Exception {
+        var encoded = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB), "png", encoded);
+        byte[] original = encoded.toByteArray();
+        for (int changed = 0; changed < 4; changed++) {
+            byte[] chunkData = new byte[]{'a', 'c', 'T', 'L', 0, 0, 0, 2, 0, 0, 0, 0};
+            chunkData[changed] = changed < 2 ? (byte) 'z' : (byte) 'Z';
+            var chunk = new ByteArrayOutputStream();
+            chunk.write(ByteBuffer.allocate(4).putInt(8).array());
+            chunk.write(chunkData);
+            CRC32 crc = new CRC32();
+            crc.update(chunkData);
+            chunk.write(ByteBuffer.allocate(4).putInt((int) crc.getValue()).array());
+            var withChunk = new ByteArrayOutputStream();
+            withChunk.write(original, 0, 33);
+            withChunk.write(chunk.toByteArray());
+            withChunk.write(original, 33, original.length - 33);
+            assertThat(RestorationImages.normalize(withChunk.toByteArray(), "image/png", 100000))
+                    .as("non-animation chunk %s", changed).isNotEmpty();
+        }
     }
 }

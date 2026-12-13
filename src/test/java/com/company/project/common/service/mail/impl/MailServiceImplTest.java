@@ -73,4 +73,33 @@ class MailServiceImplTest {
                 .hasMessage("Email queue temporarily unavailable");
         verifyNoInteractions(resendEmailClient);
     }
+
+    @Test
+    void invitationDefaultsMissingFieldsAndEscapesHtmlMetacharacters() {
+        service().sendClanInvitation("user@example.com", null, null);
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
+        verify(resendEmailClient).send(eq("user@example.com"), anyString(), text.capture(), html.capture());
+        assertThat(text.getValue()).contains("dòng họ", "hiệu lực 7 ngày");
+        assertThat(html.getValue()).contains("dòng họ").doesNotContain("null");
+    }
+
+    @Test
+    void invitationHtmlEscapesUntrustedNamesAndCodes() {
+        service().sendClanInvitation("user@example.com", "A&B<Clan>", "\"CODE\"");
+        ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
+        verify(resendEmailClient).send(eq("user@example.com"), anyString(), anyString(), html.capture());
+        assertThat(html.getValue()).contains("A&amp;B&lt;Clan&gt;", "&quot;CODE&quot;")
+                .doesNotContain("A&B<Clan>");
+    }
+
+    @Test
+    void nullOtpRemainsAnEmptyCodeInBothMailFormats() {
+        service().sendEmailVerificationOtp("user@example.com", null);
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
+        verify(resendEmailClient).send(eq("user@example.com"), anyString(), text.capture(), html.capture());
+        assertThat(text.getValue()).contains("Your verification code is:");
+        assertThat(html.getValue()).doesNotContain("null");
+    }
 }

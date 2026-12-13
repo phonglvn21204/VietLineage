@@ -4,6 +4,7 @@ import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.media.enums.MediaType;
 import com.company.project.module.media.repository.MediaAssetRepository;
+import com.company.project.module.media.support.MediaReadAccess;
 import com.company.project.module.storage.service.StorageService;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.website.dto.response.PostBlockResponse;
@@ -32,6 +33,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -54,6 +56,7 @@ class PostMediaNullableMetadataRegressionTest {
             ]
             """;
     @Mock private MediaAssetRepository assets;
+    @Mock private MediaReadAccess mediaReadAccess;
     @Mock private WebsiteMediaUploadRepository uploads;
     @Mock private WebsitePostAssetRepository postAssets;
     @Mock private StorageService storage;
@@ -70,7 +73,10 @@ class PostMediaNullableMetadataRegressionTest {
         post = Post.builder().id(20L).website(website).author(author).slug("retained-media-post")
                 .title("Retained article title").content("Retained article body").status(PostStatus.DRAFT)
                 .version(4L).contentBlocksJson(STORED_BLOCKS).build();
-        support = new PostMediaSupport(assets, uploads, postAssets, storage, Mappers.getMapper(PostMapper.class));
+        support = new PostMediaSupport(assets, mediaReadAccess, uploads, postAssets, storage,
+                Mappers.getMapper(PostMapper.class));
+        lenient().when(assets.isReadable(org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyBoolean())).thenReturn(true);
     }
 
     @ParameterizedTest
@@ -114,21 +120,30 @@ class PostMediaNullableMetadataRegressionTest {
             serialized = json.writeValueAsString(result);
         }
 
-        String expectedMime = metadata == MetadataState.MISSING_ASSET ? null : "image/png";
-        assertThat(blocks).containsExactly(
-                new PostBlockResponse(PostBlockType.TEXT, "Opening paragraph", null, null, null, null, null),
-                new PostBlockResponse(PostBlockType.IMAGE, null, 100L, "Retained attachment caption",
-                        expectedMime, null, null),
-                new PostBlockResponse(PostBlockType.FILE, null, 101L, "Verified attachment caption",
-                        "application/pdf", 128L, "record.pdf"),
-                new PostBlockResponse(PostBlockType.TEXT, "Closing paragraph", null, null, null, null, null));
+        PostBlockResponse opening = new PostBlockResponse(
+                PostBlockType.TEXT, "Opening paragraph", null, null, null, null, null);
+        PostBlockResponse file = new PostBlockResponse(
+                PostBlockType.FILE, null, 101L, "Verified attachment caption",
+                "application/pdf", 128L, "record.pdf");
+        PostBlockResponse closing = new PostBlockResponse(
+                PostBlockType.TEXT, "Closing paragraph", null, null, null, null, null);
+        if (metadata == MetadataState.MISSING_ASSET) {
+            assertThat(blocks).containsExactly(opening, file, closing);
+        } else {
+            assertThat(blocks).containsExactly(
+                    opening,
+                    new PostBlockResponse(PostBlockType.IMAGE, null, 100L, "Retained attachment caption",
+                            "image/png", null, null),
+                    file,
+                    closing);
+        }
         assertThat(serialized).doesNotContain(SOURCE_KEY, SEALED_KEY, RAW_URL, "sourceKey", "sealedKey", "fileUrl");
         assertThat(post.getContentBlocksJson()).isEqualTo(STORED_BLOCKS);
         assertThat(post.getVersion()).isEqualTo(4L);
         assertThat(legacy.getFileSize()).isNull();
         verify(assets).findAllById(ids);
         verify(uploads).findByAssetIdInAndWebsiteIdAndStatus(ids, website.getId(), WebsiteMediaUploadStatus.VERIFIED);
-        verifyNoMoreInteractions(assets, uploads);
+        verifyNoMoreInteractions(uploads);
         verifyNoInteractions(storage, postAssets);
     }
 

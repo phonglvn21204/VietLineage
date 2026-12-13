@@ -1,6 +1,15 @@
 package com.company.project.module.familytree.service.impl;
 
 import com.company.project.common.exception.DatabaseConstraints;
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.common.exception.BadRequestException;
+import com.company.project.module.familytree.dto.request.BranchMemberCreateRequest;
+import com.company.project.module.familytree.dto.request.CreateFamilyRelationshipRequest;
+import com.company.project.module.familytree.entity.FamilyBranch;
+import com.company.project.module.familytree.enums.RelationshipType;
+import com.company.project.module.familytree.enums.RelationshipStatus;
+import com.company.project.module.familytree.service.FamilyRelationshipService;
+import com.company.project.module.familytree.support.BranchAccess;
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
 import com.company.project.module.familytree.dto.request.CreateFamilyMemberRequest;
@@ -25,6 +34,7 @@ import com.company.project.module.familytree.validator.MemberProfileValidator;
 import com.company.project.module.familytree.validator.MemberRequestValidator;
 import com.company.project.module.familytree.validator.PatchRequestParser;
 import com.company.project.module.subscription.service.SubscriptionEntitlementService;
+import com.company.project.module.subscription.exception.SubscriptionException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.persistence.EntityManager;
@@ -59,6 +69,8 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
     private final SubscriptionEntitlementService entitlements;
     private final GenealogyAudit audit;
     private final EntityManager entityManager;
+    private final BranchAccess branchAccess;
+    private final FamilyRelationshipService branchRelationships;
 
     @Override
     @Transactional
@@ -68,6 +80,10 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
                 .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", request.getFamilyTreeId()));
         entitlements.requireMemberSlot(clanId);
         FamilyTree tree = authorization.lockTreeForMemberWrite(request.getFamilyTreeId());
+        return saveMember(tree, request);
+    }
+
+    private FamilyMemberResponse saveMember(FamilyTree tree, CreateFamilyMemberRequest request) {
         MemberRequestValidator.requireNoAccountLink(request.getUserId());
         profileValidator.validate(request);
         FamilyMember member = familyMemberMapper.toEntity(request);
@@ -80,6 +96,61 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
         tree.setUpdatedAt(LocalDateTime.now());
         audit.record(tree, "CREATE", "MEMBER", member.getId(), null, member.getVersion());
         return response(member);
+    }
+
+    @Override
+    @Transactional
+    public FamilyMemberResponse createInBranch(Long treeId, Long branchId, BranchMemberCreateRequest request) {
+        Long clanId = familyMemberRepository.findTreeClanId(treeId)
+                .orElseThrow(() -> new ResourceNotFoundException("FamilyTree", treeId));
+        FamilyBranch branch = branchAccess.lockForWrite(treeId, branchId);
+        if (familyMemberRepository.countByFamilyTreeClanId(clanId) >= entitlements.memberLimitForImport(clanId)) {
+            throw SubscriptionException.quota();
+        }
+        FamilyTree tree = branch.getTree();
+        if (tree.getVersion() != request.expectedTreeVersion()) {
+            throw new GenealogyException("VERSION_CONFLICT", "Tree has changed", HttpStatus.CONFLICT);
+        }
+        if (!treeId.equals(request.member().getFamilyTreeId())) {
+            throw new BadRequestException("Member must belong to the branch tree");
+        }
+        branchAccess.requireMember(branch, familyMemberRepository.findById(request.parentMemberId())
+                .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", request.parentMemberId())));
+        requireBranchVisibility(request.member());
+        FamilyMemberResponse created = saveMember(tree, request.member());
+        CreateFamilyRelationshipRequest edge = new CreateFamilyRelationshipRequest();
+        edge.setFromMemberId(request.parentMemberId());
+        edge.setToMemberId(created.getId());
+        edge.setRelationshipType(RelationshipType.PARENT_CHILD);
+        edge.setParentageKind(request.parentageKind());
+        edge.setParentRole(request.parentRole());
+        edge.setOtherParentId(request.otherParentId());
+        edge.setVisibility(GenealogyVisibility.MEMBERS_ONLY);
+        edge.setStatus(RelationshipStatus.ACCEPTED);
+        edge.setSourceNote(request.sourceNote());
+        branchRelationships.attachNewBranchMember(treeId, branchId, edge, created.getId());
+        return created;
+    }
+
+    @Override
+    @Transactional
+    public FamilyMemberResponse updateInBranch(Long treeId, Long branchId, Long id, UpdateFamilyMemberRequest request) {
+        FamilyBranch branch = branchAccess.lockForWrite(treeId, branchId);
+        FamilyMember member = familyMemberRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", id));
+        branchAccess.requireMember(branch, member);
+        if (request.fields().has("names") && member.getNames().stream()
+                .anyMatch(n -> n.getVisibility() != GenealogyVisibility.MEMBERS_ONLY)) {
+            throw new AccessDeniedException("Restricted aliases require the clan owner");
+        }
+        return updateProfile(branch.getTree(), member, request, true);
+    }
+
+    private void requireBranchVisibility(CreateFamilyMemberRequest request) {
+        if (request.getVisibility() != GenealogyVisibility.MEMBERS_ONLY || request.getNames().stream()
+                .anyMatch(n -> n.getVisibility() != GenealogyVisibility.MEMBERS_ONLY)) {
+            throw new AccessDeniedException("Branch edits require member-visible data");
+        }
     }
 
     @Override
@@ -161,6 +232,13 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
                 familyMemberRepository
                         .findById(id)
                         .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", id));
+        return updateProfile(tree, member, request, false);
+    }
+
+    private FamilyMemberResponse updateProfile(FamilyTree tree, FamilyMember member,
+            UpdateFamilyMemberRequest request, boolean branchEdit) {
+        Long id = member.getId();
+        Long treeId = tree.getId();
         if (member.isArchived() || member.getMergedInto() != null) {
             throw new GenealogyException(
                     "MEMBER_ARCHIVED", "Restore the member before editing", HttpStatus.CONFLICT);
@@ -210,6 +288,9 @@ class FamilyMemberServiceImpl implements FamilyMemberService {
                         true,
                         CreateFamilyMemberRequest.class,
                         "Invalid profile field value");
+        if (branchEdit) {
+            requireBranchVisibility(changed);
+        }
         profileValidator.validate(changed);
         // Replace aliases before touching the profile: repository queries may auto-flush dirty
         // entities.

@@ -65,4 +65,52 @@ class SubscriptionSePayWebhookValidatorTest {
         assertThatThrownBy(() -> validator.parse(PAYLOAD + "{}"))
                 .isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    void optionalEvidenceAndOutgoingTransferKeepStableMeaning() throws Exception {
+        ObjectNode body = (ObjectNode) json.readTree(PAYLOAD);
+        body.remove("subAccount");
+        body.remove("code");
+        body.remove("referenceCode");
+        body.put("content", "");
+        body.put("transferType", "out");
+        var event = validator.parse(body.toString());
+        assertThat(event.transferType()).isEqualTo("debit");
+        assertThat(event.content()).isEmpty();
+        assertThat(event.virtualAccount()).isNull();
+        assertThat(event.paymentCode()).isNull();
+    }
+
+    @Test
+    void rejectsMissingOrUnsafeTextAndOversizedPayload() throws Exception {
+        for (String raw : new String[]{null, "[]", "null", " ".repeat(16385)}) {
+            assertThatThrownBy(() -> validator.parse(raw)).isInstanceOf(BadRequestException.class);
+        }
+        for (String field : new String[]{"gateway", "accountNumber", "transactionDate", "transferType"}) {
+            ObjectNode missing = (ObjectNode) json.readTree(PAYLOAD);
+            missing.remove(field);
+            assertThatThrownBy(() -> validator.parse(missing.toString())).isInstanceOf(BadRequestException.class);
+            ObjectNode blank = (ObjectNode) json.readTree(PAYLOAD);
+            blank.put(field, " ");
+            assertThatThrownBy(() -> validator.parse(blank.toString())).isInstanceOf(BadRequestException.class);
+        }
+        for (String field : new String[]{"subAccount", "code", "content", "referenceCode"}) {
+            ObjectNode tooLong = (ObjectNode) json.readTree(PAYLOAD);
+            tooLong.put(field, "x".repeat(field.equals("content") ? 2001 : 129));
+            assertThatThrownBy(() -> validator.parse(tooLong.toString())).isInstanceOf(BadRequestException.class);
+            ObjectNode control = (ObjectNode) json.readTree(PAYLOAD);
+            control.put(field, "bad\nvalue");
+            assertThatThrownBy(() -> validator.parse(control.toString())).isInstanceOf(BadRequestException.class);
+        }
+    }
+
+    @Test
+    void missingTransactionIdentityAndAmountNeverBecomeZeroValues() throws Exception {
+        for (String field : new String[]{"id", "transferAmount"}) {
+            ObjectNode body = (ObjectNode) json.readTree(PAYLOAD);
+            body.remove(field);
+            assertThatThrownBy(() -> validator.parse(body.toString()))
+                    .isInstanceOf(BadRequestException.class);
+        }
+    }
 }

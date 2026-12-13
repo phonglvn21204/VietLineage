@@ -28,7 +28,7 @@ public class GenealogyExcelWorkbook {
             "unknownName", "birthDate", "deathDate", "deathAnniversary", "hometown", "biography", "generationLevel", "names"};
     private static final String[] RELATIONS = {"fromKey", "toKey", "relationshipType", "parentageKind",
             "parentRole", "status", "visibility", "partnershipState", "episode", "validFrom", "validUntil",
-            "sourceNote", "description", "assertedGenerations"};
+            "sourceNote", "description", "assertedGenerations", "historicalRecordReason"};
     private final ObjectMapper json;
 
     public record MemberRow(int row, String key, ObjectNode profile) {}
@@ -117,7 +117,11 @@ public class GenealogyExcelWorkbook {
             Sheet members = workbook.getSheet("Members");
             Sheet relations = workbook.getSheet("Relationships");
             checkHeader(members, MEMBERS, MAX_MEMBERS);
-            checkHeader(relations, RELATIONS, MAX_EDGES);
+            // The appended optional column keeps existing V1 workbooks readable.
+            String[] relationshipColumns = relations.getRow(0) != null
+                    && relations.getRow(0).getLastCellNum() == RELATIONS.length - 1
+                    ? java.util.Arrays.copyOf(RELATIONS, RELATIONS.length - 1) : RELATIONS;
+            checkHeader(relations, relationshipColumns, MAX_EDGES);
             List<MemberRow> people = new ArrayList<>();
             for (int n = 1; n <= members.getLastRowNum(); n++) {
                 Row row = members.getRow(n);

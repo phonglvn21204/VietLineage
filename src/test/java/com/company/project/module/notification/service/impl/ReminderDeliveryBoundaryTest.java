@@ -5,6 +5,7 @@ import com.company.project.module.event.entity.Event;
 import com.company.project.module.event.enums.EventStatus;
 import com.company.project.module.event.enums.EventType;
 import com.company.project.module.event.repository.EventRepository;
+import com.company.project.module.familytree.support.BranchAccess;
 import com.company.project.module.notification.entity.EventReminderJob;
 import com.company.project.module.notification.entity.NotificationRule;
 import com.company.project.module.notification.enums.NotificationChannel;
@@ -41,6 +42,7 @@ import static org.mockito.Mockito.when;
 
 class ReminderDeliveryBoundaryTest {
     private final NotificationRuleRepository rules = mock(NotificationRuleRepository.class);
+    private final BranchAccess branches = mock(BranchAccess.class);
     private final EventReminderJobRepository jobs = mock(EventReminderJobRepository.class);
     private final NotificationPreferenceRepository preferences = mock(NotificationPreferenceRepository.class);
     private final NotificationRepository notifications = mock(NotificationRepository.class);
@@ -50,7 +52,7 @@ class ReminderDeliveryBoundaryTest {
     private final UserRepository users = mock(UserRepository.class);
     private final EntityManager em = mock(EntityManager.class);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-    private final ReminderWorkerImpl worker = new ReminderWorkerImpl(rules, jobs, preferences, notifications,
+    private final ReminderWorkerImpl worker = new ReminderWorkerImpl(rules, branches, jobs, preferences, notifications,
             deliveries, events, guard, users, em, transactions);
     private final Instant now = Instant.parse("2026-12-01T03:00:00Z");
     private final ReminderClaim claim = new ReminderClaim(30L, "synthetic-capability");
@@ -161,7 +163,7 @@ class ReminderDeliveryBoundaryTest {
             job.setRuleVersion(2);
         }
         planFixture();
-        when(events.findVisibleById(10L, 20L, true)).thenReturn(Optional.of(event));
+        when(events.findVisibleById(10L, 20L, true, List.of(0L), List.of(0L))).thenReturn(Optional.of(event));
         assertThat(worker.planBatch(0, now)).isEqualTo(25);
         assertThat(job.getStatus()).isEqualTo(ReminderJobStatus.PENDING);
         assertThat(job.getAttempts()).isZero();
@@ -180,7 +182,7 @@ class ReminderDeliveryBoundaryTest {
         job.setClaimToken(null);
         job.setLeaseUntil(null);
         planFixture();
-        when(events.findVisibleById(10L, 20L, true)).thenReturn(Optional.of(event));
+        when(events.findVisibleById(10L, 20L, true, List.of(0L), List.of(0L))).thenReturn(Optional.of(event));
         worker.planBatch(0, now);
         assertThat(job.getStatus()).isEqualTo(status.equals("sent") ? ReminderJobStatus.SENT : ReminderJobStatus.PENDING);
         assertThat(job.getAttempts()).isEqualTo(2);

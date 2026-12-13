@@ -5,6 +5,7 @@ import com.company.project.module.familytree.service.FamilyRelationshipInvariant
 import com.company.project.module.familytree.support.GenealogyImportAccess;
 import com.company.project.module.familytree.support.GenealogyImportInventory;
 import com.company.project.module.familytree.support.GenealogyImportProfiles;
+import com.company.project.module.familytree.support.kinship.VietnamConsanguinityChecker;
 import com.company.project.module.subscription.service.SubscriptionEntitlementService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -23,6 +24,7 @@ class GenealogyImportPlanningDocumentBoundaryTest {
             mock(GenealogyImportAccess.class),
             mock(GenealogyImportProfiles.class),
             mock(FamilyRelationshipInvariantService.class),
+            mock(VietnamConsanguinityChecker.class),
             mock(SubscriptionEntitlementService.class),
             mock(EntityManager.class),
             json);

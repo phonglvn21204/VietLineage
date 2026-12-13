@@ -54,6 +54,22 @@ class ChangeProposalIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
+    void partnershipProposalIsRecheckedAtApprovalAgainstAdoptionEvidence() throws Exception {
+        mvc.perform(post(base() + "/relationships").header("Authorization", bearer(owner))
+                .contentType("application/json").content(json.writeValueAsString(Map.of(
+                        "fromMemberId", a.getId(), "toMemberId", b.getId(),
+                        "relationshipType", "PARENT_CHILD", "parentageKind", "ADOPTIVE",
+                        "parentRole", "FATHER", "sourceNote", "Adoption register"))))
+                .andExpect(status().isCreated());
+        long id = propose("CREATE_RELATIONSHIP", null, Map.of(
+                "fromMemberId", a.getId(), "toMemberId", b.getId(),
+                "relationshipType", "SPOUSE", "partnershipState", "ACTIVE",
+                "sourceNote", "Proposed partnership"));
+        review(id, owner, "APPROVED").andExpect(status().isConflict());
+        assertThat(proposals.findById(id).orElseThrow().getStatus()).isEqualTo(ChangeProposalStatus.PENDING);
+    }
+
+    @Test
     void memberChangeWaitsForOwnerAndAuditHasNoCopiedName() throws Exception {
         long id =
                 propose(

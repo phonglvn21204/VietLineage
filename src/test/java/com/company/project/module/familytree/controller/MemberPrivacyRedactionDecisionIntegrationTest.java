@@ -426,13 +426,7 @@ class MemberPrivacyRedactionDecisionIntegrationTest extends GenealogyTestFixture
                 tombstones.add(node);
             }
         });
-        assertThat(tombstones).singleElement().satisfies(node -> {
-            assertThat(node.path("fullName").asText()).isEqualTo("Hồ sơ đã khử thông tin định danh");
-            assertThat(node.path("gender").asText()).isEqualTo("UNKNOWN");
-            assertThat(node.path("lifeStatus").asText()).isEqualTo("UNKNOWN");
-            assertThat(node.path("birthYear").isNull()).isTrue();
-            assertThat(node.path("avatarUrl").isNull()).isTrue();
-        });
+        assertThat(tombstones).isEmpty();
         assertThat(graph.toString()).doesNotContain(subject.getFullName(), PRIVATE, "private-avatar.jpg");
         mvc.perform(get("/api/v1/family-members/" + subject.getId()).header("Authorization", bearer(reader)))
                 .andExpect(status().isNotFound());

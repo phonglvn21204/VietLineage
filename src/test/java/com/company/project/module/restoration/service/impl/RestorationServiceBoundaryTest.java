@@ -1,8 +1,10 @@
 package com.company.project.module.restoration.service.impl;
 
 import com.company.project.common.security.PlatformAdminAccess;
+import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.audit.service.AuditLogService;
 import com.company.project.module.media.repository.MediaAssetRepository;
+import com.company.project.module.media.entity.MediaAsset;
 import com.company.project.module.restoration.dto.request.RestorationCreateRequest;
 import com.company.project.module.restoration.dto.request.RestorationUploadRequest;
 import com.company.project.module.restoration.entity.RestorationRequest;
@@ -11,6 +13,8 @@ import com.company.project.module.restoration.enums.RestorationMode;
 import com.company.project.module.restoration.enums.RestorationQuotaState;
 import com.company.project.module.restoration.enums.RestorationStatus;
 import com.company.project.module.restoration.enums.RestorationUploadStatus;
+import com.company.project.module.restoration.dto.response.RestorationUsageResponse;
+import com.company.project.module.restoration.model.RestorationProviderConfig;
 import com.company.project.module.restoration.exception.RestorationException;
 import com.company.project.module.restoration.repository.RestorationRequestRepository;
 import com.company.project.module.restoration.repository.RestorationUploadRepository;
@@ -21,11 +25,17 @@ import com.company.project.module.restoration.support.RestorationProviders;
 import com.company.project.module.restoration.support.RestorationQuotaReader;
 import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import com.company.project.module.subscription.support.SubscriptionPolicy;
+import com.company.project.module.subscription.entity.SubscriptionSettings;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.nio.charset.StandardCharsets;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import javax.imageio.ImageIO;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +45,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,6 +58,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 
 /** Public service decisions with mocked ports; database locking is not asserted by this class. */
 class RestorationServiceBoundaryTest {
@@ -58,9 +73,11 @@ class RestorationServiceBoundaryTest {
     private final SubscriptionPolicy policy = mock(SubscriptionPolicy.class);
     private final RestorationJournal journal = mock(RestorationJournal.class);
     private final PlatformTransactionManager manager = mock(PlatformTransactionManager.class);
+    private final EntityManager em = mock(EntityManager.class);
+    private final MediaAssetRepository media = mock(MediaAssetRepository.class);
     private final RestorationServiceImpl service = new RestorationServiceImpl(access, admin, uploads, requests,
-            mock(MediaAssetRepository.class), storage, providers, quota, policy, journal, mock(AuditLogService.class),
-            mock(EntityManager.class), manager);
+            media, storage, providers, quota, policy, journal, mock(AuditLogService.class),
+            em, manager);
     private RestorationUpload upload;
     private RestorationRequest request;
 
@@ -135,6 +152,46 @@ class RestorationServiceBoundaryTest {
         verifyNoInteractions(storage, providers);
     }
 
+    @Test
+    void successfulUploadVerificationStoresNormalizedImageAndClearsLease() throws Exception {
+        upload.setSourceKey("synthetic-pending");
+        upload.setContentType("image/png");
+        byte[] original = png();
+        upload.setFileSize(original.length);
+        when(storage.readUpload(anyString(), eq("image/png"), eq((long) original.length))).thenReturn(original);
+        when(media.saveAndFlush(any())).thenReturn(MediaAsset.builder().id(9L).build());
+
+        var result = service.finalizeUpload(2L, 4L, 0);
+
+        assertThat(result.status()).isEqualTo(RestorationUploadStatus.VERIFIED);
+        assertThat(upload.getMediaAssetId()).isEqualTo(9L);
+        assertThat(upload.getChecksum()).isNotBlank();
+        assertThat(upload.getClaimToken()).isNull();
+        assertThat(upload.getLeaseUntil()).isNull();
+    }
+
+    @Test
+    void failedUploadReadReturnsTicketToPendingWithoutKeepingClaim() {
+        upload.setSourceKey("synthetic-pending");
+        upload.setContentType("image/png");
+        upload.setFileSize(10);
+        when(storage.readUpload(anyString(), eq("image/png"), eq(10L)))
+                .thenThrow(RestorationException.unavailable());
+
+        assertError("RESTORATION_UNAVAILABLE", () -> service.finalizeUpload(2L, 4L, 0));
+
+        assertThat(upload.getStatus()).isEqualTo(RestorationUploadStatus.PENDING);
+        assertThat(upload.getClaimToken()).isNull();
+        assertThat(upload.getLeaseUntil()).isNull();
+        verifyNoInteractions(media);
+    }
+
+    private byte[] png() throws Exception {
+        var output = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB), "png", output);
+        return output.toByteArray();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"clan", "uploader", "missing"})
     void uploadMetadataCannotBeReadOutsideItsOwnClanAndUploader(String wrong) {
@@ -171,6 +228,35 @@ class RestorationServiceBoundaryTest {
         assertError("RESTORATION_SOURCE_VERSION", () -> service.create(2L,
                 new RestorationCreateRequest(4, 0, RestorationMode.RESTORE), "synthetic-key"));
         verifyNoInteractions(storage, providers, quota, policy);
+    }
+
+    @Test
+    void idempotentCreateReplaysOnlyTheSameUploadRevisionAndMode() {
+        String payload = "4:0:synthetic-checksum:RESTORE:V1";
+        request.setRequestDigest(com.company.project.module.restoration.support.RestorationImages.checksum(
+                payload.getBytes(StandardCharsets.UTF_8)));
+        when(requests.findByClanIdAndRequesterIdAndIdempotencyKey(2L, 3L, "synthetic-key"))
+                .thenReturn(Optional.of(request));
+        assertThat(service.create(2L, new RestorationCreateRequest(4, 0, RestorationMode.RESTORE),
+                "synthetic-key").requestId()).isEqualTo(1L);
+        request.setRequestDigest("different-digest");
+        assertError("RESTORATION_IDEMPOTENCY", () -> service.create(2L,
+                new RestorationCreateRequest(4, 0, RestorationMode.RESTORE), "synthetic-key"));
+        verifyNoInteractions(storage, providers, quota);
+    }
+
+    @Test
+    void admissionRespectsFeatureSwitchAndAvailableCredits() {
+        upload.setStatus(RestorationUploadStatus.VERIFIED);
+        var input = new RestorationCreateRequest(4, 0, RestorationMode.RESTORE);
+        var settings = new SubscriptionSettings();
+        when(policy.current()).thenReturn(settings);
+        assertError("RESTORATION_UNAVAILABLE", () -> service.create(2L, input, "synthetic-key"));
+        settings.setRetroRequestsEnabled(true);
+        when(providers.current()).thenReturn(new RestorationProviderConfig("GEMINI", "synthetic-model", "V1", "V1"));
+        when(quota.read(2L, null)).thenReturn(new RestorationUsageResponse(null, 1, 1, 0, 0, null, null));
+        assertError("RESTORATION_QUOTA_EXCEEDED", () -> service.create(2L, input, "synthetic-key"));
+        verify(requests, never()).saveAndFlush(any());
     }
 
     @ParameterizedTest
@@ -226,6 +312,37 @@ class RestorationServiceBoundaryTest {
         verify(storage).download("synthetic-old-result");
     }
 
+    @Test
+    void pendingJobCanBeCancelledBeforeDispatchAndReleasesItsReservation() {
+        var result = service.cancel(2L, 1L, 0);
+        assertThat(result.status()).isEqualTo(RestorationStatus.CANCELLED);
+        assertThat(request.getQuotaState()).isEqualTo(RestorationQuotaState.RELEASED);
+        assertThat(request.getCompletedAt()).isNotNull();
+        verify(journal).append(request, 3L, "CANCELLED_BEFORE_DISPATCH");
+    }
+
+    @Test
+    void originalDownloadIsAllowedWhileResultIsStillPending() {
+        upload.setSealedKey("synthetic-sealed");
+        var file = new PrivateMediaFileResponse("https://synthetic.invalid/source", "GET",
+                Instant.now().plusSeconds(60), Map.of());
+        when(storage.download("synthetic-sealed")).thenReturn(file);
+        assertThat(service.download(2L, 1L, true)).isSameAs(file);
+        verify(storage).download("synthetic-sealed");
+    }
+
+    @Test
+    void adminUsageRequiresAnExistingClanBeforeReadingQuota() {
+        assertError("RESTORATION_NOT_FOUND", () -> service.adminUsage(2L, null));
+        verifyNoInteractions(quota);
+
+        when(em.find(Clan.class, 2L, LockModeType.PESSIMISTIC_READ))
+                .thenReturn(Clan.builder().id(2L).build());
+        var usage = new RestorationUsageResponse(null, 3, 0, 0, 3, null, null);
+        when(quota.read(2L, null)).thenReturn(usage);
+        assertThat(service.adminUsage(2L, null)).isSameAs(usage);
+    }
+
     @ParameterizedTest
     @CsvSource(value = {"0,NULL,false", "-1,NULL,false", "NULL,0,false", "NULL,-1,false", "NULL,NULL,true"}, nullValues = "NULL")
     void adminFilteringRejectsInvalidScopesAndReversedTimeRange(Long clan, Long period, boolean reversed) {
@@ -233,6 +350,20 @@ class RestorationServiceBoundaryTest {
         assertError("RESTORATION_INVALID_REQUEST", () -> service.adminList(clan, period, null, null,
                 reversed ? start : null, reversed ? start.minusSeconds(1) : null, 0, 20));
         verify(admin).require();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void adminListAcceptsCombinedScopedFiltersAndEmptyResults() {
+        when(requests.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(Page.empty());
+        Instant from = Instant.parse("2026-01-01T00:00:00Z");
+        Instant to = from.plusSeconds(3600);
+
+        assertThat(service.adminList(2L, 4L, RestorationStatus.PENDING,
+                RestorationQuotaState.RESERVED, from, to, 0, 20)).isNotNull();
+        assertThat(service.adminList(null, null, null, null, null, null, 0, 20)).isNotNull();
+        assertThat(service.list(2L, RestorationStatus.PENDING, 0, 20)).isNotNull();
     }
 
     private void assertError(String code, Runnable action) {

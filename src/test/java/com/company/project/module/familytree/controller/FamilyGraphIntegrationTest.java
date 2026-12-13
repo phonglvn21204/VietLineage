@@ -140,14 +140,16 @@ class FamilyGraphIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
-    void archiveRequiresOwnerOptInAndIsLabelled() throws Exception {
+    void archiveRemainsRedactedConnectorByDefault() throws Exception {
         a.setArchived(true);
         members.saveAndFlush(a);
         mvc.perform(
                         get(route())
                                 .header("Authorization", bearer(owner))
                                 .param("focusMemberId", a.getId().toString()))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.nodes[0].archived").value(true))
+                .andExpect(jsonPath("$.data.nodes[0].fullName").value("Hồ sơ đã lưu trữ"));
         mvc.perform(
                         get(route())
                                 .header("Authorization", bearer(reader))

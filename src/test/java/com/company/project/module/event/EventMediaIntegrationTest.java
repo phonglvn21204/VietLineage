@@ -26,6 +26,23 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 
 class EventMediaIntegrationTest extends EventMediaFixture {
+    @Test
+    void hiddenProfileAttachmentCannotBypassMediaPrivacyViaEvent() throws Exception {
+        Event event = event(EventStatus.PUBLISHED);
+        long assetId = verified(event);
+        var privatePerson = newMember(tree, "Restricted attachment fixture");
+        tx(() -> {
+            var person = members.findById(privatePerson.getId()).orElseThrow();
+            person.getMediaAssets().add(assets.findById(assetId).orElseThrow());
+            person.setArchived(true);
+        });
+        assertThat(send(reader, "GET", media(event), null, 200).at("/data/totalElements").asLong()).isZero();
+        send(reader, "GET", media(event) + "/" + assetId + "/download", null, 404);
+        verify(storage, never()).privateMediaDownload(anyString());
+        assertThat(send(owner, "GET", media(event), null, 200).at("/data/totalElements").asLong()).isEqualTo(1);
+        send(owner, "GET", media(event) + "/" + assetId + "/download", null, 200);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"image/jpeg", "image/png", "image/webp", "image/gif"})
     void supportedImagesAcceptTwentyMegabyteBoundary(String mime) throws Exception {

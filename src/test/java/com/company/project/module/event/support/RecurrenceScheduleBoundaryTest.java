@@ -3,6 +3,8 @@ package com.company.project.module.event.support;
 import com.company.project.module.event.enums.RecurrenceEndCondition;
 import com.company.project.module.event.enums.RecurrencePattern;
 import com.company.project.module.event.exception.EventException;
+import com.company.project.module.event.support.calendar.VietnameseLunarCalendar;
+import com.company.project.module.event.support.calendar.VietnameseLunarCalendar.LunarDate;
 import com.company.project.module.familytree.enums.AnniversaryDay30Policy;
 import com.company.project.module.familytree.enums.AnniversaryLeapPolicy;
 import java.time.LocalDate;
@@ -97,5 +99,29 @@ class RecurrenceScheduleBoundaryTest {
                 52, RecurrenceEndCondition.NEVER, null, null, null, null);
         assertThat(schedule.next(0, RecurrenceSchedule.LAST_DATE).slots())
                 .containsExactly(new RecurrenceSchedule.Slot(0, LocalDate.of(2098, 12, 31)));
+    }
+
+    @Test
+    void leapMonthPoliciesChooseDistinctRealOccurrences() {
+        LocalDate leapAnchor = VietnameseLunarCalendar.toSolar(new LunarDate(2023, 2, 1, true)).orElseThrow();
+        LocalDate through = LocalDate.of(2027, 12, 31);
+        var leapOnly = new RecurrenceSchedule(leapAnchor, RecurrencePattern.YEARLY_LUNAR, 1,
+                RecurrenceEndCondition.NEVER, null, null, AnniversaryLeapPolicy.LEAP_ONLY,
+                AnniversaryDay30Policy.LAST_DAY);
+        var regular = new RecurrenceSchedule(leapAnchor, RecurrencePattern.YEARLY_LUNAR, 1,
+                RecurrenceEndCondition.NEVER, null, null, AnniversaryLeapPolicy.REGULAR_MONTH,
+                AnniversaryDay30Policy.LAST_DAY);
+        var both = new RecurrenceSchedule(leapAnchor, RecurrencePattern.YEARLY_LUNAR, 1,
+                RecurrenceEndCondition.NEVER, null, null, AnniversaryLeapPolicy.BOTH,
+                AnniversaryDay30Policy.LAST_DAY);
+
+        var leapDates = leapOnly.next(0, through).slots().stream().map(RecurrenceSchedule.Slot::date).toList();
+        var regularDates = regular.next(0, through).slots().stream().map(RecurrenceSchedule.Slot::date).toList();
+        var bothDates = both.next(0, through).slots().stream().map(RecurrenceSchedule.Slot::date).toList();
+        assertThat(leapDates).containsExactly(leapAnchor);
+        assertThat(regularDates).isNotEmpty().allSatisfy(date ->
+                assertThat(VietnameseLunarCalendar.fromSolar(date).leapMonth()).isFalse());
+        assertThat(bothDates).containsAll(leapDates).containsAll(regularDates);
+        assertThat(bothDates).hasSize(leapDates.size() + regularDates.size());
     }
 }

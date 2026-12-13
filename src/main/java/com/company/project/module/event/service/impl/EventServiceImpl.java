@@ -1,7 +1,16 @@
 package com.company.project.module.event.service.impl;
 
 import com.company.project.common.response.PageResponse;
+import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.module.clan.entity.Clan;
+import com.company.project.module.familytree.entity.FamilyBranch;
+import com.company.project.module.familytree.repository.FamilyBranchRepository;
+import com.company.project.module.familytree.repository.FamilyTreeRepository;
+import com.company.project.module.familytree.support.BranchAccess;
+import com.company.project.module.audit.service.AuditLogService;
+import com.company.project.module.audit.model.AuditEntry;
+import java.util.Map;
+import java.util.List;
 import com.company.project.module.event.dto.request.CreateEventRequest;
 import com.company.project.module.event.dto.request.EventListRequest;
 import com.company.project.module.event.dto.request.EventVersionRequest;
@@ -44,6 +53,10 @@ import java.util.Set;
 @Transactional(readOnly = true)
 class EventServiceImpl implements EventService {
     private final EventAuthorization auth;
+    private final BranchAccess branchAccess;
+    private final FamilyBranchRepository branches;
+    private final FamilyTreeRepository trees;
+    private final AuditLogService audit;
     private final EventReferenceGuard references;
     private final EventRepository events;
     private final EventMapper mapper;
@@ -65,15 +78,26 @@ class EventServiceImpl implements EventService {
     @Transactional
     public EventResponse create(Long callerId, Long clanId, CreateEventRequest request) {
         User caller = auth.caller(callerId);
-        Clan clan = auth.clan(clanId);
-        auth.requireWrite(caller, clan);
+        Clan clan = auth.lockClan(clanId);
+        FamilyBranch branch = null;
+        if (request.branchId() != null) {
+            branch = branches.findById(request.branchId()).orElseThrow(EventAuthorization::notFound);
+            if (!clanId.equals(branch.getTree().getClan().getId()) || !branchAccess.active(branch)) {
+                throw EventException.invalidReference();
+            }
+            trees.findOneById(branch.getTree().getId()).orElseThrow(EventAuthorization::notFound);
+        }
+        Event event = Event.builder().clan(clan).organizer(caller).branch(branch).build();
+        auth.requireWrite(caller, event);
         EventValues values = EventCandidateFactory.create(request);
         references.lockTrees(clanId, null, values.relatedMemberId());
-        EventReferences resolved = references.resolve(clanId, values, null, false);
-        Event event = Event.builder().clan(clan).organizer(caller).build();
+        EventReferences resolved = references.resolve(clanId, values, null, branch != null);
         User responsible = responsibility.resolve(clan, values.responsibleUserId(), null);
+        requireBranchReferences(event, resolved, responsible);
         apply(event, values, resolved, responsible);
-        return mapper.toResponse(events.saveAndFlush(event));
+        events.saveAndFlush(event);
+        auditBranch(event, callerId, "BRANCH_EVENT_CREATE");
+        return mapper.toResponse(event);
     }
 
     @Override
@@ -85,7 +109,8 @@ class EventServiceImpl implements EventService {
         if (request == null) {
             throw EventException.invalidRequest();
         }
-        var page = events.findVisible(clanId, auth.canManageEvents(caller, clan), request);
+        var page = events.findVisible(clanId, auth.canManageEvents(caller, clan), request,
+                auth.readableBranches(caller, clan), auth.managedBranches(caller, clan));
         return PageResponse.from(page, page.getContent().stream().map(mapper::toSummary).toList());
     }
 
@@ -96,18 +121,19 @@ class EventServiceImpl implements EventService {
         Clan clan = auth.clan(clanId);
         auth.requireRead(caller, clan);
         EventAuthorization.requireId(eventId);
-        return mapper.toResponse(events.findVisibleById(clanId, eventId, auth.canManageEvents(caller, clan))
+        return mapper.toResponse(events.findVisibleById(clanId, eventId, auth.canManageEvents(caller, clan),
+                auth.readableBranches(caller, clan), auth.managedBranches(caller, clan))
                 .orElseThrow(EventAuthorization::notFound));
     }
 
     @Override
     @Transactional
     public EventResponse update(Long callerId, Long clanId, Long eventId, UpdateEventRequest request) {
-        requireWrite(callerId, clanId);
+        auth.caller(callerId);
         if (request == null) {
             throw EventException.invalidRequest();
         }
-        Event event = mutation(clanId, eventId, request.expectedVersion(),
+        Event event = mutation(callerId, clanId, eventId, request.expectedVersion(),
                 request.relatedMemberIdProvided() ? request.relatedMemberId() : null);
         if (event.getStatus() == EventStatus.CANCELLED) {
             throw EventException.stateConflict();
@@ -126,45 +152,50 @@ class EventServiceImpl implements EventService {
         }
         EventReferences resolved = references.resolve(clanId, values,
                 event.getRelatedMember() == null ? null : event.getRelatedMember().getId(),
-                event.getStatus() == EventStatus.PUBLISHED);
+                event.getBranch() != null || event.getStatus() == EventStatus.PUBLISHED);
         User responsible = responsibility.resolve(event.getClan(), values.responsibleUserId(),
                 event.getResponsibleUser() == null ? null : event.getResponsibleUser().getId());
+        requireBranchReferences(event, resolved, responsible);
         apply(event, values, resolved, responsible);
         touch(event);
         events.flush();
+        auditBranch(event, callerId, "BRANCH_EVENT_UPDATE");
         return mapper.toResponse(event);
     }
 
     @Override
     @Transactional
     public EventResponse publish(Long callerId, Long clanId, Long eventId, EventVersionRequest request) {
-        requireWrite(callerId, clanId);
-        Event event = mutation(clanId, eventId, version(request), null);
+        auth.caller(callerId);
+        Event event = mutation(callerId, clanId, eventId, version(request), null);
         requireStatus(event, EventStatus.DRAFT);
         EventValues values = EventCandidateFactory.validate(mapper.toValues(event), EventStatus.PUBLISHED);
-        references.resolve(clanId, values,
+        EventReferences resolved = references.resolve(clanId, values,
                 event.getRelatedMember() == null ? null : event.getRelatedMember().getId(), true);
+        requireBranchReferences(event, resolved, event.getResponsibleUser());
         event.setStatus(EventStatus.PUBLISHED);
         events.flush();
+        auditBranch(event, callerId, "BRANCH_EVENT_PUBLISH");
         return mapper.toResponse(event);
     }
 
     @Override
     @Transactional
     public EventResponse cancel(Long callerId, Long clanId, Long eventId, EventVersionRequest request) {
-        requireWrite(callerId, clanId);
-        Event event = mutation(clanId, eventId, version(request), null);
+        auth.caller(callerId);
+        Event event = mutation(callerId, clanId, eventId, version(request), null);
         requireStatus(event, EventStatus.PUBLISHED);
         event.setStatus(EventStatus.CANCELLED);
         events.flush();
+        auditBranch(event, callerId, "BRANCH_EVENT_CANCEL");
         return mapper.toResponse(event);
     }
 
     @Override
     @Transactional
     public void delete(Long callerId, Long clanId, Long eventId, long expectedVersion) {
-        requireWrite(callerId, clanId);
-        Event event = mutation(clanId, eventId, expectedVersion, null);
+        auth.caller(callerId);
+        Event event = mutation(callerId, clanId, eventId, expectedVersion, null);
         requireStatus(event, EventStatus.DRAFT);
         if (events.countDonations(eventId) != 0 || events.countNotificationRules(eventId) != 0
                 || events.countMedia(eventId) != 0 || financePlans.existsByEventId(eventId)) {
@@ -175,6 +206,7 @@ class EventServiceImpl implements EventService {
                 throw EventException.versionConflict();
             }
             events.flush();
+            auditBranch(event, callerId, "BRANCH_EVENT_DELETE");
         } catch (DataIntegrityViolationException ex) {
             if (EventConstraintViolation.deleteDependency(ex)) {
                 throw EventException.inUse();
@@ -183,13 +215,12 @@ class EventServiceImpl implements EventService {
         }
     }
 
-    private void requireWrite(Long callerId, Long clanId) {
-        User caller = auth.caller(callerId);
-        Clan clan = auth.clan(clanId);
-        auth.requireWrite(caller, clan);
-    }
-
-    private Event mutation(Long clanId, Long eventId, long expectedVersion, Long candidateMemberId) {
+    private Event mutation(Long callerId, Long clanId, Long eventId, long expectedVersion, Long candidateMemberId) {
+        var user = auth.caller(callerId);
+        Clan clan = auth.lockClan(clanId);
+        if (!auth.canManageEvents(user, clan) && auth.managedBranches(user, clan).equals(List.of(0L))) {
+            throw new AccessDeniedException("Event management permission required");
+        }
         EventAuthorization.requireId(eventId);
         EventValidation.version(expectedVersion);
         if (!events.existsByIdAndClanId(eventId, clanId)) {
@@ -198,10 +229,32 @@ class EventServiceImpl implements EventService {
         Set<Long> lockedTrees = references.lockTrees(clanId, eventId, candidateMemberId);
         Event event = events.findOneByIdAndClanId(eventId, clanId).orElseThrow(EventAuthorization::notFound);
         references.requireCurrent(event, lockedTrees);
+        auth.requireWrite(auth.caller(callerId), event);
         if (event.getVersion() != expectedVersion) {
             throw EventException.versionConflict();
         }
         return event;
+    }
+
+    private void requireBranchReferences(Event event, EventReferences refs, User responsible) {
+        FamilyBranch branch = event.getBranch();
+        if (branch == null) {
+            return;
+        }
+        if (refs.member() != null) {
+            branchAccess.requireMember(branch, refs.member());
+        }
+        if (responsible != null && (branch.getHeadUser() == null || !responsible.getId().equals(branch.getHeadUser().getId()))
+                && !branchAccess.audienceBranches(responsible.getId()).contains(branch.getId())) {
+            throw EventException.invalidReference();
+        }
+    }
+
+    private void auditBranch(Event event, Long callerId, String action) {
+        if (event.getBranch() != null) {
+            audit.append(new AuditEntry(callerId, action, "EVENT", event.getId(),
+                    Map.of("branchId", event.getBranch().getId(), "version", event.getVersion(), "status", event.getStatus().name())));
+        }
     }
 
     private long version(EventVersionRequest request) {
