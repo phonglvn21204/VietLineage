@@ -1,0 +1,37 @@
+{
+  "baselineSha": "053145c834269dd217dcc60fa704e9f68af3f2ad",
+  "branch": "codex/be-coverage-person-1",
+  "verifiedBaseline": {
+    "h2": {
+      "passed": 5847,
+      "total": 5847
+    },
+    "line": {
+      "covered": 26291,
+      "total": 28296,
+      "percent": 92.91
+    },
+    "branch": {
+      "covered": 13656,
+      "total": 16488,
+      "percent": 82.82,
+      "targetCovered": 14840,
+      "neededNet": 1184
+    }
+  },
+  "batch": {
+    "newTestClasses": 23,
+    "newJUnitMethods": 121,
+    "directBaselineMissedBranchOpportunities": 307,
+    "measuredDelta": null,
+    "focused": "NOT RUN",
+    "fullH2": "NOT RUN",
+    "postgresql": "NOT RUN",
+    "jacoco": "NOT RUN"
+  },
+  "notes": [
+    "Opportunity counts come from docs/testing/be-coverage-web-20261213/be-missed-methods.csv at the baseline SHA.",
+    "They are mapping counts, not measured JaCoCo deltas.",
+    "No production/POM/migration/shared-fixture/threshold/exclusion changes."
+  ]
+}
