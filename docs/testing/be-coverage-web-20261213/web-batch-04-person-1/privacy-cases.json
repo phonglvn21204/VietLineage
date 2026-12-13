@@ -1,0 +1,204 @@
+{
+  "expectedInvocations": 22,
+  "classes": [
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "expectedInvocations": 22
+    }
+  ],
+  "sharedFixturesChanged": false,
+  "productionChanged": false,
+  "cases": [
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "invalidSubmissionScopeDoesNotCreateRequestAuditOrMutateProfiles",
+      "invocations": 3,
+      "expected_cases": 3,
+      "businessOracle": "Missing tree, missing profile and a profile in another tree return RESOURCE_NOT_FOUND; every scoped profile, request, audit, relation, consent and media row remains byte-for-value unchanged.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "missingTreeCannotBeListedAsAnEmptySuccessfulCollection",
+      "invocations": 1,
+      "expected_cases": 1,
+      "businessOracle": "Listing a missing tree returns RESOURCE_NOT_FOUND, not a fabricated empty success; persisted state is unchanged.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "unconfirmedConsentAndLegacyUserFieldCannotAuthorizeErasure",
+      "invocations": 2,
+      "expected_cases": 2,
+      "businessOracle": "PENDING/REVOKED consent plus the legacy member user field cannot authorize submission; ACCESS_DENIED leaves the complete scoped snapshot unchanged.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "everyOpenRequestStateRejectsDuplicateWithoutReplacingTheOriginal",
+      "invocations": 3,
+      "expected_cases": 3,
+      "businessOracle": "PENDING/PROCESSING/REQUIRES_MANUAL_REVIEW block duplicate erasure requests; original request, reason, versions, audit and all scoped data remain unchanged.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "completedRemovalCannotBeSubmittedOrProcessedAgain",
+      "invocations": 1,
+      "expected_cases": 1,
+      "businessOracle": "Real completion prevents resubmission and repeated processing with distinct exact business codes, while retaining the fully scrubbed state.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "staleRequestOrMemberVersionIsRejectedBeforeAnyHoldIsWritten",
+      "invocations": 2,
+      "expected_cases": 2,
+      "businessOracle": "A changed request or profile rejects the stale command before writing any hold; concurrent updates and full scoped state are preserved.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "ownerPagesAllRequestersButSelfPagesOnlyOwnRequestsWithinTheRequestedTree",
+      "invocations": 1,
+      "expected_cases": 1,
+      "businessOracle": "Owner sees two exact IDs on separate pages; self sees only their own request; foreign IDs are hidden; self cannot process, and rejection preserves all rows.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "unsafeLegacyReferencesCommitOnlyTheHoldAndRetainForeignIdentities",
+      "invocations": 4,
+      "expected_cases": 4,
+      "businessOracle": "Outgoing foreign tree, incoming unscoped, incoming foreign tree and foreign-clan event require manual review; local archived/restricted/erasure hold commits, identities/references/control trees remain, storage is untouched.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "mergedSourceRemainsOnManualHoldWithoutScrubbingTheCanonicalProfile",
+      "invocations": 1,
+      "expected_cases": 1,
+      "businessOracle": "A merged source requires manual review, retains identity/aliases/merge target while held, and preserves the canonical profile exactly.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "completionScrubsEveryDirectIdentifierSurfaceAndKeepsUnrelatedHistoryAndBinaryAssets",
+      "invocations": 1,
+      "expected_cases": 1,
+      "businessOracle": "After private URL expiry and purge, scrub direct dates/names/search/evidence, rawText of both edge dates, proposal payloads/comments and unfinished statuses, local recovery snapshots, active/pending consents and member/event media joins; preserve the exact edge dates 2000-01-02 and 2010-03-04, unrelated/foreign rows, binary media and existing user accounts. Owner archived graph exposes only the redacted tombstone; reader profile access is hidden.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    },
+    {
+      "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+      "method": "changesDuringPurgePreventCompletionAndPreserveTheCommittedHold",
+      "invocations": 3,
+      "expected_cases": 3,
+      "businessOracle": "Committed request/profile/owner changes during mocked purge prevent completion by VERSION_CONFLICT or ACCESS_DENIED; compare the full post-rejection DB snapshot with the snapshot after the interleaving. Hold remains PROCESSING with identifiers intact. This proves deterministic H2 transaction behavior, not a native race.",
+      "evidence": "H2 HTTP/JWT + real transactions; EvidenceFileStorage mocked"
+    }
+  ],
+  "limitations": [
+    "No PostgreSQL concurrency or real storage erasure is claimed.",
+    "Legacy cross-scope reference fixtures exercise manual-review guards; no schema constraint is disabled.",
+    "Completion is DIRECT_IDENTIFIERS and retains graph facts, compliance metadata and external binary assets."
+  ],
+  "designProvenance": {
+    "sourceFile": "batch04-privacy-cases.json",
+    "sourceSha256": "495245d0c794d495b56124a0cd9771cdf4bccc29ef871def1f003b12b4825392",
+    "note": "Original design notes and earlier execution states are historical; use currentExecutionValidation for the delivered result."
+  },
+  "baselineCommit": "ac340c48bcd73b0775e1dad27a53ea9853653728",
+  "baselineSourceManifestSha256": "75a6ac7e9921c996c8137c0bc684fd4cb824ff0d870b13c5d78571eccad90e1f",
+  "branch": "codex/be-coverage-person-1",
+  "currentExecutionValidation": {
+    "status": "PASS",
+    "focusedRun": "p1-batch04-focused-04",
+    "fullRun": "p1-batch04-full-h2-03",
+    "domainInvocations": 22,
+    "focusedValidation": "focused-validated.json",
+    "fullValidation": "full-validated.json",
+    "focusedValidationSha256": "70e48d63c1da2e3ebca03a918da46528aa4b258c01950d172cad9675421062d7",
+    "fullValidationSha256": "6d04bc5c0ce448556588c0f13669369737499f958f72967b6e498568c32b25b2",
+    "allMappedMethodsMatchFocusedAndFull": true,
+    "methods": [
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "changesDuringPurgePreventCompletionAndPreserveTheCommittedHold",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "completedRemovalCannotBeSubmittedOrProcessedAgain",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "completionScrubsEveryDirectIdentifierSurfaceAndKeepsUnrelatedHistoryAndBinaryAssets",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "everyOpenRequestStateRejectsDuplicateWithoutReplacingTheOriginal",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "invalidSubmissionScopeDoesNotCreateRequestAuditOrMutateProfiles",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "mergedSourceRemainsOnManualHoldWithoutScrubbingTheCanonicalProfile",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "missingTreeCannotBeListedAsAnEmptySuccessfulCollection",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "ownerPagesAllRequestersButSelfPagesOnlyOwnRequestsWithinTheRequestedTree",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "staleRequestOrMemberVersionIsRejectedBeforeAnyHoldIsWritten",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "unconfirmedConsentAndLegacyUserFieldCannotAuthorizeErasure",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "unsafeLegacyReferencesCommitOnlyTheHoldAndRetainForeignIdentities",
+        "expectedInvocations": 4,
+        "focusedActualInvocations": 4,
+        "fullActualInvocations": 4
+      }
+    ]
+  }
+}

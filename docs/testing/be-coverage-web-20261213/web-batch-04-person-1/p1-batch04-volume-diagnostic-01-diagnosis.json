@@ -1,0 +1,18 @@
+{
+  "status": "DIAGNOSTIC_PASS_NOT_FULL_GATE",
+  "purpose": "Run the prior 10100-profile class then the new 10000-profile cap class together without source or datasource changes.",
+  "tests": 36,
+  "reports": 2,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "exitCode": 0,
+  "buildReusedFrom": "p1-batch04-focused-03",
+  "mavenGoal": "test",
+  "fullGate": false,
+  "coverageReported": false,
+  "sourceUnchanged": true,
+  "isolationPatchApplied": false,
+  "threadDumps": [],
+  "conclusion": "The two-class run does not reproduce the full-suite stall. Exact cause of the interrupted full remains unverified; do not claim SQL/cardinality or GC as proven."
+}

@@ -1,0 +1,107 @@
+{
+  "baselineSha": "d739850e27c7693154a758d4414552f5c3a2152e",
+  "branch": "codex/be-coverage-person-1",
+  "baseline": {
+    "h2": {
+      "passed": 5826,
+      "total": 5826
+    },
+    "line": {
+      "covered": 26272,
+      "total": 28296
+    },
+    "branch": {
+      "covered": 13589,
+      "total": 16488
+    }
+  },
+  "target": {
+    "branchCovered": 14840,
+    "branchTotal": 16488
+  },
+  "runtime": "NOT RUN - no checkout/Maven runner; container cannot resolve github.com",
+  "person2BranchFound": false,
+  "tests": [
+    {
+      "file": "RefundReservationDecisionBoundaryTest.java",
+      "methods": 4,
+      "targets": [
+        {
+          "method": "RefundReservation.<init>",
+          "inputMissedBranches": 20
+        },
+        {
+          "method": "RefundReservation.release",
+          "inputMissedBranches": 1
+        },
+        {
+          "method": "RefundReservation.rejectOrWithdraw",
+          "inputMissedBranches": 1
+        }
+      ]
+    },
+    {
+      "file": "SubscriptionCatalogDecisionBoundaryTest.java",
+      "methods": 3,
+      "targets": [
+        {
+          "method": "SubscriptionCatalog.validatedBenefits",
+          "inputMissedBranches": 10
+        }
+      ]
+    },
+    {
+      "file": "WebsiteSelectionRequestDecisionBoundaryTest.java",
+      "methods": 3,
+      "targets": [
+        {
+          "method": "WebsiteSelectionRequest.ids",
+          "inputMissedBranches": 8
+        }
+      ]
+    },
+    {
+      "file": "SePayBankHubPropertiesDecisionBoundaryTest.java",
+      "methods": 3,
+      "targets": [
+        {
+          "method": "SePayBankHubProperties.validate",
+          "inputMissedBranches": 6
+        }
+      ]
+    },
+    {
+      "file": "EventFinanceGateDecisionBoundaryTest.java",
+      "methods": 8,
+      "targets": [
+        {
+          "method": "EventFinanceGate.beforeOpen",
+          "inputMissedBranches": 9
+        },
+        {
+          "method": "EventFinanceGate.contribution",
+          "inputMissedBranches": 2
+        },
+        {
+          "method": "EventFinanceGate.disposition",
+          "inputMissedBranches": 10
+        },
+        {
+          "method": "EventFinanceGate.settled",
+          "inputMissedBranches": 3
+        },
+        {
+          "method": "EventFinanceGate.expenseReferenceUsed",
+          "inputMissedBranches": 1
+        },
+        {
+          "method": "EventFinanceGate.plan",
+          "inputMissedBranches": 1
+        }
+      ]
+    }
+  ],
+  "newJUnitMethods": 21,
+  "directlyMappedMissedBranchOpportunities": 72,
+  "measuredDelta": null
+}

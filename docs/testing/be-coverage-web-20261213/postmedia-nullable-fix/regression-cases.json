@@ -1,0 +1,74 @@
+{
+  "sourcePath": "src/test/java/com/company/project/module/website/support/PostMediaNullableMetadataRegressionTest.java",
+  "expectedInvocations": 4,
+  "existingRegressionChanged": false,
+  "sharedFixturesChanged": false,
+  "cases": [
+    {
+      "class": "com.company.project.module.website.support.PostMediaNullableMetadataRegressionTest",
+      "method": "storedBlocksRemainReadableWhenAttachmentSizeCannotBeRecovered",
+      "invocations": 1,
+      "parameters": {
+        "metadata": "MISSING_ASSET",
+        "view": "MANAGEMENT"
+      },
+      "businessOracle": "The stored four-block order and text/type/asset ID/caption remain intact; missing asset has null MIME/size/name, existing legacy asset keeps image/png and null size/name. A separate verified PDF retains verified filename/type/size. Serialized response reveals no object keys or raw URL; hydration performs only repository reads, no signer or post-link writes."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaNullableMetadataRegressionTest",
+      "method": "storedBlocksRemainReadableWhenAttachmentSizeCannotBeRecovered",
+      "invocations": 1,
+      "parameters": {
+        "metadata": "MISSING_ASSET",
+        "view": "CONTENT"
+      },
+      "businessOracle": "The stored four-block order and text/type/asset ID/caption remain intact; missing asset has null MIME/size/name, existing legacy asset keeps image/png and null size/name. A separate verified PDF retains verified filename/type/size. Serialized response reveals no object keys or raw URL; hydration performs only repository reads, no signer or post-link writes."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaNullableMetadataRegressionTest",
+      "method": "storedBlocksRemainReadableWhenAttachmentSizeCannotBeRecovered",
+      "invocations": 1,
+      "parameters": {
+        "metadata": "NULL_FILE_SIZE",
+        "view": "MANAGEMENT"
+      },
+      "businessOracle": "The stored four-block order and text/type/asset ID/caption remain intact; missing asset has null MIME/size/name, existing legacy asset keeps image/png and null size/name. A separate verified PDF retains verified filename/type/size. Serialized response reveals no object keys or raw URL; hydration performs only repository reads, no signer or post-link writes."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaNullableMetadataRegressionTest",
+      "method": "storedBlocksRemainReadableWhenAttachmentSizeCannotBeRecovered",
+      "invocations": 1,
+      "parameters": {
+        "metadata": "NULL_FILE_SIZE",
+        "view": "CONTENT"
+      },
+      "businessOracle": "The stored four-block order and text/type/asset ID/caption remain intact; missing asset has null MIME/size/name, existing legacy asset keeps image/png and null size/name. A separate verified PDF retains verified filename/type/size. Serialized response reveals no object keys or raw URL; hydration performs only repository reads, no signer or post-link writes."
+    }
+  ],
+  "evidence": "Mockito repository boundaries with real PostMediaSupport and generated MapStruct PostMapper",
+  "limitations": [
+    "This models legacy stored JSON and nullable persisted metadata. It does not claim normal current-API asset deletion can bypass post-asset foreign keys.",
+    "No H2 persistence, PostgreSQL, storage/network or authorization semantics are proved by these four unit cases."
+  ],
+  "designProvenance": {
+    "sourceStatus": "test-only ready for parent RED run; no Maven executed by this agent",
+    "productionChangedByTestAuthor": false,
+    "preFixExpectation": "Current production ternary has a known null-unboxing defect; this file was not executed by the author and is expected to be RED until an approved production fix."
+  },
+  "repositoryProductionChange": "One authorized line in PostMediaSupport; explicit Long boxing only.",
+  "currentExecutionValidation": {
+    "focused": {
+      "run": "p1-nullable-focused-01",
+      "tests": 37,
+      "regressionCases": 4,
+      "result": "PASS"
+    },
+    "freshFullH2": {
+      "run": "p1-nullable-full-h2-01",
+      "tests": 5445,
+      "regressionCases": 4,
+      "result": "PASS"
+    },
+    "sourceUnchangedDuringBothRuns": true
+  }
+}

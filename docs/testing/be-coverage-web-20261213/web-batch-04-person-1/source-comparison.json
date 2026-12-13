@@ -1,0 +1,35 @@
+{
+  "baselineCommit": "ac340c48bcd73b0775e1dad27a53ea9853653728",
+  "baselineRun": "p1-nullable-full-h2-01",
+  "baselineSourceManifestSha256": "75a6ac7e9921c996c8137c0bc684fd4cb824ff0d870b13c5d78571eccad90e1f",
+  "currentSourceManifestSha256": "c2a41063e950441c1b4b9e1f6f29dacadd92cc2f9d09d95fc148679cb44adcdb",
+  "baselineFiles": 1736,
+  "currentFiles": 1744,
+  "unchangedBaselineFiles": 1736,
+  "changed": [],
+  "added": [
+    "src/test/java/com/company/project/module/familytree/controller/FamilyGraphSharingDecisionIntegrationTest.java",
+    "src/test/java/com/company/project/module/familytree/controller/MemberPrivacyRedactionDecisionIntegrationTest.java",
+    "src/test/java/com/company/project/module/familytree/service/impl/FamilyGraphReadBoundaryTest.java",
+    "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+    "src/test/java/com/company/project/module/website/GuestWebsiteResourceDecisionIntegrationTest.java",
+    "src/test/java/com/company/project/module/website/WebsitePostMediaDecisionIntegrationTest.java",
+    "src/test/java/com/company/project/module/website/service/impl/GuestWebsiteResourcesDecisionBoundaryTest.java",
+    "src/test/java/com/company/project/module/website/support/PostMediaDecisionBoundaryTest.java"
+  ],
+  "removed": [],
+  "oldAssertionsAndSharedFixturesUnchanged": true,
+  "classLocalFixtureChanges": [
+    {
+      "class": "FamilyGraphSharingDecisionIntegrationTest",
+      "change": "Class-local H2 datasource URL only, plus explanatory Javadoc; shared fixtures, DDL mode/guards, transactions, business assertions and 10000-row dataset unchanged.",
+      "reason": "Two full-only stalls under accumulated shared context; focused and two-class runs pass. Internal cause is not established.",
+      "beforeSha256": "fd1f8cd2238048d1b10a291bc8adff0e616cd317e68861625fa50ea581a65c83",
+      "afterSha256": "11a27f47ef8205aa5318436db92f83d932152d0ac6af70820be77071d3235365"
+    }
+  ],
+  "newClassIsolationProof": "batch04-isolation-verified.json",
+  "allProductionClassHashesEqual": true,
+  "productionClassCount": 1410,
+  "pomAndExclusionsAndThresholdsUnchanged": true
+}

@@ -1,0 +1,730 @@
+{
+  "baseline": "p1-nullable-full-h2-01",
+  "baselineCommit": "ac340c48bcd73b0775e1dad27a53ea9853653728",
+  "current": "p1-batch04-full-h2-03",
+  "metrics": {
+    "LINE": {
+      "before": {
+        "covered": 26175,
+        "missed": 2110,
+        "total": 28285
+      },
+      "after": {
+        "covered": 26226,
+        "missed": 2059,
+        "total": 28285
+      },
+      "coveredDelta": 51,
+      "beforePercent": 92.540216,
+      "afterPercent": 92.720523,
+      "denominatorUnchanged": true,
+      "denominatorDelta": 0
+    },
+    "BRANCH": {
+      "before": {
+        "covered": 13362,
+        "missed": 3124,
+        "total": 16486
+      },
+      "after": {
+        "covered": 13488,
+        "missed": 2998,
+        "total": 16486
+      },
+      "coveredDelta": 126,
+      "beforePercent": 81.050588,
+      "afterPercent": 81.814873,
+      "denominatorUnchanged": true,
+      "denominatorDelta": 0
+    },
+    "INSTRUCTION": {
+      "before": {
+        "covered": 157470,
+        "missed": 19098,
+        "total": 176568
+      },
+      "after": {
+        "covered": 157824,
+        "missed": 18744,
+        "total": 176568
+      },
+      "coveredDelta": 354,
+      "beforePercent": 89.183771,
+      "afterPercent": 89.38426,
+      "denominatorUnchanged": true,
+      "denominatorDelta": 0
+    },
+    "COMPLEXITY": {
+      "before": {
+        "covered": 13894,
+        "missed": 4487,
+        "total": 18381
+      },
+      "after": {
+        "covered": 14032,
+        "missed": 4349,
+        "total": 18381
+      },
+      "coveredDelta": 138,
+      "beforePercent": 75.588923,
+      "afterPercent": 76.339699,
+      "denominatorUnchanged": true,
+      "denominatorDelta": 0
+    },
+    "METHOD": {
+      "before": {
+        "covered": 8299,
+        "missed": 1754,
+        "total": 10053
+      },
+      "after": {
+        "covered": 8325,
+        "missed": 1728,
+        "total": 10053
+      },
+      "coveredDelta": 26,
+      "beforePercent": 82.552472,
+      "afterPercent": 82.811101,
+      "denominatorUnchanged": true,
+      "denominatorDelta": 0
+    },
+    "CLASS": {
+      "before": {
+        "covered": 1163,
+        "missed": 13,
+        "total": 1176
+      },
+      "after": {
+        "covered": 1164,
+        "missed": 12,
+        "total": 1176
+      },
+      "coveredDelta": 1,
+      "beforePercent": 98.894558,
+      "afterPercent": 98.979592,
+      "denominatorUnchanged": true,
+      "denominatorDelta": 0
+    }
+  },
+  "classInventoryUnchanged": true,
+  "scopeModules": [
+    "audit",
+    "clan",
+    "familytree",
+    "geocoding",
+    "location",
+    "media",
+    "profileshare",
+    "storage",
+    "website"
+  ],
+  "priorityClasses": [
+    {
+      "class": "com/company/project/module/familytree/service/impl/FamilyGraphServiceImpl",
+      "module": "familytree",
+      "person1": true,
+      "beforeCovered": 89,
+      "afterCovered": 115,
+      "total": 116,
+      "coveredDelta": 26,
+      "remainingMissed": 1,
+      "beforeLineCovered": 180,
+      "afterLineCovered": 185
+    },
+    {
+      "class": "com/company/project/module/familytree/service/impl/MemberPrivacyServiceImpl",
+      "module": "familytree",
+      "person1": true,
+      "beforeCovered": 78,
+      "afterCovered": 100,
+      "total": 104,
+      "coveredDelta": 22,
+      "remainingMissed": 4,
+      "beforeLineCovered": 227,
+      "afterLineCovered": 244
+    },
+    {
+      "class": "com/company/project/module/familytree/support/kinship/FamilyAffinityCalculator",
+      "module": "familytree",
+      "person1": true,
+      "beforeCovered": 112,
+      "afterCovered": 140,
+      "total": 140,
+      "coveredDelta": 28,
+      "remainingMissed": 0,
+      "beforeLineCovered": 163,
+      "afterLineCovered": 170
+    },
+    {
+      "class": "com/company/project/module/website/service/impl/GuestWebsiteResourcesService",
+      "module": "website",
+      "person1": true,
+      "beforeCovered": 37,
+      "afterCovered": 64,
+      "total": 64,
+      "coveredDelta": 27,
+      "remainingMissed": 0,
+      "beforeLineCovered": 81,
+      "afterLineCovered": 86
+    },
+    {
+      "class": "com/company/project/module/website/support/PostMediaSupport",
+      "module": "website",
+      "person1": true,
+      "beforeCovered": 104,
+      "afterCovered": 126,
+      "total": 130,
+      "coveredDelta": 22,
+      "remainingMissed": 4,
+      "beforeLineCovered": 158,
+      "afterLineCovered": 168
+    }
+  ],
+  "person1NetCoveredBranchDelta": 126,
+  "outsidePerson1NetCoveredBranchDelta": 0,
+  "nullableRegression": {
+    "baseline": "p1-version-full-h2-01",
+    "current": "p1-nullable-full-h2-01",
+    "metrics": {
+      "LINE": {
+        "before": {
+          "covered": 26180,
+          "missed": 2105,
+          "total": 28285
+        },
+        "after": {
+          "covered": 26175,
+          "missed": 2110,
+          "total": 28285
+        },
+        "coveredDelta": -5,
+        "beforePercent": 92.557893,
+        "afterPercent": 92.540216,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      },
+      "BRANCH": {
+        "before": {
+          "covered": 13360,
+          "missed": 3126,
+          "total": 16486
+        },
+        "after": {
+          "covered": 13362,
+          "missed": 3124,
+          "total": 16486
+        },
+        "coveredDelta": 2,
+        "beforePercent": 81.038457,
+        "afterPercent": 81.050588,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      },
+      "INSTRUCTION": {
+        "before": {
+          "covered": 157482,
+          "missed": 19087,
+          "total": 176569
+        },
+        "after": {
+          "covered": 157470,
+          "missed": 19098,
+          "total": 176568
+        },
+        "coveredDelta": -12,
+        "beforePercent": 89.190062,
+        "afterPercent": 89.183771,
+        "denominatorUnchanged": false,
+        "denominatorDelta": -1
+      },
+      "COMPLEXITY": {
+        "before": {
+          "covered": 13889,
+          "missed": 4492,
+          "total": 18381
+        },
+        "after": {
+          "covered": 13894,
+          "missed": 4487,
+          "total": 18381
+        },
+        "coveredDelta": 5,
+        "beforePercent": 75.561721,
+        "afterPercent": 75.588923,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      },
+      "METHOD": {
+        "before": {
+          "covered": 8297,
+          "missed": 1756,
+          "total": 10053
+        },
+        "after": {
+          "covered": 8299,
+          "missed": 1754,
+          "total": 10053
+        },
+        "coveredDelta": 2,
+        "beforePercent": 82.532577,
+        "afterPercent": 82.552472,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      },
+      "CLASS": {
+        "before": {
+          "covered": 1163,
+          "missed": 13,
+          "total": 1176
+        },
+        "after": {
+          "covered": 1163,
+          "missed": 13,
+          "total": 1176
+        },
+        "coveredDelta": 0,
+        "beforePercent": 98.894558,
+        "afterPercent": 98.894558,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      }
+    },
+    "person1NetCoveredBranchDelta": 3,
+    "outsidePerson1NetCoveredBranchDelta": -1,
+    "classInventoryUnchanged": true,
+    "allChangedClasses": [
+      {
+        "class": "com/company/project/module/subscription/service/impl/SubscriptionSePayServiceImpl",
+        "module": "subscription",
+        "person1": false,
+        "beforeCovered": 55,
+        "afterCovered": 54,
+        "total": 72,
+        "coveredDelta": -1,
+        "remainingMissed": 18,
+        "beforeLineCovered": 108,
+        "afterLineCovered": 103
+      },
+      {
+        "class": "com/company/project/module/website/entity/WebsiteMediaUpload$WebsiteMediaUploadBuilder",
+        "module": "website",
+        "person1": true,
+        "beforeCovered": 1,
+        "afterCovered": 2,
+        "total": 2,
+        "coveredDelta": 1,
+        "remainingMissed": 0,
+        "beforeLineCovered": 1,
+        "afterLineCovered": 1
+      },
+      {
+        "class": "com/company/project/module/website/support/PostMediaSupport",
+        "module": "website",
+        "person1": true,
+        "beforeCovered": 102,
+        "afterCovered": 104,
+        "total": 130,
+        "coveredDelta": 2,
+        "remainingMissed": 26,
+        "beforeLineCovered": 158,
+        "afterLineCovered": 158
+      }
+    ],
+    "note": "Separate nullable metadata production fix and its regressions; LINE/BRANCH denominators are unchanged. Other counter denominators are reported without pretending production bytes are identical."
+  },
+  "person1NullableRegressionCoveredBranchDelta": 3,
+  "outsidePerson1NullableRegressionCoveredBranchDelta": -1,
+  "person1CumulativeNetCoveredBranchDelta": 129,
+  "outsidePerson1CumulativeNetCoveredBranchDelta": -1,
+  "cumulativeProgress": {
+    "baseline": "p1-version-full-h2-01",
+    "current": "p1-batch04-full-h2-03",
+    "metrics": {
+      "LINE": {
+        "before": {
+          "covered": 26180,
+          "missed": 2105,
+          "total": 28285
+        },
+        "after": {
+          "covered": 26226,
+          "missed": 2059,
+          "total": 28285
+        },
+        "coveredDelta": 46,
+        "beforePercent": 92.557893,
+        "afterPercent": 92.720523,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      },
+      "BRANCH": {
+        "before": {
+          "covered": 13360,
+          "missed": 3126,
+          "total": 16486
+        },
+        "after": {
+          "covered": 13488,
+          "missed": 2998,
+          "total": 16486
+        },
+        "coveredDelta": 128,
+        "beforePercent": 81.038457,
+        "afterPercent": 81.814873,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      },
+      "INSTRUCTION": {
+        "before": {
+          "covered": 157482,
+          "missed": 19087,
+          "total": 176569
+        },
+        "after": {
+          "covered": 157824,
+          "missed": 18744,
+          "total": 176568
+        },
+        "coveredDelta": 342,
+        "beforePercent": 89.190062,
+        "afterPercent": 89.38426,
+        "denominatorUnchanged": false,
+        "denominatorDelta": -1
+      },
+      "COMPLEXITY": {
+        "before": {
+          "covered": 13889,
+          "missed": 4492,
+          "total": 18381
+        },
+        "after": {
+          "covered": 14032,
+          "missed": 4349,
+          "total": 18381
+        },
+        "coveredDelta": 143,
+        "beforePercent": 75.561721,
+        "afterPercent": 76.339699,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      },
+      "METHOD": {
+        "before": {
+          "covered": 8297,
+          "missed": 1756,
+          "total": 10053
+        },
+        "after": {
+          "covered": 8325,
+          "missed": 1728,
+          "total": 10053
+        },
+        "coveredDelta": 28,
+        "beforePercent": 82.532577,
+        "afterPercent": 82.811101,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      },
+      "CLASS": {
+        "before": {
+          "covered": 1163,
+          "missed": 13,
+          "total": 1176
+        },
+        "after": {
+          "covered": 1164,
+          "missed": 12,
+          "total": 1176
+        },
+        "coveredDelta": 1,
+        "beforePercent": 98.894558,
+        "afterPercent": 98.979592,
+        "denominatorUnchanged": true,
+        "denominatorDelta": 0
+      }
+    },
+    "person1NetCoveredBranchDelta": 129,
+    "outsidePerson1NetCoveredBranchDelta": -1,
+    "priorityClasses": [
+      {
+        "class": "com/company/project/module/familytree/service/impl/FamilyGraphServiceImpl",
+        "module": "familytree",
+        "person1": true,
+        "beforeCovered": 89,
+        "afterCovered": 115,
+        "total": 116,
+        "coveredDelta": 26,
+        "remainingMissed": 1,
+        "beforeLineCovered": 180,
+        "afterLineCovered": 185,
+        "nullableRegressionCoveredDelta": 0,
+        "batch04CoveredDelta": 26
+      },
+      {
+        "class": "com/company/project/module/familytree/service/impl/MemberPrivacyServiceImpl",
+        "module": "familytree",
+        "person1": true,
+        "beforeCovered": 78,
+        "afterCovered": 100,
+        "total": 104,
+        "coveredDelta": 22,
+        "remainingMissed": 4,
+        "beforeLineCovered": 227,
+        "afterLineCovered": 244,
+        "nullableRegressionCoveredDelta": 0,
+        "batch04CoveredDelta": 22
+      },
+      {
+        "class": "com/company/project/module/familytree/support/kinship/FamilyAffinityCalculator",
+        "module": "familytree",
+        "person1": true,
+        "beforeCovered": 112,
+        "afterCovered": 140,
+        "total": 140,
+        "coveredDelta": 28,
+        "remainingMissed": 0,
+        "beforeLineCovered": 163,
+        "afterLineCovered": 170,
+        "nullableRegressionCoveredDelta": 0,
+        "batch04CoveredDelta": 28
+      },
+      {
+        "class": "com/company/project/module/website/service/impl/GuestWebsiteResourcesService",
+        "module": "website",
+        "person1": true,
+        "beforeCovered": 37,
+        "afterCovered": 64,
+        "total": 64,
+        "coveredDelta": 27,
+        "remainingMissed": 0,
+        "beforeLineCovered": 81,
+        "afterLineCovered": 86,
+        "nullableRegressionCoveredDelta": 0,
+        "batch04CoveredDelta": 27
+      },
+      {
+        "class": "com/company/project/module/website/support/PostMediaSupport",
+        "module": "website",
+        "person1": true,
+        "beforeCovered": 102,
+        "afterCovered": 126,
+        "total": 130,
+        "coveredDelta": 24,
+        "remainingMissed": 4,
+        "beforeLineCovered": 158,
+        "afterLineCovered": 168,
+        "nullableRegressionCoveredDelta": 2,
+        "batch04CoveredDelta": 22
+      }
+    ],
+    "allChangedClasses": [
+      {
+        "class": "com/company/project/module/familytree/service/impl/FamilyGraphServiceImpl",
+        "module": "familytree",
+        "person1": true,
+        "beforeCovered": 89,
+        "afterCovered": 115,
+        "total": 116,
+        "coveredDelta": 26,
+        "remainingMissed": 1,
+        "beforeLineCovered": 180,
+        "afterLineCovered": 185,
+        "nullableRegressionCoveredDelta": 0,
+        "batch04CoveredDelta": 26
+      },
+      {
+        "class": "com/company/project/module/familytree/service/impl/MemberPrivacyServiceImpl",
+        "module": "familytree",
+        "person1": true,
+        "beforeCovered": 78,
+        "afterCovered": 100,
+        "total": 104,
+        "coveredDelta": 22,
+        "remainingMissed": 4,
+        "beforeLineCovered": 227,
+        "afterLineCovered": 244,
+        "nullableRegressionCoveredDelta": 0,
+        "batch04CoveredDelta": 22
+      },
+      {
+        "class": "com/company/project/module/familytree/support/kinship/FamilyAffinityCalculator",
+        "module": "familytree",
+        "person1": true,
+        "beforeCovered": 112,
+        "afterCovered": 140,
+        "total": 140,
+        "coveredDelta": 28,
+        "remainingMissed": 0,
+        "beforeLineCovered": 163,
+        "afterLineCovered": 170,
+        "nullableRegressionCoveredDelta": 0,
+        "batch04CoveredDelta": 28
+      },
+      {
+        "class": "com/company/project/module/familytree/support/kinship/KinshipAddressFormatter",
+        "module": "familytree",
+        "person1": true,
+        "beforeCovered": 31,
+        "afterCovered": 32,
+        "total": 38,
+        "coveredDelta": 1,
+        "remainingMissed": 6,
+        "beforeLineCovered": 43,
+        "afterLineCovered": 43,
+        "nullableRegressionCoveredDelta": 0,
+        "batch04CoveredDelta": 1
+      },
+      {
+        "class": "com/company/project/module/subscription/service/impl/SubscriptionSePayServiceImpl",
+        "module": "subscription",
+        "person1": false,
+        "beforeCovered": 55,
+        "afterCovered": 54,
+        "total": 72,
+        "coveredDelta": -1,
+        "remainingMissed": 18,
+        "beforeLineCovered": 108,
+        "afterLineCovered": 103,
+        "nullableRegressionCoveredDelta": -1,
+        "batch04CoveredDelta": 0
+      },
+      {
+        "class": "com/company/project/module/website/entity/WebsiteMediaUpload$WebsiteMediaUploadBuilder",
+        "module": "website",
+        "person1": true,
+        "beforeCovered": 1,
+        "afterCovered": 2,
+        "total": 2,
+        "coveredDelta": 1,
+        "remainingMissed": 0,
+        "beforeLineCovered": 1,
+        "afterLineCovered": 1,
+        "nullableRegressionCoveredDelta": 1,
+        "batch04CoveredDelta": 0
+      },
+      {
+        "class": "com/company/project/module/website/service/impl/GuestWebsiteResourcesService",
+        "module": "website",
+        "person1": true,
+        "beforeCovered": 37,
+        "afterCovered": 64,
+        "total": 64,
+        "coveredDelta": 27,
+        "remainingMissed": 0,
+        "beforeLineCovered": 81,
+        "afterLineCovered": 86,
+        "nullableRegressionCoveredDelta": 0,
+        "batch04CoveredDelta": 27
+      },
+      {
+        "class": "com/company/project/module/website/support/PostMediaSupport",
+        "module": "website",
+        "person1": true,
+        "beforeCovered": 102,
+        "afterCovered": 126,
+        "total": 130,
+        "coveredDelta": 24,
+        "remainingMissed": 4,
+        "beforeLineCovered": 158,
+        "afterLineCovered": 168,
+        "nullableRegressionCoveredDelta": 2,
+        "batch04CoveredDelta": 22
+      }
+    ]
+  },
+  "historicalCommonBaseline": {
+    "commit": "eaa797ae4dcbda78d98d812f3a8a968a7d839f3b",
+    "BRANCH": {
+      "covered": 13354,
+      "missed": 3126,
+      "total": 16480
+    },
+    "branchPercent": 81.031553,
+    "branchesNeededFor90": 1478
+  },
+  "nominalCumulativePerson1Goal": 739,
+  "progressPercent": 17.456022,
+  "remainingToNominalGoal": 610,
+  "sharedBaselineFixExcludedFromBatch04Credit": true,
+  "sharedBaselineFixExcludedFromCumulativeCredit": true,
+  "sharedRelationshipFixCoveredBranchDelta": 6,
+  "sharedRelationshipFixPerson1Credit": 0,
+  "allChangedClasses": [
+    {
+      "class": "com/company/project/module/familytree/service/impl/FamilyGraphServiceImpl",
+      "module": "familytree",
+      "person1": true,
+      "beforeCovered": 89,
+      "afterCovered": 115,
+      "total": 116,
+      "coveredDelta": 26,
+      "remainingMissed": 1,
+      "beforeLineCovered": 180,
+      "afterLineCovered": 185
+    },
+    {
+      "class": "com/company/project/module/familytree/service/impl/MemberPrivacyServiceImpl",
+      "module": "familytree",
+      "person1": true,
+      "beforeCovered": 78,
+      "afterCovered": 100,
+      "total": 104,
+      "coveredDelta": 22,
+      "remainingMissed": 4,
+      "beforeLineCovered": 227,
+      "afterLineCovered": 244
+    },
+    {
+      "class": "com/company/project/module/familytree/support/kinship/FamilyAffinityCalculator",
+      "module": "familytree",
+      "person1": true,
+      "beforeCovered": 112,
+      "afterCovered": 140,
+      "total": 140,
+      "coveredDelta": 28,
+      "remainingMissed": 0,
+      "beforeLineCovered": 163,
+      "afterLineCovered": 170
+    },
+    {
+      "class": "com/company/project/module/familytree/support/kinship/KinshipAddressFormatter",
+      "module": "familytree",
+      "person1": true,
+      "beforeCovered": 31,
+      "afterCovered": 32,
+      "total": 38,
+      "coveredDelta": 1,
+      "remainingMissed": 6,
+      "beforeLineCovered": 43,
+      "afterLineCovered": 43
+    },
+    {
+      "class": "com/company/project/module/website/service/impl/GuestWebsiteResourcesService",
+      "module": "website",
+      "person1": true,
+      "beforeCovered": 37,
+      "afterCovered": 64,
+      "total": 64,
+      "coveredDelta": 27,
+      "remainingMissed": 0,
+      "beforeLineCovered": 81,
+      "afterLineCovered": 86
+    },
+    {
+      "class": "com/company/project/module/website/support/PostMediaSupport",
+      "module": "website",
+      "person1": true,
+      "beforeCovered": 104,
+      "afterCovered": 126,
+      "total": 130,
+      "coveredDelta": 22,
+      "remainingMissed": 4,
+      "beforeLineCovered": 158,
+      "afterLineCovered": 168
+    }
+  ],
+  "ninetyPercentBranchGoal": 14838,
+  "branchesStillNeededForGlobal90": 1350,
+  "coverageGateExecuted": false,
+  "creditRule": "Cumulative Person 1 credit = in-scope nullable regression delta + in-scope Batch 04 delta. Shared relationship-fix and every out-of-scope delta are excluded."
+}

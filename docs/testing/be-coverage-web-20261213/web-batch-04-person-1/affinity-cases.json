@@ -1,0 +1,300 @@
+{
+  "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+  "testFile": "src/test/java/com/company/project/module/familytree/support/kinship/FamilyAffinityDecisionBoundaryTest.java",
+  "publicEntryPoint": "FamilyKinshipCalculator.calculate",
+  "newMethods": 12,
+  "newInvocations": 31,
+  "sharedFixtureChanges": [],
+  "productionChanges": [],
+  "methods": [
+    {
+      "method": "sameTemporalEpisodesRetainEachProofUntilTheExplanationBudgetIsReached",
+      "invocations": 2,
+      "expected_cases": 2,
+      "parameters": [
+        {
+          "maxPaths": 2
+        },
+        {
+          "maxPaths": 3
+        }
+      ],
+      "businessOracle": "Three recorded partnership episodes along the same family path produce one daughter-in-law relation. maxPaths=2 retains exactly two ordered episode proofs and reports truncation; maxPaths=3 retains all three and reports no truncation. Both directions preserve exact member IDs, relationship episode IDs, null common ancestor, definite temporal state, and con dâu/cha của chồng descriptions.",
+      "sourceDecisions": [
+        "appendExplanation below and at explanation budget"
+      ]
+    },
+    {
+      "method": "siblingInLawOverridesApplyOnlyToTheProvenGenderAndOrder",
+      "invocations": 3,
+      "expected_cases": 3,
+      "parameters": [
+        "older sister/husband; self male",
+        "younger sister/husband; self male",
+        "younger brother/wife; self female"
+      ],
+      "businessOracle": "Recorded sibling order and genders select exactly OLDER_SISTER_HUSBAND/WIFE_YOUNGER_BROTHER, YOUNGER_SISTER_HUSBAND/WIFE_OLDER_BROTHER, or YOUNGER_BROTHER_WIFE/HUSBAND_OLDER_SISTER. Custom address terms change calls only; structural kinship descriptions and exact proof IDs remain intact in both directions.",
+      "sourceDecisions": [
+        "siblingSpouse husband/wife custom terms",
+        "spouseSibling wife/husband prefix and elder/younger order"
+      ]
+    },
+    {
+      "method": "sameGenderOrUnknownSiblingGenderKeepsTheRecordedFamilyDescription",
+      "invocations": 4,
+      "expected_cases": 4,
+      "parameters": [
+        "MALE/MALE",
+        "FEMALE/FEMALE",
+        "UNKNOWN/FEMALE",
+        "OTHER/MALE"
+      ],
+      "businessOracle": "Same-gender partnerships and unspecified sibling gender retain the recorded spouse and seniority description, ignoring incompatible brother-wife/sister-husband custom addresses. Explicit UNKNOWN and OTHER gender become người lớn hơn (chưa rõ giới tính) and phối ngẫu (chưa rõ giới tính). Both directional proof chains remain exact and definite.",
+      "sourceDecisions": [
+        "siblingSpouse opposite gender prerequisite",
+        "spouseSibling known spouse gender prerequisite"
+      ]
+    },
+    {
+      "method": "unknownPartnerGenderDoesNotTurnSiblingIntoWifeOrHusband",
+      "invocations": 2,
+      "expected_cases": 2,
+      "parameters": [
+        "male sibling/UNKNOWN partner",
+        "female sibling/OTHER partner"
+      ],
+      "businessOracle": "Unknown or OTHER partner gender produces phối ngẫu (chưa rõ giới tính) of the recorded older brother/sister and ignores marriage-only address overrides. Reverse description still uses the known sibling gender, em của chồng or em của vợ, with the same exact evidence chain.",
+      "sourceDecisions": [
+        "siblingSpouse opposite gender prerequisite with unknown partner gender"
+      ]
+    },
+    {
+      "method": "anUnmarriedPartnershipDoesNotUseMarriageOnlySiblingOverrides",
+      "invocations": 1,
+      "expected_cases": 1,
+      "parameters": [
+        "PARTNER with recorded older brother and female partner"
+      ],
+      "businessOracle": "A PARTNER relationship yields bạn đời của anh / em của bạn đời even when OLDER_BROTHER_WIFE and HUSBAND_YOUNGER_SISTER overrides exist; it does not describe the couple as married. Both calls and descriptions preserve those terms and both proof directions remain exact.",
+      "sourceDecisions": [
+        "siblingSpouse SPOUSE requirement",
+        "spouseSibling SPOUSE requirement"
+      ]
+    },
+    {
+      "method": "unprovenOrConflictingSeniorityRetainsItsReasonAndDoesNotUseCustomTerms",
+      "invocations": 2,
+      "expected_cases": 2,
+      "parameters": [
+        "UNKNOWN with no birth/order facts",
+        "CONFLICT between birth dates and recorded sibling order"
+      ],
+      "businessOracle": "Without order evidence, descriptions say người cùng cha (chưa rõ thứ bậc); contradictory recorded order and non-overlapping birth dates say người cùng cha (thứ bậc mâu thuẫn). Neither chooses an older/younger marriage address even when all relevant overrides exist. Both direction labels, temporal state and exact member/edge provenance are asserted.",
+      "sourceDecisions": [
+        "sibling UNKNOWN/CONFLICT reason",
+        "siblingSpouse null peer term",
+        "spouseSibling null peer term"
+      ]
+    },
+    {
+      "method": "aGrandparentRoleIsNotInventedForLegacyMissingParentRoles",
+      "invocations": 4,
+      "expected_cases": 4,
+      "parameters": [
+        "UNSPECIFIED/FATHER",
+        "FATHER/UNSPECIFIED",
+        "null/FATHER",
+        "FATHER/null"
+      ],
+      "businessOracle": "A biological grandchild spouse remains cháu dâu, but an absent/UNSPECIFIED role at either generation retains cha/mẹ at that exact step rather than inventing ông/bà or paternal/maternal side. Both directions preserve explicit cha/mẹ của cha or cha của cha/mẹ descriptions and exact three-edge provenance.",
+      "sourceDecisions": [
+        "grandparent elder/younger UNSPECIFIED or null guards"
+      ]
+    },
+    {
+      "method": "knownMaternalGrandparentRolesUseTheCorrectSideWithoutChangingProof",
+      "invocations": 2,
+      "expected_cases": 2,
+      "parameters": [
+        "MOTHER/FATHER -> bà nội của chồng",
+        "MOTHER/MOTHER -> bà ngoại của chồng"
+      ],
+      "businessOracle": "Recorded parent roles identify the grandmother and the correct paternal or maternal side while the spouse remains cháu dâu. Both directional labels and all member/relationship IDs are exact; no gender is inferred from node names.",
+      "sourceDecisions": [
+        "grandparent mother role and paternal/maternal side"
+      ]
+    },
+    {
+      "method": "adoptiveOrLegalStepsRemainExplicitInsteadOfBecomingABiologicalGrandchild",
+      "invocations": 6,
+      "expected_cases": 6,
+      "parameters": [
+        "ADOPTIVE/BIOLOGICAL",
+        "LEGAL/BIOLOGICAL",
+        "BIOLOGICAL/ADOPTIVE",
+        "BIOLOGICAL/LEGAL",
+        "ADOPTIVE/LEGAL",
+        "LEGAL/ADOPTIVE"
+      ],
+      "businessOracle": "An adoptive or legal parentage at either generation prevents a biological-grandchild shorthand or GRANDDAUGHTER_IN_LAW override. Both directions retain every con nuôi/cha nuôi/mẹ nuôi or legal parentage qualifier at its recorded step, exact member/edge IDs and POSSIBLY_ACTIVE temporal qualification for undated nonbiological parent episodes.",
+      "sourceDecisions": [
+        "biological both parentage requirements in both directional shortcuts",
+        "generic affinity labels preserve parentage qualifiers"
+      ]
+    },
+    {
+      "method": "anUnmarriedGrandchildPathIgnoresMarriageSpecificGrandchildOverrides",
+      "invocations": 1,
+      "expected_cases": 1,
+      "parameters": [
+        "biological grandchild with PARTNER"
+      ],
+      "businessOracle": "A biological grandchild PARTNER is bạn đời của cháu / ông ngoại của bạn đời, ignoring both grandchild-in-law custom addresses. Calls, descriptions, definite temporal state and both exact proof directions are asserted.",
+      "sourceDecisions": [
+        "customGrandchild requires SPOUSE"
+      ]
+    },
+    {
+      "method": "aProvenGrandchildSpouseUsesOnlyTheAppropriateCustomTerm",
+      "invocations": 2,
+      "expected_cases": 2,
+      "parameters": [
+        "male grandchild/female spouse -> GRANDDAUGHTER_IN_LAW",
+        "female grandchild/male spouse -> GRANDSON_IN_LAW"
+      ],
+      "businessOracle": "The proven spouse gender chooses exactly the custom cháu dâu or cháu rể call. Structural description remains cháu dâu/cháu rể and the opposite direction remains ông ngoại của chồng/vợ. Both proof chains and temporal state are preserved.",
+      "sourceDecisions": [
+        "customGrandchild spouse-specific override and childInLaw gender selection"
+      ]
+    },
+    {
+      "method": "exactTraversalBudgetSeparatesFoundAffinityFromIncompleteSearch",
+      "invocations": 2,
+      "expected_cases": 2,
+      "parameters": [
+        {
+          "unrelatedChildren": 4997,
+          "limited": false,
+          "relations": 1
+        },
+        {
+          "unrelatedChildren": 4998,
+          "limited": true,
+          "relations": 0
+        }
+      ],
+      "businessOracle": "At the last available traversal state the calculator still finds the daughter-in-law, supplies its exact two-edge proof and reports a complete search. One additional unrelated child exhausts the 5000-state budget before the spouse path; the empty result is explicitly limited so callers cannot conclude that no relation exists.",
+      "sourceDecisions": [
+        "calculate MAX_STATES limit before enqueue"
+      ]
+    }
+  ],
+  "designProvenance": {
+    "sourceFile": "batch04-affinity-cases.json",
+    "sourceSha256": "749d609efd24042ec2eb524b136a359787f31b68a557be244ed79c71b7f100cb",
+    "note": "Original design notes and earlier execution states are historical; use currentExecutionValidation for the delivered result.",
+    "historicalExecutionStatus": {
+      "runStatus": "Not run by subagent; root owns focused and fresh full Maven verification."
+    }
+  },
+  "baselineCommit": "ac340c48bcd73b0775e1dad27a53ea9853653728",
+  "baselineSourceManifestSha256": "75a6ac7e9921c996c8137c0bc684fd4cb824ff0d870b13c5d78571eccad90e1f",
+  "branch": "codex/be-coverage-person-1",
+  "currentExecutionValidation": {
+    "status": "PASS",
+    "focusedRun": "p1-batch04-focused-04",
+    "fullRun": "p1-batch04-full-h2-03",
+    "domainInvocations": 31,
+    "focusedValidation": "focused-validated.json",
+    "fullValidation": "full-validated.json",
+    "focusedValidationSha256": "70e48d63c1da2e3ebca03a918da46528aa4b258c01950d172cad9675421062d7",
+    "fullValidationSha256": "6d04bc5c0ce448556588c0f13669369737499f958f72967b6e498568c32b25b2",
+    "allMappedMethodsMatchFocusedAndFull": true,
+    "methods": [
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "aGrandparentRoleIsNotInventedForLegacyMissingParentRoles",
+        "expectedInvocations": 4,
+        "focusedActualInvocations": 4,
+        "fullActualInvocations": 4
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "aProvenGrandchildSpouseUsesOnlyTheAppropriateCustomTerm",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "adoptiveOrLegalStepsRemainExplicitInsteadOfBecomingABiologicalGrandchild",
+        "expectedInvocations": 6,
+        "focusedActualInvocations": 6,
+        "fullActualInvocations": 6
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "anUnmarriedGrandchildPathIgnoresMarriageSpecificGrandchildOverrides",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "anUnmarriedPartnershipDoesNotUseMarriageOnlySiblingOverrides",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "exactTraversalBudgetSeparatesFoundAffinityFromIncompleteSearch",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "knownMaternalGrandparentRolesUseTheCorrectSideWithoutChangingProof",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "sameGenderOrUnknownSiblingGenderKeepsTheRecordedFamilyDescription",
+        "expectedInvocations": 4,
+        "focusedActualInvocations": 4,
+        "fullActualInvocations": 4
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "sameTemporalEpisodesRetainEachProofUntilTheExplanationBudgetIsReached",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "siblingInLawOverridesApplyOnlyToTheProvenGenderAndOrder",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "unknownPartnerGenderDoesNotTurnSiblingIntoWifeOrHusband",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "unprovenOrConflictingSeniorityRetainsItsReasonAndDoesNotUseCustomTerms",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      }
+    ]
+  }
+}

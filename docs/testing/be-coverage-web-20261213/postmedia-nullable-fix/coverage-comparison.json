@@ -1,0 +1,104 @@
+{
+  "baseline": "p1-version-full-h2-01",
+  "current": "p1-nullable-full-h2-01",
+  "metrics": {
+    "INSTRUCTION": {
+      "before": {
+        "covered": 157482,
+        "missed": 19087
+      },
+      "after": {
+        "covered": 157470,
+        "missed": 19098
+      },
+      "coveredDelta": -12,
+      "totalDelta": -1
+    },
+    "BRANCH": {
+      "before": {
+        "covered": 13360,
+        "missed": 3126
+      },
+      "after": {
+        "covered": 13362,
+        "missed": 3124
+      },
+      "coveredDelta": 2,
+      "totalDelta": 0
+    },
+    "LINE": {
+      "before": {
+        "covered": 26180,
+        "missed": 2105
+      },
+      "after": {
+        "covered": 26175,
+        "missed": 2110
+      },
+      "coveredDelta": -5,
+      "totalDelta": 0
+    },
+    "COMPLEXITY": {
+      "before": {
+        "covered": 13889,
+        "missed": 4492
+      },
+      "after": {
+        "covered": 13894,
+        "missed": 4487
+      },
+      "coveredDelta": 5,
+      "totalDelta": 0
+    },
+    "METHOD": {
+      "before": {
+        "covered": 8297,
+        "missed": 1756
+      },
+      "after": {
+        "covered": 8299,
+        "missed": 1754
+      },
+      "coveredDelta": 2,
+      "totalDelta": 0
+    },
+    "CLASS": {
+      "before": {
+        "covered": 1163,
+        "missed": 13
+      },
+      "after": {
+        "covered": 1163,
+        "missed": 13
+      },
+      "coveredDelta": 0,
+      "totalDelta": 0
+    }
+  },
+  "changedClassCounters": [
+    {
+      "class": "com/company/project/module/subscription/service/impl/SubscriptionSePayServiceImpl",
+      "coveredDelta": {
+        "LINE": -5,
+        "BRANCH": -1
+      }
+    },
+    {
+      "class": "com/company/project/module/website/entity/WebsiteMediaUpload$WebsiteMediaUploadBuilder",
+      "coveredDelta": {
+        "LINE": 0,
+        "BRANCH": 1
+      }
+    },
+    {
+      "class": "com/company/project/module/website/support/PostMediaSupport",
+      "coveredDelta": {
+        "LINE": 0,
+        "BRANCH": 2
+      }
+    }
+  ],
+  "LINEandBRANCHDenominatorsUnchanged": true,
+  "thresholdsAndExclusionsChanged": false,
+  "coverageGateExecuted": false
+}

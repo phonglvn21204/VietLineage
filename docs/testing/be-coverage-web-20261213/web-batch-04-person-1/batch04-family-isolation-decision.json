@@ -1,0 +1,19 @@
+{
+  "reason": "Repeated full-suite-only stall at new graph class; isolated focused and two-class 36-case diagnostic both pass. Exact internal cause is not confirmed because JVM attach is unavailable.",
+  "change": "Give only the new FamilyGraphSharingDecisionIntegrationTest its own H2 datasource, following existing repository precedent.",
+  "unchanged": [
+    "all business assertions",
+    "10000 added profiles / 10002-source-profile cap scenario",
+    "DDL mode",
+    "halt_on_error",
+    "PostgreSQL compatibility mode",
+    "transactions",
+    "production",
+    "shared fixtures"
+  ],
+  "validation": "Focused includes BranchGraphContinuationIntegrationTest as an existing regression control, then a new clean full H2 run.",
+  "nativePerformanceClaim": false,
+  "sharedFixtureChanged": false,
+  "applied": true,
+  "proofFile": "batch04-isolation-verified.json"
+}

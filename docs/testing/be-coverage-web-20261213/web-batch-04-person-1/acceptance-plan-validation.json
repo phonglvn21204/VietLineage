@@ -1,0 +1,14 @@
+{
+  "nativeDefinitionsUnchanged": true,
+  "nativeClasses": 43,
+  "minima": {
+    "h2-full": 5633,
+    "pg-main": 323,
+    "pg-finance": 69,
+    "pg-bank": 22,
+    "pg-clan": 18
+  },
+  "nativeStatus": "NOT_RUN",
+  "combinedFiveGroupGateStatus": "NOT_RUN",
+  "note": "H2 minimum retains the nine relationship-version regressions, four nullable-metadata regressions and all Batch 04 invocations. Keep native guards and the 90% LINE/BRANCH acceptance gate."
+}

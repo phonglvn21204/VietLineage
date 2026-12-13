@@ -1,0 +1,6 @@
+{
+  "beforeSha256": "898ea1b86cd43df8a37a10cb362b5de9e348aead425b396e42a27c55a3481736",
+  "afterSha256": "5a136ee2a80ac16871a7d04be03c0d8dc146531a9af2b33368746718dd4e8f05",
+  "historyPreserved": true,
+  "updatedTopLine": "> Cập nhật lần cuối: 2026-12-13 (BE Batch 04 Người 1 trên codex/be-coverage-person-1, từ baseline nullable fix ac340c48bcd73b0775e1dad27a53ea9853653728; thêm 8 file test, 70 phương thức / 188 ca nghiệp vụ cho graph/privacy/affinity/guest media.)"
+}

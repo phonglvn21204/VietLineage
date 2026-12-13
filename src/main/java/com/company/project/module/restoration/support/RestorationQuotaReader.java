@@ -25,7 +25,7 @@ public class RestorationQuotaReader {
             throw RestorationException.missing();
         }
         Long standalone = periodId == null
-                ? orders.sumStandaloneRestorationCredits(clanId, SubscriptionOrderState.PAID) : 0L;
+                ? orders.sumStandaloneRestorationCredits(clanId, SubscriptionOrderState.PAID) : Long.valueOf(0);
         long standaloneCredits = standalone == null ? 0 : standalone;
         long standaloneReserved = periodId == null
                 ? requests.countByClanIdAndSubscriptionPeriodIdIsNullAndQuotaState(clanId, RestorationQuotaState.RESERVED) : 0;

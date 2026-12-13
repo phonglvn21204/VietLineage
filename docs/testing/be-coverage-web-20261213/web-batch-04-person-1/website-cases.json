@@ -1,0 +1,507 @@
+{
+  "expectedMethods": 33,
+  "expectedInvocations": 95,
+  "sharedFixtureChanges": false,
+  "modifiedExistingTests": false,
+  "productionChanges": false,
+  "limitations": [
+    "No PostgreSQL run by this child. H2 does not prove PostgreSQL locks, migrations or concurrent production races.",
+    "StorageService is mocked throughout; signed URLs are synthetic, with no S3 object access/expiry verification.",
+    "Boundary query mocks prove caps/projection decisions, not actual SQL filtering/performance; HTTP/H2 tests cover actual guest filtering at modest data size.",
+    "Rollback injection deterministically removes an asset from the repository result after delete+flush; this is not a real concurrent asset-deletion race.",
+    "Guest rate-limiter budget rows are intentionally excluded from unchanged protected-state snapshots because read access consumes budget."
+  ],
+  "cases": [
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "invalidDownloadIdentityNeverReachesStorageOrRepositories",
+      "invocations": 3,
+      "businessOracle": "Null, zero and negative asset IDs yield RESOURCE_NOT_FOUND/404 before repository/storage access.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "downloadRejectsUnboundOrForeignLegacyFilesWithoutSigning",
+      "invocations": 6,
+      "businessOracle": "Missing asset, album, clan, foreign clan, null and blank URL all deny 404 and never sign.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "verifiedWebsiteUploadUsesItsSealedObjectAndRequestedDisposition",
+      "invocations": 2,
+      "businessOracle": "Verified website upload resolves exact sealed key/content type; inline true/false are passed through and exact signed response returned.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "clanAlbumDownloadBindsTheOriginalUploaderIncludingLegacyNull",
+      "invocations": 2,
+      "businessOracle": "Legacy album target signs exact source URL with original uploader or null uploader and returns exact signed result.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "absentAlbumSignatureNeverFallsBackToTheStoredPublicLookingUrl",
+      "invocations": 1,
+      "businessOracle": "Null signing result is 404; never returns stored raw URL.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "missingDownloadTargetCannotProduceAnUnsignedFallback",
+      "invocations": 1,
+      "businessOracle": "Null target is 404 without touching storage.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding",
+      "invocations": 10,
+      "businessOracle": "Missing asset, null/zero/oversize length, unsupported MIME, and five ownership/URL faults reject attachment with WEBSITE_INVALID_REQUEST/400 without link writes.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "blockCannotMisrepresentAnotherMediaKind",
+      "invocations": 2,
+      "businessOracle": "VIDEO cannot expose IMAGE and FILE cannot expose VIDEO; invalid request/400 and no persisted links/signing.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "malformedStoredBlocksFailAsStateConflictWithoutSigning",
+      "invocations": 3,
+      "businessOracle": "Corrupt/non-array/unknown-type stored blocks yield WEBSITE_STATE_CONFLICT/409 with no storage access.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "legacyTextContentPreservesItsContentAndHasNoInventedMedia",
+      "invocations": 3,
+      "businessOracle": "Null/empty/whitespace legacy blocks preserve text for management and reader; null blocks/cover and zero media lookup.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "hydrationKeepsBlockOrderAndUsesVerifiedMetadataWithoutLeakingObjectKeys",
+      "invocations": 1,
+      "businessOracle": "Exact ordered TEXT/album IMAGE/verified PDF/missing attachment projection; verified metadata wins; absent metadata null; entire response excludes source/sealed markers.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "invalidAssetIdentityCannotBecomePostMembership",
+      "invocations": 3,
+      "businessOracle": "Null/zero/negative ID never becomes attachment membership and no database fallback is used.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "retainedPostLinkIsCheckedForTheExactPostAndAsset",
+      "invocations": 2,
+      "businessOracle": "Fallback membership true/false matches repository lookup of exact post+asset pair.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+      "method": "replacingAttachmentsDeduplicatesCoverAndBlocksWithoutDroppingDistinctFiles",
+      "invocations": 1,
+      "businessOracle": "Delete and flush precede recreation; cover/duplicate blocks produce exact unique ordered links with same post.",
+      "testBoundary": "Mockito support unit; repositories/storage mocked; real MapStruct mapper; no persisted rollback claim."
+    },
+    {
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "guestGraphReportsTruncationOnlyAfterTheNodeOrEdgeBudgetIsExceeded",
+      "invocations": 6,
+      "businessOracle": "Zero/exact/over node and edge limits produce exact capped IDs and edges, current tree/version, query caps and LIMIT_REACHED only beyond budget.",
+      "testBoundary": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim."
+    },
+    {
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "absentOrNonArrayLegacySelectionDoesNotImplicitlyShareAnyTree",
+      "invocations": 5,
+      "businessOracle": "Null or absent/null/object/empty guestTreeIds produces empty list with no tree lookup.",
+      "testBoundary": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim."
+    },
+    {
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "corruptStoredSelectionIsNotFoundInsteadOfOpeningTheClan",
+      "invocations": 2,
+      "businessOracle": "Corrupt stored selection denies 404 and performs no resource lookup.",
+      "testBoundary": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim."
+    },
+    {
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "legacyMixedSelectionAcceptsOnlyPositiveIntegerIdsAndStillChecksTheirClan",
+      "invocations": 1,
+      "businessOracle": "Only positive integral same-clan tree 31 is returned; foreign/missing excluded; decimal 1.5 never coerced to lookup 1.",
+      "testBoundary": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim."
+    },
+    {
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "retainedTreeSelectionCannotOpenDeletedOrForeignTree",
+      "invocations": 2,
+      "businessOracle": "Deleted/foreign selected tree denies graph 404 before member/edge/file queries.",
+      "testBoundary": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim."
+    },
+    {
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "outOfRangeAlbumPageCannotReachResourceOrFileLookup",
+      "invocations": 2,
+      "businessOracle": "Page -1 and 10001 deny 404 before authorization/resource/storage calls.",
+      "testBoundary": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim."
+    },
+    {
+      "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+      "method": "revokedWebsiteAccessStopsEveryGuestResourceBeforeAnyResourceLookup",
+      "invocations": 6,
+      "businessOracle": "Denied website authority terminates all six resource routes before repositories/entity manager/storage.",
+      "testBoundary": "Mockito guest-resource unit; EntityManager/query/repositories/storage mocked; real graph mapper; no SQL/performance claim."
+    },
+    {
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "everyPrivacyOrLifecycleFlagHidesProfileAndIncidentEdgesFromGuest",
+      "invocations": 4,
+      "businessOracle": "Archived/pending/erased/merged member and incident accepted edge disappear; visible survivor remains; member detail 404 and scoped persisted state unchanged.",
+      "testBoundary": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked."
+    },
+    {
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "guestMemberShowsOnlySharedAliasesAndDoesNotExposeAccountOrPrivateSources",
+      "invocations": 1,
+      "businessOracle": "Guest receives exact reviewed public profile/shared alias; restricted alias, source notes and account fields absent; database unchanged.",
+      "testBoundary": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked."
+    },
+    {
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "completedPrivacyProcessingRemovesPreviouslyVisibleGuestProfileAndAliases",
+      "invocations": 1,
+      "businessOracle": "Positive guest alias read -> actual privacy process COMPLETED/direct identifiers removed/names deleted -> guest 404 and empty graph; subsequent reads cannot mutate post-erasure state.",
+      "testBoundary": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked."
+    },
+    {
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "memberDetailCannotEscapeTheExplicitlySelectedTree",
+      "invocations": 2,
+      "businessOracle": "Missing or other-tree member detail denies 404; selected-clan data and version/history rows unchanged.",
+      "testBoundary": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked."
+    },
+    {
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "retainedSelectionCannotGrantDeletedOrForeignResources",
+      "invocations": 4,
+      "businessOracle": "Legacy selection of deleted/foreign tree or album returns empty list and detail404; no storage access; scoped DB unchanged.",
+      "testBoundary": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked."
+    },
+    {
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "albumImageUsesUploaderBoundSigningAndNeverReturnsAnUnsignedFileUrl",
+      "invocations": 4,
+      "businessOracle": "Uploader present/null crossed with signed/null result preserves exact image/caption/page; signed URL or null only, no raw URL or uploader leakage; DB unchanged.",
+      "testBoundary": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked."
+    },
+    {
+      "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+      "method": "albumPagingCountsOnlyImagesAndDoesNotSignVideoOrDocumentAssets",
+      "invocations": 1,
+      "businessOracle": "25 images page24+1, page10000 empty, total25/pages2; video/document never counted or signed, exact image ID union and 25 calls; DB unchanged.",
+      "testBoundary": "MockMvc + committed H2 transactions (no outer test transaction), actual repositories/services/privacy flow; storage and external providers mocked."
+    },
+    {
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "guestAttachmentMembershipIsSpecificToTheRequestedPostEvenWithinOneAlbum",
+      "invocations": 1,
+      "businessOracle": "Both posts download own assets successfully; cross-post downloads404 despite common album, no additional signing, exact persisted post/link/asset/upload/grant/audit rows unchanged.",
+      "testBoundary": "MockMvc + committed H2; real database except one-shot missing asset fault in rollback case; storage mocked."
+    },
+    {
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "previouslySharedAttachmentCannotFallBackToAnUnboundOrUnsignedStorageUrl",
+      "invocations": 5,
+      "businessOracle": "Positive download then album removed/foreign/null URL/blank URL/no signature denies404; retained post link unchanged; no raw URL; no signing for invalid binding and exact whole scoped state preserved.",
+      "testBoundary": "MockMvc + committed H2; real database except one-shot missing asset fault in rollback case; storage mocked."
+    },
+    {
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "revocationStopsSubsequentGuestFileSigningWhileKeepingPostAndGrantHistory",
+      "invocations": 3,
+      "businessOracle": "Successful protected attachment download precedes code revoke/post hide/or valid unpublish -> PATCH PRIVATE -> republish transition. Private transition asserts PRIVATE and isPublished true. Subsequent download404 with no new signer call; historical grant and post links retained and post-revocation rows unchanged.",
+      "testBoundary": "MockMvc + committed H2; real database except one-shot missing asset fault in rollback case; storage mocked."
+    },
+    {
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "rejectedAttachmentReplacementKeepsOriginalPostLinksAssetsVersionAndAudit",
+      "invocations": 4,
+      "businessOracle": "Foreign clan/null size/HTML MIME/blank URL replacement rejects400; all original and candidate media rows, post content/version/link IDs and audit rows exactly unchanged.",
+      "testBoundary": "MockMvc + committed H2; real database except one-shot missing asset fault in rollback case; storage mocked."
+    },
+    {
+      "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+      "method": "missingAssetAfterLinkDeleteAndFlushRollsBackPostAndLinksBeforeSuccessfulRetry",
+      "invocations": 1,
+      "businessOracle": "Inside injected lookup assert flushed new title/body/version+1/null cover and zero old links; missing asset400 rolls all scoped rows back; retry same version succeeds with only new link, version+1 and exactly one update audit.",
+      "testBoundary": "MockMvc + committed H2; one-shot missing asset result after verified delete+flush; subsequent lookups delegate to the Spring Data spy default answer, not a synthetic success response; storage mocked."
+    }
+  ],
+  "designProvenance": {
+    "sourceFile": "batch04-website-cases.json",
+    "sourceSha256": "99412929e45f8d81de89672af8789465dcad124d19f733eec6cd587ae2727013",
+    "note": "Original design notes and earlier execution states are historical; use currentExecutionValidation for the delivered result.",
+    "originalBaselineCommit": "98d8e515daa25de5905e39b04e129e87ed6459d0",
+    "historicalExecutionStatus": {
+      "executionStatus": "Root focused02 ran source before fixture corrections: website/media 95 cases, 2 integration fixture failures and 1 independent PostMedia hydration production NPE. Two fixture corrections applied; rerun pending. No PASS claim for changed source."
+    },
+    "fixtureCorrectionsBeforePassingRun": [
+      "Published website visibility edits require unpublish before PATCH; private website is republished before asserting denial.",
+      "Spring Data interface spy must use its configured default answer; callRealMethod throws MockitoException on retry. Existing rollback and protected-state oracles retained."
+    ]
+  },
+  "baselineCommit": "ac340c48bcd73b0775e1dad27a53ea9853653728",
+  "baselineSourceManifestSha256": "75a6ac7e9921c996c8137c0bc684fd4cb824ff0d870b13c5d78571eccad90e1f",
+  "branch": "codex/be-coverage-person-1",
+  "currentExecutionValidation": {
+    "status": "PASS",
+    "focusedRun": "p1-batch04-focused-04",
+    "fullRun": "p1-batch04-full-h2-03",
+    "domainInvocations": 95,
+    "focusedValidation": "focused-validated.json",
+    "fullValidation": "full-validated.json",
+    "focusedValidationSha256": "70e48d63c1da2e3ebca03a918da46528aa4b258c01950d172cad9675421062d7",
+    "fullValidationSha256": "6d04bc5c0ce448556588c0f13669369737499f958f72967b6e498568c32b25b2",
+    "allMappedMethodsMatchFocusedAndFull": true,
+    "methods": [
+      {
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "albumImageUsesUploaderBoundSigningAndNeverReturnsAnUnsignedFileUrl",
+        "expectedInvocations": 4,
+        "focusedActualInvocations": 4,
+        "fullActualInvocations": 4
+      },
+      {
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "albumPagingCountsOnlyImagesAndDoesNotSignVideoOrDocumentAssets",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "completedPrivacyProcessingRemovesPreviouslyVisibleGuestProfileAndAliases",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "everyPrivacyOrLifecycleFlagHidesProfileAndIncidentEdgesFromGuest",
+        "expectedInvocations": 4,
+        "focusedActualInvocations": 4,
+        "fullActualInvocations": 4
+      },
+      {
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "guestMemberShowsOnlySharedAliasesAndDoesNotExposeAccountOrPrivateSources",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "memberDetailCannotEscapeTheExplicitlySelectedTree",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "retainedSelectionCannotGrantDeletedOrForeignResources",
+        "expectedInvocations": 4,
+        "focusedActualInvocations": 4,
+        "fullActualInvocations": 4
+      },
+      {
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "guestAttachmentMembershipIsSpecificToTheRequestedPostEvenWithinOneAlbum",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "missingAssetAfterLinkDeleteAndFlushRollsBackPostAndLinksBeforeSuccessfulRetry",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "previouslySharedAttachmentCannotFallBackToAnUnboundOrUnsignedStorageUrl",
+        "expectedInvocations": 5,
+        "focusedActualInvocations": 5,
+        "fullActualInvocations": 5
+      },
+      {
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "rejectedAttachmentReplacementKeepsOriginalPostLinksAssetsVersionAndAudit",
+        "expectedInvocations": 4,
+        "focusedActualInvocations": 4,
+        "fullActualInvocations": 4
+      },
+      {
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "revocationStopsSubsequentGuestFileSigningWhileKeepingPostAndGrantHistory",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "absentOrNonArrayLegacySelectionDoesNotImplicitlyShareAnyTree",
+        "expectedInvocations": 5,
+        "focusedActualInvocations": 5,
+        "fullActualInvocations": 5
+      },
+      {
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "corruptStoredSelectionIsNotFoundInsteadOfOpeningTheClan",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "guestGraphReportsTruncationOnlyAfterTheNodeOrEdgeBudgetIsExceeded",
+        "expectedInvocations": 6,
+        "focusedActualInvocations": 6,
+        "fullActualInvocations": 6
+      },
+      {
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "legacyMixedSelectionAcceptsOnlyPositiveIntegerIdsAndStillChecksTheirClan",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "outOfRangeAlbumPageCannotReachResourceOrFileLookup",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "retainedTreeSelectionCannotOpenDeletedOrForeignTree",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "revokedWebsiteAccessStopsEveryGuestResourceBeforeAnyResourceLookup",
+        "expectedInvocations": 6,
+        "focusedActualInvocations": 6,
+        "fullActualInvocations": 6
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "absentAlbumSignatureNeverFallsBackToTheStoredPublicLookingUrl",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding",
+        "expectedInvocations": 10,
+        "focusedActualInvocations": 10,
+        "fullActualInvocations": 10
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "blockCannotMisrepresentAnotherMediaKind",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "clanAlbumDownloadBindsTheOriginalUploaderIncludingLegacyNull",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "downloadRejectsUnboundOrForeignLegacyFilesWithoutSigning",
+        "expectedInvocations": 6,
+        "focusedActualInvocations": 6,
+        "fullActualInvocations": 6
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "hydrationKeepsBlockOrderAndUsesVerifiedMetadataWithoutLeakingObjectKeys",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "invalidAssetIdentityCannotBecomePostMembership",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "invalidDownloadIdentityNeverReachesStorageOrRepositories",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "legacyTextContentPreservesItsContentAndHasNoInventedMedia",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "malformedStoredBlocksFailAsStateConflictWithoutSigning",
+        "expectedInvocations": 3,
+        "focusedActualInvocations": 3,
+        "fullActualInvocations": 3
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "missingDownloadTargetCannotProduceAnUnsignedFallback",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "replacingAttachmentsDeduplicatesCoverAndBlocksWithoutDroppingDistinctFiles",
+        "expectedInvocations": 1,
+        "focusedActualInvocations": 1,
+        "fullActualInvocations": 1
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "retainedPostLinkIsCheckedForTheExactPostAndAsset",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      },
+      {
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "verifiedWebsiteUploadUsesItsSealedObjectAndRequestedDisposition",
+        "expectedInvocations": 2,
+        "focusedActualInvocations": 2,
+        "fullActualInvocations": 2
+      }
+    ]
+  }
+}

@@ -1,3 +1,13 @@
+> Cập nhật lần cuối: 2026-12-14 (Merge origin/main 98c7a284 vào codex/be-coverage-person-1, xử lý xung đột quan hệ/media/test/memory và cập nhật test theo quyền đọc media, graph khử định danh.)
+> TRẠNG THÁI HIỆN TẠI / VERIFY: Fresh full H2 mvn clean install trên working tree đã ghép 6.311/6.311 PASS, 0 failure/error/skip. JaCoCo LINE 27.553/29.169 = 94,46%; BRANCH 15.080/17.275 = 87,29%. PostgreSQL/native và gate 90% chưa chạy. Draft PR #54 vào main.
+> QUYẾT ĐỊNH ĐÃ CHỐT / LỖI ĐÃ BIẾT: Giữ một revision khi tạo/sửa quan hệ, kể cả fixed clock, qua force increment fallback của nhánh coverage. Test media xét quyền đọc asset theo main; graph loại hồ sơ đã xóa định danh. Không bỏ regression null metadata hay rollback.
+> VIỆC TIẾP THEO: Xác minh PostgreSQL/native trên SHA merge, tiếp tục test nhánh để đạt BRANCH 90% trước khi merge PR vào main.
+
+> Cập nhật lần cuối: 2026-12-14 (Local review Batch 07 từ SHA 6772fbfe7e882418e2c58c56d763542408862f52; sửa 2 test bị lỗi biên dịch, sửa NPE null aggregate trong RestorationQuotaReader, thêm 4 test method kiểm tra equality của request familytree.)
+> TRẠNG THÁI HIỆN TẠI / VERIFY: Focused RequestValueEqualityTest 4/4 PASS. Fresh full H2 mvn clean install trên working tree local 5.972/5.972 PASS, 0 failure/error/skip. JaCoCo LINE 26.350/28.296 = 93,12%; BRANCH 14.055/16.488 = 85,24%, tăng 172 nhánh so với lượt Batch 07 trước 13.883/16.488. Bản local chưa commit/push. PostgreSQL và gate 90% chưa chạy.
+> LỖI ĐÃ BIẾT / QUYẾT ĐỊNH ĐÃ CHỐT: Batch 07 gốc không biên dịch do checked exception trong lambda ở WebsiteThemeInputDecisionBoundaryTest; NotificationInputDecisionBoundaryTest có lỗi tương tự. RestorationQuotaReader unbox kết quả null từ sumStandaloneRestorationCredits trong biểu thức điều kiện; local sửa nhánh mặc định thành Long.valueOf(0) và regression null aggregate PASS.
+> VIỆC TIẾP THEO: Nghiệm thu PostgreSQL và tiếp tục hướng tới BRANCH 90%.
+
 # BỘ NHỚ DỰ ÁN VIETLINEAGE
 
 > Cập nhật lần cuối: 2026-12-14 (Đồng bộ toàn bộ thay đổi local ở workspace G với `origin/main` ae2c478 trên nhánh mới `codex/local-complete-sync-20261214`.)

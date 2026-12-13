@@ -1,0 +1,29 @@
+{
+  "tests": 264,
+  "failures": 2,
+  "errors": 1,
+  "skipped": 0,
+  "passedCases": 261,
+  "sourceUnchanged": true,
+  "failuresClassified": [
+    {
+      "test": "WebsitePostMediaDecisionIntegrationTest.revocationStopsSubsequentGuestFileSigningWhileKeepingPostAndGrantHistory[website-private]",
+      "kind": "fixture contract",
+      "cause": "Changing visibility while published intentionally returns WEBSITE_STATE_CONFLICT.",
+      "correction": "Unpublish, patch visibility PRIVATE, publish again; assert PRIVATE and published before denied download."
+    },
+    {
+      "test": "WebsitePostMediaDecisionIntegrationTest.missingAssetAfterLinkDeleteAndFlushRollsBackPostAndLinksBeforeSuccessfulRetry",
+      "kind": "test spy delegation",
+      "cause": "Mockito callRealMethod on Spring Data interface raises MockitoException during retry. The first rejection and database rollback assertions already passed.",
+      "correction": "Delegate to the configured spy default answer, matching the existing repository pattern."
+    },
+    {
+      "test": "PostMediaDecisionBoundaryTest.hydrationKeepsBlockOrderAndUsesVerifiedMetadataWithoutLeakingObjectKeys",
+      "kind": "confirmed production defect",
+      "cause": "Primitive long from verified upload forces nullable legacy metadata to unbox in the outer conditional at PostMediaSupport.hydrateBlocks.",
+      "correction": "User explicitly authorized separate one-line Long.valueOf fix and separate regression commit. No failing business oracle removed."
+    }
+  ],
+  "reportedAsPass": false
+}

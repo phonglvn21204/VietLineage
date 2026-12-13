@@ -1,0 +1,29 @@
+{
+  "status": "INTERRUPTED_NOT_PASS",
+  "actualProcessExitCode": 130,
+  "completeReportsOnly": {
+    "tests": 3697,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "completeXmlReports": 213,
+  "lastRunningClass": "FamilyGraphSharingDecisionIntegrationTest",
+  "lastLogTimestampUtc": "2026-12-13T09:20:25.932112+00:00",
+  "focusedSameClass": {
+    "run": "p1-batch04-focused-03",
+    "tests": 25,
+    "failures": 0,
+    "errors": 0,
+    "durationSeconds": 4.346,
+    "capCaseSeconds": 2.328
+  },
+  "sourceUnchangedAtInterruption": true,
+  "coverageReported": false,
+  "reason": "No progress for several minutes at new graph integration class; interrupted for investigation. Partial 3697 is not a full PASS, and execution data is not merged.",
+  "observedFixtureInteraction": "The earlier BranchGraphContinuationIntegrationTest leaves 10100 profiles in shared H2 mem:vietlineage with ddl-auto=update. The new graph cap case adds another 10000. Focused starts from a much smaller shared database.",
+  "causalLimit": "No thread dump was captured. H2 optimizer/cardinality or GC pressure is a hypothesis, not a confirmed root cause. Exact stalled statement remains unverified.",
+  "isolationPatchApplied": false,
+  "decisionAtThatPoint": "No test/source change applied. Two-class 36-case diagnostic passed with original shared datasource, so simple accumulated-volume explanation is not established. Rerun unchanged fresh full with a JVM thread-dump monitor to capture any repeat stall.",
+  "subsequentAction": "The unchanged second full repeated the stall; after that, only the new graph class received an isolated H2 datasource. See full02 diagnosis and fixture-isolation proof."
+}

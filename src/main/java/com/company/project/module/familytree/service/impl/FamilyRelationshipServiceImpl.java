@@ -49,7 +49,9 @@ import java.util.HashSet;
 import java.util.HashMap;
 import java.util.Set;
 import java.time.Period;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -159,7 +161,20 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         }
         relationshipInvariants.validate(edge);
         FamilyRelationship saved = relationships.saveAndFlush(edge);
+        FamilyTree fromTree = edge.getFromMember().getFamilyTree();
+        FamilyTree toTree = edge.getToMember().getFamilyTree();
+        long fromVersion = fromTree.getVersion();
+        long toVersion = toTree.getVersion();
         touchTrees(edge);
+        relationships.flush();
+        // A creation must invalidate each endpoint tree even when its timestamp is unchanged.
+        // The existing clan write lock and transaction already protect these same trees.
+        if (fromTree.getVersion() == fromVersion) {
+            entityManager.lock(fromTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        }
+        if (!fromTree.getId().equals(toTree.getId()) && toTree.getVersion() == toVersion) {
+            entityManager.lock(toTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        }
         audit.record(edge.getFamilyTree(), "CREATE", "RELATIONSHIP", saved.getId(), null, saved.getVersion());
         recordHistoricalAttestation(saved);
         return response(saved);
@@ -226,12 +241,27 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
             authorization.requireWrite(candidate.getFamilyTree().getClan());
         }
         relationshipInvariants.validateUpdate(edge, candidate);
+        Map<Long, FamilyTree> affectedTrees = new LinkedHashMap<>();
+        affectedTrees.put(edge.getFromMember().getFamilyTree().getId(), edge.getFromMember().getFamilyTree());
+        affectedTrees.put(edge.getToMember().getFamilyTree().getId(), edge.getToMember().getFamilyTree());
+        affectedTrees.put(candidate.getFromMember().getFamilyTree().getId(), candidate.getFromMember().getFamilyTree());
+        affectedTrees.put(candidate.getToMember().getFamilyTree().getId(), candidate.getToMember().getFamilyTree());
+        Map<Long, Long> treeVersions = new LinkedHashMap<>();
+        affectedTrees.forEach((treeId, affectedTree) -> treeVersions.put(treeId, affectedTree.getVersion()));
         touchTrees(edge);
         mapper.copy(candidate, edge);
         touchTrees(edge);
         edge.setUpdatedAt(LocalDateTime.now());
         tree.setUpdatedAt(LocalDateTime.now());
         relationships.flush();
+        // An update must invalidate every endpoint tree even when its timestamp is unchanged.
+        // The existing tree/clan write lock and transaction already protect this write.
+        affectedTrees.forEach(
+                (treeId, affectedTree) -> {
+                    if (affectedTree.getVersion() == treeVersions.get(treeId)) {
+                        entityManager.lock(affectedTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+                    }
+                });
         audit.record(
                 tree,
                 "UPDATE",
@@ -594,10 +624,8 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         FamilyTree fromTree = edge.getFromMember().getFamilyTree();
         FamilyTree toTree = edge.getToMember().getFamilyTree();
         fromTree.setUpdatedAt(now);
-        entityManager.lock(fromTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
         if (!Objects.equals(fromTree.getId(), toTree.getId())) {
             toTree.setUpdatedAt(now);
-            entityManager.lock(toTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
         }
     }
 }

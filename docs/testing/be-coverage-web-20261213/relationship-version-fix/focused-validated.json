@@ -1,0 +1,7297 @@
+{
+  "schemaVersion": 1,
+  "kind": "independent-run-validation",
+  "run": "p1-version-focused-01",
+  "validatorSha256": "4bb169c91b6c891218b6cb5b2a7d47568bce043b451153c8fe8bf1c33f0773b9",
+  "valid": true,
+  "scope": "H2 measurement evidence; native execution and coverage gate are reported separately",
+  "checks": {
+    "sourceUnchanged": true,
+    "mavenSuccess": true,
+    "freshCleanInstall": true,
+    "surefireCounts": true,
+    "allTestsPass": true,
+    "expectedTestCount": true,
+    "noRetryOrFlaky": true,
+    "noBytecodeMismatchWarning": true,
+    "jacocoEvidenceValid": true,
+    "productionClassCount": true
+  },
+  "source": {
+    "beforeCount": 1735,
+    "afterCount": 1735,
+    "identicalCount": 1735,
+    "changed": [],
+    "added": [],
+    "removed": [],
+    "equal": true,
+    "beforeInventorySha256": "3a00648ef18de7d8acd118ae2f785cbae9e029196e78761c10e071f1b2c64c84",
+    "afterInventorySha256": "3a00648ef18de7d8acd118ae2f785cbae9e029196e78761c10e071f1b2c64c84",
+    "launcherRecordedUnchanged": true
+  },
+  "exitCode": 0,
+  "durationSeconds": 128.273,
+  "buildLog": {
+    "buildSuccessMarkers": 1,
+    "buildFailureMarkers": 0,
+    "jacocoBytecodeMismatchWarning": false,
+    "logSha256": "26b08f224e5a3482392bd6a0f4f3645b0b00bc70d8c33315b7c824a194419f75",
+    "cleanInstallRequested": true,
+    "freshBuildDirectory": true,
+    "coverageCheckSkipRequested": true,
+    "coverageGateStatus": "NOT_RUN",
+    "postgresConcurrencyExcluded": true
+  },
+  "artifactSha256": {
+    "command.json": "76fa11fb66f8b954e786bf14fd8c79b5f7c4a2b62adc3b5025a5aface1f34ebf",
+    "summary.json": "74bd4e3fff47354d8f060824a654ddb719a0a86b1ff6e90d755207c31da7ac14",
+    "source-files.json": "e9d728f59706eab4360ce2f0941414369b0bfd7815f518655b53640b563aee5c"
+  },
+  "tests": {
+    "tests": 98,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "reportCount": 6,
+    "uniqueInvocationCount": 98,
+    "duplicateInvocationCount": 0,
+    "duplicateSuiteCount": 0,
+    "contradictoryOutcomes": 0,
+    "suiteCounterMismatches": 0,
+    "retryOrFlakyElements": 0,
+    "reportInventorySha256": "85ae42cf32854af8d84d7b37c594c6826b223a7262fb64056c40eebabc9d2467",
+    "invocationInventorySha256": "eb8377439b7bbcc1151ddb2dadd5a575aa24488d9c26ce472c0315261f402e9d",
+    "perClass": [
+      {
+        "class": "com.company.project.module.familytree.controller.ClanRelationshipIntegrationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyMemberVersionIntegrationTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyRelationshipDecisionIntegrationTest",
+        "tests": 48,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyRelationshipIntegrationTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "class": "com.company.project.module.familytree.controller.RelationshipBusinessRulesIntegrationTest",
+        "tests": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "reports": [
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.ClanRelationshipIntegrationTest.xml",
+        "class": "com.company.project.module.familytree.controller.ClanRelationshipIntegrationTest",
+        "sha256": "3e8bfd340300a943d4de0e83616b0bc106c2c1224fba801262034806d71d85d1",
+        "suiteCounters": {
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testcaseCounters": {
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "countersMatch": true
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyMemberVersionIntegrationTest.xml",
+        "class": "com.company.project.module.familytree.controller.FamilyMemberVersionIntegrationTest",
+        "sha256": "57625d860aa373ea2a1d0bfee2eabf3ca1d092170e20ee224d65272a1583c7be",
+        "suiteCounters": {
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testcaseCounters": {
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "countersMatch": true
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyRelationshipDecisionIntegrationTest.xml",
+        "class": "com.company.project.module.familytree.controller.FamilyRelationshipDecisionIntegrationTest",
+        "sha256": "8cca47f3f558044ecfd2520136b0be898c8ce4fb9bbf57037f2308ffb8120cdc",
+        "suiteCounters": {
+          "tests": 48,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testcaseCounters": {
+          "tests": 48,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "countersMatch": true
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyRelationshipIntegrationTest.xml",
+        "class": "com.company.project.module.familytree.controller.FamilyRelationshipIntegrationTest",
+        "sha256": "3920a06ef215ddfdf8f02734c66943e8658c93159185ff74b7f614f49b38c1d0",
+        "suiteCounters": {
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testcaseCounters": {
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "countersMatch": true
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest.xml",
+        "class": "com.company.project.module.familytree.controller.FamilyRelationshipTreeVersionIntegrationTest",
+        "sha256": "04a95bdc75e0806fc82b41ee186fe7ebfc126c2f6331e46c4c4cdbb331bb1f24",
+        "suiteCounters": {
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testcaseCounters": {
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "countersMatch": true
+      },
+      {
+        "file": "TEST-com.company.project.module.familytree.controller.RelationshipBusinessRulesIntegrationTest.xml",
+        "class": "com.company.project.module.familytree.controller.RelationshipBusinessRulesIntegrationTest",
+        "sha256": "31f80b533d2b61ea6233ff469e566111f57a8a8ba7a98c42b9df3b5e8d20e2a7",
+        "suiteCounters": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "testcaseCounters": {
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "countersMatch": true
+      }
+    ],
+    "diagnosticFiles": [],
+    "unexpectedXmlFiles": [],
+    "internallyConsistent": true,
+    "summaryCountersMatch": true,
+    "summaryReportCountMatches": true,
+    "expectedTests": 98,
+    "expectedCountMatches": true
+  },
+  "coverage": {
+    "available": true,
+    "counters": {
+      "INSTRUCTION": {
+        "missed": 152510,
+        "covered": 24059
+      },
+      "BRANCH": {
+        "missed": 15300,
+        "covered": 1186
+      },
+      "LINE": {
+        "missed": 24417,
+        "covered": 3868
+      },
+      "COMPLEXITY": {
+        "missed": 16512,
+        "covered": 1869
+      },
+      "METHOD": {
+        "missed": 8500,
+        "covered": 1553
+      },
+      "CLASS": {
+        "missed": 603,
+        "covered": 573
+      }
+    },
+    "normalized": {
+      "INSTRUCTION": {
+        "missed": 152510,
+        "covered": 24059,
+        "total": 176569,
+        "percent6": "13.625835",
+        "percent2": "13.63",
+        "atLeast90Percent": false
+      },
+      "BRANCH": {
+        "missed": 15300,
+        "covered": 1186,
+        "total": 16486,
+        "percent6": "7.193983",
+        "percent2": "7.19",
+        "atLeast90Percent": false
+      },
+      "LINE": {
+        "missed": 24417,
+        "covered": 3868,
+        "total": 28285,
+        "percent6": "13.675093",
+        "percent2": "13.68",
+        "atLeast90Percent": false
+      },
+      "COMPLEXITY": {
+        "missed": 16512,
+        "covered": 1869,
+        "total": 18381,
+        "percent6": "10.168108",
+        "percent2": "10.17",
+        "atLeast90Percent": false
+      },
+      "METHOD": {
+        "missed": 8500,
+        "covered": 1553,
+        "total": 10053,
+        "percent6": "15.448125",
+        "percent2": "15.45",
+        "atLeast90Percent": false
+      },
+      "CLASS": {
+        "missed": 603,
+        "covered": 573,
+        "total": 1176,
+        "percent6": "48.724490",
+        "percent2": "48.72",
+        "atLeast90Percent": false
+      }
+    },
+    "packageCount": 225,
+    "classCount": 1410,
+    "sourceFileCount": 1120,
+    "sourceLineCount": 28285,
+    "sessionCount": 1,
+    "classInventorySha256": "355edd2ad229c84873928fb50dd5e830c594dd95fbe4f3b33db2d9a3e294f89b",
+    "packageCounters": [
+      {
+        "package": "com/company/project/module/event/dto/response",
+        "classCount": 12,
+        "sourceFileCount": 9,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 362,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 19,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 16,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 16,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 12,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/exception",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 34,
+            "covered": 7
+          },
+          "BRANCH": {
+            "missed": 4,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 8,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 3,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/enums",
+        "classCount": 9,
+        "sourceFileCount": 9,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 54,
+            "covered": 177
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 10,
+            "covered": 33
+          },
+          "COMPLEXITY": {
+            "missed": 2,
+            "covered": 7
+          },
+          "METHOD": {
+            "missed": 2,
+            "covered": 7
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 7
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/service",
+        "classCount": 11,
+        "sourceFileCount": 11,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 316,
+            "covered": 78
+          },
+          "BRANCH": {
+            "missed": 29,
+            "covered": 1
+          },
+          "LINE": {
+            "missed": 69,
+            "covered": 29
+          },
+          "COMPLEXITY": {
+            "missed": 31,
+            "covered": 8
+          },
+          "METHOD": {
+            "missed": 16,
+            "covered": 8
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 6
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/controller",
+        "classCount": 5,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 372,
+            "covered": 30
+          },
+          "BRANCH": {
+            "missed": 24,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 67,
+            "covered": 5
+          },
+          "COMPLEXITY": {
+            "missed": 37,
+            "covered": 5
+          },
+          "METHOD": {
+            "missed": 25,
+            "covered": 5
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/storage/dto/request",
+        "classCount": 2,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 96,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 8,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 18,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 18,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/model",
+        "classCount": 14,
+        "sourceFileCount": 13,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 961,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 162,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 143,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 122,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 38,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 13,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/dto/response",
+        "classCount": 6,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 692,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 45,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 117,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 117,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 6,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/controller",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 175,
+            "covered": 19
+          },
+          "BRANCH": {
+            "missed": 6,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 41,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 17,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 14,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/platformadmin/dto/response",
+        "classCount": 8,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 141,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 8,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 8,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 8,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 8,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/dto/request",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 93,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 6,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 16,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 7,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 4,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/support",
+        "classCount": 6,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1224,
+            "covered": 100
+          },
+          "BRANCH": {
+            "missed": 151,
+            "covered": 1
+          },
+          "LINE": {
+            "missed": 274,
+            "covered": 13
+          },
+          "COMPLEXITY": {
+            "missed": 116,
+            "covered": 9
+          },
+          "METHOD": {
+            "missed": 40,
+            "covered": 9
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 6
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/service",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/storage/enums",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 60,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 9,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 4,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 4,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/audit/repository",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/entity",
+        "classCount": 17,
+        "sourceFileCount": 12,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1287,
+            "covered": 398
+          },
+          "BRANCH": {
+            "missed": 12,
+            "covered": 8
+          },
+          "LINE": {
+            "missed": 134,
+            "covered": 21
+          },
+          "COMPLEXITY": {
+            "missed": 296,
+            "covered": 46
+          },
+          "METHOD": {
+            "missed": 286,
+            "covered": 46
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 15
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/exception",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 27,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 5,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 4,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 4,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/mapper",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 458,
+            "covered": 6
+          },
+          "BRANCH": {
+            "missed": 50,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 162,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 36,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 11,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/exception",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 192,
+            "covered": 35
+          },
+          "BRANCH": {
+            "missed": 24,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 48,
+            "covered": 8
+          },
+          "COMPLEXITY": {
+            "missed": 19,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 7,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/config",
+        "classCount": 7,
+        "sourceFileCount": 7,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 815,
+            "covered": 467
+          },
+          "BRANCH": {
+            "missed": 105,
+            "covered": 1
+          },
+          "LINE": {
+            "missed": 91,
+            "covered": 66
+          },
+          "COMPLEXITY": {
+            "missed": 65,
+            "covered": 19
+          },
+          "METHOD": {
+            "missed": 12,
+            "covered": 19
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/exception",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 56,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 13,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 9,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/dto/request",
+        "classCount": 6,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 108,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 6,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 6,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 6,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 6,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/support",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 77,
+            "covered": 18
+          },
+          "BRANCH": {
+            "missed": 14,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 25,
+            "covered": 7
+          },
+          "COMPLEXITY": {
+            "missed": 11,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 4,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/entity",
+        "classCount": 42,
+        "sourceFileCount": 21,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 5385,
+            "covered": 113
+          },
+          "BRANCH": {
+            "missed": 20,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 323,
+            "covered": 27
+          },
+          "COMPLEXITY": {
+            "missed": 847,
+            "covered": 31
+          },
+          "METHOD": {
+            "missed": 837,
+            "covered": 31
+          },
+          "CLASS": {
+            "missed": 21,
+            "covered": 21
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/entity",
+        "classCount": 10,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 821,
+            "covered": 35
+          },
+          "BRANCH": {
+            "missed": 20,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 54,
+            "covered": 8
+          },
+          "COMPLEXITY": {
+            "missed": 143,
+            "covered": 9
+          },
+          "METHOD": {
+            "missed": 133,
+            "covered": 9
+          },
+          "CLASS": {
+            "missed": 5,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/dto/response",
+        "classCount": 6,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 287,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 24,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 54,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 54,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 6,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/audit/service",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/profileshare/dto/request",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 18,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 1,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/dto/request",
+        "classCount": 12,
+        "sourceFileCount": 12,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 950,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 160,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 174,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 104,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 24,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 12,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/entity",
+        "classCount": 4,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 778,
+            "covered": 9
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 59,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 144,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 144,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/enums",
+        "classCount": 34,
+        "sourceFileCount": 34,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 174,
+            "covered": 1112
+          },
+          "BRANCH": {
+            "missed": 1,
+            "covered": 7
+          },
+          "LINE": {
+            "missed": 26,
+            "covered": 195
+          },
+          "COMPLEXITY": {
+            "missed": 7,
+            "covered": 33
+          },
+          "METHOD": {
+            "missed": 6,
+            "covered": 30
+          },
+          "CLASS": {
+            "missed": 6,
+            "covered": 28
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/mapper",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 292,
+            "covered": 6
+          },
+          "BRANCH": {
+            "missed": 40,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 92,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 29,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/storage/service/impl",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 518,
+            "covered": 52
+          },
+          "BRANCH": {
+            "missed": 79,
+            "covered": 5
+          },
+          "LINE": {
+            "missed": 92,
+            "covered": 15
+          },
+          "COMPLEXITY": {
+            "missed": 53,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 11,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/validator",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 508,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 108,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 95,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 69,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 12,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/repository",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/support",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 201,
+            "covered": 12
+          },
+          "BRANCH": {
+            "missed": 40,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 45,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 30,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 10,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/invitation/service/impl",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 521,
+            "covered": 27
+          },
+          "BRANCH": {
+            "missed": 48,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 99,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 44,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 20,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/validator",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 319,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 70,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 59,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 50,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 15,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/repository",
+        "classCount": 9,
+        "sourceFileCount": 9,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/invitation/repository",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/invitation/dto/request",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 31,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 6,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 9,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/service/impl",
+        "classCount": 10,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 4174,
+            "covered": 169
+          },
+          "BRANCH": {
+            "missed": 422,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 663,
+            "covered": 6
+          },
+          "COMPLEXITY": {
+            "missed": 324,
+            "covered": 6
+          },
+          "METHOD": {
+            "missed": 109,
+            "covered": 6
+          },
+          "CLASS": {
+            "missed": 4,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/support",
+        "classCount": 27,
+        "sourceFileCount": 20,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 3883,
+            "covered": 128
+          },
+          "BRANCH": {
+            "missed": 767,
+            "covered": 7
+          },
+          "LINE": {
+            "missed": 817,
+            "covered": 16
+          },
+          "COMPLEXITY": {
+            "missed": 521,
+            "covered": 13
+          },
+          "METHOD": {
+            "missed": 135,
+            "covered": 11
+          },
+          "CLASS": {
+            "missed": 17,
+            "covered": 8
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/mapper",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 68,
+            "covered": 3
+          },
+          "BRANCH": {
+            "missed": 4,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 18,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 4,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 2,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/profileshare/controller",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 117,
+            "covered": 26
+          },
+          "BRANCH": {
+            "missed": 2,
+            "covered": 2
+          },
+          "LINE": {
+            "missed": 19,
+            "covered": 5
+          },
+          "COMPLEXITY": {
+            "missed": 15,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 13,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/controller",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 152,
+            "covered": 20
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 22,
+            "covered": 4
+          },
+          "COMPLEXITY": {
+            "missed": 14,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 14,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/mapper",
+        "classCount": 5,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 668,
+            "covered": 12
+          },
+          "BRANCH": {
+            "missed": 76,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 161,
+            "covered": 4
+          },
+          "COMPLEXITY": {
+            "missed": 55,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 17,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 4
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/storage/config",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 19,
+            "covered": 110
+          },
+          "BRANCH": {
+            "missed": 13,
+            "covered": 13
+          },
+          "LINE": {
+            "missed": 2,
+            "covered": 33
+          },
+          "COMPLEXITY": {
+            "missed": 13,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/dto/request",
+        "classCount": 12,
+        "sourceFileCount": 11,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 299,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 37,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 52,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 52,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 12,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/dto/response",
+        "classCount": 4,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 214,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 14,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 32,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 32,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 4,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/service",
+        "classCount": 5,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/geocoding/config",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 12
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 5
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/model",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 9,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 1,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/repository",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/integration/sepay",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 628,
+            "covered": 75
+          },
+          "BRANCH": {
+            "missed": 102,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 105,
+            "covered": 5
+          },
+          "COMPLEXITY": {
+            "missed": 64,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 13,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/dto/response",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 81,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 3,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 3,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 3,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/exception",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 142,
+            "covered": 7
+          },
+          "BRANCH": {
+            "missed": 4,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 22,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 14,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 12,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/response",
+        "classCount": 6,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 207,
+            "covered": 233
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 25,
+            "covered": 47
+          },
+          "COMPLEXITY": {
+            "missed": 35,
+            "covered": 35
+          },
+          "METHOD": {
+            "missed": 35,
+            "covered": 35
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 4
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/invitation/service",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/service/impl",
+        "classCount": 7,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 4129,
+            "covered": 189
+          },
+          "BRANCH": {
+            "missed": 353,
+            "covered": 1
+          },
+          "LINE": {
+            "missed": 688,
+            "covered": 62
+          },
+          "COMPLEXITY": {
+            "missed": 273,
+            "covered": 13
+          },
+          "METHOD": {
+            "missed": 96,
+            "covered": 13
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/repository",
+        "classCount": 7,
+        "sourceFileCount": 7,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/support/calendar",
+        "classCount": 3,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 963,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 74,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 134,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 49,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 12,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/repository",
+        "classCount": 5,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/dto/request",
+        "classCount": 15,
+        "sourceFileCount": 15,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 178,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 2,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 48,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 51,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 50,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 13,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/support",
+        "classCount": 19,
+        "sourceFileCount": 15,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 2751,
+            "covered": 106
+          },
+          "BRANCH": {
+            "missed": 420,
+            "covered": 4
+          },
+          "LINE": {
+            "missed": 498,
+            "covered": 16
+          },
+          "COMPLEXITY": {
+            "missed": 298,
+            "covered": 12
+          },
+          "METHOD": {
+            "missed": 85,
+            "covered": 12
+          },
+          "CLASS": {
+            "missed": 9,
+            "covered": 7
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/controller",
+        "classCount": 8,
+        "sourceFileCount": 8,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 818,
+            "covered": 68
+          },
+          "BRANCH": {
+            "missed": 18,
+            "covered": 2
+          },
+          "LINE": {
+            "missed": 156,
+            "covered": 11
+          },
+          "COMPLEXITY": {
+            "missed": 60,
+            "covered": 10
+          },
+          "METHOD": {
+            "missed": 50,
+            "covered": 10
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 8
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/repository",
+        "classCount": 6,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 474,
+            "covered": 6
+          },
+          "BRANCH": {
+            "missed": 8,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 56,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 12,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 8,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/service/impl",
+        "classCount": 4,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1797,
+            "covered": 36
+          },
+          "BRANCH": {
+            "missed": 210,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 293,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 157,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 51,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/service",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/dto/response",
+        "classCount": 22,
+        "sourceFileCount": 16,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 478,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 29,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 26,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 26,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 21,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/entity",
+        "classCount": 6,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1419,
+            "covered": 75
+          },
+          "BRANCH": {
+            "missed": 24,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 70,
+            "covered": 6
+          },
+          "COMPLEXITY": {
+            "missed": 219,
+            "covered": 15
+          },
+          "METHOD": {
+            "missed": 207,
+            "covered": 15
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/model",
+        "classCount": 8,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 164,
+            "covered": 318
+          },
+          "BRANCH": {
+            "missed": 11,
+            "covered": 25
+          },
+          "LINE": {
+            "missed": 28,
+            "covered": 59
+          },
+          "COMPLEXITY": {
+            "missed": 18,
+            "covered": 19
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 10
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/validator",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 185,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 38,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 35,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 27,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 8,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/platformadmin/service",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/enums",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 33
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 6
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/mapper",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 73,
+            "covered": 3
+          },
+          "BRANCH": {
+            "missed": 8,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 27,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 6,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 2,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/audit/entity",
+        "classCount": 4,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 262,
+            "covered": 6
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 18,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 46,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 46,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/dto/request",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 178,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 26,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 32,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 33,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 20,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 4,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/geocoding/dto/response",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 51,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 2,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 2,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 2,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/dto/response",
+        "classCount": 2,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 335,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 34,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 49,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 49,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/dto/request",
+        "classCount": 11,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 174,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 10,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 10,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 10,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 10,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/support",
+        "classCount": 29,
+        "sourceFileCount": 21,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 3895,
+            "covered": 298
+          },
+          "BRANCH": {
+            "missed": 582,
+            "covered": 8
+          },
+          "LINE": {
+            "missed": 726,
+            "covered": 49
+          },
+          "COMPLEXITY": {
+            "missed": 418,
+            "covered": 31
+          },
+          "METHOD": {
+            "missed": 122,
+            "covered": 31
+          },
+          "CLASS": {
+            "missed": 12,
+            "covered": 12
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/validator",
+        "classCount": 13,
+        "sourceFileCount": 13,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 986,
+            "covered": 381
+          },
+          "BRANCH": {
+            "missed": 284,
+            "covered": 59
+          },
+          "LINE": {
+            "missed": 226,
+            "covered": 89
+          },
+          "COMPLEXITY": {
+            "missed": 193,
+            "covered": 34
+          },
+          "METHOD": {
+            "missed": 32,
+            "covered": 21
+          },
+          "CLASS": {
+            "missed": 6,
+            "covered": 7
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/support",
+        "classCount": 14,
+        "sourceFileCount": 9,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1604,
+            "covered": 39
+          },
+          "BRANCH": {
+            "missed": 392,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 311,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 242,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 44,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 9,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/mapper",
+        "classCount": 20,
+        "sourceFileCount": 20,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 931,
+            "covered": 683
+          },
+          "BRANCH": {
+            "missed": 132,
+            "covered": 22
+          },
+          "LINE": {
+            "missed": 331,
+            "covered": 191
+          },
+          "COMPLEXITY": {
+            "missed": 102,
+            "covered": 24
+          },
+          "METHOD": {
+            "missed": 25,
+            "covered": 24
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 11
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/service",
+        "classCount": 20,
+        "sourceFileCount": 20,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/service/impl",
+        "classCount": 5,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 3447,
+            "covered": 92
+          },
+          "BRANCH": {
+            "missed": 245,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 763,
+            "covered": 14
+          },
+          "COMPLEXITY": {
+            "missed": 193,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 64,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/mapper",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 315,
+            "covered": 18
+          },
+          "BRANCH": {
+            "missed": 24,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 87,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 24,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 12,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/invitation/entity",
+        "classCount": 2,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 202,
+            "covered": 8
+          },
+          "BRANCH": {
+            "missed": 2,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 11,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 33,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 32,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/entity",
+        "classCount": 8,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1406,
+            "covered": 19
+          },
+          "BRANCH": {
+            "missed": 4,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 94,
+            "covered": 5
+          },
+          "COMPLEXITY": {
+            "missed": 233,
+            "covered": 5
+          },
+          "METHOD": {
+            "missed": 231,
+            "covered": 5
+          },
+          "CLASS": {
+            "missed": 5,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/support",
+        "classCount": 25,
+        "sourceFileCount": 15,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 5349,
+            "covered": 518
+          },
+          "BRANCH": {
+            "missed": 674,
+            "covered": 21
+          },
+          "LINE": {
+            "missed": 946,
+            "covered": 91
+          },
+          "COMPLEXITY": {
+            "missed": 487,
+            "covered": 33
+          },
+          "METHOD": {
+            "missed": 142,
+            "covered": 27
+          },
+          "CLASS": {
+            "missed": 11,
+            "covered": 13
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/service/impl",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1228,
+            "covered": 85
+          },
+          "BRANCH": {
+            "missed": 140,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 203,
+            "covered": 5
+          },
+          "COMPLEXITY": {
+            "missed": 104,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 34,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/service",
+        "classCount": 6,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/exception",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 207,
+            "covered": 7
+          },
+          "BRANCH": {
+            "missed": 14,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 39,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 26,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 19,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/profileshare/validator",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 262,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 68,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 55,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 42,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 8,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/exception",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 200,
+            "covered": 7
+          },
+          "BRANCH": {
+            "missed": 4,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 35,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 25,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 23,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/security",
+        "classCount": 6,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 167,
+            "covered": 162
+          },
+          "BRANCH": {
+            "missed": 28,
+            "covered": 6
+          },
+          "LINE": {
+            "missed": 39,
+            "covered": 41
+          },
+          "COMPLEXITY": {
+            "missed": 24,
+            "covered": 11
+          },
+          "METHOD": {
+            "missed": 7,
+            "covered": 11
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/dto/request",
+        "classCount": 32,
+        "sourceFileCount": 23,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 2763,
+            "covered": 505
+          },
+          "BRANCH": {
+            "missed": 462,
+            "covered": 8
+          },
+          "LINE": {
+            "missed": 115,
+            "covered": 84
+          },
+          "COMPLEXITY": {
+            "missed": 439,
+            "covered": 104
+          },
+          "METHOD": {
+            "missed": 204,
+            "covered": 104
+          },
+          "CLASS": {
+            "missed": 25,
+            "covered": 6
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/service/impl",
+        "classCount": 7,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 4008,
+            "covered": 191
+          },
+          "BRANCH": {
+            "missed": 402,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 734,
+            "covered": 21
+          },
+          "COMPLEXITY": {
+            "missed": 313,
+            "covered": 8
+          },
+          "METHOD": {
+            "missed": 112,
+            "covered": 8
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 6
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/validator",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 191,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 48,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 47,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 33,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/service",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/exception",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 155,
+            "covered": 7
+          },
+          "BRANCH": {
+            "missed": 4,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 26,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 18,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 16,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/controller",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 133,
+            "covered": 12
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 19,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 13,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 13,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/service",
+        "classCount": 12,
+        "sourceFileCount": 12,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/controller",
+        "classCount": 7,
+        "sourceFileCount": 7,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 375,
+            "covered": 54
+          },
+          "BRANCH": {
+            "missed": 3,
+            "covered": 1
+          },
+          "LINE": {
+            "missed": 55,
+            "covered": 9
+          },
+          "COMPLEXITY": {
+            "missed": 41,
+            "covered": 9
+          },
+          "METHOD": {
+            "missed": 39,
+            "covered": 9
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 7
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/repository",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/exception",
+        "classCount": 5,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 78,
+            "covered": 7
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 17,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 8,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 8,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 4,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/repository",
+        "classCount": 12,
+        "sourceFileCount": 12,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/audit/model",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 25,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 2,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 3,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 2,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/platformadmin/repository",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/service/mail",
+        "classCount": 4,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 90,
+            "covered": 29
+          },
+          "BRANCH": {
+            "missed": 8,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 18,
+            "covered": 8
+          },
+          "COMPLEXITY": {
+            "missed": 8,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 4,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/storage/controller",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 26,
+            "covered": 10
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 3,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/mapper",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 318,
+            "covered": 6
+          },
+          "BRANCH": {
+            "missed": 20,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 100,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 18,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 8,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/dto/response",
+        "classCount": 19,
+        "sourceFileCount": 12,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 955,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 56,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 122,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 122,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 19,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/service",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/storage/support",
+        "classCount": 7,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1601,
+            "covered": 62
+          },
+          "BRANCH": {
+            "missed": 299,
+            "covered": 3
+          },
+          "LINE": {
+            "missed": 293,
+            "covered": 22
+          },
+          "COMPLEXITY": {
+            "missed": 201,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 45,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 4
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/controller",
+        "classCount": 23,
+        "sourceFileCount": 23,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1015,
+            "covered": 386
+          },
+          "BRANCH": {
+            "missed": 27,
+            "covered": 1
+          },
+          "LINE": {
+            "missed": 151,
+            "covered": 47
+          },
+          "COMPLEXITY": {
+            "missed": 93,
+            "covered": 39
+          },
+          "METHOD": {
+            "missed": 78,
+            "covered": 39
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 23
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/repository",
+        "classCount": 9,
+        "sourceFileCount": 9,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 334,
+            "covered": 6
+          },
+          "BRANCH": {
+            "missed": 16,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 43,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 17,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/validator",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 57,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 12,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 10,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 8,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 2,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/service/impl",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 627,
+            "covered": 31
+          },
+          "BRANCH": {
+            "missed": 62,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 116,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 53,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 22,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/platformadmin/entity",
+        "classCount": 2,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 306,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 19,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 51,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 51,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/invitation/controller",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 78,
+            "covered": 6
+          },
+          "BRANCH": {
+            "missed": 6,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 11,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 11,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 8,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/controller",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 393,
+            "covered": 26
+          },
+          "BRANCH": {
+            "missed": 1,
+            "covered": 1
+          },
+          "LINE": {
+            "missed": 64,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 26,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 25,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/storage/service",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/enums",
+        "classCount": 9,
+        "sourceFileCount": 9,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 165,
+            "covered": 228
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 19,
+            "covered": 30
+          },
+          "COMPLEXITY": {
+            "missed": 3,
+            "covered": 6
+          },
+          "METHOD": {
+            "missed": 3,
+            "covered": 6
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 6
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/service/impl",
+        "classCount": 7,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 3157,
+            "covered": 112
+          },
+          "BRANCH": {
+            "missed": 318,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 589,
+            "covered": 17
+          },
+          "COMPLEXITY": {
+            "missed": 244,
+            "covered": 5
+          },
+          "METHOD": {
+            "missed": 85,
+            "covered": 5
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/service/impl",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 645,
+            "covered": 21
+          },
+          "BRANCH": {
+            "missed": 86,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 139,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 63,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 20,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/geocoding/controller",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 205,
+            "covered": 9
+          },
+          "BRANCH": {
+            "missed": 32,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 36,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 23,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 7,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/controller",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 92,
+            "covered": 12
+          },
+          "BRANCH": {
+            "missed": 2,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 18,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 8,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 7,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/model",
+        "classCount": 6,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 177,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 2,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 12,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 9,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 8,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 6,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/entity",
+        "classCount": 17,
+        "sourceFileCount": 10,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1799,
+            "covered": 65
+          },
+          "BRANCH": {
+            "missed": 12,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 117,
+            "covered": 13
+          },
+          "COMPLEXITY": {
+            "missed": 311,
+            "covered": 15
+          },
+          "METHOD": {
+            "missed": 305,
+            "covered": 15
+          },
+          "CLASS": {
+            "missed": 8,
+            "covered": 9
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/dto/request",
+        "classCount": 13,
+        "sourceFileCount": 12,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1428,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 233,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 268,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 171,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 45,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 12,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/service",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/exception",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 180,
+            "covered": 7
+          },
+          "BRANCH": {
+            "missed": 10,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 33,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 22,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 17,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/profileshare/entity",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 77,
+            "covered": 3
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 12,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 22,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 22,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/repository",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/storage/dto/response",
+        "classCount": 3,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 150,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 11,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 25,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 25,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/profileshare/dto/response",
+        "classCount": 3,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 57,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 3,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 3,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 3,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/service/impl",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 939,
+            "covered": 56
+          },
+          "BRANCH": {
+            "missed": 60,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 184,
+            "covered": 4
+          },
+          "COMPLEXITY": {
+            "missed": 67,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 37,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/mapper",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 78,
+            "covered": 3
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 9,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 4,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 4,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/service",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/profileshare/repository",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/enums",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 87
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 12
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/geocoding/service/impl",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 518,
+            "covered": 12
+          },
+          "BRANCH": {
+            "missed": 66,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 110,
+            "covered": 5
+          },
+          "COMPLEXITY": {
+            "missed": 48,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 15,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/mapper",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 116,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 17,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 5,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 5,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/entity",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 7,
+            "covered": 10
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 1,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 2,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 2,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/validator",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1030,
+            "covered": 12
+          },
+          "BRANCH": {
+            "missed": 156,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 219,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 102,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 24,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/audit/validator",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 204,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 74,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 38,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 46,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/audit/service/impl",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 156,
+            "covered": 21
+          },
+          "BRANCH": {
+            "missed": 14,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 27,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 10,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 3,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/exception",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 62,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 10,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 9,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/profileshare/service",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/dto/response",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 54,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 3,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 3,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 3,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/controller",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 157,
+            "covered": 17
+          },
+          "BRANCH": {
+            "missed": 3,
+            "covered": 1
+          },
+          "LINE": {
+            "missed": 27,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 11,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/entity",
+        "classCount": 4,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 442,
+            "covered": 34
+          },
+          "BRANCH": {
+            "missed": 8,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 23,
+            "covered": 4
+          },
+          "COMPLEXITY": {
+            "missed": 71,
+            "covered": 6
+          },
+          "METHOD": {
+            "missed": 67,
+            "covered": 6
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/support",
+        "classCount": 8,
+        "sourceFileCount": 7,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1181,
+            "covered": 72
+          },
+          "BRANCH": {
+            "missed": 198,
+            "covered": 4
+          },
+          "LINE": {
+            "missed": 205,
+            "covered": 10
+          },
+          "COMPLEXITY": {
+            "missed": 131,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 28,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 4,
+            "covered": 4
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/enums",
+        "classCount": 5,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 129
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 24
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 5
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 5
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/support",
+        "classCount": 6,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1221,
+            "covered": 89
+          },
+          "BRANCH": {
+            "missed": 174,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 203,
+            "covered": 6
+          },
+          "COMPLEXITY": {
+            "missed": 125,
+            "covered": 6
+          },
+          "METHOD": {
+            "missed": 38,
+            "covered": 6
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/dto/response",
+        "classCount": 16,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 561,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 15,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 15,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 15,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 15,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/exception",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 150,
+            "covered": 7
+          },
+          "BRANCH": {
+            "missed": 6,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 27,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 20,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 17,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/support",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 87,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 22,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 16,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 14,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 3,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/service/mail/impl",
+        "classCount": 2,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 281,
+            "covered": 13
+          },
+          "BRANCH": {
+            "missed": 20,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 71,
+            "covered": 5
+          },
+          "COMPLEXITY": {
+            "missed": 30,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 20,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/validator",
+        "classCount": 2,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 118,
+            "covered": 24
+          },
+          "BRANCH": {
+            "missed": 33,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 27,
+            "covered": 5
+          },
+          "COMPLEXITY": {
+            "missed": 21,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 3,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/platformadmin/support",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 305,
+            "covered": 16
+          },
+          "BRANCH": {
+            "missed": 8,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 73,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 11,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 7,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/service",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/support/kinship",
+        "classCount": 30,
+        "sourceFileCount": 16,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 4295,
+            "covered": 3168
+          },
+          "BRANCH": {
+            "missed": 951,
+            "covered": 367
+          },
+          "LINE": {
+            "missed": 810,
+            "covered": 584
+          },
+          "COMPLEXITY": {
+            "missed": 664,
+            "covered": 187
+          },
+          "METHOD": {
+            "missed": 75,
+            "covered": 94
+          },
+          "CLASS": {
+            "missed": 5,
+            "covered": 24
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/service/impl",
+        "classCount": 21,
+        "sourceFileCount": 12,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 9189,
+            "covered": 477
+          },
+          "BRANCH": {
+            "missed": 1059,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 1661,
+            "covered": 90
+          },
+          "COMPLEXITY": {
+            "missed": 724,
+            "covered": 16
+          },
+          "METHOD": {
+            "missed": 191,
+            "covered": 16
+          },
+          "CLASS": {
+            "missed": 8,
+            "covered": 12
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/entity",
+        "classCount": 10,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 840,
+            "covered": 27
+          },
+          "BRANCH": {
+            "missed": 4,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 51,
+            "covered": 7
+          },
+          "COMPLEXITY": {
+            "missed": 141,
+            "covered": 7
+          },
+          "METHOD": {
+            "missed": 139,
+            "covered": 7
+          },
+          "CLASS": {
+            "missed": 5,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/repository",
+        "classCount": 6,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 7,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 1,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/eventfinance/entity",
+        "classCount": 14,
+        "sourceFileCount": 7,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 2109,
+            "covered": 46
+          },
+          "BRANCH": {
+            "missed": 10,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 119,
+            "covered": 12
+          },
+          "COMPLEXITY": {
+            "missed": 330,
+            "covered": 12
+          },
+          "METHOD": {
+            "missed": 325,
+            "covered": 12
+          },
+          "CLASS": {
+            "missed": 7,
+            "covered": 7
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/geocoding/service",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 96,
+            "covered": 23
+          },
+          "BRANCH": {
+            "missed": 14,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 19,
+            "covered": 6
+          },
+          "COMPLEXITY": {
+            "missed": 10,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 3,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/enums",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 54
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 10
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/profileshare/mapper",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 183,
+            "covered": 3
+          },
+          "BRANCH": {
+            "missed": 37,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 38,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 26,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 4,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/dto/response",
+        "classCount": 20,
+        "sourceFileCount": 19,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 604,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 22,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 21,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 21,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 20,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/dto/response",
+        "classCount": 15,
+        "sourceFileCount": 15,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 405,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 15,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 15,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 15,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 15,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/invitation/dto/response",
+        "classCount": 2,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 173,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 12,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 30,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 30,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/enums",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 108
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 15
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 4
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/service/impl",
+        "classCount": 32,
+        "sourceFileCount": 22,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 16371,
+            "covered": 5090
+          },
+          "BRANCH": {
+            "missed": 1898,
+            "covered": 391
+          },
+          "LINE": {
+            "missed": 3367,
+            "covered": 944
+          },
+          "COMPLEXITY": {
+            "missed": 1361,
+            "covered": 261
+          },
+          "METHOD": {
+            "missed": 361,
+            "covered": 113
+          },
+          "CLASS": {
+            "missed": 7,
+            "covered": 23
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/dto/response",
+        "classCount": 7,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 138,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 7,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 7,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 7,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 7,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/repository",
+        "classCount": 23,
+        "sourceFileCount": 22,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 847,
+            "covered": 492
+          },
+          "BRANCH": {
+            "missed": 43,
+            "covered": 28
+          },
+          "LINE": {
+            "missed": 105,
+            "covered": 87
+          },
+          "COMPLEXITY": {
+            "missed": 37,
+            "covered": 20
+          },
+          "METHOD": {
+            "missed": 9,
+            "covered": 11
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/platformadmin/controller",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 5,
+            "covered": 6
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 1,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/model",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 12,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 1,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/entity",
+        "classCount": 2,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 467,
+            "covered": 446
+          },
+          "BRANCH": {
+            "missed": 18,
+            "covered": 18
+          },
+          "LINE": {
+            "missed": 28,
+            "covered": 6
+          },
+          "COMPLEXITY": {
+            "missed": 102,
+            "covered": 30
+          },
+          "METHOD": {
+            "missed": 84,
+            "covered": 30
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/validator",
+        "classCount": 5,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 165,
+            "covered": 14
+          },
+          "BRANCH": {
+            "missed": 34,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 43,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 24,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 7,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/controller",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 108,
+            "covered": 19
+          },
+          "BRANCH": {
+            "missed": 6,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 22,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 14,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 11,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/enums",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 21
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 4
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/profileshare/service/impl",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 683,
+            "covered": 38
+          },
+          "BRANCH": {
+            "missed": 94,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 119,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 74,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 27,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/controller",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 406,
+            "covered": 27
+          },
+          "BRANCH": {
+            "missed": 12,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 64,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 37,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 31,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/mapper",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 47,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 2,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 4,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 3,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 2,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/entity",
+        "classCount": 15,
+        "sourceFileCount": 9,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1946,
+            "covered": 80
+          },
+          "BRANCH": {
+            "missed": 8,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 135,
+            "covered": 15
+          },
+          "COMPLEXITY": {
+            "missed": 347,
+            "covered": 20
+          },
+          "METHOD": {
+            "missed": 343,
+            "covered": 20
+          },
+          "CLASS": {
+            "missed": 6,
+            "covered": 9
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/entity",
+        "classCount": 36,
+        "sourceFileCount": 20,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 3498,
+            "covered": 2206
+          },
+          "BRANCH": {
+            "missed": 122,
+            "covered": 138
+          },
+          "LINE": {
+            "missed": 237,
+            "covered": 182
+          },
+          "COMPLEXITY": {
+            "missed": 680,
+            "covered": 295
+          },
+          "METHOD": {
+            "missed": 577,
+            "covered": 268
+          },
+          "CLASS": {
+            "missed": 9,
+            "covered": 27
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/familytree/dto/response",
+        "classCount": 51,
+        "sourceFileCount": 33,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1490,
+            "covered": 1216
+          },
+          "BRANCH": {
+            "missed": 13,
+            "covered": 15
+          },
+          "LINE": {
+            "missed": 65,
+            "covered": 82
+          },
+          "COMPLEXITY": {
+            "missed": 137,
+            "covered": 136
+          },
+          "METHOD": {
+            "missed": 128,
+            "covered": 131
+          },
+          "CLASS": {
+            "missed": 34,
+            "covered": 16
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/dto/request",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 490,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 68,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 74,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 44,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 10,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/exception",
+        "classCount": 12,
+        "sourceFileCount": 12,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 188,
+            "covered": 134
+          },
+          "BRANCH": {
+            "missed": 7,
+            "covered": 1
+          },
+          "LINE": {
+            "missed": 39,
+            "covered": 28
+          },
+          "COMPLEXITY": {
+            "missed": 18,
+            "covered": 14
+          },
+          "METHOD": {
+            "missed": 14,
+            "covered": 14
+          },
+          "CLASS": {
+            "missed": 6,
+            "covered": 6
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/time",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 3,
+            "covered": 11
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 1,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/invitation/enums",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 33
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 6
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/audit/controller",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 15,
+            "covered": 6
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 2,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/dto/request",
+        "classCount": 8,
+        "sourceFileCount": 8,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1146,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 198,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 205,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 134,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 35,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 8,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/enums",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 27,
+            "covered": 69
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 5,
+            "covered": 13
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/dto/request",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 21,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 2,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 2,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 2,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/user/enums",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 42
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 8
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 5,
+            "covered": 3
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 2,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/controller",
+        "classCount": 10,
+        "sourceFileCount": 10,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1183,
+            "covered": 175
+          },
+          "BRANCH": {
+            "missed": 36,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 182,
+            "covered": 11
+          },
+          "COMPLEXITY": {
+            "missed": 79,
+            "covered": 11
+          },
+          "METHOD": {
+            "missed": 61,
+            "covered": 11
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 10
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/enums",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 93
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 17
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/auth/service/impl",
+        "classCount": 7,
+        "sourceFileCount": 5,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 2471,
+            "covered": 154
+          },
+          "BRANCH": {
+            "missed": 279,
+            "covered": 5
+          },
+          "LINE": {
+            "missed": 571,
+            "covered": 25
+          },
+          "COMPLEXITY": {
+            "missed": 212,
+            "covered": 10
+          },
+          "METHOD": {
+            "missed": 70,
+            "covered": 10
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 5
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/restoration/model",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 15
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/controller",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 91,
+            "covered": 10
+          },
+          "BRANCH": {
+            "missed": 8,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 19,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 10,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 6,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/service",
+        "classCount": 7,
+        "sourceFileCount": 7,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1026,
+            "covered": 105
+          },
+          "BRANCH": {
+            "missed": 153,
+            "covered": 9
+          },
+          "LINE": {
+            "missed": 156,
+            "covered": 14
+          },
+          "COMPLEXITY": {
+            "missed": 116,
+            "covered": 8
+          },
+          "METHOD": {
+            "missed": 36,
+            "covered": 7
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/invitation/mapper",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 126,
+            "covered": 3
+          },
+          "BRANCH": {
+            "missed": 22,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 44,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 16,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 5,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/common/controller",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 9,
+            "covered": 3
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 2,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/notification/service",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/support",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 161,
+            "covered": 12
+          },
+          "BRANCH": {
+            "missed": 26,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 33,
+            "covered": 1
+          },
+          "COMPLEXITY": {
+            "missed": 23,
+            "covered": 1
+          },
+          "METHOD": {
+            "missed": 10,
+            "covered": 1
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/donation/repository",
+        "classCount": 25,
+        "sourceFileCount": 25,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 507,
+            "covered": 12
+          },
+          "BRANCH": {
+            "missed": 8,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 62,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 16,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 12,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 2
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/website/model",
+        "classCount": 3,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 195,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 44,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 20,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 28,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 6,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 3,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/validator",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1026,
+            "covered": 64
+          },
+          "BRANCH": {
+            "missed": 204,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 165,
+            "covered": 4
+          },
+          "COMPLEXITY": {
+            "missed": 126,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 24,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/moderation/dto/request",
+        "classCount": 7,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 435,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 33,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 73,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 29,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 10,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 5,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/repository",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/service/impl",
+        "classCount": 3,
+        "sourceFileCount": 3,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 3392,
+            "covered": 142
+          },
+          "BRANCH": {
+            "missed": 342,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 618,
+            "covered": 18
+          },
+          "COMPLEXITY": {
+            "missed": 255,
+            "covered": 5
+          },
+          "METHOD": {
+            "missed": 84,
+            "covered": 5
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/platformadmin/service/impl",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 441,
+            "covered": 58
+          },
+          "BRANCH": {
+            "missed": 22,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 69,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 18,
+            "covered": 2
+          },
+          "METHOD": {
+            "missed": 7,
+            "covered": 2
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/media/dto/request",
+        "classCount": 8,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 381,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 32,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 72,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 72,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 8,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/location/entity",
+        "classCount": 2,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 297,
+            "covered": 20
+          },
+          "BRANCH": {
+            "missed": 6,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 15,
+            "covered": 2
+          },
+          "COMPLEXITY": {
+            "missed": 47,
+            "covered": 4
+          },
+          "METHOD": {
+            "missed": 44,
+            "covered": 4
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 1
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/audit/dto/response",
+        "classCount": 1,
+        "sourceFileCount": 1,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 24,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 1,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 1,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 1,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 1,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/clan/mapper",
+        "classCount": 4,
+        "sourceFileCount": 4,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 460,
+            "covered": 9
+          },
+          "BRANCH": {
+            "missed": 54,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 109,
+            "covered": 3
+          },
+          "COMPLEXITY": {
+            "missed": 43,
+            "covered": 3
+          },
+          "METHOD": {
+            "missed": 16,
+            "covered": 3
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 3
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/model",
+        "classCount": 2,
+        "sourceFileCount": 2,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 47,
+            "covered": 0
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 4,
+            "covered": 0
+          },
+          "COMPLEXITY": {
+            "missed": 3,
+            "covered": 0
+          },
+          "METHOD": {
+            "missed": 3,
+            "covered": 0
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 0
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/subscription/support",
+        "classCount": 9,
+        "sourceFileCount": 8,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 1240,
+            "covered": 143
+          },
+          "BRANCH": {
+            "missed": 208,
+            "covered": 2
+          },
+          "LINE": {
+            "missed": 221,
+            "covered": 26
+          },
+          "COMPLEXITY": {
+            "missed": 146,
+            "covered": 17
+          },
+          "METHOD": {
+            "missed": 41,
+            "covered": 17
+          },
+          "CLASS": {
+            "missed": 2,
+            "covered": 7
+          }
+        }
+      },
+      {
+        "package": "com/company/project/module/event/enums",
+        "classCount": 6,
+        "sourceFileCount": 6,
+        "counters": {
+          "INSTRUCTION": {
+            "missed": 0,
+            "covered": 132
+          },
+          "BRANCH": {
+            "missed": 0,
+            "covered": 0
+          },
+          "LINE": {
+            "missed": 0,
+            "covered": 23
+          },
+          "COMPLEXITY": {
+            "missed": 0,
+            "covered": 6
+          },
+          "METHOD": {
+            "missed": 0,
+            "covered": 6
+          },
+          "CLASS": {
+            "missed": 0,
+            "covered": 6
+          }
+        }
+      }
+    ],
+    "reportPackageSourceAndLineCountersReconcile": true,
+    "xmlSha256": "ce069db8d47531f7686763638f7252048f806d4c00bac939ca81621f2dd03c5c",
+    "execSha256": "e1f97c221b4aa1bf5db8db3d6e3a3e42d2d965cc6553a1cc958b5c158c8a8318",
+    "launcherSummaryMatches": true
+  },
+  "productionClasses": {
+    "count": 1410,
+    "inventorySha256": "b8682db333ea1a07391a23ace0ed7be7d77a75a3d7a6201a7a42118c98948f90",
+    "expectedCount": 1410
+  }
+}

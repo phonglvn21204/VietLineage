@@ -1,0 +1,1208 @@
+{
+  "baselineCommit": "ac340c48bcd73b0775e1dad27a53ea9853653728",
+  "baselineRun": "p1-nullable-full-h2-01",
+  "baselineSourceFiles": 1736,
+  "newFiles": 8,
+  "newMethods": 70,
+  "newCases": 188,
+  "focused": 275,
+  "full": 5633,
+  "batch04Person1Branches": 126,
+  "nullablePerson1Branches": 3,
+  "cumulativePerson1Branches": 129,
+  "progressPercent": 17.456022,
+  "remainingPerson1Goal": 610,
+  "incompleteEarlierFullRuns": 2,
+  "newClassFixtureIsolationVerified": true,
+  "sharedFixtureBytesUnchanged": true,
+  "historicalCommonBaselineCommit": "eaa797ae4dcbda78d98d812f3a8a968a7d839f3b",
+  "sharedRelationshipFixCommit": "da3f0abb8d93b9f705594251113f4aafeace7fd1",
+  "nullableFixPublicationParent": "da3f0abb8d93b9f705594251113f4aafeace7fd1",
+  "branch": "codex/be-coverage-person-1",
+  "newTestFiles": 8,
+  "newTestMethods": 70,
+  "newTestInvocations": 188,
+  "perNewClass": {
+    "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest": 25,
+    "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest": 15,
+    "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest": 31,
+    "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest": 22,
+    "com.company.project.module.website.support.PostMediaDecisionBoundaryTest": 40,
+    "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest": 24,
+    "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest": 17,
+    "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest": 14
+  },
+  "runs": {
+    "p1-version-full-h2-01": {
+      "tests": 5441,
+      "reports": 296,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationSeconds": 729.565,
+      "sourceUnchanged": true
+    },
+    "p1-nullable-focused-01": {
+      "tests": 37,
+      "reports": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationSeconds": 94.261,
+      "sourceUnchanged": true
+    },
+    "p1-nullable-full-h2-01": {
+      "tests": 5445,
+      "reports": 297,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationSeconds": 528.378,
+      "sourceUnchanged": true
+    },
+    "p1-batch04-focused-04": {
+      "tests": 275,
+      "reports": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationSeconds": 156.631,
+      "sourceUnchanged": true
+    },
+    "p1-batch04-full-h2-03": {
+      "tests": 5633,
+      "reports": 305,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "durationSeconds": 591.122,
+      "sourceUnchanged": true
+    }
+  },
+  "coverage": {
+    "INSTRUCTION": {
+      "missed": 18744,
+      "covered": 157824,
+      "total": 176568,
+      "percent6": "89.384260",
+      "percent2": "89.38",
+      "atLeast90Percent": false
+    },
+    "BRANCH": {
+      "missed": 2998,
+      "covered": 13488,
+      "total": 16486,
+      "percent6": "81.814873",
+      "percent2": "81.81",
+      "atLeast90Percent": false
+    },
+    "LINE": {
+      "missed": 2059,
+      "covered": 26226,
+      "total": 28285,
+      "percent6": "92.720523",
+      "percent2": "92.72",
+      "atLeast90Percent": true
+    },
+    "COMPLEXITY": {
+      "missed": 4349,
+      "covered": 14032,
+      "total": 18381,
+      "percent6": "76.339699",
+      "percent2": "76.34",
+      "atLeast90Percent": false
+    },
+    "METHOD": {
+      "missed": 1728,
+      "covered": 8325,
+      "total": 10053,
+      "percent6": "82.811101",
+      "percent2": "82.81",
+      "atLeast90Percent": false
+    },
+    "CLASS": {
+      "missed": 12,
+      "covered": 1164,
+      "total": 1176,
+      "percent6": "98.979592",
+      "percent2": "98.98",
+      "atLeast90Percent": true
+    }
+  },
+  "person1NetCoveredBranchDelta": 126,
+  "person1NullableRegressionCoveredBranchDelta": 3,
+  "person1CumulativeNetCoveredBranchDelta": 129,
+  "outsidePerson1NetCoveredBranchDelta": 0,
+  "outsidePerson1CumulativeNetCoveredBranchDelta": -1,
+  "person1Goal": 739,
+  "sharedBaselineFixExcluded": true,
+  "sharedRelationshipFixPerson1Credit": 0,
+  "sharedFixtureEdits": [],
+  "nativePostgresStatus": "NOT_RUN",
+  "coverageGateStatus": "NOT_RUN",
+  "classLocalFixtureChanges": [
+    {
+      "class": "FamilyGraphSharingDecisionIntegrationTest",
+      "change": "Class-local H2 datasource URL only, plus explanatory Javadoc; shared fixtures, DDL mode/guards, transactions, business assertions and 10000-row dataset unchanged.",
+      "reason": "Two full-only stalls under accumulated shared context; focused and two-class runs pass. Internal cause is not established.",
+      "beforeSha256": "fd1f8cd2238048d1b10a291bc8adff0e616cd317e68861625fa50ea581a65c83",
+      "afterSha256": "11a27f47ef8205aa5318436db92f83d932152d0ac6af70820be77071d3235365"
+    }
+  ],
+  "executionHistory": {
+    "incompleteFullRuns": [
+      {
+        "run": "p1-batch04-full-h2-01",
+        "status": "INTERRUPTED_NOT_PASS",
+        "exitCode": 130,
+        "completedTestsOnly": 3697,
+        "completedXmlOnly": 213,
+        "lastRunningClass": "FamilyGraphSharingDecisionIntegrationTest",
+        "fullPass": false,
+        "diagnosisFile": "p1-batch04-full-h2-01-diagnosis.json",
+        "runtimeMonitor": null
+      },
+      {
+        "run": "p1-batch04-full-h2-02",
+        "status": "TERMINATED_FOR_STALL_NOT_PASS",
+        "exitCode": 143,
+        "completedTestsOnly": 3697,
+        "completedXmlOnly": 213,
+        "lastRunningClass": "FamilyGraphSharingDecisionIntegrationTest",
+        "fullPass": false,
+        "diagnosisFile": "p1-batch04-full-h2-02-diagnosis.json",
+        "runtimeMonitor": {
+          "stallLimitSeconds": 180,
+          "threadDumps": [
+            {
+              "file": "thread-dump-1.txt",
+              "exitCode": 1,
+              "idleSeconds": 26.01
+            }
+          ],
+          "terminatedForStall": true,
+          "idleSecondsAtTermination": 180.909
+        }
+      }
+    ],
+    "twoClassDiagnostic": {
+      "run": "p1-batch04-volume-diagnostic-01",
+      "tests": 36,
+      "reports": 2,
+      "perClass": {
+        "BranchGraphContinuationIntegrationTest": 11,
+        "FamilyGraphSharingDecisionIntegrationTest": 25
+      },
+      "status": "DIAGNOSTIC_PASS_NOT_FULL_GATE",
+      "mavenGoal": "test",
+      "buildReusedFrom": "p1-batch04-focused-03",
+      "originalSharedH2Datasource": true,
+      "fullGate": false,
+      "coverageIncludedInFinal": false,
+      "diagnosisFile": "p1-batch04-volume-diagnostic-01-diagnosis.json"
+    },
+    "classLocalFixtureChanges": [
+      {
+        "class": "FamilyGraphSharingDecisionIntegrationTest",
+        "change": "Class-local H2 datasource URL only, plus explanatory Javadoc; shared fixtures, DDL mode/guards, transactions, business assertions and 10000-row dataset unchanged.",
+        "reason": "Two full-only stalls under accumulated shared context; focused and two-class runs pass. Internal cause is not established.",
+        "beforeSha256": "fd1f8cd2238048d1b10a291bc8adff0e616cd317e68861625fa50ea581a65c83",
+        "afterSha256": "11a27f47ef8205aa5318436db92f83d932152d0ac6af70820be77071d3235365"
+      }
+    ],
+    "isolationDecisionFile": "batch04-family-isolation-decision.json",
+    "isolationProofFile": "batch04-isolation-verified.json",
+    "allOldAndSharedFixtureBytesUnchanged": true,
+    "fullSuiteInternalStallCause": "UNVERIFIED",
+    "sqlPerformanceAcrossAccumulatedUnrelatedTrees": "NOT_VERIFIED",
+    "note": "Two repeated full-suite stalls are observed. The original shared-datasource two-class diagnostic passes, so data volume alone is not established as the cause. JVM attach yielded no usable stack. Only the new class datasource URL and explanatory Javadoc changed; no assertion or 10000-row fixture was weakened."
+  },
+  "runtimeMonitor": {
+    "finalRun": "p1-batch04-full-h2-03",
+    "finalRunMonitor": {
+      "stallLimitSeconds": 180,
+      "threadDumps": [],
+      "terminatedForStall": false
+    },
+    "earlierRuns": {
+      "p1-batch04-full-h2-02": {
+        "stallLimitSeconds": 180,
+        "threadDumps": [
+          {
+            "file": "thread-dump-1.txt",
+            "exitCode": 1,
+            "idleSeconds": 26.01
+          }
+        ],
+        "terminatedForStall": true,
+        "idleSecondsAtTermination": 180.909
+      },
+      "p1-batch04-volume-diagnostic-01": {
+        "stallLimitSeconds": 60,
+        "threadDumps": [],
+        "terminatedForStall": false
+      }
+    }
+  },
+  "finalRuntimeMonitor": {
+    "stallLimitSeconds": 180,
+    "threadDumps": [],
+    "terminatedForStall": false
+  },
+  "baselineRetention": {
+    "baseline": "p1-nullable-full-h2-01",
+    "baselineInvocations": 5445,
+    "currentInvocations": 5633,
+    "retainedInvocations": 5445,
+    "removedInvocations": [],
+    "addedInvocations": [
+      {
+        "identitySha256": "00b4b5857a67a97aeda6353b6037d1551e55fa81e866184178282fa47c8a107a",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "01468874ce03401b70a25012423ab2fc01509fca47b791bef17920b073416919",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "ancestryDirectionsDoNotTraverseSpouseOrPartnerFacts"
+      },
+      {
+        "identitySha256": "0170ad7a0d99489bde2e922e402af133b889f04b6d67c2637716af0b3bcf6f08",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "downloadRejectsUnboundOrForeignLegacyFilesWithoutSigning"
+      },
+      {
+        "identitySha256": "01b6b5a0ab130a7985a5cbd56542720485520508dc4fa76d1aaf69254f16cd17",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "sameGenderOrUnknownSiblingGenderKeepsTheRecordedFamilyDescription"
+      },
+      {
+        "identitySha256": "04891ef177d11555368e092d86e1a8a4664a0bd03b7ae53217566b43bf1923c4",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "rejectedAttachmentReplacementKeepsOriginalPostLinksAssetsVersionAndAudit"
+      },
+      {
+        "identitySha256": "049c06ff381dd2b49dfa6520b6b895358d5a26acc0d650755659a300845ed137",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "exactTraversalBudgetSeparatesFoundAffinityFromIncompleteSearch"
+      },
+      {
+        "identitySha256": "05ee36cf63a145dccd348b6d741ef704cb48c3b9ed1faea0da6851e6e9a28f7a",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "aProvenGrandchildSpouseUsesOnlyTheAppropriateCustomTerm"
+      },
+      {
+        "identitySha256": "06312b9610d13a8d4f4ff68d60cd086c068bc6683a00df9a030ec4a6aa5867ef",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "blockCannotMisrepresentAnotherMediaKind"
+      },
+      {
+        "identitySha256": "07a3c0b316b4fd595d6610c8f8eed47f0002c8050577817c136b906226c6256c",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "corruptStoredSelectionIsNotFoundInsteadOfOpeningTheClan"
+      },
+      {
+        "identitySha256": "07aa9cf4876a61e026c2fd9b6d09a53a2d020de3cba489d8d594fe8d26b71944",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "memberDetailCannotEscapeTheExplicitlySelectedTree"
+      },
+      {
+        "identitySha256": "09bbcad499fa695facee830946b98518aa26f36d1b0b17b382bc3417029fbf04",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot"
+      },
+      {
+        "identitySha256": "0b3d09f5207cfd5f5b5f4d6608d43865a57e4815a9c889c5cb91e755ee52eb30",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "anUnknownLinkNeverReadsClanOrTargetProfiles"
+      },
+      {
+        "identitySha256": "0cdeeaf813fca85f767409f69542a39f4d6354ce3e1eb039f97135127156ae58",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "anUnmarriedPartnershipDoesNotUseMarriageOnlySiblingOverrides"
+      },
+      {
+        "identitySha256": "0dcb0e21f0ba6ff602fd0f6c2311b93dfbe147ffbdc3a00133967a5932f169eb",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "10a7712a3f0b21d9a328d1002213a98009b8b4190eb64f278820be088c12a0f6",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "131474541b834c86a971ae5043a57d406f88740ef8598dcdf7e8ec7be7fb17fb",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot"
+      },
+      {
+        "identitySha256": "1319286db6050fd7a0869d1938059a1dd1384992539e5c3c024701e4e8da2da9",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "guestGraphReportsTruncationOnlyAfterTheNodeOrEdgeBudgetIsExceeded"
+      },
+      {
+        "identitySha256": "138434ad7193261abdaf65faf4f58ce48a8edad58073558a82056f215ed8898c",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "outOfRangeAlbumPageCannotReachResourceOrFileLookup"
+      },
+      {
+        "identitySha256": "13c3aab814daac50a6cfa37c2f1445afd741cadf5c515ee8f46e7ade07141e06",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "sourceFactTotalsControlCompletenessWithoutDiscardingTheReturnedFacts"
+      },
+      {
+        "identitySha256": "14c159dd9e7c745410b6436e21b9a6170e9bb0b3539026713f13b9be111d18b9",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "sameTemporalEpisodesRetainEachProofUntilTheExplanationBudgetIsReached"
+      },
+      {
+        "identitySha256": "14e7278c4808929759746637db76ad66309984745e867e766a028732a7fe89f4",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "unknownPartnerGenderDoesNotTurnSiblingIntoWifeOrHusband"
+      },
+      {
+        "identitySha256": "1537ad51b2fdf18ae86fbdf9dfd889dcb434066f883f9006655d3968ed8b778e",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "invalidSubmissionScopeDoesNotCreateRequestAuditOrMutateProfiles"
+      },
+      {
+        "identitySha256": "15c062e62afb48cda3dd263d16b0da7fa5f1f2f8a9a946fdf36d9323d80a547c",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "adoptiveOrLegalStepsRemainExplicitInsteadOfBecomingABiologicalGrandchild"
+      },
+      {
+        "identitySha256": "164cda437dd852eed2fb751c7b9c91719e75a69896035e95e6f258f104b54903",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "verifiedWebsiteUploadUsesItsSealedObjectAndRequestedDisposition"
+      },
+      {
+        "identitySha256": "167f711951c4e3136eb7369fccc77153b5ccc2c923188aded9a32ce78475f3d6",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "absentOrNonArrayLegacySelectionDoesNotImplicitlyShareAnyTree"
+      },
+      {
+        "identitySha256": "1716b5b663fafaccd385beedf8de65fc247f7c6b3b7433a50828acde9c7b5e9a",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "invalidDownloadIdentityNeverReachesStorageOrRepositories"
+      },
+      {
+        "identitySha256": "1746706150facf974b225c5f37f9b8d1e8c854887abf1b50561ba1c658e0db9b",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "hydrationKeepsBlockOrderAndUsesVerifiedMetadataWithoutLeakingObjectKeys"
+      },
+      {
+        "identitySha256": "19242a033ac812948164cd17f72e27041efbfe02681db8d7e2ea8cad2c2b243e",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "unknownPartnerGenderDoesNotTurnSiblingIntoWifeOrHusband"
+      },
+      {
+        "identitySha256": "1bb327eedb6c899a83bbf0d68d8838db4b11a2cc5efdf90795f28d6911e7defa",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "guestGraphReportsTruncationOnlyAfterTheNodeOrEdgeBudgetIsExceeded"
+      },
+      {
+        "identitySha256": "1be494b00c6992a6ab728bfefac2771777e2e7b0bcb232cb6003b7d565a7bd5b",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "revocationStopsSubsequentGuestFileSigningWhileKeepingPostAndGrantHistory"
+      },
+      {
+        "identitySha256": "1c72220feaab752330061c9c1a46e5ca5958e84977e4b8cc21a0ef20c8c9ff0f",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "completedRemovalCannotBeSubmittedOrProcessedAgain"
+      },
+      {
+        "identitySha256": "1ced926e4b397e571a82006383212c33ec58f5dcae512111224da9cb95a7e2fe",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "20833cb126ee5223d50a7c18c9ebbd20f42c8995f42929a2be2b744e596f6f4e",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "sameGenderOrUnknownSiblingGenderKeepsTheRecordedFamilyDescription"
+      },
+      {
+        "identitySha256": "20da0134e2d5234ff2154bbf3a608db8cf518dc57e8dc174266a51cdc1bee2b1",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "revocationStopsSubsequentGuestFileSigningWhileKeepingPostAndGrantHistory"
+      },
+      {
+        "identitySha256": "22072f7a601108a766da12707cb1a002dfa62a9f5bb5dc0cddc399588dc07315",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "retainedTreeSelectionCannotOpenDeletedOrForeignTree"
+      },
+      {
+        "identitySha256": "22ce72386183532e065a8c18704dd80724ceadc8642b63b221c714b57fcf3deb",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "aGrandparentRoleIsNotInventedForLegacyMissingParentRoles"
+      },
+      {
+        "identitySha256": "231af0f0747002ddddfe5db32c17a1c49433c7d4b4db2729cd100ed9e8821939",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "retainedSelectionCannotGrantDeletedOrForeignResources"
+      },
+      {
+        "identitySha256": "243fe90047ec420a724c3c67f4f43ccf6eff3c828c18314ac6d3716eb9469a24",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "legacyTextContentPreservesItsContentAndHasNoInventedMedia"
+      },
+      {
+        "identitySha256": "24c9ad8c0abd980fb3a5363443486e1adf729fbb3cea252d07582d3a6172c3ad",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "2540b529865f6757801d3c0c6f2d73710b333bfdb3f10d9b2e7f98618617b981",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "currentSourceMembershipControlsAccessToAnAlreadyApprovedTarget"
+      },
+      {
+        "identitySha256": "26b418cf2e8ad6ce8c133815a72f9db3258770fdd137d324aa98dad3a66adba6",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "exactTraversalBudgetSeparatesFoundAffinityFromIncompleteSearch"
+      },
+      {
+        "identitySha256": "272beba0bd1632362fe7f08774937d039943c624d318775987a46ecda6d80858",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "missingDownloadTargetCannotProduceAnUnsignedFallback"
+      },
+      {
+        "identitySha256": "292cba73fd59cd13775d4a7e64d95ede0c5ae91f807ca7eeafa45d18b5a34bb3",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "everyPrivacyOrLifecycleFlagHidesProfileAndIncidentEdgesFromGuest"
+      },
+      {
+        "identitySha256": "2a067aff78ff6899af5ac2c93832c733f2c9e0cd633ea14e39b598ba30c2e537",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "revokedWebsiteAccessStopsEveryGuestResourceBeforeAnyResourceLookup"
+      },
+      {
+        "identitySha256": "2a678846950cd36fca12ed349682e614f2cb24be3e9df5a6bd4c43dd1f57adc3",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "unsafeLegacyReferencesCommitOnlyTheHoldAndRetainForeignIdentities"
+      },
+      {
+        "identitySha256": "2ad7e13ca14bf8413d7b81753b4ec84d7129fef348436ffbf74fb974a506e32e",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "guestMemberShowsOnlySharedAliasesAndDoesNotExposeAccountOrPrivateSources"
+      },
+      {
+        "identitySha256": "2ca24f8c1ab656cdd2d0217a2fa6fc8706361f8f20f8f6f0c878786b3eaf08b2",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "everyOpenRequestStateRejectsDuplicateWithoutReplacingTheOriginal"
+      },
+      {
+        "identitySha256": "2cc65bdf40d34bdba872bb47001b416ca0607bf274931f905f1254a13f7e8fa7",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "2da8263c56ba10507c10c876abdcc76d0daf420848df1588a7169a651de8cc96",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "retainedSelectionCannotGrantDeletedOrForeignResources"
+      },
+      {
+        "identitySha256": "2eb6ff457af48ee85dc637fea605d8daa75ea6fc1da5f6ccaf29a84c55ba49f9",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "aGrandparentRoleIsNotInventedForLegacyMissingParentRoles"
+      },
+      {
+        "identitySha256": "2f4c441d8711199856919ed9a2ea82df18301e054f5ce42aac6e78d2577b0f89",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "snapshotsKeepOnlyOrdersWhoseFactAndAllThreePeopleAreVisibleInScope"
+      },
+      {
+        "identitySha256": "2f9969e799abb4ec11ba1fb53f32234372d6ed53e4a5e514b1e181953efb9354",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "downloadRejectsUnboundOrForeignLegacyFilesWithoutSigning"
+      },
+      {
+        "identitySha256": "327902763bce9aed56ba5157063ce5e8e398253139025857667e80503360047b",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "32959a684ba2e4b90bafe1da3e367bbbc9ab0e9e4d58c62dc05c057c53ef881a",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "missingAssetAfterLinkDeleteAndFlushRollsBackPostAndLinksBeforeSuccessfulRetry"
+      },
+      {
+        "identitySha256": "32a6ef5d85af93750b92eacd43b23c3c0117974a8d19c694ccd0adba06b57ad7",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "invalidAssetIdentityCannotBecomePostMembership"
+      },
+      {
+        "identitySha256": "32efb4f4c1249bb3bc92fddeb38831c87ed0a86cc416888e51c7d9c991bfbc63",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "revokedWebsiteAccessStopsEveryGuestResourceBeforeAnyResourceLookup"
+      },
+      {
+        "identitySha256": "3302ac2709028abfb2fd4341ce3e85bb413809d54e998b7e2e41f7dd31e916d1",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "revocationStopsSubsequentGuestFileSigningWhileKeepingPostAndGrantHistory"
+      },
+      {
+        "identitySha256": "367682ac2b89ed8ded00a6101dd1d306e05acfba724d5276e666f5a1b98b2526",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "aWithheldIntermediateCannotBridgeVisibleRelativesInTheLinkedGraph"
+      },
+      {
+        "identitySha256": "3832b625697df1cdcf80b8e332358c6eefa3ae1ac1201d18a58c48b286cee86b",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "downloadRejectsUnboundOrForeignLegacyFilesWithoutSigning"
+      },
+      {
+        "identitySha256": "3883cfb45a3e4cb89db9c685ded4c2df632e15c254dcfe98ac856d6ddc0f95b0",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "38978e2f6f0c618acc1a5b388cc8da7e4e43717b912be2e6af7b38f1945f9b11",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "targetOwnershipLossClosesTheLinkForAnAuthorizedSourceReader"
+      },
+      {
+        "identitySha256": "39034491ee0502206149fa392a571febeb356d6d85dbb9651069f66dea6ebe69",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "aWithheldIntermediateCannotBridgeVisibleRelativesInTheLinkedGraph"
+      },
+      {
+        "identitySha256": "39298f90267cf6cacda7a4a560dc0608e7212183202fbf6c014c653296f76c64",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "invalidAssetIdentityCannotBecomePostMembership"
+      },
+      {
+        "identitySha256": "39dbf3319e49031c23b683618772b118fa4a6a3e78c16767e200a58d6900c439",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "guestGraphReportsTruncationOnlyAfterTheNodeOrEdgeBudgetIsExceeded"
+      },
+      {
+        "identitySha256": "3a87d77f25d1d466b2dbc2b095b903e7fe869d55e7f6362117d1bd8ef2564194",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "adoptiveOrLegalStepsRemainExplicitInsteadOfBecomingABiologicalGrandchild"
+      },
+      {
+        "identitySha256": "403614e7ad8cc711ae4b8cb447225a830bbe2caab38e5f27bf80bb58cd2dd1f9",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "previouslySharedAttachmentCannotFallBackToAnUnboundOrUnsignedStorageUrl"
+      },
+      {
+        "identitySha256": "40fe3490b633dbb844941963938dbb306a0ed1d5d9f565646064f64547326106",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "completionScrubsEveryDirectIdentifierSurfaceAndKeepsUnrelatedHistoryAndBinaryAssets"
+      },
+      {
+        "identitySha256": "411c22b74f311e9494cc5e8949ba5722ad237dad24ce53a36fdc94b952dae25a",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "aGrandparentRoleIsNotInventedForLegacyMissingParentRoles"
+      },
+      {
+        "identitySha256": "42c61363250a26f2fa8ed536db5bb7a09f72d04fdb201e46a2621fb6c4797bb3",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "unprovenOrConflictingSeniorityRetainsItsReasonAndDoesNotUseCustomTerms"
+      },
+      {
+        "identitySha256": "43d9b29302fb5a0f9f9f118e8af7e7ec94c585936c351d3eba114619f62fff38",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "45cd9757f865c68c09a61ea3a1672bb2c03bf9780f2f2ab0567ae68463b37ca2",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "aLateLinkedFocusSurvivesTheSourceNodeCapAndReportsIncompleteSource"
+      },
+      {
+        "identitySha256": "45eaa1e09bb2a96ce163ba54fde9d0865a43c5c2cc4bf96cb40a2f5371a56821",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "aProvenGrandchildSpouseUsesOnlyTheAppropriateCustomTerm"
+      },
+      {
+        "identitySha256": "4721f822f7e3f9465aa15d33d40ce8d3e303f1f184f1e8b3db78f7de874b0abc",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "malformedStoredBlocksFailAsStateConflictWithoutSigning"
+      },
+      {
+        "identitySha256": "4765fbbc716ebe5175da151676b229630c6a1d0fc3c36adb19dac7b88bc40fab",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "invalidDownloadIdentityNeverReachesStorageOrRepositories"
+      },
+      {
+        "identitySha256": "48ff541517f3ae3a04e95f21e07a3d54bc08d4ba74f93ae2ffcb079b43457957",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "everyOpenRequestStateRejectsDuplicateWithoutReplacingTheOriginal"
+      },
+      {
+        "identitySha256": "4a0ab98ccb049f7d6b6611757b064d38d727e669f3325a0c5617547a30ce7863",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot"
+      },
+      {
+        "identitySha256": "4bc0b111105577a2da0abd220cce0616021f50737b7b91ea3349ed527bd63ab1",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "currentSourceMembershipControlsAccessToAnAlreadyApprovedTarget"
+      },
+      {
+        "identitySha256": "4ca5a46bbbd408b86abc36ffa5a6c41c93b9c80b47fd1c7a46bbf0e9f7ab152b",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "previouslySharedAttachmentCannotFallBackToAnUnboundOrUnsignedStorageUrl"
+      },
+      {
+        "identitySha256": "4ec92ecc4fd67084294e307a2703d81a72a358a6b92b98ff5e5e32410c265e74",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "guestGraphReportsTruncationOnlyAfterTheNodeOrEdgeBudgetIsExceeded"
+      },
+      {
+        "identitySha256": "4fe5481f258586ed09bda7e74accefc60aab8f6e82dc820edac06b932a46ee2c",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "downloadRejectsUnboundOrForeignLegacyFilesWithoutSigning"
+      },
+      {
+        "identitySha256": "52c03d61bae790aab8f5839fa576f46f4a88322469d155eb44f031a240e5912f",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "revokedWebsiteAccessStopsEveryGuestResourceBeforeAnyResourceLookup"
+      },
+      {
+        "identitySha256": "52ff0553ee9f226df337e886922f39c54936b8e96a17a301144ff76532b45e54",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "staleRequestOrMemberVersionIsRejectedBeforeAnyHoldIsWritten"
+      },
+      {
+        "identitySha256": "53a1ebd3f8d608576e893fd7d07d5be6ffa8929c5566269deeb43199179ed795",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "verifiedWebsiteUploadUsesItsSealedObjectAndRequestedDisposition"
+      },
+      {
+        "identitySha256": "5812baf1d137e6c12475a6878c46eb5bca1b18256234e063d20fc98516904093",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "previouslySharedAttachmentCannotFallBackToAnUnboundOrUnsignedStorageUrl"
+      },
+      {
+        "identitySha256": "58471497f4209c471bcafd8b23bdd511de76b2e9e4b044d65b1aa1b2cc6aaac9",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "previouslySharedAttachmentCannotFallBackToAnUnboundOrUnsignedStorageUrl"
+      },
+      {
+        "identitySha256": "59708fadaa01630c15eb9755cdcc5c11055598f2cb30cb52b55fe70f55a08959",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "sourceFactTotalsControlCompletenessWithoutDiscardingTheReturnedFacts"
+      },
+      {
+        "identitySha256": "5a1ebd90536a62fecce84d91d674b8f0a5ace329b12066c2d70b58ec71ab4d63",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "5b6024ac327bc36eca4db4da62ffab0404ba2cffbba621bcdafdd60cb41bf0f2",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "anUnmarriedGrandchildPathIgnoresMarriageSpecificGrandchildOverrides"
+      },
+      {
+        "identitySha256": "5cba4a248820f950145d7c4f3d98b2c5d98fa29a02ffefe6ae78adaf87eecfd7",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "sameGenderOrUnknownSiblingGenderKeepsTheRecordedFamilyDescription"
+      },
+      {
+        "identitySha256": "5fdce7cb80862d538ac3cd049ba4c806d8271860a7fbee5f91f64f281ece297f",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "everyPrivacyOrLifecycleFlagHidesProfileAndIncidentEdgesFromGuest"
+      },
+      {
+        "identitySha256": "6063ad59c38d64c0c257e0ccf7f2b26ed66aca8575f32cda6329561a1385604f",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "missingTreeCannotBeListedAsAnEmptySuccessfulCollection"
+      },
+      {
+        "identitySha256": "6175a33938bb0b9cdb2b2b7ca1f09c26c36217581e58c416e842c6e073cf1cc6",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "guestGraphReportsTruncationOnlyAfterTheNodeOrEdgeBudgetIsExceeded"
+      },
+      {
+        "identitySha256": "624715c905aaa34c2e1c7571eb24e87dfd582cf8228d077ef918b0a83ce838bb",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "anUnreadableSourceClanCannotUseApprovalToQueryTheTarget"
+      },
+      {
+        "identitySha256": "626b3383261da55ada4c798dacecbbaa8cdae6518ece33bc7e465b5997e1d834",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "clanAlbumDownloadBindsTheOriginalUploaderIncludingLegacyNull"
+      },
+      {
+        "identitySha256": "62e7c9fc3883eaca9d19481d5645379f1ff2da61e8ef5f37d421b83d88984212",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "blockCannotMisrepresentAnotherMediaKind"
+      },
+      {
+        "identitySha256": "66399868d7dbbdf74429160de0b1c157453e46031b5bb7680de0926280846506",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "everyPrivacyOrLifecycleFlagHidesProfileAndIncidentEdgesFromGuest"
+      },
+      {
+        "identitySha256": "6b08c399dc8f68613d29dfcf4d89c84c79c2d4d3e4e3391ac9f900360bf3e3e5",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "sharedGraphKeepsMemberVisibilityEvenWhenTheCallerOwnsBothClans"
+      },
+      {
+        "identitySha256": "6e33671b6a3a20db5a23975d1328ed77cb05673a7d8fd8eab2a82ae1a69c69de",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "70640957a1d39af98acf6a103130b7ccfef08119fd488ec355f531ca72f841a1",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "hydrationMustReconfirmTheApprovedFocusBeforeReturningOtherTargetPeople"
+      },
+      {
+        "identitySha256": "722d76c6c0cfd155c852c8d71a8e22eace4494b91135aa1043aef1f762a7ddea",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "guestGraphReportsTruncationOnlyAfterTheNodeOrEdgeBudgetIsExceeded"
+      },
+      {
+        "identitySha256": "72a4e8b9e8bb4a59893dd694220d6e012897fafa05afe1ff9b4407bb2e04d202",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "everyOpenRequestStateRejectsDuplicateWithoutReplacingTheOriginal"
+      },
+      {
+        "identitySha256": "733890cb2086577acbfc832cdd352a42b9828fafb9922b47fe3ad0b582646130",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "retainedPostLinkIsCheckedForTheExactPostAndAsset"
+      },
+      {
+        "identitySha256": "74962c432a6219ac0b75b190183ebfdde5efce82e8f1f26e968c4ddd2047b04e",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "rejectedAttachmentReplacementKeepsOriginalPostLinksAssetsVersionAndAudit"
+      },
+      {
+        "identitySha256": "7498f0bdbbc0b3c9948470a10d92513d92ec4d7695ebf304e11c42b294a5af91",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "malformedStoredBlocksFailAsStateConflictWithoutSigning"
+      },
+      {
+        "identitySha256": "74fc42079db95a92b16d68ea9011e4d0720091cd3df8c8bd2f78433d613fbf4b",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "staleRequestOrMemberVersionIsRejectedBeforeAnyHoldIsWritten"
+      },
+      {
+        "identitySha256": "754d4364c9c5d99a9d68e2944e367987ed25dd2f3d80b4ef7d0c1fca8cf5c2ca",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "hydrationMustReconfirmTheApprovedFocusBeforeReturningOtherTargetPeople"
+      },
+      {
+        "identitySha256": "75586a0d7f21809d4a4349f68be0c4a74e4c24c18f13082bac80b46f1d59c36e",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "albumImageUsesUploaderBoundSigningAndNeverReturnsAnUnsignedFileUrl"
+      },
+      {
+        "identitySha256": "7563dd5a10a385fa52627fd9cc8555e85d2f119ad086bdc34d7f583cd3cbfb1a",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "adoptiveOrLegalStepsRemainExplicitInsteadOfBecomingABiologicalGrandchild"
+      },
+      {
+        "identitySha256": "7602de41d4a36d4349f5191d543a75b4e427239b34df022306ce8823fc3f7dd3",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "revokedWebsiteAccessStopsEveryGuestResourceBeforeAnyResourceLookup"
+      },
+      {
+        "identitySha256": "7907b9631eb6e5c60e1061b47d794eda16339748c9bb6a9f1063ec5dc7936985",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "7a55ef0ae5a6518a0f4cf24e103246ae58bdb9fa837b18e649ef84920a54d47f",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "previouslySharedAttachmentCannotFallBackToAnUnboundOrUnsignedStorageUrl"
+      },
+      {
+        "identitySha256": "7b4c7ed48253c505601fc623e154044f44d88972447afae7cf423e30303f53c6",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot"
+      },
+      {
+        "identitySha256": "7bd0e0db80bf2bd69973e990158a9c3d6311b29fed2f2fa45955337cdf89c7ca",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "currentSourceMembershipControlsAccessToAnAlreadyApprovedTarget"
+      },
+      {
+        "identitySha256": "7fadb1942af6314c48652592e194d5b0c305ab456d38acd5500f3fe63938a47b",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "currentSourceMembershipControlsAccessToAnAlreadyApprovedTarget"
+      },
+      {
+        "identitySha256": "8402b324e99b090c6aa57860c1871196c26b43739af7e15dea8d023f7f2d6565",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "unsafeLegacyReferencesCommitOnlyTheHoldAndRetainForeignIdentities"
+      },
+      {
+        "identitySha256": "846f21f4efc70874ba8dafbf5eae4e31cba1d5c5c21d0546cd7d685437d9bff3",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "malformedStoredBlocksFailAsStateConflictWithoutSigning"
+      },
+      {
+        "identitySha256": "8b96be34b6b52a5caff00e2dd97248a75d367f3b9c324bceeb89f623e1d576df",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "absentOrNonArrayLegacySelectionDoesNotImplicitlyShareAnyTree"
+      },
+      {
+        "identitySha256": "8ca4561e4e42a2555b4911baf658c66cd04b7112d807afed813164f98dcd3d6a",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot"
+      },
+      {
+        "identitySha256": "8ee8feb683fef8e2e1500d63a0b93c581a5b9cb258d2f74da9f6fcd6f558138d",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "everyPrivacyOrLifecycleFlagHidesProfileAndIncidentEdgesFromGuest"
+      },
+      {
+        "identitySha256": "90d9915cd68107c8561ba590ef5f94fa044bdf7c3d18be51e938864fe9de06a9",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "replacingAttachmentsDeduplicatesCoverAndBlocksWithoutDroppingDistinctFiles"
+      },
+      {
+        "identitySha256": "917ef44a6a7d02c0508ac07a4a3d016f18e85c673cbf513fa44b8868328b8941",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "revokedWebsiteAccessStopsEveryGuestResourceBeforeAnyResourceLookup"
+      },
+      {
+        "identitySha256": "91f6e54cc99c4b7ad87a582c5c603bddec50d2bf73b84ef999761898d0417662",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "siblingInLawOverridesApplyOnlyToTheProvenGenderAndOrder"
+      },
+      {
+        "identitySha256": "92886ed36795c7b1e1e53cfdb2ab27a088f2f8de377483c2812acea1cb013ab3",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "absentAlbumSignatureNeverFallsBackToTheStoredPublicLookingUrl"
+      },
+      {
+        "identitySha256": "937356d626a202d111f4327c3b57c4c254c188267087c1be0bbf75206889b4f6",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "clanAlbumDownloadBindsTheOriginalUploaderIncludingLegacyNull"
+      },
+      {
+        "identitySha256": "94591debbf68fe7f5244f72f9f48d95f45ec6e3097cc5996b969fdeed8af5a2c",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "outOfRangeAlbumPageCannotReachResourceOrFileLookup"
+      },
+      {
+        "identitySha256": "961e7c6efdef87be1d0f0c42ff04fd0e91919fc189032945ac251c581cb5f7a9",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "retainedSelectionCannotGrantDeletedOrForeignResources"
+      },
+      {
+        "identitySha256": "973d7afd2161d60e061dccb0a2780e614d0fb5639ab19d6e9c197cb16fd471e4",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "absentOrNonArrayLegacySelectionDoesNotImplicitlyShareAnyTree"
+      },
+      {
+        "identitySha256": "974f7297c4a8ffbce20cb1478b0d507dcdc437a046ed605449dbe1b1065f74ac",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "corruptStoredSelectionIsNotFoundInsteadOfOpeningTheClan"
+      },
+      {
+        "identitySha256": "9886cd9664676611b0c472bbd7f4ec80dfc73f89f6345f4b804824129e0a489b",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "invalidDownloadIdentityNeverReachesStorageOrRepositories"
+      },
+      {
+        "identitySha256": "9912f029e2119bb13a22940d66470225aae1efac81b0ea4d1eab8afcf0f1bc96",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "absentOrNonArrayLegacySelectionDoesNotImplicitlyShareAnyTree"
+      },
+      {
+        "identitySha256": "99694af577767073c9c0c54fcef2c25f71c47a8171a552c56d0219d2babdd4da",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "sourceFactTotalsControlCompletenessWithoutDiscardingTheReturnedFacts"
+      },
+      {
+        "identitySha256": "99c344e23cd7da7f19e8319def8b5ec3264860d693f35aafa5e62cf44b1d5b31",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "absentOrNonArrayLegacySelectionDoesNotImplicitlyShareAnyTree"
+      },
+      {
+        "identitySha256": "99d2896abe5da00dd99aa42c4616abb191a6fa7443e77ec20be2199022989c19",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "unsafeLegacyReferencesCommitOnlyTheHoldAndRetainForeignIdentities"
+      },
+      {
+        "identitySha256": "9a55dc9d545ccf89acbf86109f5d99a53f44eaca2d55a0ada0ec3114cced3a07",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "legacyMixedSelectionAcceptsOnlyPositiveIntegerIdsAndStillChecksTheirClan"
+      },
+      {
+        "identitySha256": "9f45f93bd1c3130c55f99a45f0e3e59c6d5d87891b3e421c23d68006da049039",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "rejectedAttachmentReplacementKeepsOriginalPostLinksAssetsVersionAndAudit"
+      },
+      {
+        "identitySha256": "a0342aac0c4c451a428359a41b3752ef7cacdf5437cd31ddaf25a43ceabdbfc9",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "aWithheldIntermediateCannotBridgeVisibleRelativesInTheLinkedGraph"
+      },
+      {
+        "identitySha256": "a0ce73b437995af63543e6ba05cb85caaa8d16bd54d07c45b75bd4f9884b8b80",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "changesDuringPurgePreventCompletionAndPreserveTheCommittedHold"
+      },
+      {
+        "identitySha256": "a0d685d093e5ee03379e150366fd30096541d5d9516a2219279aa96676d9b207",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "mergedSourceRemainsOnManualHoldWithoutScrubbingTheCanonicalProfile"
+      },
+      {
+        "identitySha256": "a22d19d6597d9ed2cb4c804e9bfc3f98210af4bfb4f9e3478f7f55949b4ccba2",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "sourceFactTotalsControlCompletenessWithoutDiscardingTheReturnedFacts"
+      },
+      {
+        "identitySha256": "a38870be619c12a143cd39dbf738ceaebabe648af2bb4fcc423c0eb14f1785e0",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "unconfirmedConsentAndLegacyUserFieldCannotAuthorizeErasure"
+      },
+      {
+        "identitySha256": "a47d0cee64ffc0077b6e56c1d403afa3a6dfb11bcbc41cdae0d65f6d9f1526a3",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "aa27a0f37440df289927505d1f3390bba04982b4c7e53ec43e2756b1ee9861c8",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "ownerPagesAllRequestersButSelfPagesOnlyOwnRequestsWithinTheRequestedTree"
+      },
+      {
+        "identitySha256": "ac8b284267f4db4eae947728d678b1df1c614cfc4dbe6dc3c15c4f39cdb305e7",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "sameTemporalEpisodesRetainEachProofUntilTheExplanationBudgetIsReached"
+      },
+      {
+        "identitySha256": "ad1a43e1ac22553ef6c714bf6254c2cfe78f15ab7d9b10a1e925bb6356d0e0c2",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "albumImageUsesUploaderBoundSigningAndNeverReturnsAnUnsignedFileUrl"
+      },
+      {
+        "identitySha256": "af5678900279d4ca8b9d5eb5bb1a6ecdd1860a7ca52e253ff9efcdba518232e3",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "changesDuringPurgePreventCompletionAndPreserveTheCommittedHold"
+      },
+      {
+        "identitySha256": "b0affd8411c866dbe20654a9e14a6526614bc40128fd36caa21cd1a6ac24e7f0",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "albumPagingCountsOnlyImagesAndDoesNotSignVideoOrDocumentAssets"
+      },
+      {
+        "identitySha256": "b50d1e2cd06ed705065819edbc7a695dd9f3aa94e81544b13e47800349ac877d",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "adoptiveOrLegalStepsRemainExplicitInsteadOfBecomingABiologicalGrandchild"
+      },
+      {
+        "identitySha256": "b88643619cec05352c94bc60ed9ce11af5008b04ad84f47ef76079cd2839fa2a",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "invalidSubmissionScopeDoesNotCreateRequestAuditOrMutateProfiles"
+      },
+      {
+        "identitySha256": "b8d1d6137a115ba8d31adbac846fbf3f30823aba62b4c5a60dd3b2ac09f827ab",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "anUnfocusedGraphReportsItsNodeBudgetAndReturnsAStablePrefix"
+      },
+      {
+        "identitySha256": "bb113d49365fcdd4bf94e72f9ee1b2f7477c76037e37e49653d6a03d899df548",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "legacyTextContentPreservesItsContentAndHasNoInventedMedia"
+      },
+      {
+        "identitySha256": "bb13230e49dd8c7b026a65665bb659e14e57eaef7d5ac008708f7d2c2ba220bc",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "ancestryDirectionsDoNotTraverseSpouseOrPartnerFacts"
+      },
+      {
+        "identitySha256": "bc72bd1a3a65a2ba5a090e758888f0cec7dadb77e568c50f5fa376a5a2c8bd40",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "albumImageUsesUploaderBoundSigningAndNeverReturnsAnUnsignedFileUrl"
+      },
+      {
+        "identitySha256": "bce6c50c9881b3180888ed65bf40eded14deecdb5135feba684c526ca5ea3c3c",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "memberDetailCannotEscapeTheExplicitlySelectedTree"
+      },
+      {
+        "identitySha256": "bd0c56c3b2703ff591d19530cec523a721af1f4be56bc9e4aaa210c0064472c3",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "rejectedAttachmentReplacementKeepsOriginalPostLinksAssetsVersionAndAudit"
+      },
+      {
+        "identitySha256": "bd78d6760171f01529964e02331e1fdf726f5ddd7a3e75e0b019d95bfaa9c79d",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "c18b2365f3e2e98852bd395994700f4a6de744ea4b2efd688536aa4d712ba37e",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "downloadRejectsUnboundOrForeignLegacyFilesWithoutSigning"
+      },
+      {
+        "identitySha256": "c48bc91f226ef7eeaf76c801ee4cc979cdea3ebef6e11a9af3e449f8e372627b",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "retainedTreeSelectionCannotOpenDeletedOrForeignTree"
+      },
+      {
+        "identitySha256": "c510b84f8b9f494a0ecac6cf945de2b85eb827b42471ef2bfef3f0b537c1abb1",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "knownMaternalGrandparentRolesUseTheCorrectSideWithoutChangingProof"
+      },
+      {
+        "identitySha256": "c60223a31e310051b6581584f2d3b11c0dfd0e6b221bddee38e05ee304548ce4",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "c67c4e765634a15be74ed071f8b6a7abaa22098f0fe91659fc68e6a3d0375d6e",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "c690f5f8a9751d828b74c75e67145c54da1dd6ba145b7b30f56684df31ad55c2",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "unsafeLegacyReferencesCommitOnlyTheHoldAndRetainForeignIdentities"
+      },
+      {
+        "identitySha256": "c706c0e40d113d0a26af5979409add79f9555bdb4fc24cece947a5a10abb8f9d",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "legacyTextContentPreservesItsContentAndHasNoInventedMedia"
+      },
+      {
+        "identitySha256": "c76b17b7b73ff359efbb509dfba4e449a451b5ef44ada4f837d5024bfa943929",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "siblingInLawOverridesApplyOnlyToTheProvenGenderAndOrder"
+      },
+      {
+        "identitySha256": "c8b1f6e82aa31acf5fae4ea83078612135d266d45a0c6254f0d5e80fedb1a8d2",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "attachingLegacyAssetRequiresValidMetadataAndCurrentClanBinding"
+      },
+      {
+        "identitySha256": "cabc1e83c0f68606fe7cae26f3ab493cfc5efcf5e1a6c8690f2b5e1a59877280",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "adoptiveOrLegalStepsRemainExplicitInsteadOfBecomingABiologicalGrandchild"
+      },
+      {
+        "identitySha256": "cc9be59073b60029e84b90f35328fc0098c1beab61d2640142b57e43e5db88b8",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot"
+      },
+      {
+        "identitySha256": "ce69cc7ad36eaf4b77a07811652f2b6a5216c252b7138d581b90ee33ed2d4d20",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "d15eb51ab9922d9c2845a23ab6f8d2a927d1e64f34bcf49a371f043b698cb90d",
+        "class": "com.company.project.module.familytree.service.impl.FamilyGraphReadBoundaryTest",
+        "method": "unusableLinkMetadataCannotAuthorizeAnyTargetSnapshot"
+      },
+      {
+        "identitySha256": "d7ed650a558eadd1e41b331198d87ede070070981bf0e1e2f545d463445fadc0",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "d849ba7bf627a8f0b3cb579dbc92242f7dc3559ad79e769a7ef7efe9199b35bf",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "completedPrivacyProcessingRemovesPreviouslyVisibleGuestProfileAndAliases"
+      },
+      {
+        "identitySha256": "d9ae52d46599e67f79591684b987638672974640da90d3f40d0fba079051f077",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "knownMaternalGrandparentRolesUseTheCorrectSideWithoutChangingProof"
+      },
+      {
+        "identitySha256": "da3f4e5236f2ba24ac003974a073e19ce1f1f0eaf83b5de5aa26b35c66751801",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "albumImageUsesUploaderBoundSigningAndNeverReturnsAnUnsignedFileUrl"
+      },
+      {
+        "identitySha256": "da5f6b639f76be4408ac506d840ad871819ef004939aa0bc289d9e805859bd0f",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "changesDuringPurgePreventCompletionAndPreserveTheCommittedHold"
+      },
+      {
+        "identitySha256": "daa448252c34ce67b3aa2b4dd29a086abfe7ef211963532c2fdbecfc9fd65885",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "retainedPostLinkIsCheckedForTheExactPostAndAsset"
+      },
+      {
+        "identitySha256": "dbb9c77295d5b3d77e70d16c8243ffc990196c696eafced056159784928592e5",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "invalidSubmissionScopeDoesNotCreateRequestAuditOrMutateProfiles"
+      },
+      {
+        "identitySha256": "dc384874f45ca328135136d6023376f371a33c262feb8b7c045fa357cdbbabd4",
+        "class": "com.company.project.module.familytree.controller.MemberPrivacyRedactionDecisionIntegrationTest",
+        "method": "unconfirmedConsentAndLegacyUserFieldCannotAuthorizeErasure"
+      },
+      {
+        "identitySha256": "dee561b43485b8f81b3bbacae3273e0d10c005cfdab365805100a6d4d7f645c8",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "aGrandparentRoleIsNotInventedForLegacyMissingParentRoles"
+      },
+      {
+        "identitySha256": "e10031c24205abc26b2715a805be1a8883af0b7dbc8c7f6c15926cd09e4e7cc1",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "snapshotsKeepOnlyOrdersWhoseFactAndAllThreePeopleAreVisibleInScope"
+      },
+      {
+        "identitySha256": "e45058f789fa4bd33a135e03cc88b941d5861fc232ca20f2dd08f4e1571f2e43",
+        "class": "com.company.project.module.website.GuestWebsiteResourceDecisionIntegrationTest",
+        "method": "retainedSelectionCannotGrantDeletedOrForeignResources"
+      },
+      {
+        "identitySha256": "e8753da9ad4da13f0192b60c98bd300f11cb821d4fded1ca6bde25a40e251a7b",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "adoptiveOrLegalStepsRemainExplicitInsteadOfBecomingABiologicalGrandchild"
+      },
+      {
+        "identitySha256": "ea0670554db9397869ada2621e110913171c06f21d6bfad6e6aadfa2fcb814fa",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "sameGenderOrUnknownSiblingGenderKeepsTheRecordedFamilyDescription"
+      },
+      {
+        "identitySha256": "eb9e0d3952f01e75be6332322640313d0057eac7a9612115f0362d7c0b3d7896",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "siblingInLawOverridesApplyOnlyToTheProvenGenderAndOrder"
+      },
+      {
+        "identitySha256": "ee7980c0eb36bf39afeebd2035819dee80c13c5f34fc931a32fee06eb9fb2781",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "invalidAssetIdentityCannotBecomePostMembership"
+      },
+      {
+        "identitySha256": "f1932ab6dede97e171367ba0c1363dc25ad8603766d0fefba814ab8a1f670d07",
+        "class": "com.company.project.module.website.service.impl.GuestWebsiteResourcesDecisionBoundaryTest",
+        "method": "revokedWebsiteAccessStopsEveryGuestResourceBeforeAnyResourceLookup"
+      },
+      {
+        "identitySha256": "f28474e12780b27b78473be9dc935b2a42eb7f5c4237fa5bdfb9754875fa9ee0",
+        "class": "com.company.project.module.website.WebsitePostMediaDecisionIntegrationTest",
+        "method": "guestAttachmentMembershipIsSpecificToTheRequestedPostEvenWithinOneAlbum"
+      },
+      {
+        "identitySha256": "f3e8682e36772d17a519a6d57375a54ea9bdd887a43ce7f2ea9070bb5e4e91ee",
+        "class": "com.company.project.module.website.support.PostMediaDecisionBoundaryTest",
+        "method": "downloadRejectsUnboundOrForeignLegacyFilesWithoutSigning"
+      },
+      {
+        "identitySha256": "f7112f2d6ff752d6762e4dce21ede966a27966c27c1ed045a7d50743afdbfe43",
+        "class": "com.company.project.module.familytree.controller.FamilyGraphSharingDecisionIntegrationTest",
+        "method": "everyNonShareableEndpointClosesTheLinkWithoutChangingStoredFacts"
+      },
+      {
+        "identitySha256": "fe891b0eaf687d699ea54c8143ae7616befef0ad745fc1868a444b02ab5758db",
+        "class": "com.company.project.module.familytree.support.kinship.FamilyAffinityDecisionBoundaryTest",
+        "method": "unprovenOrConflictingSeniorityRetainsItsReasonAndDoesNotUseCustomTerms"
+      }
+    ],
+    "addedCount": 188,
+    "allBaselineInvocationsRetained": true
+  }
+}
