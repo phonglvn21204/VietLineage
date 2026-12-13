@@ -46,12 +46,12 @@ class SubscriptionCatalogDecisionBoundaryTest {
 
     @Test
     void saleFlagAndEveryIndependentPlanConstraintAreEnforced() {
-        Subscription plan = validPlan();
-        plan.setSaleEnabled(false);
-        assertUnavailable(() -> catalog.benefits(plan));
-        plan = validPlan();
-        plan.setSaleEnabled(null);
-        assertUnavailable(() -> catalog.benefits(plan));
+        Subscription disabled = validPlan();
+        disabled.setSaleEnabled(false);
+        assertUnavailable(() -> catalog.benefits(disabled));
+        Subscription unspecified = validPlan();
+        unspecified.setSaleEnabled(null);
+        assertUnavailable(() -> catalog.benefits(unspecified));
 
         assertPlanInvalid(p -> p.setPrice(null));
         assertPlanInvalid(p -> p.setPrice(BigDecimal.ZERO));
