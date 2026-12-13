@@ -54,7 +54,7 @@ class GuestWebsiteResourcesService implements WebsiteGuestResourcesService {
         ClanWebsite website = readable(slug, token);
         List<GuestWebsiteResources.Event> result = new ArrayList<>();
         for (Long id : selected(website, "guestEventIds")) {
-            em.createQuery("select e from Event e where e.id=:id and e.clan.id=:clanId and e.status=:status",
+            em.createQuery("select e from Event e where e.id=:id and e.clan.id=:clanId and e.branch is null and e.status=:status",
                     com.company.project.module.event.entity.Event.class)
                     .setParameter("id", id).setParameter("clanId", website.getClan().getId())
                     .setParameter("status", EventStatus.PUBLISHED).getResultStream().findFirst()

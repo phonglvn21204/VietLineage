@@ -152,6 +152,7 @@ class MediaScopeIntegrationTest extends GenealogyTestFixture {
         FamilyBranch own = branch(f.tree());
         MediaAsset original = asset(f, "unchanged");
         own.setHeadUser(f.reader());
+        own.setManagementEnabled(true);
         own = branches.saveAndFlush(own);
         String path = f.base() + "/media-albums/" + f.album().getId() + "/branch";
         String payload = json.writeValueAsString(Map.of("branchId", own.getId()));

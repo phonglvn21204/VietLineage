@@ -6,6 +6,9 @@ import com.company.project.module.user.entity.User;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.event.entity.Event;
 import com.company.project.module.event.enums.EventStatus;
+import com.company.project.module.event.enums.EventType;
+import com.company.project.module.familytree.entity.FamilyBranch;
+import com.company.project.module.familytree.repository.FamilyBranchRepository;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
 import com.company.project.module.media.entity.MediaAlbum;
 import com.company.project.module.media.entity.MediaAsset;
@@ -44,6 +47,7 @@ class WebsiteSharingIntegrationTest extends WebsiteSharingFixture {
     @Autowired private MediaAssetRepository assets;
     @SpyBean private AuditLogRepository audit;
     @org.springframework.beans.factory.annotation.Autowired private MediaAlbumRepository albums;
+    @Autowired private FamilyBranchRepository branches;
 
     @Test
     void sharedAlbumRechecksProfilePrivacyBeforePaging() throws Exception {
@@ -125,6 +129,25 @@ class WebsiteSharingIntegrationTest extends WebsiteSharingFixture {
         assertThat(guestCall("GET", "/albums/" + album.getId(), null, null, 200).at("/data/images/content").isArray()).isTrue();
         tx(() -> events.findById(event.getId()).orElseThrow().setStatus(EventStatus.CANCELLED));
         assertThat(guestCall("GET", "/events", null, null, 200).at("/data/0").isMissingNode()).isTrue();
+    }
+
+    @Test
+    void guestEventReadHidesBranchEventsEvenIfAnOldSelectionContainsTheirIds() throws Exception {
+        site("PUBLIC");
+        FamilyBranch branch = new FamilyBranch();
+        branch.setTree(tree);
+        branch.setRootMember(member);
+        branch.setName("Private branch");
+        branch = branches.saveAndFlush(branch);
+        Event branchEvent = events.saveAndFlush(Event.builder().clan(clan).branch(branch).organizer(owner)
+                .financePlanRequired(false).name("Branch-only gathering").type(EventType.OTHER)
+                .status(EventStatus.PUBLISHED).startTime(START).build());
+        tx(() -> websites.findBySlug(slug).orElseThrow()
+                .setSelectionJson("{\"guestEventIds\":[" + branchEvent.getId() + "]}"));
+
+        JsonNode result = guestCall("GET", "/events", null, null, 200);
+        assertThat(result.at("/data/0").isMissingNode()).isTrue();
+        assertThat(result.toString()).doesNotContain("Branch-only gathering");
     }
 
     @Test
