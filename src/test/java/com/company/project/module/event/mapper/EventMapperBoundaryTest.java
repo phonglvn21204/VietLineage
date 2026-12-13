@@ -2,6 +2,7 @@ package com.company.project.module.event.mapper;
 
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.event.entity.Event;
+import com.company.project.module.familytree.entity.FamilyBranch;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.location.entity.Location;
@@ -69,5 +70,44 @@ class EventMapperBoundaryTest {
         assertThat(detail.locationId()).isEqualTo(values.locationId()).isEqualTo(5L);
         assertThat(detail.responsibleUserId()).isEqualTo(values.responsibleUserId()).isEqualTo(6L);
         assertThat(detail.responsibleName()).isEqualTo("Active owner");
+    }
+
+    @Test
+    void referencesWithMissingDatabaseIdsMapAsAbsent() {
+        Event event = mock(Event.class);
+        Clan clan = mock(Clan.class);
+        User organizer = mock(User.class);
+        User responsible = mock(User.class);
+        FamilyMember member = mock(FamilyMember.class);
+        FamilyTree tree = mock(FamilyTree.class);
+        FamilyBranch branch = mock(FamilyBranch.class);
+        Location location = mock(Location.class);
+        when(event.getClan()).thenReturn(clan);
+        when(event.getOrganizer()).thenReturn(organizer);
+        when(event.getResponsibleUser()).thenReturn(responsible);
+        when(event.getRelatedMember()).thenReturn(member);
+        when(event.getLocation()).thenReturn(location);
+        when(event.getBranch()).thenReturn(branch);
+        when(member.getFamilyTree()).thenReturn(tree);
+        when(clan.getId()).thenReturn(null);
+        when(organizer.getId()).thenReturn(null);
+        when(responsible.getId()).thenReturn(null);
+        when(member.getId()).thenReturn(null);
+        when(tree.getId()).thenReturn(null);
+        when(branch.getId()).thenReturn(null);
+        when(location.getId()).thenReturn(null);
+
+        var detail = mapper.toResponse(event);
+        var summary = mapper.toSummary(event);
+        var values = mapper.toValues(event);
+        assertThat(detail.branchId()).isNull();
+        assertThat(detail.clanId()).isNull();
+        assertThat(detail.organizerId()).isNull();
+        assertThat(detail.relatedMemberId()).isNull();
+        assertThat(detail.relatedTreeId()).isNull();
+        assertThat(detail.locationId()).isNull();
+        assertThat(detail.responsibleUserId()).isNull();
+        assertThat(summary.relatedTreeId()).isNull();
+        assertThat(values.relatedMemberId()).isNull();
     }
 }

@@ -16,7 +16,7 @@ Ngày: 2026-12-09. Chỉ BE; không thay đổi UI. Base: `/api/v1/clans/{clanId
 
 Không có `branchId`: chuyển chủ hệ thống. `owner_id` và role được cập nhật cùng giao dịch; chủ mới là tài khoản duy nhất giữ `CLAN_ADMINISTRATOR`, chủ cũ về `CLAN_MEMBER`. Role manager khác được giữ. Mọi hồ sơ đang mở của dòng họ bị vô hiệu khi chủ thay đổi, trừ hồ sơ đang hoàn tất. Chỉ định chủ cũ bị thu hồi.
 
-Có `branchId`: chuyển `headUserId` của chi ACTIVE thuộc dòng họ. Chỉ chuyển chức danh, tăng `leadershipVersion`, không đổi owner, role, membership, quyền sửa cây hoặc bổ nhiệm trong hội đồng. Chủ dòng họ thiết lập chức danh ban đầu qua API bổ nhiệm bên dưới. Sau đó chủ dòng họ hoặc người đang giữ chức danh có thể cấu hình người kế nhiệm cho chi.
+Có `branchId`: chuyển `headUserId` của chi ACTIVE thuộc dòng họ. Chỉ chuyển chức danh, tăng `leadershipVersion`, giữ owner, role và membership. Chuyển chức danh tắt `managementEnabled`. Chủ dòng họ có thể cấp lại quyền quản lý cho người mới theo [API trưởng chi](family-branches-fe-api.md). Chủ dòng họ thiết lập chức danh ban đầu qua API bổ nhiệm bên dưới. Sau đó chủ dòng họ hoặc người đang giữ chức danh có thể cấu hình người kế nhiệm cho chi.
 
 Chỉ định và hồ sơ gắn với phiên bản quyền hiện hành. Epoch tăng khi owner/head thay đổi, kể cả đổi sang người khác rồi đổi về. Tất cả thao tác ghi được tuần tự hóa bằng khóa dòng họ; bước cuối khóa và đọc lại tài khoản, membership và liên kết xác nhận của hội đồng. Thay đổi hội đồng hoặc quyền làm phiếu cũ không còn được tính. Cần xác nhận lại và bắt đầu đủ 14 ngày mới.
 

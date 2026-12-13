@@ -1,5 +1,7 @@
 # 10 — Notification: nhắc lịch sự kiện & hộp thư
 
+> Cập nhật 2026-12-13: FE mới dùng hộp thư cá nhân chung `GET /api/v1/notifications/inbox` và `POST /api/v1/notifications/inbox/{id}/read` cho sự kiện, đóng góp, kế nhiệm. Xem [hợp đồng hộp thư chung](../personal-notifications.md). Các endpoint nhắc lịch dưới đây vẫn được giữ để tương thích.
+
 > Nguồn: `EventNotificationController`, `ReminderRuleController`; `EventNotificationServiceImpl`, `ReminderRuleServiceImpl`, repository; DTO/enum.
 > Ngày: 2026-10-19.
 

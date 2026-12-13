@@ -9,7 +9,11 @@ import java.util.List;
 public interface FamilyRelationshipInvariantService {
     void validate(FamilyRelationship edge);
 
+    void validateUpdate(FamilyRelationship previous, FamilyRelationship candidate);
+
     void validateAll(List<FamilyRelationship> finalEdges);
+
+    void validateNewPartnerships(List<FamilyRelationship> finalEdges, List<FamilyRelationship> newEdges);
 
     void validateMemberDates(FamilyMember member);
 

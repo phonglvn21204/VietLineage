@@ -9,6 +9,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import jakarta.validation.Validator;
+import java.time.LocalDate;
+import java.time.ZoneId;
 
 import org.springframework.stereotype.Component;
 
@@ -24,6 +26,18 @@ public class RelationshipRequestValidator {
     public void validateRequest(CreateFamilyRelationshipRequest data) {
         if (!validator.validate(data).isEmpty()) {
             throw new BadRequestException("Invalid relationship");
+        }
+        if (data.getHistoricalRecordReason() != null
+                && (data.getHistoricalRecordReason().isBlank()
+                        || !RelationshipType.isPartnership(data.getRelationshipType()))) {
+            throw new BadRequestException("Historical record requires a partnership and a nonblank reason");
+        }
+        if (data.getHistoricalRecordReason() != null && data.getValidFrom() != null) {
+            data.getValidFrom().validate();
+            if (data.getValidFrom().earliest() != null && data.getValidFrom().earliest()
+                    .isAfter(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")))) {
+                throw new BadRequestException("A historical event cannot start in the future");
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 package com.company.project.module.website.support;
 
 import com.company.project.module.media.entity.MediaAsset;
+import com.company.project.module.media.support.MediaReadAccess;
 import com.company.project.module.media.enums.MediaType;
 import com.company.project.module.media.repository.MediaAssetRepository;
 import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
@@ -43,6 +44,7 @@ public class PostMediaSupport {
     };
 
     private final MediaAssetRepository assets;
+    private final MediaReadAccess mediaReadAccess;
     private final WebsiteMediaUploadRepository uploads;
     private final WebsitePostAssetRepository postAssets;
     private final StorageService storage;
@@ -140,7 +142,8 @@ public class PostMediaSupport {
 
     public PostManagementResponse toManagementResponse(Post post) {
         PostManagementResponse base = mapper.management(post);
-        List<PostBlockResponse> blocks = hydrateBlocks(post.getWebsite().getId(), post.getContentBlocksJson());
+        boolean owner = mediaReadAccess.owner(post.getWebsite().getClan().getId());
+        List<PostBlockResponse> blocks = hydrateBlocks(post.getWebsite().getId(), post.getContentBlocksJson(), owner);
         if (base.coverAssetId() == null && blocks == null) {
             return base;
         }
@@ -155,13 +158,13 @@ public class PostMediaSupport {
                 base.status(),
                 base.version(),
                 base.publishedAt(),
-                base.coverAssetId(),
+                base.coverAssetId() != null && assets.isReadable(base.coverAssetId(), owner) ? base.coverAssetId() : null,
                 blocks);
     }
 
     public PostContentResponse toContentResponse(Post post) {
         PostContentResponse base = mapper.content(post);
-        List<PostBlockResponse> blocks = hydrateBlocks(post.getWebsite().getId(), post.getContentBlocksJson());
+        List<PostBlockResponse> blocks = hydrateBlocks(post.getWebsite().getId(), post.getContentBlocksJson(), false);
         if (base.coverAssetId() == null && blocks == null) {
             return base;
         }
@@ -171,12 +174,15 @@ public class PostMediaSupport {
                 base.content(),
                 base.excerpt(),
                 base.publishedAt(),
-                base.coverAssetId(),
+                base.coverAssetId() != null && assets.isReadable(base.coverAssetId(), false) ? base.coverAssetId() : null,
                 blocks);
     }
 
     public DownloadTarget resolveDownloadTarget(ClanWebsite website, Long assetId) {
         if (assetId == null || assetId <= 0) {
+            throw WebsiteAuthorization.notFound();
+        }
+        if (!assets.isReadable(assetId, false)) {
             throw WebsiteAuthorization.notFound();
         }
         var upload = uploads.findByAssetIdAndWebsiteIdAndStatus(
@@ -231,7 +237,7 @@ public class PostMediaSupport {
         return postAssets.existsByPostIdAndAssetId(post.getId(), assetId);
     }
 
-    private List<PostBlockResponse> hydrateBlocks(Long websiteId, String blocksJson) {
+    private List<PostBlockResponse> hydrateBlocks(Long websiteId, String blocksJson, boolean owner) {
         List<PostBlockInput> blocks = parseStoredBlocks(blocksJson);
         if (blocks == null) {
             return null;
@@ -257,9 +263,12 @@ public class PostMediaSupport {
                 continue;
             }
             MediaAsset asset = assetMap.get(block.assetId());
+            if (asset == null || !assets.isReadable(asset.getId(), owner)) {
+                continue;
+            }
             WebsiteMediaUpload upload = uploadMap.get(block.assetId());
-            String mimeType = upload != null ? upload.getContentType() : (asset != null ? asset.getMimeType() : null);
-            Long fileSize = upload != null ? upload.getFileSize() : (asset != null ? asset.getFileSize() : null);
+            String mimeType = upload != null ? upload.getContentType() : asset.getMimeType();
+            Long fileSize = upload != null ? upload.getFileSize() : asset.getFileSize();
             String fileName = upload != null ? upload.getFileName() : null;
             result.add(new PostBlockResponse(
                     block.type(),
@@ -278,6 +287,7 @@ public class PostMediaSupport {
             throw WebsiteException.invalid();
         }
         MediaAsset asset = assets.findById(assetId).orElseThrow(WebsiteException::invalid);
+        mediaReadAccess.requireAsset(asset, website.getClan().getId());
         try {
             long size = asset.getFileSize() == null ? 0L : asset.getFileSize();
             WebsiteMediaPolicy.validate(asset.getMimeType(), size);

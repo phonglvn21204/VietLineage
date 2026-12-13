@@ -15,6 +15,7 @@ import com.company.project.module.familytree.service.FamilyRelationshipInvariant
 import com.company.project.module.familytree.support.GenealogyImportAccess;
 import com.company.project.module.familytree.support.GenealogyImportInventory;
 import com.company.project.module.familytree.support.GenealogyImportProfiles;
+import com.company.project.module.familytree.support.kinship.VietnamConsanguinityChecker;
 import com.company.project.module.familytree.validator.MemberProfileValidator;
 import com.company.project.module.subscription.service.SubscriptionEntitlementService;
 import com.company.project.module.user.entity.User;
@@ -48,7 +49,8 @@ class ImportIdentityAndBranchBoundaryTest {
     private final GenealogyImportProfiles profiles = new GenealogyImportProfiles(mock(MemberNameRepository.class),
             mock(MemberProfileValidator.class), json);
     private final GenealogyImportPlanning planner = new GenealogyImportPlanning(inventory, access, profiles,
-            mock(FamilyRelationshipInvariantService.class), quota, em, json);
+            mock(FamilyRelationshipInvariantService.class), mock(VietnamConsanguinityChecker.class), quota, em,
+            json);
     private final Clan sourceClan = Clan.builder().id(10L).owner(User.builder().id(11L).build()).build();
     private final Clan targetClan = Clan.builder().id(20L).owner(User.builder().id(21L).build()).build();
     private final FamilyTree sourceTree = FamilyTree.builder().id(100L).clan(sourceClan).build();

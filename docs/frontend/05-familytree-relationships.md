@@ -1,5 +1,7 @@
 # 05b — FamilyTree: quan hệ, liên kết tài khoản, thứ tự anh chị em
 
+> Cập nhật 2026-12-12: [Validate quan hệ, tra cứu cận huyết và ghi nhận lịch sử](../vietnam-consanguinity-api.md) bổ sung kiểm tra khi tạo/sửa/duyệt/nhập, historicalRecordReason chỉ owner xác nhận, warnings và affectedPartnerships. Áp dụng hợp đồng mới này cho các phần tương ứng bên dưới.
+
 > Nguồn: `FamilyRelationshipController.java`, `MemberAccountLinkController.java`, `SiblingOrderController.java`; service impl tương ứng; DTO/enum.
 > Đối chiếu cập nhật: 2026-10-20. Xem thêm [hướng dẫn tích hợp FE](05-familytree-integration-guide.md).
 

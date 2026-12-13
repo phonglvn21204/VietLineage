@@ -10,7 +10,9 @@ import com.company.project.module.familytree.service.FamilyBranchService;
 import com.company.project.module.familytree.validator.BranchInput;
 import com.company.project.module.familytree.validator.RequestParameterAllowlist;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.company.project.module.familytree.dto.request.BranchManagementRequest;
 import jakarta.validation.constraints.Max;
+import org.springframework.web.bind.annotation.PutMapping;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -35,6 +37,13 @@ import java.util.Set;
 @RequestMapping("/api/v1/family-trees/{treeId}")
 public class FamilyBranchController {
     private final FamilyBranchService service;
+
+    @PutMapping("/branches/{branchId}/management")
+    public ApiResponse<FamilyBranchResponse> management(@PathVariable Long treeId, @PathVariable Long branchId,
+            @RequestBody JsonNode body) {
+        BranchManagementRequest request = BranchManagementRequest.fromJson(body);
+        return ApiResponse.success(service.management(treeId, branchId, request.expectedVersion(), request.enabled()));
+    }
 
     @PostMapping("/branches")
     @ResponseStatus(HttpStatus.CREATED)

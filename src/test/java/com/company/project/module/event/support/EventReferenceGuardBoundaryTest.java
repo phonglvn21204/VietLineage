@@ -7,6 +7,7 @@ import com.company.project.module.event.enums.EventType;
 import com.company.project.module.event.exception.EventException;
 import com.company.project.module.event.model.EventValues;
 import com.company.project.module.event.repository.EventRepository;
+import com.company.project.module.clan.repository.ClanRepository;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.entity.FamilyTree;
 import com.company.project.module.familytree.enums.GenealogyVisibility;
@@ -21,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,8 +38,14 @@ class EventReferenceGuardBoundaryTest {
     private final FamilyTreeRepository trees = mock(FamilyTreeRepository.class);
     private final EventRepository events = mock(EventRepository.class);
     private final EntityManager em = mock(EntityManager.class);
+    private final ClanRepository clans = mock(ClanRepository.class);
     private final EventReferenceGuard guard = new EventReferenceGuard(members, trees, events,
-            em);
+            em, clans);
+
+    @BeforeEach
+    void lockClanExists() {
+        when(clans.lockId(2L)).thenReturn(Optional.of(2L));
+    }
 
     @Test
     void currentAndCandidateTreesAreLockedInStableOrder() {

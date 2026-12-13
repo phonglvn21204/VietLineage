@@ -2,8 +2,12 @@ package com.company.project.module.familytree.service.impl;
 
 import com.company.project.common.exception.ResourceNotFoundException;
 import com.company.project.common.response.PageResponse;
+import com.company.project.common.exception.AccessDeniedException;
+import com.company.project.module.familytree.entity.FamilyBranch;
+import com.company.project.module.familytree.support.BranchAccess;
 import com.company.project.module.familytree.dto.request.CreateFamilyRelationshipRequest;
 import com.company.project.module.familytree.dto.response.FamilyRelationshipResponse;
+import com.company.project.module.familytree.dto.response.PartnershipReviewResponse;
 import com.company.project.module.familytree.entity.FamilyRelationship;
 import com.company.project.module.familytree.entity.FamilyMember;
 import com.company.project.module.familytree.enums.ParentRole;
@@ -21,6 +25,7 @@ import com.company.project.module.familytree.repository.FamilyRelationshipReposi
 import com.company.project.module.familytree.service.FamilyRelationshipService;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.GenealogyAudit;
+import com.company.project.module.familytree.support.kinship.VietnamConsanguinityChecker;
 import com.company.project.module.familytree.service.FamilyRelationshipInvariantService;
 import com.company.project.module.familytree.validator.RelationshipRequestValidator;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -38,6 +43,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Set;
 import java.time.Period;
 import java.util.List;
 import java.util.Objects;
@@ -48,10 +58,12 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
     private final FamilyTreeAuthorization authorization;
+    private final BranchAccess branchAccess;
     private final FamilyMemberRepository members;
     private final FamilyRelationshipRepository relationships;
     private final FamilyRelationshipInvariantService relationshipInvariants;
     private final EntityManager entityManager;
+    private final VietnamConsanguinityChecker consanguinity;
     private final RelationshipRequestValidator requestValidator;
     private final FamilyRelationshipMapper mapper;
     private final ObjectMapper json;
@@ -66,9 +78,9 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         if (data.getRelationshipType() == RelationshipType.PARENT_CHILD && data.getParentageKind() == ParentageKind.BIOLOGICAL) {
             validateBiologicalChildParents(edge, data, clanId);
         }
-        FamilyRelationshipResponse response = saveNew(edge);
+        saveNew(edge);
         autoCreateOtherParentEdgeIfMissing(edge, data, clanId);
-        return response;
+        return response(edge);
     }
 
     @Override
@@ -80,16 +92,76 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         if (data.getRelationshipType() == RelationshipType.PARENT_CHILD && data.getParentageKind() == ParentageKind.BIOLOGICAL) {
             validateBiologicalChildParents(edge, data, null);
         }
-        FamilyRelationshipResponse response = saveNew(edge);
+        saveNew(edge);
         autoCreateOtherParentEdgeIfMissing(edge, data, null);
-        return response;
+        return response(edge);
+    }
+
+    @Override
+    @Transactional
+    public FamilyRelationshipResponse createInBranch(Long treeId, Long branchId, CreateFamilyRelationshipRequest data) {
+        return attachNewBranchMember(treeId, branchId, data, null);
+    }
+
+    @Override
+    @Transactional
+    public FamilyRelationshipResponse attachNewBranchMember(Long treeId, Long branchId,
+            CreateFamilyRelationshipRequest data, Long newMemberId) {
+        FamilyBranch branch = branchAccess.lockForWrite(treeId, branchId);
+        FamilyRelationship edge = FamilyRelationship.builder().familyTree(branch.getTree()).build();
+        apply(edge, data, null);
+        requireBranchEdge(branch, edge, newMemberId);
+        if (data.getOtherParentId() != null) {
+            branchAccess.requireMember(branch, members.findById(data.getOtherParentId())
+                    .orElseThrow(() -> new ResourceNotFoundException("FamilyMember", data.getOtherParentId())));
+        }
+        if (data.getRelationshipType() == RelationshipType.PARENT_CHILD && data.getParentageKind() == ParentageKind.BIOLOGICAL) {
+            validateBiologicalChildParents(edge, data, null);
+        }
+        saveNew(edge);
+        autoCreateOtherParentEdgeIfMissing(edge, data, null);
+        branchAccess.requireMember(branch, edge.getToMember());
+        return response(edge);
+    }
+
+    @Override
+    @Transactional
+    public FamilyRelationshipResponse updateInBranch(Long treeId, Long branchId, Long id, JsonNode body) {
+        FamilyBranch branch = branchAccess.lockForWrite(treeId, branchId);
+        FamilyRelationship edge = find(treeId, id);
+        requireBranchEdge(branch, edge, null);
+        requestValidator.requirePatchShape(body);
+        // Moving endpoints or removing an accepted link can reassign entire descendant branches.
+        for (String field : List.of("fromMemberId", "toMemberId", "relationshipType", "status", "otherParentId", "historicalRecordReason")) {
+            if (body.has(field)) {
+                throw new AccessDeniedException("Structural relationship changes require the clan owner");
+            }
+        }
+        if (body.has("visibility") && !"MEMBERS_ONLY".equals(body.get("visibility").asText())) {
+            throw new AccessDeniedException("Branch relationships must remain member-visible");
+        }
+        return updateEdge(edge, body, null);
+    }
+
+    private void requireBranchEdge(FamilyBranch branch, FamilyRelationship edge, Long newMemberId) {
+        if (edge.getStatus() != RelationshipStatus.ACCEPTED || edge.getVisibility() != GenealogyVisibility.MEMBERS_ONLY) {
+            throw new AccessDeniedException("Only accepted member-visible relationships can be managed by a branch");
+        }
+        branchAccess.requireMember(branch, edge.getFromMember());
+        if (newMemberId == null || !newMemberId.equals(edge.getToMember().getId())) {
+            branchAccess.requireMember(branch, edge.getToMember());
+        }
     }
 
     private FamilyRelationshipResponse saveNew(FamilyRelationship edge) {
+        if (edge.getHistoricalRecordReason() != null) {
+            authorization.requireWrite(edge.getFamilyTree().getClan());
+        }
         relationshipInvariants.validate(edge);
         FamilyRelationship saved = relationships.saveAndFlush(edge);
         touchTrees(edge);
         audit.record(edge.getFamilyTree(), "CREATE", "RELATIONSHIP", saved.getId(), null, saved.getVersion());
+        recordHistoricalAttestation(saved);
         return response(saved);
     }
 
@@ -121,6 +193,8 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         ObjectNode changed = json.valueToTree(mapper.toResponse(edge));
         changed.remove(List.of("id", "familyTreeId", "version"));
         changed.remove("warnings");
+        changed.remove("affectedPartnerships");
+        changed.remove("affectedPartnershipsTruncated");
         body.fields()
                 .forEachRemaining(
                         f -> {
@@ -132,7 +206,26 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
                 requestValidator.parsePatch(json, changed, CreateFamilyRelationshipRequest.class);
         FamilyRelationship candidate = FamilyRelationship.builder().id(id).familyTree(tree).build();
         apply(candidate, data, clanId);
-        relationshipInvariants.validate(candidate);
+        if (body.has("historicalRecordReason")) {
+            authorization.requireWrite(candidate.getFamilyTree().getClan());
+        }
+        // An attestation for a different pair/episode cannot be silently reused.
+        if ((!Objects.equals(edge.getFromMember().getId(), candidate.getFromMember().getId())
+                || !Objects.equals(edge.getToMember().getId(), candidate.getToMember().getId())
+                || edge.getRelationshipType() != candidate.getRelationshipType()
+                || !Objects.equals(edge.getEpisode(), candidate.getEpisode())
+                || edge.getStatus() != candidate.getStatus()
+                || (edge.getHistoricalRecordReason() != null
+                        && !Objects.equals(edge.getSourceNote(), candidate.getSourceNote()))
+                || (candidate.getPartnershipState() == PartnershipState.ACTIVE
+                        && edge.getPartnershipState() != candidate.getPartnershipState()))
+                && !body.has("historicalRecordReason")) {
+            candidate.setHistoricalRecordReason(null);
+        }
+        if (!Objects.equals(edge.getHistoricalRecordReason(), candidate.getHistoricalRecordReason())) {
+            authorization.requireWrite(candidate.getFamilyTree().getClan());
+        }
+        relationshipInvariants.validateUpdate(edge, candidate);
         touchTrees(edge);
         mapper.copy(candidate, edge);
         touchTrees(edge);
@@ -146,7 +239,21 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
                 id,
                 body.get("expectedVersion").longValue(),
                 edge.getVersion());
+        if (body.has("historicalRecordReason")) {
+            recordHistoricalAttestation(edge);
+            if (edge.getHistoricalRecordReason() == null) {
+                audit.record(edge.getFamilyTree(), "CLEAR_HISTORY", "RELATIONSHIP",
+                        edge.getId(), null, edge.getVersion());
+            }
+        }
         return response(edge);
+    }
+
+    private void recordHistoricalAttestation(FamilyRelationship edge) {
+        if (edge.getHistoricalRecordReason() != null) {
+            audit.record(edge.getFamilyTree(), "ATTEST_HISTORY", "RELATIONSHIP",
+                    edge.getId(), null, edge.getVersion());
+        }
     }
 
     private void apply(FamilyRelationship edge, CreateFamilyRelationshipRequest data, Long clanId) {
@@ -184,6 +291,8 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         edge.setValidFrom(data.getValidFrom());
         edge.setValidUntil(data.getValidUntil());
         edge.setSourceNote(data.getSourceNote().strip());
+        edge.setHistoricalRecordReason(data.getHistoricalRecordReason() == null
+                ? null : data.getHistoricalRecordReason().strip());
         edge.setDescription(data.getDescription());
         edge.setAssertedGenerations(data.getAssertedGenerations());
         boolean parentEpisode =
@@ -270,11 +379,29 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
                                                 cb.equal(
                                                         r.get("toMember").get("visibility"),
                                                         GenealogyVisibility.MEMBERS_ONLY)));
-        return PageResponse.from(relationships.findAll(spec, page).map(mapper::toResponse));
+        var rows = relationships.findAll(spec, page);
+        var evidence = owner && !rows.isEmpty()
+                ? relationships.findByFamilyTreeClanIdAndStatus(
+                        rows.getContent().get(0).getFamilyTree().getClan().getId(), RelationshipStatus.ACCEPTED)
+                : List.<FamilyRelationship>of();
+        return PageResponse.from(rows.map(edge -> response(edge, evidence, false)));
     }
 
     private FamilyRelationshipResponse response(FamilyRelationship edge) {
+        var accepted = authorization.isOwner(edge.getFamilyTree().getClan())
+                ? relationships.findByFamilyTreeClanIdAndStatus(
+                        edge.getFamilyTree().getClan().getId(), RelationshipStatus.ACCEPTED)
+                : List.<FamilyRelationship>of();
+        return response(edge, accepted, true);
+    }
+
+    private FamilyRelationshipResponse response(
+            FamilyRelationship edge, List<FamilyRelationship> accepted, boolean includeAffected) {
         var dto = mapper.toResponse(edge);
+        if (!authorization.isOwner(edge.getFamilyTree().getClan())) {
+            dto.setHistoricalRecordReason(null);
+            return dto;
+        }
         if (authorization.isOwner(edge.getFamilyTree().getClan())
                 && edge.getRelationshipType() == RelationshipType.PARENT_CHILD
                 && edge.getParentageKind() == ParentageKind.BIOLOGICAL) {
@@ -299,9 +426,7 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         if (authorization.isOwner(edge.getFamilyTree().getClan())
                 && RelationshipType.isPartnership(edge.getRelationshipType())) {
             boolean overlap =
-                    relationships
-                            .findByFamilyTreeClanIdAndStatus(
-                                    edge.getFamilyTree().getClan().getId(), RelationshipStatus.ACCEPTED)
+                    accepted
                             .stream()
                             .filter(
                                     e ->
@@ -327,7 +452,58 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
                 dto.setWarnings(List.of("PARTNERSHIP_PERIODS_MAY_OVERLAP"));
             }
         }
+        if (authorization.isOwner(edge.getFamilyTree().getClan())
+                && RelationshipType.isPartnership(edge.getRelationshipType())
+                ) {
+            var result = consanguinity.assessRelationships(accepted,
+                    edge.getFromMember().getId(), edge.getToMember().getId());
+            if (result.prohibited() || result.requiresReview() || result.limitReached()) {
+                var warnings = new ArrayList<>(dto.getWarnings());
+                warnings.add(result.limitReached() ? "CONSANGUINITY_CHECK_INCOMPLETE" : result.status());
+                dto.setWarnings(warnings);
+            }
+        }
+        if (includeAffected && !RelationshipType.isPartnership(edge.getRelationshipType())) {
+            addAffectedPartnerships(dto, edge, accepted);
+        }
         return dto;
+    }
+
+    private void addAffectedPartnerships(FamilyRelationshipResponse dto, FamilyRelationship changed,
+            List<FamilyRelationship> accepted) {
+        Set<Long> affected = new HashSet<>();
+        var children = new HashMap<Long, List<Long>>();
+        for (var relation : accepted) {
+            if (RelationshipType.isAncestry(relation.getRelationshipType())) {
+                children.computeIfAbsent(relation.getFromMember().getId(), key -> new ArrayList<>())
+                        .add(relation.getToMember().getId());
+            }
+        }
+        var queue = new ArrayDeque<Long>();
+        queue.add(changed.getFromMember().getId());
+        queue.add(changed.getToMember().getId());
+        while (!queue.isEmpty() && affected.size() < 10_000) {
+            Long id = queue.remove();
+            if (affected.add(id)) {
+                queue.addAll(children.getOrDefault(id, List.of()));
+            }
+        }
+        var reviews = new ArrayList<PartnershipReviewResponse>();
+        for (var relation : accepted) {
+            if (!RelationshipType.isPartnership(relation.getRelationshipType())
+                    || (!affected.contains(relation.getFromMember().getId())
+                            && !affected.contains(relation.getToMember().getId()))) {
+                continue;
+            }
+            var result = consanguinity.assessRelationships(accepted, relation.getFromMember().getId(),
+                    relation.getToMember().getId());
+            if (result.prohibited() || result.requiresReview() || result.limitReached()) {
+                reviews.add(new PartnershipReviewResponse(relation.getId(),
+                        result.limitReached() ? "CONSANGUINITY_CHECK_INCOMPLETE" : result.status()));
+            }
+        }
+        dto.setAffectedPartnerships(reviews.stream().limit(100).toList());
+        dto.setAffectedPartnershipsTruncated(!queue.isEmpty() || reviews.size() > 100);
     }
 
     private boolean endsBefore(FamilyRelationship first, FamilyRelationship next) {
@@ -418,10 +594,10 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         FamilyTree fromTree = edge.getFromMember().getFamilyTree();
         FamilyTree toTree = edge.getToMember().getFamilyTree();
         fromTree.setUpdatedAt(now);
-        entityManager.lock(fromTree, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+        entityManager.lock(fromTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
         if (!Objects.equals(fromTree.getId(), toTree.getId())) {
             toTree.setUpdatedAt(now);
-            entityManager.lock(toTree, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+            entityManager.lock(toTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
         }
     }
 }

@@ -40,6 +40,7 @@ import com.company.project.module.familytree.service.FamilyMemberService;
 import com.company.project.module.familytree.service.MemberLifecycleService;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.GenealogyAudit;
+import com.company.project.module.familytree.support.kinship.VietnamConsanguinityChecker;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
 import com.company.project.module.familytree.service.FamilyRelationshipInvariantService;
 import com.company.project.module.familytree.validator.MemberProfileValidator;
@@ -90,6 +91,7 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
     private final FamilyRelationshipInvariantService relationshipInvariants;
     private final MemberProfileValidator profileValidator;
     private final GenealogyAudit audit;
+    private final VietnamConsanguinityChecker consanguinity;
     private final ObjectMapper json;
 
     private FamilyMember member(Long treeId, Long id) {
@@ -239,6 +241,16 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
         }
         try {
             relationshipInvariants.validateAll(projected);
+            var changedPartnerships = new ArrayList<FamilyRelationship>();
+            for (int i = 0; i < originals.size(); i++) {
+                var old = originals.get(i);
+                var next = projected.get(i);
+                if (!Objects.equals(old.getFromMember().getId(), next.getFromMember().getId())
+                        || !Objects.equals(old.getToMember().getId(), next.getToMember().getId())) {
+                    changedPartnerships.add(next);
+                }
+            }
+            relationshipInvariants.validateNewPartnerships(projected, changedPartnerships);
         } catch (BadRequestException ex) {
             failures.add("MERGE_SELF_OR_INVALID_RELATIONSHIP");
         } catch (BusinessException ex) {
@@ -333,12 +345,29 @@ class MemberLifecycleServiceImpl implements MemberLifecycleService {
                 projected,
                 plan.counts(),
                 plan.conflicts(),
-                List.of(
+                mergeWarnings(plan),
+                plan.revoke());
+    }
+
+    private List<String> mergeWarnings(Plan plan) {
+        var warnings = new ArrayList<>(List.of(
                         "MOST_RESTRICTIVE_VISIBILITY",
                         "SOURCE_ID_RETAINED_ARCHIVED",
                         "DUPLICATE_ASSERTIONS_RETAINED_DISPUTED",
-                        "MANUAL_RECOVERY_ONLY"),
-                plan.revoke());
+                        "MANUAL_RECOVERY_ONLY"));
+        var accepted = plan.projected().stream()
+                .filter(e -> e.getStatus() == RelationshipStatus.ACCEPTED).toList();
+        for (var edge : accepted) {
+            if (RelationshipType.isPartnership(edge.getRelationshipType())) {
+                var result = consanguinity.assessRelationships(accepted,
+                        edge.getFromMember().getId(), edge.getToMember().getId());
+                if (result.prohibited() || result.requiresReview() || result.limitReached()) {
+                    warnings.add("PARTNERSHIP_REVIEW:" + edge.getId() + ":"
+                            + (result.limitReached() ? "CONSANGUINITY_CHECK_INCOMPLETE" : result.status()));
+                }
+            }
+        }
+        return List.copyOf(warnings);
     }
 
     @Override

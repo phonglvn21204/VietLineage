@@ -47,8 +47,10 @@ public class SuccessionNoticeWriter {
                 continue;
             }
             Notification notification = notifications.save(Notification.builder().user(user).type("SUCCESSION_UPDATE")
-                    .title("Cập nhật chuyển giao quyền")
-                    .content("Có cập nhật trong hồ sơ chuyển giao. Mở hồ sơ để xem theo quyền hiện tại.")
+                    .title("PLAN".equals(type)
+                            ? ("RESPONSE".equals(action) ? "Người được chỉ định đã phản hồi" : "Cập nhật chỉ định người kế nhiệm")
+                            : "Cập nhật chuyển giao quyền")
+                    .content("Bạn có cập nhật về kế nhiệm. Xem chi tiết trong hộp thư cá nhân.")
                     .status(NotificationStatus.SENT).build());
             deliveries.save(NotificationDelivery.builder().notification(notification).channel(NotificationChannel.IN_APP)
                     .status(NotificationStatus.SENT).sentAt(LocalDateTime.ofInstant(clock.instant(), ZoneOffset.UTC)).build());

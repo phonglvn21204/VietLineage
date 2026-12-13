@@ -13,9 +13,11 @@ public interface MediaAlbumService {
 
     MediaAlbumDetailResponse getAlbum(Long clanId, Long albumId, Pageable assetPageable);
 
-    PageResponse<MediaAlbumResponse> getAlbums(Long clanId, String keyword, Pageable pageable);
+    PageResponse<MediaAlbumResponse> getAlbums(Long clanId, String keyword, Long branchId, boolean unassigned, Pageable pageable);
 
     MediaAlbumResponse updateAlbum(Long clanId, Long albumId, UpdateMediaAlbumRequest request);
+
+    MediaAlbumResponse assignBranch(Long clanId, Long albumId, Long branchId);
 
     void deleteAlbum(Long clanId, Long albumId, boolean cascadeAssets);
 }

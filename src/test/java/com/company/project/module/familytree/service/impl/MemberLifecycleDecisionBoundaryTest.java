@@ -42,6 +42,7 @@ import com.company.project.module.familytree.repository.SourceEvidenceRepository
 import com.company.project.module.familytree.service.FamilyMemberService;
 import com.company.project.module.familytree.support.FamilyTreeAuthorization;
 import com.company.project.module.familytree.support.GenealogyAudit;
+import com.company.project.module.familytree.support.kinship.VietnamConsanguinityChecker;
 import com.company.project.module.familytree.support.VietnameseNameNormalizer;
 import com.company.project.module.familytree.validator.MemberProfileValidator;
 import com.company.project.module.media.entity.MediaAsset;
@@ -84,7 +85,9 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -117,15 +120,16 @@ class MemberLifecycleDecisionBoundaryTest {
     private final MemberMergeRecordRepository recoveries = mock(MemberMergeRecordRepository.class);
     private final FamilyMemberService profiles = mock(FamilyMemberService.class);
     private final GenealogyAudit audit = mock(GenealogyAudit.class);
+    private final VietnamConsanguinityChecker consanguinity = mock(VietnamConsanguinityChecker.class);
     private final FamilyMemberMapper memberMapper = Mappers.getMapper(FamilyMemberMapper.class);
     private final FamilyRelationshipMapper edgeMapper = Mappers.getMapper(FamilyRelationshipMapper.class);
     private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
     private final FamilyRelationshipInvariantServiceImpl invariants =
-            new FamilyRelationshipInvariantServiceImpl(edges);
+            new FamilyRelationshipInvariantServiceImpl(edges, consanguinity);
     private final MemberLifecycleServiceImpl service = new MemberLifecycleServiceImpl(
             auth, caller, heritage, branches, members, edges, orders, names, evidence, links,
             proposals, recoveries, profiles, memberMapper, edgeMapper, invariants,
-            new MemberProfileValidator(VALIDATORS.getValidator()), audit, json);
+            new MemberProfileValidator(VALIDATORS.getValidator()), audit, consanguinity, json);
 
     private final User owner = User.builder().id(900L).build();
     private final Clan clan = Clan.builder().id(200L).owner(owner).build();
@@ -141,6 +145,8 @@ class MemberLifecycleDecisionBoundaryTest {
 
     @BeforeEach
     void setup() {
+        when(consanguinity.assessRelationships(anyList(), anyLong(), anyLong()))
+                .thenReturn(new VietnamConsanguinityChecker.Result("UNDETERMINED", null, List.of(), List.of(), false));
         source = person(10L, "Source");
         target = person(30L, "Target");
         source.setVersion(7L);

@@ -11,6 +11,7 @@ import com.company.project.module.clan.repository.ClanMembershipRepository;
 import com.company.project.module.clan.repository.ClanRepository;
 import com.company.project.module.clan.service.ClanAuthorization;
 import com.company.project.module.event.exception.EventException;
+import com.company.project.module.familytree.support.BranchAccess;
 import com.company.project.module.user.entity.User;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -33,10 +34,11 @@ import static org.mockito.Mockito.when;
 
 class EventAuthorizationBoundaryTest {
     private final ClanAuthorization callers = mock(ClanAuthorization.class);
+    private final BranchAccess branches = mock(BranchAccess.class);
     private final ClanRepository clans = mock(ClanRepository.class);
     private final ClanMembershipRepository memberships = mock(ClanMembershipRepository.class);
     private final EntityManager em = mock(EntityManager.class);
-    private final EventAuthorization auth = new EventAuthorization(callers, clans, memberships, em);
+    private final EventAuthorization auth = new EventAuthorization(callers, branches, clans, memberships, em);
     private final User owner = User.builder().id(1L).build();
     private final User reader = User.builder().id(2L).build();
     private final Clan clan = Clan.builder().id(3L).owner(owner).build();
