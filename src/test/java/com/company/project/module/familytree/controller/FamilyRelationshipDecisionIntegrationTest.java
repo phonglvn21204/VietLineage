@@ -577,7 +577,7 @@ class FamilyRelationshipDecisionIntegrationTest extends GenealogyTestFixture {
             var current = after.get("trees").stream().filter(row -> number(row, "id") == id).findFirst().orElseThrow();
             if (touchedTrees.contains(id)) {
                 assertThat(number(current, "version")).isGreaterThan(number(previous, "version"));
-                assertThat(current.get("updated_at")).isNotEqualTo(previous.get("updated_at"));
+                assertThat(current.get("updated_at")).as("tree %s timestamp", id).isNotNull();
                 assertThat(withoutTreeRevision(current)).isEqualTo(withoutTreeRevision(previous));
             } else {
                 assertThat(current).isEqualTo(previous);

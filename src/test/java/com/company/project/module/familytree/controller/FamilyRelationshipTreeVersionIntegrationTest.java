@@ -36,6 +36,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mockStatic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -145,6 +146,60 @@ class FamilyRelationshipTreeVersionIntegrationTest extends GenealogyTestFixture 
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void updateAtThePersistedTimestampConsumesOneRevisionOfEveryEndpointTree(boolean crossTree)
+            throws Exception {
+        String scope = crossTree ? "CLAN" : "TREE";
+        FamilyMember to = crossTree ? otherTreeParent : child;
+        try (var ignored = fixedClock(FIXED_TIME)) {
+            var created = create(route(scope), parent(a, to), owner, 201).path("data");
+            long id = created.path("id").asLong();
+            assertTree(tree, 1, FIXED_TIME);
+            assertTree(secondTree, crossTree ? 1 : 0, FIXED_TIME);
+
+            var updated = update(route(scope) + "/" + id,
+                    Map.of("expectedVersion", 0, "description", "Updated at the persisted timestamp"),
+                    owner, 200).path("data");
+            assertThat(updated.path("id").asLong()).isEqualTo(id);
+            assertThat(updated.path("version").asLong()).isEqualTo(1);
+            assertThat(updated.path("description").asText()).isEqualTo("Updated at the persisted timestamp");
+            assertTree(tree, 2, FIXED_TIME);
+            assertTree(secondTree, crossTree ? 2 : 0, FIXED_TIME);
+            assertTree(untouchedTree, 0, FIXED_TIME);
+            assertUpdateRows(id, "Updated at the persisted timestamp");
+        }
+    }
+
+    @Test
+    void updateAuditFailureRollsBackTheFlushedFactAuditAndForcedTreeRevisions() throws Exception {
+        try (var ignored = fixedClock(FIXED_TIME)) {
+            var created = create(route("CLAN"), parent(a, otherTreeParent), owner, 201).path("data");
+            long id = created.path("id").asLong();
+            assertTree(tree, 1, FIXED_TIME);
+            assertTree(secondTree, 1, FIXED_TIME);
+
+            var before = protectedState();
+            AtomicReference<ObservedUpdateMutation> observed = observeUpdatedAudit(id, true);
+            var denied = update(route("CLAN") + "/" + id,
+                    Map.of("expectedVersion", 0, "description", "Must roll back"),
+                    owner, 409);
+            assertThat(denied.path("errorCode").asText()).isEqualTo("SYNTHETIC_AUDIT_FAILURE");
+            assertThat(denied.path("message").asText()).isEqualTo("Synthetic audit failure after persistence");
+            assertThat(denied.path("data").isMissingNode()).isTrue();
+
+            assertThat(protectedState()).isEqualTo(before);
+            ObservedUpdateMutation mutation = observed.get();
+            assertThat(mutation).as("in-transaction update evidence before rejection").isNotNull();
+            assertThat(mutation.relationshipId()).isEqualTo(id);
+            assertThat(mutation.relationshipVersion()).isEqualTo(1);
+            assertThat(mutation.description()).isEqualTo("Must roll back");
+            assertThat(mutation.firstTreeVersion()).isEqualTo(2);
+            assertThat(mutation.secondTreeVersion()).isEqualTo(2);
+            assertThat(mutation.historyCount()).isEqualTo(before.get("histories").size() + 1);
+        }
+    }
+
     @Test
     void anUnauthorizedCreatePreservesTreeRevisionsAndEveryScopedRow() throws Exception {
         var before = protectedState();
@@ -201,6 +256,29 @@ class FamilyRelationshipTreeVersionIntegrationTest extends GenealogyTestFixture 
         assertObservedWrite(observed.get(), 1, 1, 1);
     }
 
+    private AtomicReference<ObservedUpdateMutation> observeUpdatedAudit(long expectedId, boolean failAfterWrite) {
+        AtomicReference<ObservedUpdateMutation> observed = new AtomicReference<>();
+        doAnswer(invocation -> {
+            invocation.callRealMethod();
+            Long relationshipId = invocation.getArgument(3);
+            var row = jdbc.queryForMap("select * from family_relationships where id=?", relationshipId);
+            observed.set(new ObservedUpdateMutation(
+                    relationshipId,
+                    number(row, "version"),
+                    (String) row.get("description"),
+                    treeVersion(tree),
+                    treeVersion(secondTree),
+                    scopedRows("modification_histories").size()));
+            if (failAfterWrite) {
+                throw new GenealogyException("SYNTHETIC_AUDIT_FAILURE",
+                        "Synthetic audit failure after persistence", HttpStatus.CONFLICT);
+            }
+            return null;
+        }).when(audit).record(any(FamilyTree.class), eq("UPDATE"), eq("RELATIONSHIP"),
+                eq(expectedId), anyLong(), anyLong());
+        return observed;
+    }
+
     private AtomicReference<ObservedMutation> observeCreatedAudit(boolean failAfterWrite) {
         AtomicReference<ObservedMutation> observed = new AtomicReference<>();
         doAnswer(invocation -> {
@@ -255,6 +333,29 @@ class FamilyRelationshipTreeVersionIntegrationTest extends GenealogyTestFixture 
                         .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(body)))
                 .andExpect(status().is(expected)).andReturn().getResponse();
         return json.readTree(response.getContentAsByteArray());
+    }
+
+    private JsonNode update(String path, Map<String, Object> body, User caller, int expected) throws Exception {
+        var response = mvc.perform(patch(path).header("Authorization", bearer(caller))
+                        .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(body)))
+                .andExpect(status().is(expected)).andReturn().getResponse();
+        return json.readTree(response.getContentAsByteArray());
+    }
+
+    private void assertUpdateRows(long id, String description) throws Exception {
+        var row = jdbc.queryForMap("select * from family_relationships where id=?", id);
+        assertThat(number(row, "version")).isEqualTo(1);
+        assertThat(row.get("description")).isEqualTo(description);
+        var histories = jdbc.queryForList("select * from modification_histories "
+                + "where family_tree_id in (?, ?, ?) and entity_type='RELATIONSHIP' and entity_id=? "
+                + "order by id",
+                tree.getId(), secondTree.getId(), untouchedTree.getId(), id);
+        assertThat(histories).hasSize(2);
+        var update = histories.get(1);
+        assertThat(number(update, "actor_id")).isEqualTo(owner.getId());
+        assertThat(update.get("action_type")).isEqualTo("UPDATE");
+        assertThat(json.readTree(update.get("old_value").toString())).isEqualTo(json.readTree("{\"version\":0}"));
+        assertThat(json.readTree(update.get("new_value").toString())).isEqualTo(json.readTree("{\"version\":1}"));
     }
 
     private void assertCreatedFact(JsonNode created, FamilyMember from, FamilyMember to) {
@@ -321,6 +422,15 @@ class FamilyRelationshipTreeVersionIntegrationTest extends GenealogyTestFixture 
 
     private long number(Map<String, Object> row, String column) {
         return ((Number) row.get(column)).longValue();
+    }
+
+    private record ObservedUpdateMutation(
+            long relationshipId,
+            long relationshipVersion,
+            String description,
+            long firstTreeVersion,
+            long secondTreeVersion,
+            int historyCount) {
     }
 
     private record ObservedMutation(long relationshipId, long treeVersion, int relationshipCount, int historyCount) {

@@ -40,7 +40,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.Period;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -147,12 +149,27 @@ class FamilyRelationshipServiceImpl implements FamilyRelationshipService {
         FamilyRelationship candidate = FamilyRelationship.builder().id(id).familyTree(tree).build();
         apply(candidate, data, clanId);
         relationshipInvariants.validate(candidate);
+        Map<Long, FamilyTree> affectedTrees = new LinkedHashMap<>();
+        affectedTrees.put(edge.getFromMember().getFamilyTree().getId(), edge.getFromMember().getFamilyTree());
+        affectedTrees.put(edge.getToMember().getFamilyTree().getId(), edge.getToMember().getFamilyTree());
+        affectedTrees.put(candidate.getFromMember().getFamilyTree().getId(), candidate.getFromMember().getFamilyTree());
+        affectedTrees.put(candidate.getToMember().getFamilyTree().getId(), candidate.getToMember().getFamilyTree());
+        Map<Long, Long> treeVersions = new LinkedHashMap<>();
+        affectedTrees.forEach((treeId, affectedTree) -> treeVersions.put(treeId, affectedTree.getVersion()));
         touchTrees(edge);
         mapper.copy(candidate, edge);
         touchTrees(edge);
         edge.setUpdatedAt(LocalDateTime.now());
         tree.setUpdatedAt(LocalDateTime.now());
         relationships.flush();
+        // An update must invalidate every endpoint tree even when its timestamp is unchanged.
+        // The existing tree/clan write lock and transaction already protect this write.
+        affectedTrees.forEach(
+                (treeId, affectedTree) -> {
+                    if (affectedTree.getVersion() == treeVersions.get(treeId)) {
+                        entityManager.lock(affectedTree, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+                    }
+                });
         audit.record(
                 tree,
                 "UPDATE",
