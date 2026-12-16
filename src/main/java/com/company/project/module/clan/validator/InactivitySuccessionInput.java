@@ -10,9 +10,21 @@ public final class InactivitySuccessionInput {
     private InactivitySuccessionInput() { }
 
     public static InactivitySuccessionRequest configuration(JsonNode body) {
-        ClanHeritageInput.object(body, Set.of("expectedVersion", "inactiveDays", "graceDays", "candidateUserId"));
-        return new InactivitySuccessionRequest(ClanHeritageInput.version(body), days(body, "inactiveDays"),
-                days(body, "graceDays"), ClanHeritageInput.reference(body, "candidateUserId"));
+        ClanHeritageInput.object(body, Set.of("expectedVersion", "transferDays", "inactiveDays", "graceDays", "candidateUserId"));
+        Long version = ClanHeritageInput.version(body);
+        Long candidate = ClanHeritageInput.reference(body, "candidateUserId");
+        if (body.has("transferDays")) {
+            if (body.has("inactiveDays") || body.has("graceDays")) {
+                throw new BadRequestException("Choose transferDays or legacy intervals");
+            }
+            int transferDays = days(body, "transferDays");
+            if (transferDays < 8) {
+                throw new BadRequestException("Transfer must allow seven full warning days");
+            }
+            return new InactivitySuccessionRequest(version, transferDays - 7, 7, candidate);
+        }
+        return new InactivitySuccessionRequest(version, days(body, "inactiveDays"),
+                days(body, "graceDays"), candidate);
     }
 
     public static InactivityConsentRequest consent(JsonNode body) {

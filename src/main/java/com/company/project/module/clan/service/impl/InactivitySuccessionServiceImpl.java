@@ -3,6 +3,7 @@ package com.company.project.module.clan.service.impl;
 import com.company.project.common.exception.AccessDeniedException;
 import com.company.project.common.exception.BusinessException;
 import com.company.project.common.exception.ResourceNotFoundException;
+import com.company.project.common.service.mail.MailService;
 import com.company.project.module.audit.model.AuditEntry;
 import com.company.project.module.audit.service.AuditLogService;
 import com.company.project.module.clan.dto.request.InactivityConsentRequest;
@@ -49,6 +50,7 @@ public class InactivitySuccessionServiceImpl implements InactivitySuccessionServ
     private final ClanAuthorization caller;
     private final ClanOwnershipWriter ownership;
     private final SuccessionNoticeWriter notices;
+    private final MailService mail;
     private final AuditLogService audit;
     private final EntityManager em;
     private final Clock clock;
@@ -321,6 +323,8 @@ public class InactivitySuccessionServiceImpl implements InactivitySuccessionServ
             row.setWarningAt(now);
             row.setTransferAfter(now.plus(Duration.ofDays(row.getGraceDays())));
             notice(row, "WARNING");
+            mail.sendInactivityWarning(users.findById(row.getOwnerId()).orElseThrow().getEmail(),
+                    clan.getName(), row.getGraceDays());
         } else if ("WAITING".equals(row.getStatus()) && !now.isBefore(row.getTransferAfter())) {
             ownership.transfer(clan, row.getCandidateId(), row.getOwnerId(), null);
             row.setStatus("COMPLETED");

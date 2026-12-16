@@ -94,6 +94,18 @@ class MailServiceImplTest {
     }
 
     @Test
+    void inactivityWarningIncludesSevenDaysAndEscapesClanName() {
+        service().sendInactivityWarning("owner@example.com", "A&B<Clan>", 7);
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> html = ArgumentCaptor.forClass(String.class);
+        verify(resendEmailClient).send(eq("owner@example.com"),
+                eq("VietLineage - Cảnh báo chuyển quyền quản lý"), text.capture(), html.capture());
+        assertThat(text.getValue()).contains("A&B<Clan>", "7 ngày", "/succession");
+        assertThat(html.getValue()).contains("A&amp;B&lt;Clan&gt;", "7 ngày", "/succession")
+                .doesNotContain("A&B<Clan>");
+    }
+
+    @Test
     void nullOtpRemainsAnEmptyCodeInBothMailFormats() {
         service().sendEmailVerificationOtp("user@example.com", null);
         ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);

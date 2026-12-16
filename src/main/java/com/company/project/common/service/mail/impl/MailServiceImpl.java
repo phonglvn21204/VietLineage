@@ -157,6 +157,43 @@ class MailServiceImpl implements MailService {
         enqueueAfterCommit(() -> deliverClanInvitation(toEmail, clanName, inviteCode));
     }
 
+    @Override
+    public void sendInactivityWarning(String toEmail, String clanName, int daysRemaining) {
+        enqueueAfterCommit(() -> deliverInactivityWarning(toEmail, clanName, daysRemaining));
+    }
+
+    private void deliverInactivityWarning(String toEmail, String clanName, int daysRemaining) {
+        String safeName = clanName == null ? "dòng họ của bạn" : clanName;
+        String plain = """
+                VietLineage - Cảnh báo chuyển quyền quản lý
+
+                Bạn đã không hoạt động trong thời gian đã thiết lập cho %s.
+                Nếu bạn không đăng nhập hoặc thao tác trên ứng dụng, quyền chủ dòng họ có thể
+                được chuyển cho người kế nhiệm sau ít nhất %d ngày kể từ cảnh báo này.
+
+                Truy cập https://www.giaphaviet.site/succession để kiểm tra đề nghị.
+                Nếu bạn vẫn đang quản lý, hãy đăng nhập và xác nhận hoạt động trước khi chuyển quyền.
+                """.formatted(safeName, daysRemaining);
+        String html = """
+                <!doctype html><html lang="vi"><head><meta charset="utf-8"></head>
+                <body style="font-family:Arial,Helvetica,sans-serif;color:#19342b;line-height:1.6">
+                <h1>VietLineage</h1>
+                <p>Cảnh báo chuyển quyền quản lý của %s.</p>
+                <p>Nếu bạn tiếp tục không hoạt động, quyền chủ dòng họ có thể được chuyển cho
+                người kế nhiệm sau ít nhất %d ngày kể từ cảnh báo này.</p>
+                <p><a href="https://www.giaphaviet.site/succession">Kiểm tra đề nghị kế nhiệm</a></p>
+                <p>Đăng nhập và xác nhận hoạt động trước khi chuyển quyền nếu bạn vẫn đang quản lý.</p>
+                </body></html>
+                """.formatted(escape(safeName), daysRemaining);
+        try {
+            resendEmailClient.send(toEmail, "VietLineage - Cảnh báo chuyển quyền quản lý", plain, html);
+            log.info("Inactivity transfer warning email sent");
+        } catch (MailDeliveryException e) {
+            log.error("Failed to send inactivity transfer warning email");
+            throw e;
+        }
+    }
+
     private void deliverClanInvitation(String toEmail, String clanName, String inviteCode) {
         try {
             resendEmailClient.send(toEmail, "VietLineage - Lời mời tham gia dòng họ",
@@ -227,7 +264,7 @@ class MailServiceImpl implements MailService {
             committed.complete(true);
         }
         try {
-            // Reserve queue capacity before commit so rejection can still roll back the OTP.
+            // Reserve queue capacity before commit so rejection can still roll back the request.
             // The worker waits only for the DB transaction, never the other way around.
             taskExecutor.execute(() -> {
                 if (!committed.join()) {
@@ -237,7 +274,7 @@ class MailServiceImpl implements MailService {
                     delivery.run();
                 } catch (MailDeliveryException e) {
                     // Provider details can contain the recipient; do not log the exception.
-                    log.warn("OTP email delivery failed; request a new code to retry");
+                    log.warn("Email delivery failed after commit");
                 }
             });
         } catch (RejectedExecutionException e) {

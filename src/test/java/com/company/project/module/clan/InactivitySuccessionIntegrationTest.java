@@ -1,5 +1,6 @@
 package com.company.project.module.clan;
 
+import com.company.project.common.service.mail.MailService;
 import com.company.project.module.familytree.GenealogyTestFixture;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.clan.entity.SuccessionPlan;
@@ -29,6 +30,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -43,6 +46,7 @@ class InactivitySuccessionIntegrationTest extends GenealogyTestFixture {
     @Autowired SuccessionNoticeRepository notices;
     @Autowired InactivitySuccessionService service;
     @MockBean Clock clock;
+    @MockBean MailService mail;
     private final AtomicReference<Instant> now = new AtomicReference<>();
     private User owner;
     private User candidate;
@@ -89,6 +93,32 @@ class InactivitySuccessionIntegrationTest extends GenealogyTestFixture {
         send(candidate, post(path() + "/consent"), Map.of("expectedVersion", version(), "accept", true), 200);
     }
     private void advance(long days) { now.set(now.get().plusSeconds(days * 86400)); }
+
+    @Test
+    void oneTransferDeadlineWarnsByEmailSevenDaysBeforeTransfer() throws Exception {
+        var pending = send(owner, put(path()), Map.of("candidateUserId", candidate.getId(),
+                "transferDays", 30, "expectedVersion", 0), 200);
+        assertThat(pending.path("inactiveDays").asInt()).isEqualTo(23);
+        assertThat(pending.path("graceDays").asInt()).isEqualTo(7);
+        send(candidate, post(path() + "/consent"), Map.of("expectedVersion", version(), "accept", true), 200);
+        advance(22);
+        service.evaluate(clan.getId());
+        assertThat(policies.findById(clan.getId()).orElseThrow().getStatus()).isEqualTo("ACTIVE");
+        advance(1);
+        service.evaluate(clan.getId());
+        var waiting = policies.findById(clan.getId()).orElseThrow();
+        assertThat(waiting.getStatus()).isEqualTo("WAITING");
+        assertThat(waiting.getTransferAfter()).isEqualTo(now.get().plusSeconds(7 * 86400));
+        verify(mail).sendInactivityWarning(owner.getEmail(), clan.getName(), 7);
+        service.evaluate(clan.getId());
+        verify(mail, times(1)).sendInactivityWarning(owner.getEmail(), clan.getName(), 7);
+        advance(6);
+        service.evaluate(clan.getId());
+        assertThat(clans.findById(clan.getId()).orElseThrow().getOwner().getId()).isEqualTo(owner.getId());
+        advance(1);
+        service.evaluate(clan.getId());
+        assertThat(clans.findById(clan.getId()).orElseThrow().getOwner().getId()).isEqualTo(candidate.getId());
+    }
 
     @Test
     void ownerSendsRecipientAndTermsWithoutPriorDesignationAndNomineeAcceptsOnce() throws Exception {
@@ -213,6 +243,9 @@ class InactivitySuccessionIntegrationTest extends GenealogyTestFixture {
 
     @Test
     void invalidNumbersWrongActorAndStaleVersionAreRejected() throws Exception {
+        send(owner, put(path()), Map.of("transferDays", 7, "expectedVersion", 0), 400);
+        send(owner, put(path()), Map.of("transferDays", 36501, "expectedVersion", 0), 400);
+        send(owner, put(path()), Map.of("transferDays", 30, "graceDays", 7, "expectedVersion", 0), 400);
         send(owner, put(path()), Map.of("inactiveDays", 0, "graceDays", 7, "expectedVersion", 0), 400);
         send(owner, put(path()), Map.of("inactiveDays", 1.5, "graceDays", 7, "expectedVersion", 0), 400);
         send(owner, put(path()), Map.of("inactiveDays", 30, "graceDays", 7, "expectedVersion", 0, "ownerId", candidate.getId()), 400);
