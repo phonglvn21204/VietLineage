@@ -29,6 +29,7 @@ import com.company.project.module.profileshare.support.GuestProfileToken;
 import com.company.project.module.website.repository.ClanWebsiteRepository;
 import com.company.project.module.website.repository.WebsiteThemeRepository;
 import com.company.project.module.website.enums.WebsiteVisibility;
+import com.company.project.module.website.support.WebsiteSharingPolicy;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.company.project.module.user.entity.User;
@@ -67,6 +68,7 @@ class ProfileShareServiceImpl implements ProfileShareService {
     private final GuestProfileToken guestProfileToken;
     private final ClanWebsiteRepository websites;
     private final WebsiteThemeRepository websiteThemes;
+    private final WebsiteSharingPolicy websitePolicy;
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @Override
@@ -167,9 +169,11 @@ class ProfileShareServiceImpl implements ProfileShareService {
         var tree = member.getFamilyTree();
         var website = websites.findByClanId(tree.getClan().getId()).orElseThrow(this::unavailable);
         var owner = tree.getClan().getOwner();
+        websitePolicy.requireApproved();
         if (owner == null || owner.getStatus() != UserStatus.ACTIVE
                 || !Boolean.TRUE.equals(website.getIsPublished())
                 || website.getVisibility() == WebsiteVisibility.PRIVATE
+                || website.getVisibility() == WebsiteVisibility.PUBLIC && websitePolicy.publicDisabled()
                 || !Objects.equals(website.getPublishedOwnerId(), owner.getId())
                 || website.getPublishedAt() == null
                 || !Objects.equals(website.getPublishedAudienceEpoch(), website.getAudienceEpoch())
