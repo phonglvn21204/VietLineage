@@ -12,6 +12,7 @@ import com.company.project.module.storage.dto.response.PrivateMediaFileResponse;
 import java.time.Instant;
 
 public interface RestorationService {
+    RestorationResponse saveToAlbum(Long clanId, Long id, long albumId);
     RestorationUploadResponse upload(Long clanId, RestorationUploadRequest request);
     RestorationUploadResponse uploadStatus(Long clanId, Long uploadId);
     RestorationUploadResponse finalizeUpload(Long clanId, Long uploadId, long version);

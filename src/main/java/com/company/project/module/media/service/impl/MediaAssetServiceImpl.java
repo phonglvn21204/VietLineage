@@ -156,6 +156,18 @@ class MediaAssetServiceImpl implements MediaAssetService {
         readAccess.requireAsset(asset, clanId);
         mediaAuthorization.requireAssetManage(asset, clanId);
 
+        // Removing an album copy must not destroy the requester's private AI result.
+        if (asset.getRestorationResult() != null) {
+            if (!asset.getFamilyMembers().isEmpty() || !asset.getEvents().isEmpty()
+                    || mediaAssetRepository.isUsedByWebsite(assetId)) {
+                throw new MediaAssetInUseException(assetId);
+            }
+            asset.setAlbum(null);
+            asset.setFileUrl(null);
+            mediaAssetRepository.flush();
+            return;
+        }
+
         try {
             mediaAssetRepository.delete(asset);
             mediaAssetRepository.flush();

@@ -90,6 +90,13 @@ public class RestorationController {
         return ApiResponse.success(service.download(clanId, id, true));
     }
 
+    @PostMapping("/restoration-requests/{id}/album")
+    public ApiResponse<RestorationResponse> saveToAlbum(@PathVariable Long clanId, @PathVariable Long id,
+            @RequestBody String body, @RequestHeader("Content-Type") String type) {
+        SubscriptionInput.contentType(type);
+        return ApiResponse.success(service.saveToAlbum(clanId, id, RestorationInput.album(body)));
+    }
+
     @GetMapping("/restoration-requests/{id}/result")
     public ApiResponse<PrivateMediaFileResponse> result(@PathVariable Long clanId, @PathVariable Long id) {
         return ApiResponse.success(service.download(clanId, id, false));

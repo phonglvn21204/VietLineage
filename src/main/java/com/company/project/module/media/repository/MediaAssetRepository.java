@@ -47,6 +47,11 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
 
     long countByAlbumId(Long albumId);
 
+    @Query("select count(a) > 0 from MediaAsset a where a.id = :id and "
+            + "(exists (select p.id from Post p where p.coverAsset = a) "
+            + "or exists (select p.id from WebsitePostAsset p where p.asset = a))")
+    boolean isUsedByWebsite(@Param("id") Long id);
+
     @Query("SELECT a FROM MediaAsset a JOIN a.familyMembers m WHERE m.id = :memberId")
     Page<MediaAsset> findByFamilyMemberId(@Param("memberId") Long memberId, Pageable pageable);
 }

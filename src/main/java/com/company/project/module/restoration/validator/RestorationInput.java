@@ -36,6 +36,9 @@ public final class RestorationInput {
     public static long version(String body) {
         return number(parse(body, Set.of("expectedVersion")), "expectedVersion", 0, Long.MAX_VALUE);
     }
+    public static long album(String body) {
+        return number(parse(body, Set.of("albumId")), "albumId", 1, Long.MAX_VALUE);
+    }
     public static void key(String key) {
         if (key == null || !key.matches("[A-Za-z0-9_-]{8,64}")) {
             throw RestorationException.invalid();
