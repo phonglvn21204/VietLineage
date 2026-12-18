@@ -89,9 +89,6 @@ class ReminderRuleServiceImpl implements ReminderRuleService {
         var caller = auth.caller(callerId);
         Event event = guard.lock(clanId, eventId);
         auth.requireWrite(caller, event);
-        if (event.getBranch() == null) {
-            throw NotificationException.invalidRequest();
-        }
         var existing = rules.findByEventIdAndDispatchKey(eventId, request.idempotencyKey());
         if (existing.isPresent()) {
             if (existing.get().getDispatchEventVersion() != request.expectedEventVersion()) {
