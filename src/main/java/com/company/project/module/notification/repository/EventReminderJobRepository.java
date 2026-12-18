@@ -56,7 +56,8 @@ public interface EventReminderJobRepository extends JpaRepository<EventReminderJ
             + "and (c.owner_id=:userId or exists (select 1 from clan_memberships cm "
             + "where cm.user_id=:userId and cm.clan_id=c.id and cm.status='ACTIVE')) "
             + "and (m.id is null or (t.clan_id=c.id and m.erasure_pending=false and m.direct_identifiers_removed=false "
-            + "and (c.owner_id=:userId or (m.visibility='MEMBERS_ONLY' and m.archived=false and m.merged_into_id is null)))) "
+            + "and (c.owner_id=:userId or (m.visibility='MEMBERS_ONLY' "
+            + "and (m.archived=false or m.imported_to_tree_id is not null) and m.merged_into_id is null)))) "
             + "and (l.id is null or (l.clan_id=c.id and (c.owner_id=:userId or l.visibility in ('PUBLIC','MEMBERS_ONLY')))) ";
 
     interface InboxRow {

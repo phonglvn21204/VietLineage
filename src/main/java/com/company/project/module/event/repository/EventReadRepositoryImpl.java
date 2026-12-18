@@ -113,7 +113,8 @@ public class EventReadRepositoryImpl implements EventReadRepository {
                             root.get("branch").get("id").in(managedBranches)));
             memberAllowed = cb.and(memberAllowed,
                     cb.equal(member.get("visibility"), GenealogyVisibility.MEMBERS_ONLY),
-                    cb.isFalse(member.get("archived")), cb.isNull(member.get("mergedInto")));
+                    cb.or(cb.isFalse(member.get("archived")), cb.isNotNull(member.get("importedToTreeId"))),
+                    cb.isNull(member.get("mergedInto")));
             locationAllowed = cb.and(locationAllowed,
                     location.get("visibility").in(LocationVisibility.PUBLIC, LocationVisibility.MEMBERS_ONLY));
         }
