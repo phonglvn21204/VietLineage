@@ -233,9 +233,9 @@ class GenealogyImportServiceImpl implements GenealogyImportService {
         var build = planning.build(r);
         if (!Objects.equals(r.getPreviewHash(), build.preview().hash())) {
             reset(r);
+            r.setPreviewHash(build.preview().hash());
+            changed(r, "PREVIEW");
         }
-        r.setPreviewHash(build.preview().hash());
-        changed(r, "PREVIEW");
         return versioned(build.preview(), r.getVersion());
     }
 
@@ -277,12 +277,23 @@ class GenealogyImportServiceImpl implements GenealogyImportService {
     public GenealogyImportResponse confirm(Long id, GenealogyImportCommands.Command c) {
         var r = access.request(id, true);
         access.side(r, c.side());
-        access.mutable(r, c.expectedVersion());
+        // Each owner may confirm the same preview concurrently. The hash below
+        // identifies the reviewed data even if the other confirmation advanced the version.
+        if (c.expectedVersion() > r.getVersion()) {
+            GenealogyImportAccess.conflict("VERSION_CONFLICT");
+        }
+        access.mutable(r, r.getVersion());
         var build = planning.build(r);
         validPreview(r, c.previewHash(), build);
         if ("SOURCE".equals(c.side())) {
+            if (Objects.equals(r.getSourceConfirmation(), c.previewHash())) {
+                return response(r);
+            }
             r.setSourceConfirmation(c.previewHash());
         } else {
+            if (Objects.equals(r.getTargetConfirmation(), c.previewHash())) {
+                return response(r);
+            }
             r.setTargetConfirmation(c.previewHash());
         }
         changed(r, "CONFIRM_" + c.side());

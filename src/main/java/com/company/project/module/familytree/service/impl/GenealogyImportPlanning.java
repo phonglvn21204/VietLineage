@@ -712,9 +712,13 @@ class GenealogyImportPlanning {
                         .stream()
                         .map(inventory::fact)
                         .toList());
+        // Owner identity matters to the plan. Account activity and profile edits do not.
         m.put(
                 "owners",
-                clans.stream().map(access::clan).map(c -> inventory.fact(c.getOwner())).toList());
+                clans.stream()
+                        .map(access::clan)
+                        .map(c -> c.getOwner() == null ? null : c.getOwner().getId())
+                        .toList());
         return inventory.hash(m);
     }
 

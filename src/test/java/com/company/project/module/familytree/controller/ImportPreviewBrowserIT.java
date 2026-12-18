@@ -21,7 +21,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -46,8 +47,9 @@ class ImportPreviewBrowserIT extends GenealogyTestFixture {
     @Autowired EventRepository events;
     @LocalServerPort int port;
 
-    @Test
-    void twoOwnersReviewMatchingTreeOverRealHttp() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void twoOwnersReviewMatchingTreeOverRealHttp(boolean sourceFirst) throws Exception {
         var sender = newUser();
         var receiver = newUser();
         String password = "Import-" + UUID.randomUUID() + "!7";
@@ -86,15 +88,16 @@ class ImportPreviewBrowserIT extends GenealogyTestFixture {
         Path frontend = Path.of(System.getProperty("import.fe-root")).toAbsolutePath();
         Path artifacts = Path.of("target", "import-preview-live").toAbsolutePath();
         Files.createDirectories(artifacts);
+        Path log = artifacts.resolve(sourceFirst ? "source-first.log" : "target-first.log");
         Process browser = new ProcessBuilder("node", frontend.resolve("tests/support/import-preview-live.mjs").toString())
-                .directory(frontend.toFile()).redirectErrorStream(true).redirectOutput(artifacts.resolve("browser.log").toFile()).start();
+                .directory(frontend.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {
             browser.getOutputStream().write(json.writeValueAsBytes(Map.of("sender", sender.getEmail(), "receiver", receiver.getEmail(),
                     "password", password, "backend", "http://127.0.0.1:" + port, "artifacts", artifacts.toString(), "id", id,
-                    "sourceTree", sourceTree.getName())));
+                    "sourceTree", sourceTree.getName(), "sourceFirst", sourceFirst)));
             browser.getOutputStream().close();
             assertThat(browser.waitFor(150, TimeUnit.SECONDS)).isTrue();
-            assertThat(browser.exitValue()).as(Files.readString(artifacts.resolve("browser.log"))).isZero();
+            assertThat(browser.exitValue()).as(Files.readString(log)).isZero();
         } finally {
             if (browser.isAlive()) {
                 browser.descendants().forEach(ProcessHandle::destroyForcibly);
