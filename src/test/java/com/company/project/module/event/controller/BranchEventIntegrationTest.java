@@ -140,11 +140,37 @@ class BranchEventIntegrationTest extends EventIntegrationFixture {
         long publishedId = published();
         send(head, "POST", base + "/" + publishedId + "/announcements",
                 Map.of("expectedEventVersion", 0, "idempotencyKey", "stale-event-001"), 409);
+    }
 
-        var wholeClanEvent = event(com.company.project.module.event.enums.EventStatus.PUBLISHED,
-                LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1).withSecond(1).withNano(0), null, member, null);
-        send(owner, "POST", base + "/" + wholeClanEvent.getId() + "/announcements",
-                Map.of("expectedEventVersion", 0, "idempotencyKey", "whole-clan-01"), 400);
+    @Test
+    void clanWideAnnouncementRequiresClanManagementAndTargetsEligibleMembers() throws Exception {
+        String start = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(1)
+                .withSecond(1).withNano(0).toString();
+        long id = send(owner, "POST", base, Map.of("name", "Clan-wide event", "type", "OTHER", "startTime", start),
+                201).at("/data/id").longValue();
+        String eventPath = base + "/" + id;
+        send(owner, "POST", eventPath + "/publish", Map.of("expectedVersion", 0), 200);
+        send(nestedUser, "PUT", "/api/v1/notifications/preferences/OTHER",
+                Map.of("channel", "IN_APP", "enabled", false), 200);
+
+        String announcementPath = eventPath + "/announcements";
+        Map<String, Object> body = Map.of("expectedEventVersion", 1, "idempotencyKey", "whole-clan-01");
+        send(head, "POST", announcementPath, body, 403);
+        long ruleId = send(owner, "POST", announcementPath, body, 200).at("/data/notificationRuleId").longValue();
+        assertThat(send(owner, "POST", announcementPath, body, 200).at("/data/notificationRuleId").longValue())
+                .isEqualTo(ruleId);
+
+        var queuedJobs = jobs.findByRuleIdOrderById(ruleId);
+        assertThat(queuedJobs).extracting(job -> job.getRecipient().getId())
+                .containsExactlyInAnyOrder(owner.getId(), reader.getId(), head.getId(), outside.getId());
+        Long outsideJobId = queuedJobs.stream().filter(job -> job.getRecipient().getId().equals(outside.getId()))
+                .findFirst().orElseThrow().getId();
+        Instant now = Instant.now().plusSeconds(1);
+        var claim = worker.claim(now, 100).stream().filter(candidate -> candidate.jobId().equals(outsideJobId))
+                .findFirst().orElseThrow();
+        assertThat(worker.deliver(claim, now)).isTrue();
+        assertThat(send(outside, "GET", "/api/v1/notifications", null, 200).at("/data/totalElements").longValue())
+                .isEqualTo(1);
     }
 
     @Test
