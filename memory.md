@@ -1,3 +1,7 @@
+> Cập nhật lần cuối: 2026-12-23 (Mở mặc định Toàn cây.)
+> TRẠNG THÁI HIỆN TẠI: Trang cây mặc định tải toàn cây và hiển thị đủ dữ liệu đã tải, kể cả khi có chi hoặc cây lớn. Người dùng có thể chọn Theo chi, thu gọn đời hoặc mở liên kết chi cụ thể. Không tự chuyển phạm vi khi kết quả dò chi về.
+> VERIFY: FE typecheck, lint, build API/mock, check:api-build và 1.623/1.623 unit PASS. Chromium nhóm cây 26 đạt, 1 bỏ qua, 1 lỗi thao tác mở chú thích đã sửa và chạy lại 1/1 đạt. Maven clean install H2 UTC tập trung BranchGraphContinuationIntegrationTest 14/14 PASS, bỏ gate JaCoCo toàn repo. Chưa triển khai.
+
 > Cập nhật lần cuối: 2026-12-23 (Sửa hiển thị đường nối người được chọn trong chế độ Theo chi.)
 > TRẠNG THÁI HIỆN TẠI: Khi người được chọn là phối ngẫu của người nằm dưới chi thu gọn, FE giữ người nối và các cha mẹ đã tải trên đường lên chi. Chỉ dùng quan hệ có trong dữ liệu đã tải, không tạo quan hệ mới. Các nhánh khác vẫn thu gọn.
 > VERIFY: Test hồi quy trường hợp hai cha mẹ và phối ngẫu đạt. FE typecheck, lint, build API/mock, check:api-build, 1.623/1.623 unit và 8/8 Playwright Chromium nhóm chi đạt. Maven clean install H2 UTC tập trung BranchGraphContinuationIntegrationTest 14/14 PASS, bỏ gate JaCoCo toàn repo. Chưa kiểm tra dữ liệu website thực tế hoặc triển khai.
