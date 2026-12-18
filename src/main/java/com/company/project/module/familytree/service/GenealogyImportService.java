@@ -21,6 +21,8 @@ public interface GenealogyImportService {
 
     GenealogyImportResponse plan(Long id, GenealogyImportCommands.Plan command);
 
+    GenealogyImportResponse draft(Long id, GenealogyImportCommands.Draft command);
+
     GenealogyImportPreviewResponse preview(Long id, long version);
 
     JsonNode candidates(Long id);

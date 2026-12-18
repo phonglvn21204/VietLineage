@@ -148,6 +148,13 @@ class GenealogyImportPlanning {
         }
         GenealogyImportCommands.Plan plan =
                 decode(r.getPlanJson(), GenealogyImportCommands.Plan.class);
+        if (plan.review() != null) {
+            for (var decision : plan.review().decisions()) {
+                if (!decision.reviewed()) {
+                    blockers.add("IMPORT_MATCH_REVIEW_REQUIRED:" + decision.sourceId());
+                }
+            }
+        }
         if (plan.visibility() != null
                 && !Set.of("RESTRICTED", "MEMBERS_ONLY").contains(plan.visibility())) {
             blockers.add("INVALID_TARGET_VISIBILITY");
@@ -261,7 +268,7 @@ class GenealogyImportPlanning {
                                     && source.getId().equals(connection.sourceId())
                                     && target.getId().equals(connection.targetId())
                                     && proven(connection.evidenceIds(), evidence);
-                    if (!anchoredIdentity
+                    if (plan.review() == null && !anchoredIdentity
                             && (!proven(choice.identityEvidenceIds(), evidence)
                                     || choice.identityReason() == null
                                     || choice.identityReason().isBlank())) {
@@ -897,6 +904,9 @@ class GenealogyImportPlanning {
             List<String> blockers) {
         var c = p.connection();
         if (c == null) {
+            return;
+        }
+        if ("FOREST".equals(c.type()) && p.review() != null) {
             return;
         }
         FamilyMember source = projected.get(c.sourceId()), target = targets.get(c.targetId());

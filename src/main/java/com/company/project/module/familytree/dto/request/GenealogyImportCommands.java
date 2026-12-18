@@ -30,7 +30,23 @@ public final class GenealogyImportCommands {
             Connection connection,
             BranchPlacement branch,
             String visibility,
-            Map<String, String> dependencies) {}
+            Map<String, String> dependencies,
+            Review review) {
+        public Plan(long expectedVersion, List<MemberChoice> members, List<DistinctPair> distinctPairs,
+                Connection connection, BranchPlacement branch, String visibility, Map<String, String> dependencies) {
+            this(expectedVersion, members, distinctPairs, connection, branch, visibility, dependencies, null);
+        }
+    }
+
+    public record Draft(long expectedVersion, List<MatchDecision> decisions, Long rootSourceMemberId,
+            String branchName, String visibility) {}
+
+    public record MatchDecision(Long sourceId, Long targetId, boolean reviewed) {}
+
+    public record MatchSuggestion(Long sourceId, Long targetId, List<String> reasons,
+            List<String> conflicts, boolean suggested) {}
+
+    public record Review(List<MatchDecision> decisions, List<MatchSuggestion> suggestions) {}
 
     public record MemberChoice(
             Long sourceId,

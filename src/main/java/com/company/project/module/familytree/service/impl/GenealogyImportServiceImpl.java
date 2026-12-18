@@ -43,6 +43,7 @@ class GenealogyImportServiceImpl implements GenealogyImportService {
     private final GenealogyImportAccess access;
     private final GenealogyImportInventory inventory;
     private final GenealogyImportPlanning planning;
+    private final GenealogyImportDrafts drafts;
     private final GenealogyImportWriter writer;
     private final GenealogyImportRepository imports;
     private final SourceEvidenceRepository evidence;
@@ -196,6 +197,9 @@ class GenealogyImportServiceImpl implements GenealogyImportService {
 
     @Override
     public GenealogyImportResponse plan(Long id, GenealogyImportCommands.Plan c) {
+        if (c.review() != null) {
+            throw GenealogyImportInput.invalid();
+        }
         var r = access.request(id, true);
         access.side(r, "TARGET");
         access.mutable(r, c.expectedVersion());
@@ -205,6 +209,20 @@ class GenealogyImportServiceImpl implements GenealogyImportService {
         r.setPlanJson(planning.write(c));
         reset(r);
         changed(r, "PLAN");
+        return response(r);
+    }
+
+    @Override
+    public GenealogyImportResponse draft(Long id, GenealogyImportCommands.Draft c) {
+        var r = access.request(id, true);
+        access.side(r, "TARGET");
+        access.mutable(r, c.expectedVersion());
+        if (!"REVIEW".equals(r.getStatus())) {
+            GenealogyImportAccess.conflict("INVITATION_NOT_ACCEPTED");
+        }
+        r.setPlanJson(planning.write(drafts.create(r, c)));
+        reset(r);
+        changed(r, "DRAFT");
         return response(r);
     }
 
