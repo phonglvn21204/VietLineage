@@ -91,6 +91,49 @@ class InactivitySuccessionIntegrationTest extends GenealogyTestFixture {
     private void advance(long days) { now.set(now.get().plusSeconds(days * 86400)); }
 
     @Test
+    void ownerSendsRecipientAndTermsWithoutPriorDesignationAndNomineeAcceptsOnce() throws Exception {
+        plans.delete(plan);
+        var pending = send(owner, put(path()), Map.of("candidateUserId", candidate.getId(),
+                "inactiveDays", 30, "graceDays", 7, "expectedVersion", 0), 200);
+        assertThat(pending.path("status").asText()).isEqualTo("PENDING");
+        plan = plans.findByClanIdAndScopeKey(clan.getId(), "CLAN_OWNER").orElseThrow();
+        assertThat(plan.getPrimaryAcceptedRevision()).isNull();
+        advance(100);
+        service.evaluate(clan.getId());
+        assertThat(send(candidate, get(path()), null, 200).path("status").asText()).isEqualTo("PENDING");
+        var accepted = send(candidate, post(path() + "/consent"),
+                Map.of("expectedVersion", version(), "accept", true), 200);
+        assertThat(accepted.path("status").asText()).isEqualTo("ACTIVE");
+        plan = plans.findById(plan.getId()).orElseThrow();
+        assertThat(plan.getPrimaryAcceptedRevision()).isEqualTo(plan.getRevision());
+        advance(30);
+        service.evaluate(clan.getId());
+        advance(7);
+        service.evaluate(clan.getId());
+        assertThat(clans.findById(clan.getId()).orElseThrow().getOwner().getId()).isEqualTo(candidate.getId());
+    }
+
+    @Test
+    void replacingRecipientInvalidatesOldConsentAndRejectsIneligibleRecipientAtomically() throws Exception {
+        activate();
+        User replacement = newUser();
+        replacement.setEmailVerified(true);
+        users.saveAndFlush(replacement);
+        long originalVersion = version();
+        send(owner, put(path()), Map.of("candidateUserId", replacement.getId(), "inactiveDays", 45,
+                "graceDays", 5, "expectedVersion", originalVersion), 409);
+        assertThat(version()).isEqualTo(originalVersion);
+        assertThat(policies.findById(clan.getId()).orElseThrow().getCandidateId()).isEqualTo(candidate.getId());
+        membership(replacement, clan, MembershipStatus.ACTIVE);
+        send(owner, put(path()), Map.of("candidateUserId", replacement.getId(), "inactiveDays", 45,
+                "graceDays", 5, "expectedVersion", originalVersion), 200);
+        assertThat(policies.findById(clan.getId()).orElseThrow().getAcceptedAt()).isNull();
+        send(candidate, post(path() + "/consent"), Map.of("expectedVersion", version(), "accept", true), 403);
+        send(replacement, post(path() + "/consent"), Map.of("expectedVersion", originalVersion, "accept", true), 409);
+        send(replacement, post(path() + "/consent"), Map.of("expectedVersion", version(), "accept", true), 200);
+    }
+
+    @Test
     void nomineeCanReadNotConfiguredStateWithoutExposingItToOtherMembers() throws Exception {
         var empty = send(candidate, get(path()), null, 200);
         assertThat(empty.path("status").asText()).isEqualTo("NONE");

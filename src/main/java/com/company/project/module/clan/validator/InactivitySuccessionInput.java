@@ -10,8 +10,9 @@ public final class InactivitySuccessionInput {
     private InactivitySuccessionInput() { }
 
     public static InactivitySuccessionRequest configuration(JsonNode body) {
-        ClanHeritageInput.object(body, Set.of("expectedVersion", "inactiveDays", "graceDays"));
-        return new InactivitySuccessionRequest(ClanHeritageInput.version(body), days(body, "inactiveDays"), days(body, "graceDays"));
+        ClanHeritageInput.object(body, Set.of("expectedVersion", "inactiveDays", "graceDays", "candidateUserId"));
+        return new InactivitySuccessionRequest(ClanHeritageInput.version(body), days(body, "inactiveDays"),
+                days(body, "graceDays"), ClanHeritageInput.reference(body, "candidateUserId"));
     }
 
     public static InactivityConsentRequest consent(JsonNode body) {

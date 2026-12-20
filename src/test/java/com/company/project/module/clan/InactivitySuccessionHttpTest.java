@@ -55,14 +55,6 @@ class InactivitySuccessionHttpTest extends GenealogyTestFixture {
         newTree(clan);
         membership(owner, clan, MembershipStatus.ACTIVE);
         membership(target, clan, MembershipStatus.ACTIVE);
-        var plan = new SuccessionPlan();
-        plan.setClanId(clan.getId());
-        plan.setScopeKey("CLAN_OWNER");
-        plan.setHolderUserId(owner.getId());
-        plan.setPrimaryUserId(target.getId());
-        plan.setRevision(1);
-        plan.setPrimaryAcceptedRevision(1L);
-        plans.saveAndFlush(plan);
         Path frontend = Path.of(System.getProperty("inactivity.fe-root")).toAbsolutePath();
         Path script = frontend.resolve("tests/support/inactivity-live.mjs");
         assertThat(Files.isRegularFile(script)).isTrue();

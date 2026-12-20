@@ -4,15 +4,15 @@ Owner chọn `inactiveDays` và `graceDays` tại **Kế nhiệm dòng họ → 
 
 ## Quy trình
 
-1. Owner chỉ định người kế nhiệm chính toàn dòng họ; người đó đồng ý chỉ định hiện tại.
-2. Owner lưu số ngày không hoạt động và số ngày chờ sau cảnh báo. Cấu hình ở `PENDING`.
-3. Người nhận xác nhận riêng việc nhận quyền tự động với đúng các thời hạn này trong hộp thư. Trạng thái thành `ACTIVE`, bắt đầu tính từ thời điểm đồng ý.
+1. Owner gửi `candidateUserId`, `inactiveDays`, `graceDays` và `expectedVersion` trong một PUT. BE lưu bản chỉ định toàn dòng họ cùng hai thời hạn trong một transaction, trạng thái `PENDING`.
+2. Người nhận mở hộp thư, đọc người gửi và hai thời hạn.
+3. Người nhận đồng ý một lần qua `/consent`; BE đồng thời xác nhận chỉ định và cấu hình tự động. Trạng thái thành `ACTIVE`, bắt đầu tính từ thời điểm đồng ý.
 4. Đủ số ngày không hoạt động, worker ghi cảnh báo cho hai bên vào hộp thư và chuyển sang `WAITING`. Thời gian chờ được tính từ khi cảnh báo được ghi nhận.
 5. Đủ thời gian chờ, nếu owner chưa trở lại và mọi điều kiện vẫn hợp lệ, worker chuyển quyền qua `ClanOwnershipWriter`, tăng phiên bản sở hữu, thu hồi chỉ định cũ và ghi audit. Trạng thái thành `COMPLETED`.
 
 Ví dụ chọn 90 ngày và 7 ngày: sau ít nhất 90 ngày không hoạt động, hệ thống cảnh báo; sau ít nhất 7 ngày kể từ cảnh báo mới có thể chuyển quyền. Worker kiểm tra định kỳ nên thời điểm thực tế có thể muộn hơn mốc đủ hạn. Sau thời gian hệ thống ngừng chạy, không bỏ qua giai đoạn cảnh báo/chờ.
 
-Owner trở lại trước khi giao dịch chuyển quyền thực hiện sẽ đặt lại mốc hoạt động và hủy thời gian chờ. Owner cũng có nút **Tôi vẫn đang quản lý** và **Tắt chuyển giao tự động**. Người nhận có thể từ chối/rút đồng ý. Đổi thời hạn phải xin đồng ý lại; không tự tái sử dụng sự đồng ý cũ.
+Owner trở lại trước khi giao dịch chuyển quyền thực hiện sẽ đặt lại mốc hoạt động và hủy thời gian chờ. Owner cũng có nút **Tôi vẫn đang quản lý** và **Tắt chuyển giao tự động**. Người nhận có thể từ chối/rút đồng ý. Đổi người nhận hoặc thời hạn phải xin đồng ý lại; không tự tái sử dụng sự đồng ý cũ.
 
 Luồng hồ sơ kế nhiệm dự phòng do hội đồng xét và thời hạn phản đối 14 ngày hiện có vẫn giữ nguyên. Tính năng này chỉ áp dụng quyền chủ toàn dòng họ, không tự giao chức danh trưởng chi.
 
@@ -35,7 +35,7 @@ Tiền tố `/api/v1/clans/{clanId}/inactivity-succession`.
 | Method | Đường dẫn | Payload / quyền |
 | --- | --- | --- |
 | GET | tiền tố | Owner hoặc người tham gia còn quyền xem |
-| PUT | tiền tố | Owner; `{ "expectedVersion": 0, "inactiveDays": 90, "graceDays": 7 }` |
+| PUT | tiền tố | Owner; `{ "expectedVersion": 0, "candidateUserId": 22, "inactiveDays": 90, "graceDays": 7 }` |
 | POST | `/consent` | Người nhận; `{ "expectedVersion": 2, "accept": true }`; false để rút/từ chối |
 | POST | `/check-in` | Owner; không cần body |
 | DELETE | `?expectedVersion=3` | Owner; tắt cấu hình |
@@ -63,3 +63,7 @@ Migration thêm `users.last_interactive_at` và `clan_inactivity_succession`. Ca
 `InactivitySuccessionIntegrationTest` kiểm tra ngưỡng thời gian, consent, hủy chờ khi hoạt động, thay đổi chỉ định, thành viên mất điều kiện, downtime và hai worker cạnh tranh. `InactivitySuccessionHttpTest` kiểm tra HTTP trên H2 riêng và đăng nhập so với refresh; bật `-Dinactivity.browser=true -Dinactivity.fe-root=<frontend>` để chạy Chrome thật với script `tests/support/inactivity-live.mjs`.
 
 `InactivitySuccessionPostgresTest` là kiểm tra opt-in (`-Dinactivity.postgres=true`) trên DB thử nghiệm loopback riêng đã áp SQL, Hibernate validate. Đã chạy 10/10 trên PostgreSQL 17 và áp SQL thành công cả năm lineage trên các DB riêng, trước bản bổ sung quyền đọc trạng thái NONE cho người vừa được chỉ định. Bản bổ sung này đã được kiểm tra trong lượt H2 cuối 203/203, gồm Chrome thật. Đây không phải xác nhận PostgreSQL 16 hay diễn tập lịch sử/checksum Flyway của DB đang vận hành. Kết quả các gate cuối phiên được ghi trong `memory.md` và FE `AI_HANDOFF.md`.
+
+## Cập nhật 20/12/2026
+
+PUT có `candidateUserId` thay thế chỉ định toàn dòng họ (một người nhận, bỏ backup cũ), tăng revision và vô hiệu hóa hồ sơ khôi phục quyền chủ đang mở. Sai người nhận, sai version hoặc mất điều kiện rollback toàn giao dịch. Client cũ thiếu candidateUserId vẫn dùng chỉ định chính đã chấp nhận như trước. Không có migration mới. Triển khai BE trước FE; FE mới luôn gửi người nhận.
