@@ -1,0 +1,65 @@
+# Kế nhiệm khi chủ dòng họ không hoạt động
+
+Owner chọn `inactiveDays` và `graceDays` tại **Kế nhiệm dòng họ → Chuyển quyền khi chủ dòng họ không hoạt động**. Hai giá trị là số ngày nguyên từ 1 đến 36.500, một ngày đủ 24 giờ. Không có thời hạn tự điền; cơ chế chỉ bật cho dòng họ đã cấu hình và được người nhận chấp thuận.
+
+## Quy trình
+
+1. Owner chỉ định người kế nhiệm chính toàn dòng họ; người đó đồng ý chỉ định hiện tại.
+2. Owner lưu số ngày không hoạt động và số ngày chờ sau cảnh báo. Cấu hình ở `PENDING`.
+3. Người nhận xác nhận riêng việc nhận quyền tự động với đúng các thời hạn này trong hộp thư. Trạng thái thành `ACTIVE`, bắt đầu tính từ thời điểm đồng ý.
+4. Đủ số ngày không hoạt động, worker ghi cảnh báo cho hai bên vào hộp thư và chuyển sang `WAITING`. Thời gian chờ được tính từ khi cảnh báo được ghi nhận.
+5. Đủ thời gian chờ, nếu owner chưa trở lại và mọi điều kiện vẫn hợp lệ, worker chuyển quyền qua `ClanOwnershipWriter`, tăng phiên bản sở hữu, thu hồi chỉ định cũ và ghi audit. Trạng thái thành `COMPLETED`.
+
+Ví dụ chọn 90 ngày và 7 ngày: sau ít nhất 90 ngày không hoạt động, hệ thống cảnh báo; sau ít nhất 7 ngày kể từ cảnh báo mới có thể chuyển quyền. Worker kiểm tra định kỳ nên thời điểm thực tế có thể muộn hơn mốc đủ hạn. Sau thời gian hệ thống ngừng chạy, không bỏ qua giai đoạn cảnh báo/chờ.
+
+Owner trở lại trước khi giao dịch chuyển quyền thực hiện sẽ đặt lại mốc hoạt động và hủy thời gian chờ. Owner cũng có nút **Tôi vẫn đang quản lý** và **Tắt chuyển giao tự động**. Người nhận có thể từ chối/rút đồng ý. Đổi thời hạn phải xin đồng ý lại; không tự tái sử dụng sự đồng ý cũ.
+
+Luồng hồ sơ kế nhiệm dự phòng do hội đồng xét và thời hạn phản đối 14 ngày hiện có vẫn giữ nguyên. Tính năng này chỉ áp dụng quyền chủ toàn dòng họ, không tự giao chức danh trưởng chi.
+
+## Hoạt động được ghi nhận
+
+- Đăng nhập thành công bằng mật khẩu, Google hoặc xác nhận liên kết Google.
+- FE gửi `POST /api/v1/users/me/activity` khi có tương tác bàn phím/con trỏ thật trên trang đang hiển thị, tối đa một lần thành công mỗi 30 giây. Khi lỗi, thử lại bằng tương tác tiếp theo sau ít nhất 5 giây và hiển thị lỗi ghi nhận.
+- Nút check-in của owner.
+
+BE tự lấy người dùng từ phiên xác thực và thời gian máy chủ; không nhận user ID hay timestamp do FE khai. Hoạt động thuộc **tài khoản**, nên thao tác trong dòng họ khác cũng duy trì hoạt động. Refresh token, polling, focus đơn thuần, tải lại dữ liệu nền và để tab mở không cập nhật mốc. Ghi nhận hoạt động không chứng minh sự hiện diện liên tục; các client khác muốn có cùng hành vi cần dùng endpoint tương tác này.
+
+User row được khóa khi ghi nhận; worker khóa clan rồi các user theo ID và membership của người nhận. Mỗi clan được đánh giá trong một transaction. Nhiều worker cùng chạy không chuyển quyền hai lần. Nếu hoạt động và chuyển quyền xảy ra đồng thời, thứ tự lấy khóa quyết định giao dịch nào được xử lý trước.
+
+Chỉ định bị thay đổi/thu hồi hoặc ownership version thay đổi làm cấu hình `INVALIDATED`. Tài khoản không ACTIVE, người nhận chưa xác minh email hoặc không còn là thành viên ACTIVE làm cấu hình `BLOCKED`. Các trạng thái này không tự bật lại khi điều kiện khôi phục; owner phải cấu hình và xin đồng ý lại.
+
+## API
+
+Tiền tố `/api/v1/clans/{clanId}/inactivity-succession`.
+
+| Method | Đường dẫn | Payload / quyền |
+| --- | --- | --- |
+| GET | tiền tố | Owner hoặc người tham gia còn quyền xem |
+| PUT | tiền tố | Owner; `{ "expectedVersion": 0, "inactiveDays": 90, "graceDays": 7 }` |
+| POST | `/consent` | Người nhận; `{ "expectedVersion": 2, "accept": true }`; false để rút/từ chối |
+| POST | `/check-in` | Owner; không cần body |
+| DELETE | `?expectedVersion=3` | Owner; tắt cấu hình |
+
+Response trong envelope `data`: `clanId`, `version`, `ownerId`, `candidateId`, `canManage`, `inactiveDays`, `graceDays`, `status`, `lastActivityAt`, `warningAt`, `transferAfter`, `acceptedAt`. Timestamp ISO UTC. `NONE` và version 0 khi chưa cấu hình. FE phải dùng version mới nhất; các số trong ví dụ chỉ minh họa.
+
+Validation input trả 400; quyền truy cập trả 403. Conflict 409 gồm `VERSION_CONFLICT`, `INACTIVITY_ACCEPTED_PLAN_REQUIRED`, `INACTIVITY_CANDIDATE_UNAVAILABLE`, `INACTIVITY_PLAN_CHANGED`, `INACTIVITY_NOT_ENABLED`, `INACTIVITY_ALREADY_ACCEPTED`. FE diễn giải nguyên nhân, tải trạng thái mới và không tự gửi lại lệnh chuyển trạng thái.
+
+## Worker và migration
+
+Worker là Spring `@Scheduled` trong tiến trình BE, không cần cron của hệ điều hành:
+
+| Cấu hình | Mặc định |
+| --- | --- |
+| `app.inactivity-succession.enabled` | `true` |
+| `app.inactivity-succession.delay-ms` | `3600000` — nghỉ một giờ sau mỗi lượt |
+| `app.inactivity-succession.initial-delay-ms` | `30000` |
+
+Worker quét keyset từng 100 clan đang PENDING/ACTIVE/WAITING, xử lý riêng từng clan; một lỗi không chặn các clan tiếp theo. Không có email/SMS trong phiên bản này, chỉ thông báo trong ứng dụng. BE phải chạy thì worker mới xử lý.
+
+Migration thêm `users.last_interactive_at` và `clan_inactivity_succession`. Canonical/committee/local thêm V52; fresh-upgrades V48; local-donation-fresh-upgrades V49. Đã tăng target tương ứng. Không sửa migration đã áp dụng. Triển khai migration và BE trước FE. Chưa triển khai lên website vận hành.
+
+## Kiểm chứng
+
+`InactivitySuccessionIntegrationTest` kiểm tra ngưỡng thời gian, consent, hủy chờ khi hoạt động, thay đổi chỉ định, thành viên mất điều kiện, downtime và hai worker cạnh tranh. `InactivitySuccessionHttpTest` kiểm tra HTTP trên H2 riêng và đăng nhập so với refresh; bật `-Dinactivity.browser=true -Dinactivity.fe-root=<frontend>` để chạy Chrome thật với script `tests/support/inactivity-live.mjs`.
+
+`InactivitySuccessionPostgresTest` là kiểm tra opt-in (`-Dinactivity.postgres=true`) trên DB thử nghiệm loopback riêng đã áp SQL, Hibernate validate. Đã chạy 10/10 trên PostgreSQL 17 và áp SQL thành công cả năm lineage trên các DB riêng, trước bản bổ sung quyền đọc trạng thái NONE cho người vừa được chỉ định. Bản bổ sung này đã được kiểm tra trong lượt H2 cuối 203/203, gồm Chrome thật. Đây không phải xác nhận PostgreSQL 16 hay diễn tập lịch sử/checksum Flyway của DB đang vận hành. Kết quả các gate cuối phiên được ghi trong `memory.md` và FE `AI_HANDOFF.md`.

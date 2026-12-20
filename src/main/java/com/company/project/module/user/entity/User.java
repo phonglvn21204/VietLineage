@@ -70,6 +70,8 @@ public class User extends BaseEntity {
      */
     private Instant passwordChangedAt;
 
+    private Instant lastInteractiveAt;
+
     private String fullName;
 
     private String phone;

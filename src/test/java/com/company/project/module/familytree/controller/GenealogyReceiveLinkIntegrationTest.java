@@ -30,7 +30,13 @@ class GenealogyReceiveLinkIntegrationTest extends GenealogyTestFixture {
         assertThat(resolved.has("ownerId")).isFalse();
         send(owner, root + "/resolve", body, 403);
         send(sender, root + "/resolve", Map.of("sourceClanId", source.getId(), "token", token + "x"), 400);
-        send(owner, root + "/resolve", Map.of("sourceClanId", target.getId(), "token", token), 400);
+        var sameClan = mvc.perform(post(root + "/resolve").header("Authorization", bearer(owner))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(Map.of("sourceClanId", target.getId(), "token", token))))
+                .andReturn().getResponse();
+        assertThat(sameClan.getStatus()).isEqualTo(400);
+        assertThat(json.readTree(sameClan.getContentAsString()).path("errorCode").asText())
+                .isEqualTo("RECEIVE_CODE_SAME_CLAN");
         target.setOwnershipVersion(target.getOwnershipVersion() + 1);
         clans.saveAndFlush(target);
         send(sender, root + "/resolve", body, 400);
