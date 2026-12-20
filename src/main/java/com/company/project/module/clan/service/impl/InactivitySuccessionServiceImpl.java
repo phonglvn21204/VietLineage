@@ -85,7 +85,8 @@ public class InactivitySuccessionServiceImpl implements InactivitySuccessionServ
                 && plan.getHolderUserId().equals(row.getOwnerId())
                 && plan.getHolderVersion() == row.getOwnershipVersion()
                 && plan.getPrimaryUserId().equals(row.getCandidateId())
-                && Objects.equals(plan.getPrimaryAcceptedRevision(), plan.getRevision());
+                && ("PENDING".equals(row.getStatus())
+                    || Objects.equals(plan.getPrimaryAcceptedRevision(), plan.getRevision()));
     }
 
     private User lockedUser(Long id) {
@@ -178,12 +179,15 @@ public class InactivitySuccessionServiceImpl implements InactivitySuccessionServ
         var row = policy(clanId);
         if ((row == null ? 0 : row.getVersion()) != input.expectedVersion()) { fail("VERSION_CONFLICT"); }
         var plan = plan(clanId);
-        if (plan == null || plan.isRevoked() || !plan.getHolderUserId().equals(clan.getOwner().getId())
+        // Older clients can update an already accepted designation. New clients send the
+        // recipient and terms together; both records are written under the same clan lock.
+        if (input.candidateUserId() == null && (plan == null || plan.isRevoked() || !plan.getHolderUserId().equals(clan.getOwner().getId())
                 || plan.getHolderVersion() != clan.getOwnershipVersion()
-                || !Objects.equals(plan.getPrimaryAcceptedRevision(), plan.getRevision())) {
+                || !Objects.equals(plan.getPrimaryAcceptedRevision(), plan.getRevision()))) {
             fail("INACTIVITY_ACCEPTED_PLAN_REQUIRED");
         }
-        if (plan.getPrimaryUserId().equals(clan.getOwner().getId())) { fail("CLAN_OWNER_SAME_USER"); }
+        Long candidateId = input.candidateUserId() != null ? input.candidateUserId() : plan.getPrimaryUserId();
+        if (candidateId.equals(clan.getOwner().getId())) { fail("CLAN_OWNER_SAME_USER"); }
         if (row == null) {
             row = new InactivitySuccession();
             row.setClanId(clanId);
@@ -191,11 +195,29 @@ public class InactivitySuccessionServiceImpl implements InactivitySuccessionServ
         }
         row.setOwnerId(clan.getOwner().getId());
         row.setOwnershipVersion(clan.getOwnershipVersion());
-        row.setPlanId(plan.getId());
-        row.setPlanRevision(plan.getRevision());
-        row.setCandidateId(plan.getPrimaryUserId());
+        row.setCandidateId(candidateId);
         lockParticipants(row);
         if (!eligible(row)) { fail("INACTIVITY_CANDIDATE_UNAVAILABLE"); }
+        if (input.candidateUserId() != null) {
+            if (plan == null) { plan = new SuccessionPlan(); }
+            plan.setClanId(clanId);
+            plan.setScopeKey("CLAN_OWNER");
+            plan.setHolderUserId(row.getOwnerId());
+            plan.setHolderVersion(row.getOwnershipVersion());
+            plan.setRevision(plan.getRevision() + 1);
+            plan.setPrimaryUserId(candidateId);
+            plan.setBackupUserId(null);
+            plan.setPrimaryAcceptedRevision(null);
+            plan.setBackupAcceptedRevision(null);
+            plan.setRevoked(false);
+            plan = plans.saveAndFlush(plan);
+            em.createQuery("update SuccessionRequest r set r.status='INVALIDATED', r.version=r.version+1 "
+                    + "where r.clanId=:clan and r.scopeKey='CLAN_OWNER' "
+                    + "and r.status in ('UNDER_REVIEW','OBJECTION_WINDOW','DISPUTED')")
+                    .setParameter("clan", clanId).executeUpdate();
+        }
+        row.setPlanId(plan.getId());
+        row.setPlanRevision(plan.getRevision());
         row.setInactiveDays(input.inactiveDays());
         row.setGraceDays(input.graceDays());
         row.setConfiguredAt(clock.instant());
@@ -220,12 +242,15 @@ public class InactivitySuccessionServiceImpl implements InactivitySuccessionServ
         if (!caller.callerId().equals(row.getCandidateId())) {
             throw new AccessDeniedException("Only nominee can consent");
         }
-        if (!current(clan, plan(clanId), row)) { fail("INACTIVITY_PLAN_CHANGED"); }
+        var plan = plan(clanId);
+        if (!current(clan, plan, row)) { fail("INACTIVITY_PLAN_CHANGED"); }
         if (!Set.of("PENDING", "ACTIVE", "WAITING").contains(row.getStatus())) { fail("INACTIVITY_NOT_ENABLED"); }
         lockParticipants(row);
         if (!eligible(row)) { fail("INACTIVITY_CANDIDATE_UNAVAILABLE"); }
         if (input.accept()) {
             if (!"PENDING".equals(row.getStatus())) { fail("INACTIVITY_ALREADY_ACCEPTED"); }
+            plan.setPrimaryAcceptedRevision(plan.getRevision());
+            plans.flush();
             row.setAcceptedAt(clock.instant());
             row.setLastActivityAt(clock.instant());
             row.setStatus("ACTIVE");
