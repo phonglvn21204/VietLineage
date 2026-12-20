@@ -251,6 +251,7 @@ class AuthServiceImpl implements AuthService {
      * Same refresh-family issuance for password and Google login.
      */
     private LoginResponse issueLoginResponse(User user) {
+        user.setLastInteractiveAt(Instant.now());
         return LoginResponse.builder()
                 .accessToken(jwtTokenProvider.generateAccessToken(user.getId()))
                 .refreshToken(storeRefreshToken(user, UUID.randomUUID().toString()))

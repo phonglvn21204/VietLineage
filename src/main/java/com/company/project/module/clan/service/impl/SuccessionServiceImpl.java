@@ -457,6 +457,12 @@ class SuccessionServiceImpl implements SuccessionService {
     }
 
     private void invalidate(Long clanId, String scope, Long except) {
+        if ("CLAN_OWNER".equals(scope)) {
+            em.createQuery("update InactivitySuccession p set p.status='INVALIDATED', p.warningAt=null, "
+                            + "p.transferAfter=null, p.version=p.version+1 where p.clanId=:clan "
+                            + "and p.status in ('PENDING','ACTIVE','WAITING')")
+                    .setParameter("clan", clanId).executeUpdate();
+        }
         em.createQuery("update SuccessionRequest r set r.status='INVALIDATED', r.version=r.version+1 "
                         + "where r.clanId=:clan and r.scopeKey=:scope and r.status in ('UNDER_REVIEW','OBJECTION_WINDOW','DISPUTED') "
                         + "and (:except is null or r.id<>:except)")

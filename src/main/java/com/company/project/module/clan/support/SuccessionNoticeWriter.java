@@ -47,7 +47,7 @@ public class SuccessionNoticeWriter {
                 continue;
             }
             Notification notification = notifications.save(Notification.builder().user(user).type("SUCCESSION_UPDATE")
-                    .title("PLAN".equals(type)
+                    .title(action.startsWith("INACTIVITY_") ? inactivityTitle(action) : "PLAN".equals(type)
                             ? ("RESPONSE".equals(action) ? "Người được chỉ định đã phản hồi" : "Cập nhật chỉ định người kế nhiệm")
                             : "Cập nhật chuyển giao quyền")
                     .content("Bạn có cập nhật về kế nhiệm. Xem chi tiết trong hộp thư cá nhân.")
@@ -63,5 +63,17 @@ public class SuccessionNoticeWriter {
             notice.setSourceKey(type + ":" + referenceId + ":" + version + ":" + action + ":" + id);
             notices.save(notice);
         }
+    }
+
+    private String inactivityTitle(String action) {
+        return switch (action) {
+            case "INACTIVITY_WARNING" -> "Sắp chuyển quyền do chủ dòng họ không hoạt động";
+            case "INACTIVITY_RETURNED" -> "Chủ dòng họ đã hoạt động trở lại";
+            case "INACTIVITY_COMPLETED" -> "Đã tự động chuyển quyền chủ dòng họ";
+            case "INACTIVITY_CONFIGURE" -> "Cần xác nhận kế nhiệm tự động khi chủ họ không hoạt động";
+            case "INACTIVITY_ACCEPTED" -> "Người kế nhiệm đã đồng ý nhận quyền tự động";
+            case "INACTIVITY_DECLINED", "INACTIVITY_DISABLED" -> "Đã tắt chuyển quyền tự động";
+            default -> "Chuyển quyền tự động đã dừng, cần kiểm tra cấu hình";
+        };
     }
 }
