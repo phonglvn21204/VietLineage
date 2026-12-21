@@ -23,6 +23,7 @@ import com.company.project.module.website.repository.ClanWebsiteRepository;
 import com.company.project.module.website.service.WebsiteSharingService;
 import com.company.project.module.website.service.WebsiteGuestResourcesService;
 import com.company.project.module.website.support.WebsiteAuthorization;
+import com.company.project.module.profileshare.support.GuestProfileToken;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
@@ -48,6 +49,7 @@ class GuestWebsiteResourcesService implements WebsiteGuestResourcesService {
     private final StorageService storage;
     private final EntityManager em;
     private final FamilyGraphMapper graphMapper;
+    private final GuestProfileToken guestProfileToken;
 
     @Override
     public List<GuestWebsiteResources.Event> events(String slug, String token) {
@@ -137,7 +139,8 @@ class GuestWebsiteResourcesService implements WebsiteGuestResourcesService {
                 member.getDateOfBirth(), member.getDateOfDeath(), member.getBiography(),
                 member.getHometown(), member.getAvatarUrl(), member.getGenerationLevel(),
                 member.getNames().stream().filter(n -> n.getVisibility() == GenealogyVisibility.MEMBERS_ONLY)
-                        .map(n -> n.getValue()).toList());
+                        .map(n -> n.getValue()).toList(),
+                "/shared/profiles/" + guestProfileToken.issue(treeId, memberId, website.getAudienceEpoch()));
     }
 
     private FamilyTree guestTree(ClanWebsite website, Long treeId) {

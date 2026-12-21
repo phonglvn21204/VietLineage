@@ -1,3 +1,7 @@
+> Cập nhật lần cuối: 2026-12-16 (Sửa chia sẻ hồ sơ từ website khách sang trang /shared/profiles và liên kết QR.)
+> TRẠNG THÁI HIỆN TẠI: API hồ sơ khách trả sharePath ký theo cây/người/epoch website. Trang hồ sơ chia sẻ kiểm tra chữ ký, trạng thái website, cây được chọn và trạng thái người trước khi trả nội dung. Bỏ chọn cây hoặc đổi audience làm link cũ mất hiệu lực. Không thêm migration.
+> VERIFY: Maven clean install H2 UTC focused GuestProfileTokenTest, ProfileShareIntegrationTest, GuestWebsiteResourceDecisionIntegrationTest 45/45 PASS, 0 fail/error/skip, bỏ gate JaCoCo toàn repo. Chưa chạy full BE/PostgreSQL cho bản sửa này.
+
 > Cập nhật lần cuối: 2026-12-16 (Đồng bộ các thay đổi local lên nhánh riêng.)
 > TRẠNG THÁI HIỆN TẠI / VERIFY: Maven clean install H2 UTC tập trung MailServiceImplTest, InactivitySuccessionHttpTest, InactivitySuccessionIntegrationTest, SuccessionIntegrationTest đạt 48/49, 1 skip, 0 failure/error; bỏ gate JaCoCo toàn repo. Lượt full dừng sau khi gặp lỗi kiểm tra lịch sử migration và lỗi kết nối PostgreSQL. Chưa xác minh full suite.
 > VIỆC TIẾP THEO: Kiểm tra lịch sử migration và PostgreSQL trong môi trường test trước khi nghiệm thu toàn bộ.

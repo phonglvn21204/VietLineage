@@ -1,5 +1,7 @@
 package com.company.project.module.website.service.impl;
 
+import com.company.project.module.profileshare.support.GuestProfileToken;
+
 import com.company.project.common.exception.BusinessException;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.familytree.entity.FamilyMember;
@@ -69,7 +71,9 @@ class GuestWebsiteResourcesDecisionBoundaryTest {
         website = ClanWebsite.builder().id(10L).clan(clan).slug("guest-site").build();
         tree = FamilyTree.builder().id(31L).clan(clan).name("Selected family tree").version(27L).build();
         service = new GuestWebsiteResourcesService(sharing, websites, albums, assets, storage, em,
-                Mappers.getMapper(FamilyGraphMapper.class));
+                Mappers.getMapper(FamilyGraphMapper.class),
+                new GuestProfileToken(
+                        "test-secret-with-at-least-thirty-two-characters"));
     }
 
     @ParameterizedTest

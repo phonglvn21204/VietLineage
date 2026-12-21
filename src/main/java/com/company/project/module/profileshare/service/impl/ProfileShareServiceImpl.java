@@ -25,6 +25,13 @@ import com.company.project.module.profileshare.mapper.ProfileShareMapper;
 import com.company.project.module.profileshare.repository.ProfileShareRepository;
 import com.company.project.module.profileshare.service.ProfileShareService;
 import com.company.project.module.profileshare.validator.ProfileShareInput;
+import com.company.project.module.profileshare.support.GuestProfileToken;
+import com.company.project.module.website.repository.ClanWebsiteRepository;
+import com.company.project.module.website.repository.WebsiteThemeRepository;
+import com.company.project.module.website.enums.WebsiteVisibility;
+import com.company.project.module.website.support.WebsiteSharingPolicy;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.company.project.module.user.entity.User;
 import com.company.project.module.user.enums.UserStatus;
 import com.company.project.module.user.repository.UserRepository;
@@ -58,6 +65,11 @@ class ProfileShareServiceImpl implements ProfileShareService {
     private final FamilyTreeAuthorization auth;
     private final GenealogyAudit audit;
     private final ProfileShareMapper mapper;
+    private final GuestProfileToken guestProfileToken;
+    private final ClanWebsiteRepository websites;
+    private final WebsiteThemeRepository websiteThemes;
+    private final WebsiteSharingPolicy websitePolicy;
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     @Override
     public ProfileShareResponse memberSettings(Long treeId, Long memberId) {
@@ -141,11 +153,51 @@ class ProfileShareServiceImpl implements ProfileShareService {
         if (!ProfileShareInput.token(token)) {
             throw unavailable();
         }
+        GuestProfileToken.Claims guest = guestProfileToken.read(token);
+        if (guest != null) return resolveGuest(guest);
         ProfileShare row = shares.findByTokenHash(hash(token)).orElseThrow(this::unavailable);
         if (!active(row)) {
             throw unavailable();
         }
         return mapper.publicProfile(row);
+    }
+
+    private PublicProfileResponse resolveGuest(GuestProfileToken.Claims guest) {
+        FamilyMember member = members.findByIdAndFamilyTreeId(guest.memberId(), guest.treeId())
+                .orElseThrow(this::unavailable);
+        if (!eligible(member)) throw unavailable();
+        var tree = member.getFamilyTree();
+        var website = websites.findByClanId(tree.getClan().getId()).orElseThrow(this::unavailable);
+        var owner = tree.getClan().getOwner();
+        websitePolicy.requireApproved();
+        if (owner == null || owner.getStatus() != UserStatus.ACTIVE
+                || !Boolean.TRUE.equals(website.getIsPublished())
+                || website.getVisibility() == WebsiteVisibility.PRIVATE
+                || website.getVisibility() == WebsiteVisibility.PUBLIC && websitePolicy.publicDisabled()
+                || !Objects.equals(website.getPublishedOwnerId(), owner.getId())
+                || website.getPublishedAt() == null
+                || !Objects.equals(website.getPublishedAudienceEpoch(), website.getAudienceEpoch())
+                || website.getAudienceEpoch() != guest.audienceEpoch()
+                || !websiteThemes.existsByCode(website.getTheme())
+                || !selectedGuestTree(website.getSelectionJson(), guest.treeId())) {
+            throw unavailable();
+        }
+        ProfileShare projection = new ProfileShare();
+        projection.setMember(member);
+        projection.setSelectedFields("fullName,avatarUrl,gender,birthDate,deathDate,hometown,biography");
+        return mapper.publicProfile(projection);
+    }
+
+    private boolean selectedGuestTree(String selectionJson, long treeId) {
+        if (selectionJson == null) return false;
+        try {
+            JsonNode ids = JSON.readTree(selectionJson).path("guestTreeIds");
+            if (!ids.isArray()) return false;
+            for (JsonNode id : ids) if (id.isIntegralNumber() && id.longValue() == treeId) return true;
+            return false;
+        } catch (Exception ex) {
+            return false;
+        }
     }
 
     private ProfileShareResponse issue(ProfileShare row, ProfileShareRequest request) {

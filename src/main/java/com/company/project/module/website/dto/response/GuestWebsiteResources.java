@@ -26,5 +26,5 @@ public final class GuestWebsiteResources {
             GenealogyDate birthDate, GenealogyDate deathDate, GenealogyDate deathAnniversary,
             LocalDate dateOfBirth, LocalDate dateOfDeath,
             String biography, String hometown,
-            String avatarUrl, Integer generationLevel, List<String> otherNames) {}
+            String avatarUrl, Integer generationLevel, List<String> otherNames, String sharePath) {}
 }

@@ -36,6 +36,9 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -52,6 +55,20 @@ class GuestWebsiteResourceDecisionIntegrationTest extends WebsiteSharingFixture 
     @Autowired private FamilyRelationshipRepository relationships;
     @Autowired private JdbcTemplate jdbc;
     private long websiteId;
+
+    @Test
+    void guestMemberLinkOpensSharedProfileAndStopsAfterTreeIsUnselected() throws Exception {
+        select(List.of(tree.getId()), List.of());
+        String path = guestCall("GET", "/trees/" + tree.getId() + "/members/" + member.getId(),
+                null, null, 200).at("/data/sharePath").asText();
+        assertThat(path).matches("/shared/profiles/[A-Za-z0-9_-]{43}");
+        mvc.perform(get("/api/v1/public/profiles/" + path.substring(path.lastIndexOf('/') + 1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fields.fullName").value(member.getFullName()));
+        select(List.of(), List.of());
+        mvc.perform(get("/api/v1/public/profiles/" + path.substring(path.lastIndexOf('/') + 1)))
+                .andExpect(status().isNotFound());
+    }
 
     @BeforeEach
     void publicWebsite() throws Exception {
