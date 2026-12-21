@@ -1,3 +1,8 @@
+> Cập nhật lần cuối: 2026-12-21 (Lưu giao diện và bố cục cây dùng chung cho thành viên dòng họ.)
+> TRẠNG THÁI HIỆN TẠI: GET/PUT /api/v1/family-trees/{treeId}/presentation?view=appearance hoặc layout:... lưu vào tree_presentations. Chủ họ ghi dưới khóa, cập nhật theo expectedVersion riêng từng chế độ, trả 409 khi bản cũ. Thành viên đọc theo quyền, loại vị trí hồ sơ bị hạn chế. Phần trình bày không tăng phiên bản quan hệ gia phả.
+> QUYẾT ĐỊNH ĐÃ CHỐT: Lưu tối đa 6 họa tiết, ảnh nền PNG/JPEG/WebP đến 8 MB và tối đa 64 bố cục mỗi cây. Áp dụng migration V53 cho lịch sử chính, committee và local donation, V49 cho fresh hoặc V50 cho local donation fresh trước khi nâng cấp web.
+> VERIFY: Maven clean install H2 UTC tập trung 199/199 PASS, 0 lỗi hoặc bỏ qua (TreePresentationIntegrationTest 7, KinshipVocabularySettingsIntegrationTest 27 và 4 lớp kiểm tra migration 165). Bỏ gate JaCoCo toàn repo. PostgreSQL 17 tạm đã migrate từ phiên bản trước và validate bằng Flyway cả 5 lịch sử. Chrome với H2, chủ họ lưu Long phụng và di chuyển thẻ, trưởng chi ở phiên độc lập thấy đúng hình và vị trí. Chưa chạy full suite backend.
+
 > Cập nhật lần cuối: 2026-12-16 (Sửa chia sẻ hồ sơ từ website khách sang trang /shared/profiles và liên kết QR.)
 > TRẠNG THÁI HIỆN TẠI: API hồ sơ khách trả sharePath ký theo cây/người/epoch website. Trang hồ sơ chia sẻ kiểm tra chữ ký, trạng thái website, cây được chọn và trạng thái người trước khi trả nội dung. Bỏ chọn cây hoặc đổi audience làm link cũ mất hiệu lực. Không thêm migration.
 > VERIFY: Maven clean install H2 UTC focused GuestProfileTokenTest, ProfileShareIntegrationTest, GuestWebsiteResourceDecisionIntegrationTest 45/45 PASS, 0 fail/error/skip, bỏ gate JaCoCo toàn repo. Chưa chạy full BE/PostgreSQL cho bản sửa này.
