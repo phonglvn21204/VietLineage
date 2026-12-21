@@ -19,5 +19,8 @@ public interface MailService {
      * Queues a clan invitation email with the invite code and join link.
      */
     void sendClanInvitation(String toEmail, String clanName, String inviteCode);
+
+    /** Queues a warning when an inactive clan owner's transfer enters its final waiting period. */
+    void sendInactivityWarning(String toEmail, String clanName, int daysRemaining);
 }
 

@@ -1,16 +1,16 @@
 # Kế nhiệm khi chủ dòng họ không hoạt động
 
-Owner chọn `inactiveDays` và `graceDays` tại **Kế nhiệm dòng họ → Chuyển quyền khi chủ dòng họ không hoạt động**. Hai giá trị là số ngày nguyên từ 1 đến 36.500, một ngày đủ 24 giờ. Không có thời hạn tự điền; cơ chế chỉ bật cho dòng họ đã cấu hình và được người nhận chấp thuận.
+Owner chọn một `transferDays` tại **Kế nhiệm dòng họ → Chuyển quyền khi chủ dòng họ không hoạt động**. Giá trị là số ngày nguyên từ 8 đến 36.500, một ngày đủ 24 giờ. BE lưu nội bộ `inactiveDays = transferDays - 7` và `graceDays = 7`. Cơ chế chỉ bật sau khi người nhận chấp thuận.
 
 ## Quy trình
 
-1. Owner gửi `candidateUserId`, `inactiveDays`, `graceDays` và `expectedVersion` trong một PUT. BE lưu bản chỉ định toàn dòng họ cùng hai thời hạn trong một transaction, trạng thái `PENDING`.
-2. Người nhận mở hộp thư, đọc người gửi và hai thời hạn.
+1. Owner gửi `candidateUserId`, `transferDays` và `expectedVersion` trong một PUT. BE lưu bản chỉ định toàn dòng họ cùng thời hạn trong một transaction, trạng thái `PENDING`.
+2. Người nhận mở hộp thư, đọc người gửi và thời hạn chuyển quyền.
 3. Người nhận đồng ý một lần qua `/consent`; BE đồng thời xác nhận chỉ định và cấu hình tự động. Trạng thái thành `ACTIVE`, bắt đầu tính từ thời điểm đồng ý.
-4. Đủ số ngày không hoạt động, worker ghi cảnh báo cho hai bên vào hộp thư và chuyển sang `WAITING`. Thời gian chờ được tính từ khi cảnh báo được ghi nhận.
+4. Trước mốc chuyển quyền 7 ngày, worker ghi cảnh báo cho hai bên vào hộp thư, xếp email cho chủ họ sau commit và chuyển sang `WAITING`. Thời gian chờ được tính từ khi cảnh báo được ghi nhận.
 5. Đủ thời gian chờ, nếu owner chưa trở lại và mọi điều kiện vẫn hợp lệ, worker chuyển quyền qua `ClanOwnershipWriter`, tăng phiên bản sở hữu, thu hồi chỉ định cũ và ghi audit. Trạng thái thành `COMPLETED`.
 
-Ví dụ chọn 90 ngày và 7 ngày: sau ít nhất 90 ngày không hoạt động, hệ thống cảnh báo; sau ít nhất 7 ngày kể từ cảnh báo mới có thể chuyển quyền. Worker kiểm tra định kỳ nên thời điểm thực tế có thể muộn hơn mốc đủ hạn. Sau thời gian hệ thống ngừng chạy, không bỏ qua giai đoạn cảnh báo/chờ.
+Ví dụ chọn 30 ngày: sau ít nhất 23 ngày không hoạt động, hệ thống cảnh báo qua ứng dụng và email; sau ít nhất 7 ngày kể từ cảnh báo mới có thể chuyển quyền. Worker kiểm tra định kỳ nên thời điểm thực tế có thể muộn hơn mốc đủ hạn. Sau thời gian hệ thống ngừng chạy, không bỏ qua giai đoạn cảnh báo/chờ.
 
 Owner trở lại trước khi giao dịch chuyển quyền thực hiện sẽ đặt lại mốc hoạt động và hủy thời gian chờ. Owner cũng có nút **Tôi vẫn đang quản lý** và **Tắt chuyển giao tự động**. Người nhận có thể từ chối/rút đồng ý. Đổi người nhận hoặc thời hạn phải xin đồng ý lại; không tự tái sử dụng sự đồng ý cũ.
 
@@ -35,12 +35,12 @@ Tiền tố `/api/v1/clans/{clanId}/inactivity-succession`.
 | Method | Đường dẫn | Payload / quyền |
 | --- | --- | --- |
 | GET | tiền tố | Owner hoặc người tham gia còn quyền xem |
-| PUT | tiền tố | Owner; `{ "expectedVersion": 0, "candidateUserId": 22, "inactiveDays": 90, "graceDays": 7 }` |
+| PUT | tiền tố | Owner; `{ "expectedVersion": 0, "candidateUserId": 22, "transferDays": 30 }` |
 | POST | `/consent` | Người nhận; `{ "expectedVersion": 2, "accept": true }`; false để rút/từ chối |
 | POST | `/check-in` | Owner; không cần body |
 | DELETE | `?expectedVersion=3` | Owner; tắt cấu hình |
 
-Response trong envelope `data`: `clanId`, `version`, `ownerId`, `candidateId`, `canManage`, `inactiveDays`, `graceDays`, `status`, `lastActivityAt`, `warningAt`, `transferAfter`, `acceptedAt`. Timestamp ISO UTC. `NONE` và version 0 khi chưa cấu hình. FE phải dùng version mới nhất; các số trong ví dụ chỉ minh họa.
+Response trong envelope `data`: `clanId`, `version`, `ownerId`, `candidateId`, `canManage`, `inactiveDays`, `graceDays`, `status`, `lastActivityAt`, `warningAt`, `transferAfter`, `acceptedAt`. FE cộng `inactiveDays + graceDays` để hiển thị mốc tổng. Payload cũ chỉ có `inactiveDays` và `graceDays` vẫn được chấp nhận để không làm hỏng client cũ; hai kiểu payload không được trộn. Cấu hình cũ giữ thời hạn đã đồng ý cho đến khi owner gửi đề nghị mới. Timestamp ISO UTC. `NONE` và version 0 khi chưa cấu hình.
 
 Validation input trả 400; quyền truy cập trả 403. Conflict 409 gồm `VERSION_CONFLICT`, `INACTIVITY_ACCEPTED_PLAN_REQUIRED`, `INACTIVITY_CANDIDATE_UNAVAILABLE`, `INACTIVITY_PLAN_CHANGED`, `INACTIVITY_NOT_ENABLED`, `INACTIVITY_ALREADY_ACCEPTED`. FE diễn giải nguyên nhân, tải trạng thái mới và không tự gửi lại lệnh chuyển trạng thái.
 
@@ -54,7 +54,7 @@ Worker là Spring `@Scheduled` trong tiến trình BE, không cần cron của h
 | `app.inactivity-succession.delay-ms` | `3600000` — nghỉ một giờ sau mỗi lượt |
 | `app.inactivity-succession.initial-delay-ms` | `30000` |
 
-Worker quét keyset từng 100 clan đang PENDING/ACTIVE/WAITING, xử lý riêng từng clan; một lỗi không chặn các clan tiếp theo. Không có email/SMS trong phiên bản này, chỉ thông báo trong ứng dụng. BE phải chạy thì worker mới xử lý.
+Worker quét keyset từng 100 clan đang PENDING/ACTIVE/WAITING, xử lý riêng từng clan; một lỗi không chặn các clan tiếp theo. Email cảnh báo dùng Resend qua hàng đợi sau commit đang ở bộ nhớ tiến trình. Nếu tiến trình dừng đột ngột hoặc nhà cung cấp từ chối sau commit, email có thể không đến; thông báo trong ứng dụng vẫn được lưu. BE phải chạy thì worker mới xử lý.
 
 Migration thêm `users.last_interactive_at` và `clan_inactivity_succession`. Canonical/committee/local thêm V52; fresh-upgrades V48; local-donation-fresh-upgrades V49. Đã tăng target tương ứng. Không sửa migration đã áp dụng. Triển khai migration và BE trước FE. Chưa triển khai lên website vận hành.
 

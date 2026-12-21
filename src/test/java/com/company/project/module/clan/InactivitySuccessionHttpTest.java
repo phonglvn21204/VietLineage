@@ -1,5 +1,6 @@
 package com.company.project.module.clan;
 
+import com.company.project.common.service.mail.MailService;
 import com.company.project.module.familytree.GenealogyTestFixture;
 import com.company.project.module.clan.entity.SuccessionPlan;
 import com.company.project.module.clan.enums.MembershipStatus;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
@@ -38,6 +40,7 @@ class InactivitySuccessionHttpTest extends GenealogyTestFixture {
     @Autowired InactivitySuccessionService service;
     @Autowired TestRestTemplate http;
     @Autowired PasswordEncoder passwords;
+    @MockBean MailService mail;
     @LocalServerPort int port;
 
     @Test
@@ -78,8 +81,8 @@ class InactivitySuccessionHttpTest extends GenealogyTestFixture {
         }
         var row = policies.findById(clan.getId()).orElseThrow();
         assertThat(row.getStatus()).isEqualTo("DISABLED");
-        assertThat(row.getInactiveDays()).isEqualTo(45);
-        assertThat(row.getGraceDays()).isEqualTo(5);
+        assertThat(row.getInactiveDays()).isEqualTo(38);
+        assertThat(row.getGraceDays()).isEqualTo(7);
         assertThat(row.getAcceptedAt()).isNull();
         assertThat(users.findById(owner.getId()).orElseThrow().getLastInteractiveAt()).isNotNull();
         assertThat(clans.findById(clan.getId()).orElseThrow().getOwner().getId()).isEqualTo(owner.getId());
