@@ -1,3 +1,9 @@
+> Cập nhật lần cuối: 2026-12-22 (Bổ sung sơ đồ quan hệ cho bản xem trước ghép gia phả giữa hai dòng họ.)
+> TRẠNG THÁI HIỆN TẠI: Chi tiết đề nghị có manifest.sourceEdges và targetEdges, chỉ gồm id, fromMemberId, toMemberId, type. Chỉ trả quan hệ ACCEPTED có cả hai đầu trong hồ sơ đã được chia sẻ, loại hồ sơ unavailable. Không trả ghi chú hoặc tư liệu riêng. Không thay đổi migration hoặc cách thực hiện nhập.
+> VERIFY: Maven clean install H2 UTC tập trung GenealogyImportIntegrationTest 119, ImportIdentityAndBranchBoundaryTest 37, ImportPlanningDisclosureBoundaryTest 28, tổng 184/184 PASS, 0 lỗi hoặc bỏ qua. Bỏ JaCoCo toàn repo, chưa chạy full backend. Test bổ sung kiểm tra nguồn có cấu trúc, đích chưa chia sẻ không lộ quan hệ, mở rộng chia sẻ hiện đúng cạnh và hồ sơ lưu trữ bị loại.
+> VERIFY UI: Hai chủ dòng họ trên H2 riêng, hai phiên Chrome độc lập xem hai cây chưa rõ quan hệ không có mũi tên, lưu kế hoạch tự chọn người gốc, xác nhận hai bên và thực hiện nhập thành công. Không intercept API.
+> QUYẾT ĐỊNH ĐÃ CHỐT: Sơ đồ nhập chỉ thể hiện phạm vi hai bên đồng ý chia sẻ. Không tải hoặc lộ toàn cây đích cho chủ dòng họ nguồn.
+
 > Cập nhật lần cuối: 2026-12-21 (Lưu giao diện và bố cục cây dùng chung cho thành viên dòng họ.)
 > TRẠNG THÁI HIỆN TẠI: GET/PUT /api/v1/family-trees/{treeId}/presentation?view=appearance hoặc layout:... lưu vào tree_presentations. Chủ họ ghi dưới khóa, cập nhật theo expectedVersion riêng từng chế độ, trả 409 khi bản cũ. Thành viên đọc theo quyền, loại vị trí hồ sơ bị hạn chế. Phần trình bày không tăng phiên bản quan hệ gia phả.
 > QUYẾT ĐỊNH ĐÃ CHỐT: Lưu tối đa 6 họa tiết, ảnh nền PNG/JPEG/WebP đến 8 MB và tối đa 64 bố cục mỗi cây. Áp dụng migration V53 cho lịch sử chính, committee và local donation, V49 cho fresh hoặc V50 cho local donation fresh trước khi nâng cấp web.
