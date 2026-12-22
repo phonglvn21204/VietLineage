@@ -14,6 +14,7 @@ import com.company.project.module.familytree.repository.GenealogyImportRepositor
 import com.company.project.module.familytree.repository.SourceEvidenceRepository;
 import com.company.project.module.familytree.service.GenealogyImportService;
 import com.company.project.module.familytree.support.GenealogyImportAccess;
+import com.company.project.module.familytree.support.GenealogyImportDiagram;
 import com.company.project.module.familytree.support.GenealogyImportInventory;
 import com.company.project.module.familytree.support.GenealogyImportProfiles;
 import com.company.project.module.familytree.validator.GenealogyImportInput;
@@ -389,6 +390,12 @@ class GenealogyImportServiceImpl implements GenealogyImportService {
                                                                     GenealogyImportProfiles.fields(
                                                                             target)))
                                             .toList()));
+            manifest.set("sourceEdges", json.valueToTree(
+                    GenealogyImportDiagram.edges(scope.internal(), manifest.path("sourcePeople"))));
+            manifest.set("targetEdges", json.valueToTree(
+                    GenealogyImportDiagram.edges(
+                            r.getTargetTreeId() == null ? List.of() : inventory.relationships(r.getTargetClanId()),
+                            manifest.path("targetPeople"))));
             if (r.getPreviewHash() != null) {
                 valid = r.getPreviewHash().equals(planning.build(r).preview().hash());
             }

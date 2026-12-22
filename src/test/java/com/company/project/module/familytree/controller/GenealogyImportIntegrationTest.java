@@ -2324,6 +2324,31 @@ class GenealogyImportIntegrationTest extends GenealogyTestFixture {
         return send(post(base()), b, body, 201).path("id").asLong();
     }
 
+    @Test
+    void diagramsExposeOnlyAcceptedEdgesBetweenDisclosedAvailableProfiles() throws Exception {
+        relationships.saveAndFlush(FamilyRelationship.builder()
+                .familyTree(treeA).fromMember(target).toMember(secret)
+                .relationshipType(RelationshipType.PARENT_CHILD)
+                .parentageKind(ParentageKind.BIOLOGICAL).parentRole(ParentRole.FATHER)
+                .status(RelationshipStatus.ACCEPTED).sourceNote("Do not share this note")
+                .canonicalKey("PARENT_CHILD:" + target.getId() + ":" + secret.getId() + ":BIOLOGICAL")
+                .build());
+        long id = ready(false);
+        JsonNode manifest = read(id, a).path("manifest");
+        assertThat(manifest.path("sourceEdges")).hasSize(1);
+        assertThat(manifest.path("sourceEdges").get(0).path("fromMemberId").asLong()).isEqualTo(source.getId());
+        assertThat(manifest.path("sourceEdges").get(0).path("toMemberId").asLong()).isEqualTo(child.getId());
+        assertThat(manifest.path("sourceEdges").get(0).size()).isEqualTo(4);
+        assertThat(manifest.path("targetEdges")).isEmpty();
+        discloseTargets(id, List.of(target.getId(), secret.getId()));
+        JsonNode shared = read(id, b).path("manifest");
+        assertThat(shared.path("targetEdges")).hasSize(1);
+        assertThat(shared.toString()).doesNotContain("Do not share this note", "private-source-only.pdf");
+        secret.setArchived(true);
+        members.saveAndFlush(secret);
+        assertThat(read(id, b).path("manifest").path("targetEdges")).isEmpty();
+    }
+
     private long ready(boolean whole) throws Exception {
         long id = open(whole);
         send(post(base() + "/" + id + "/accept"), a, Map.of("expectedVersion", version(id)), 200);
