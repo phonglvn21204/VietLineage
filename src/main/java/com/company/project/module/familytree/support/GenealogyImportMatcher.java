@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Locale;
 
 /** Suggestions use disclosed facts only. They never establish identity without owner review. */
 public final class GenealogyImportMatcher {
@@ -29,7 +30,8 @@ public final class GenealogyImportMatcher {
                     if (!seen.add(target.path("id").asLong())) {
                         continue;
                     }
-                    List<String> reasons = new ArrayList<>(List.of("NAME_MATCH"));
+                    boolean exactName = exactNames(source).stream().anyMatch(exactNames(target)::contains);
+                    List<String> reasons = new ArrayList<>(List.of(exactName ? "NAME_MATCH" : "NAME_SIMILAR"));
                     List<String> conflicts = new ArrayList<>();
                     compareDate(source.path("birthDate"), target.path("birthDate"), "BIRTH", reasons, conflicts);
                     compareDate(source.path("deathDate"), target.path("deathDate"), "DEATH", reasons, conflicts);
@@ -38,7 +40,7 @@ public final class GenealogyImportMatcher {
                         conflicts.add("GENDER_CONFLICT");
                     }
                     matches.add(new MatchSuggestion(source.path("id").asLong(), target.path("id").asLong(),
-                            reasons, conflicts, conflicts.isEmpty() && reasons.contains("BIRTH_MATCH")));
+                            reasons, conflicts, exactName && conflicts.isEmpty() && reasons.contains("BIRTH_MATCH")));
                     if (matches.size() > 10000) {
                         GenealogyImportAccess.conflict("IMPORT_DUPLICATE_LIMIT");
                     }
@@ -61,7 +63,7 @@ public final class GenealogyImportMatcher {
                 reasons.add("FAMILY_MATCH");
             }
             expanded.add(new MatchSuggestion(match.sourceId(), match.targetId(), reasons, match.conflicts(),
-                    match.conflicts().isEmpty() && (match.suggested() || relative)));
+                    match.reasons().contains("NAME_MATCH") && match.conflicts().isEmpty() && (match.suggested() || relative)));
         }
         var selected = new HashSet<>(unique(expanded));
         return expanded.stream().map(m -> new MatchSuggestion(m.sourceId(), m.targetId(), m.reasons(), m.conflicts(),
@@ -105,6 +107,19 @@ public final class GenealogyImportMatcher {
             addName(result, alias.path("value").asText(""));
         }
         return result;
+    }
+
+    private static Set<String> exactNames(JsonNode person) {
+        Set<String> result = new HashSet<>();
+        addExactName(result, person.path("fullName").asText(""));
+        for (var alias : person.path("names")) {
+            addExactName(result, alias.path("value").asText(""));
+        }
+        return result;
+    }
+
+    private static void addExactName(Set<String> names, String value) {
+        if (!value.isBlank()) names.add(VietnameseNameNormalizer.display(value).toLowerCase(Locale.ROOT));
     }
 
     private static void addName(Set<String> names, String value) {

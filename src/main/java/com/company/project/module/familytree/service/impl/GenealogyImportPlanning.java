@@ -52,6 +52,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
@@ -745,20 +746,19 @@ class GenealogyImportPlanning {
                     || target.isErasurePending() || target.isDirectIdentifiersRemoved()) {
                 continue;
             }
-            String name = VietnameseNameNormalizer.search(target.getFullName());
+            String name = VietnameseNameNormalizer.display(target.getFullName()).toLowerCase(Locale.ROOT);
             if (name != null && !name.isBlank()) {
                 targetsByName.computeIfAbsent(name, key -> new ArrayList<>()).add(target);
             }
         }
         List<Map<String, Object>> result = new ArrayList<>();
         for (var source : scope.people()) {
-            String name = VietnameseNameNormalizer.search(source.getFullName());
+            String name = VietnameseNameNormalizer.display(source.getFullName()).toLowerCase(Locale.ROOT);
             if (source.isUnknownName()
                     || source.isArchived()
                     || source.getMergedInto() != null
                     || source.isErasurePending()
                     || source.isDirectIdentifiersRemoved()
-                    || name == null
                     || name.isBlank()) {
                 continue;
             }
