@@ -21,6 +21,12 @@ public class RestorationJournal {
     private final RestorationTransitionRepository transitions;
     private final AuditLogService audit;
 
+    /** Read under the same request/clan lock as the transition that spends this retry budget. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public long count(Long requestId, String reason) {
+        return transitions.countByRequestIdAndReasonCode(requestId, reason);
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void append(RestorationRequest row, Long actor, String reason) {
         requests.flush();

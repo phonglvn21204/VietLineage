@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
@@ -48,6 +49,9 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
     private final EntityManager em;
     private final TransactionTemplate transactions;
     private final Semaphore concurrency = new Semaphore(2);
+    private static final String SERVICE_UNAVAILABLE = "PROVIDER_HTTP_503";
+    private static final String SERVICE_UNAVAILABLE_RETRY = "PROVIDER_503_RETRY";
+    private static final long[] SERVICE_UNAVAILABLE_DELAYS_MS = {2_000, 5_000, 10_000};
     private static final List<RestorationStatus> IN_FLIGHT = List.of(RestorationStatus.PROCESSING,
             RestorationStatus.SAVING, RestorationStatus.UNKNOWN);
 
@@ -132,10 +136,11 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
                 fail(work, false, "PROVIDER_OUTCOME_UNKNOWN");
                 return;
             }
+            String outputMime;
             try {
-                output = RestorationImages.normalize(output, "image/png", RestorationInput.OUTPUT_BYTES);
+                outputMime = RestorationImages.providerOutputMime(output, RestorationInput.OUTPUT_BYTES);
             } catch (RuntimeException ex) {
-                log.warn("Restoration output normalization failed requestId={} outputBytes={} errorType={} message={}",
+                log.warn("Restoration output type rejected requestId={} outputBytes={} errorType={} message={}",
                         work.id(), output.length, ex.getClass().getSimpleName(), ex.getMessage(), ex);
                 fail(work, true, "PROVIDER_INVALID_IMAGE");
                 return;
@@ -152,8 +157,8 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
                     return true;
                 });
                 log.info("Restoration result save started requestId={} outputBytes={}", work.id(), output.length);
-                storage.write(work.resultKey(), output, "image/png");
-                complete(work, checksum, output.length);
+                storage.write(work.resultKey(), output, outputMime);
+                complete(work, checksum, output.length, outputMime);
             } catch (RuntimeException ex) {
                 log.error("Restoration result save failed requestId={} errorType={} message={}",
                         work.id(), ex.getClass().getSimpleName(), ex.getMessage(), ex);
@@ -176,7 +181,17 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
             em.find(Clan.class, row.getClanId(), LockModeType.PESSIMISTIC_WRITE);
             em.refresh(row, LockModeType.PESSIMISTIC_WRITE);
             if (!IN_FLIGHT.contains(row.getStatus())
+                    || row.getDispatchedAt() == null || row.getDispatchedAt().isAfter(Instant.now().minusSeconds(180))
                     || row.getNextAttemptAt() != null && row.getNextAttemptAt().isAfter(Instant.now())) {
+                return null;
+            }
+            // Older deployments left explicit 503 responses UNKNOWN indefinitely. Unlike a
+            // timeout, this response is known to have returned no result; recover its retry budget.
+            if (row.getStatus() == RestorationStatus.UNKNOWN
+                    && row.getQuotaState() == RestorationQuotaState.RESERVED
+                    && SERVICE_UNAVAILABLE.equals(row.getFailureCode())
+                    && row.getResultChecksum() == null && row.getRestoredMedia() == null) {
+                retryServiceUnavailable(row);
                 return null;
             }
             // Move checked jobs behind older unchecked jobs; one unresolved clan must not starve recovery.
@@ -191,8 +206,8 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
             var stored = storage.read(work.resultKey());
             if (stored.isPresent() && work.resultChecksum() != null
                     && work.resultChecksum().equals(RestorationImages.checksum(stored.get()))) {
-                RestorationImages.normalize(stored.get(), "image/png", RestorationInput.OUTPUT_BYTES);
-                complete(work, work.resultChecksum(), stored.get().length);
+                String mime = RestorationImages.providerOutputMime(stored.get(), RestorationInput.OUTPUT_BYTES);
+                complete(work, work.resultChecksum(), stored.get().length, mime);
             } else {
                 fail(work, false, "DISPATCH_OUTCOME_UNKNOWN");
             }
@@ -253,6 +268,8 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
             return false;
         }
         row.setStatus(RestorationStatus.PROCESSING);
+        row.setFailureCode(null);
+        row.setNextAttemptAt(null);
         row.setDispatchedAt(Instant.now());
         row.setLeaseUntil(null);
         journal.append(row, null, "DISPATCHED");
@@ -294,7 +311,10 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
             if (row == null) {
                 return true;
             }
-            if (definitive && row.getStatus() == RestorationStatus.PROCESSING) {
+            if (SERVICE_UNAVAILABLE.equals(reason) && row.getStatus() == RestorationStatus.PROCESSING
+                    && row.getResultChecksum() == null && row.getRestoredMedia() == null) {
+                retryServiceUnavailable(row);
+            } else if (definitive && row.getStatus() == RestorationStatus.PROCESSING) {
                 release(row, reason);
             } else if (row.getStatus() != RestorationStatus.UNKNOWN) {
                 row.setStatus(RestorationStatus.UNKNOWN);
@@ -306,7 +326,31 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
         });
     }
 
-    private void complete(Work work, String checksum, long size) {
+    /** A retry is a durable queue transition, never a sleeping HTTP call or a second quota charge. */
+    private void retryServiceUnavailable(RestorationRequest row) {
+        long retries = journal.count(row.getId(), SERVICE_UNAVAILABLE_RETRY);
+        if (retries >= SERVICE_UNAVAILABLE_DELAYS_MS.length) {
+            release(row, "PROVIDER_503_RETRIES_EXHAUSTED");
+            return;
+        }
+        long delay = SERVICE_UNAVAILABLE_DELAYS_MS[(int) retries]
+                + ThreadLocalRandom.current().nextLong(1_001);
+        row.setStatus(RestorationStatus.PENDING);
+        row.setFailureCode(SERVICE_UNAVAILABLE);
+        row.setNextAttemptAt(Instant.now().plusMillis(delay));
+        // attemptCount is the existing 0..3 preparation lease budget. The immutable journal
+        // separately bounds provider retries across restarts and competing worker instances.
+        row.setAttemptCount(0);
+        row.setLeaseUntil(null);
+        row.setDispatchedAt(null);
+        row.setDispatchToken(null);
+        row.setResultKey(null);
+        journal.append(row, null, SERVICE_UNAVAILABLE_RETRY);
+        log.info("Restoration 503 retry queued requestId={} retry={} nextAttemptAt={}",
+                row.getId(), retries + 1, row.getNextAttemptAt());
+    }
+
+    private void complete(Work work, String checksum, long size, String mime) {
         tx(() -> {
             var row = settleRow(work);
             if (row == null) {
@@ -316,7 +360,7 @@ public class RestorationProcessingServiceImpl implements RestorationProcessingSe
                 throw RestorationException.conflict("RESULT_CHECKSUM");
             }
             MediaAsset result = media.saveAndFlush(MediaAsset.builder().uploader(row.getRequester()).mediaType(MediaType.IMAGE)
-                    .mimeType("image/png").fileSize(size).build());
+                    .mimeType(mime).fileSize(size).build());
             row.setRestoredMedia(result);
             row.setStatus(RestorationStatus.DONE);
             row.setQuotaState(RestorationQuotaState.CONSUMED);

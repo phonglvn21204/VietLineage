@@ -130,6 +130,142 @@ class RestorationIntegrationTest extends GenealogyTestFixture {
     }
 
     @Test
+    void serviceUnavailableRetriesKeepOneReservationAndEventuallyComplete() throws Exception {
+        long id = create(source(), "restore-503-success", 202).path("requestId").asLong();
+        when(provider.restore(any(), any(), any()))
+                .thenThrow(new RestorationProviderException("PROVIDER_HTTP_503", false))
+                .thenReturn(png);
+
+        worker.process(id);
+        assertThat(detail(id).path("status").asText()).isEqualTo("PENDING");
+        assertThat(usage().path("reserved").asLong()).isEqualTo(1);
+        assertThat(usage().path("consumed").asLong()).isZero();
+        worker.process(id); // The persisted delay must prevent an immediate second dispatch.
+        verify(provider, times(1)).restore(any(), any(), any());
+        makeRetryDue(id);
+        worker.process(id);
+        worker.process(id);
+        assertThat(detail(id).path("status").asText()).isEqualTo("DONE");
+        assertThat(usage().path("reserved").asLong()).isZero();
+        assertThat(usage().path("consumed").asLong()).isEqualTo(1);
+        verify(provider, times(2)).restore(any(), any(), any());
+    }
+
+    private void makeRetryDue(long id) {
+        var row = requests.findById(id).orElseThrow();
+        row.setNextAttemptAt(Instant.now().minusSeconds(1));
+        requests.saveAndFlush(row);
+    }
+
+    @Test
+    void repeated503ReleasesOnceAfterThreeRetriesAndAllowsManualRetry() throws Exception {
+        long id = create(source(), "restore-503-exhausted", 202).path("requestId").asLong();
+        when(provider.restore(any(), any(), any()))
+                .thenThrow(new RestorationProviderException("PROVIDER_HTTP_503", false));
+        for (int attempt = 0; attempt < 4; attempt++) {
+            makeRetryDue(id);
+            worker.process(id);
+            if (attempt < 3) {
+                assertThat(detail(id).path("status").asText()).isEqualTo("PENDING");
+                assertThat(usage().path("reserved").asLong()).isEqualTo(1);
+            }
+        }
+        worker.process(id);
+        worker.reconcile(id);
+        assertThat(detail(id).path("status").asText()).isEqualTo("FAILED");
+        assertThat(detail(id).path("errorCode").asText()).isEqualTo("PROVIDER_503_RETRIES_EXHAUSTED");
+        assertThat(detail(id).path("quotaState").asText()).isEqualTo("RELEASED");
+        assertThat(usage().path("reserved").asLong()).isZero();
+        assertThat(usage().path("consumed").asLong()).isZero();
+        assertThat(usage().path("remaining").asLong()).isEqualTo(1);
+        verify(provider, times(4)).restore(any(), any(), any());
+        JsonNode retry = send(owner, "POST", root + "/restoration-requests/" + id + "/retry",
+                null, "restore-503-manual", 202);
+        assertThat(retry.path("requestId").asLong()).isNotEqualTo(id);
+        assertThat(usage().path("reserved").asLong()).isEqualTo(1);
+    }
+
+    @Test
+    void legacyUnknown503IsRequeuedOnceWithoutAnotherReservation() throws Exception {
+        long id = create(source(), "restore-503-legacy", 202).path("requestId").asLong();
+        var row = requests.findById(id).orElseThrow();
+        row.setStatus(RestorationStatus.UNKNOWN);
+        row.setFailureCode("PROVIDER_HTTP_503");
+        row.setDispatchedAt(Instant.now().minusSeconds(240));
+        row.setDispatchToken("legacy-503-token");
+        row.setResultKey("legacy-503-result");
+        row.setAttemptCount(3);
+        requests.saveAndFlush(row);
+
+        worker.reconcile(id);
+        worker.reconcile(id);
+        assertThat(detail(id).path("status").asText()).isEqualTo("PENDING");
+        assertThat(usage().path("reserved").asLong()).isEqualTo(1);
+        verify(provider, times(0)).restore(any(), any(), any());
+        makeRetryDue(id);
+        worker.process(id);
+        assertThat(detail(id).path("status").asText()).isEqualTo("DONE");
+        assertThat(usage().path("consumed").asLong()).isEqualTo(1);
+        verify(provider, times(1)).restore(any(), any(), any());
+    }
+
+    @Test
+    void timeoutAfter503DoesNotReuseThePreviousFailureAsPermissionToResubmit() throws Exception {
+        long id = create(source(), "restore-503-timeout", 202).path("requestId").asLong();
+        when(provider.restore(any(), any(), any()))
+                .thenThrow(new RestorationProviderException("PROVIDER_HTTP_503", false))
+                .thenThrow(new RestorationProviderException("PROVIDER_OUTCOME_UNKNOWN", false));
+        worker.process(id);
+        makeRetryDue(id);
+        worker.process(id);
+        var row = requests.findById(id).orElseThrow();
+        row.setDispatchedAt(Instant.now().minusSeconds(240));
+        requests.saveAndFlush(row);
+        worker.reconcile(id);
+        worker.process(id);
+        assertThat(detail(id).path("status").asText()).isEqualTo("UNKNOWN");
+        assertThat(detail(id).path("errorCode").asText()).isEqualTo("PROVIDER_OUTCOME_UNKNOWN");
+        assertThat(usage().path("reserved").asLong()).isEqualTo(1);
+        verify(provider, times(2)).restore(any(), any(), any());
+    }
+
+    @Test
+    void cancellationDuring503BackoffReleasesQuotaAndPreventsRetry() throws Exception {
+        long id = create(source(), "restore-503-cancel", 202).path("requestId").asLong();
+        when(provider.restore(any(), any(), any()))
+                .thenThrow(new RestorationProviderException("PROVIDER_HTTP_503", false));
+        worker.process(id);
+        send(owner, "POST", root + "/restoration-requests/" + id + "/cancel",
+                "{\"expectedVersion\":" + detail(id).path("version").asLong() + "}", null, 200);
+        makeRetryDue(id);
+        worker.process(id);
+        assertThat(detail(id).path("status").asText()).isEqualTo("CANCELLED");
+        assertThat(usage().path("reserved").asLong()).isZero();
+        verify(provider, times(1)).restore(any(), any(), any());
+    }
+
+    @Test
+    void competingWorkersCannotSpendTwoRetriesForTheSame503() throws Exception {
+        long id = create(source(), "restore-503-concurrent", 202).path("requestId").asLong();
+        when(provider.restore(any(), any(), any()))
+                .thenThrow(new RestorationProviderException("PROVIDER_HTTP_503", false));
+        var start = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var first = pool.submit(() -> { start.await(); worker.process(id); return true; });
+            var second = pool.submit(() -> { start.await(); worker.process(id); return true; });
+            start.countDown();
+            first.get(15, TimeUnit.SECONDS);
+            second.get(15, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(detail(id).path("status").asText()).isEqualTo("PENDING");
+        assertThat(usage().path("reserved").asLong()).isEqualTo(1);
+        verify(provider, times(1)).restore(any(), any(), any());
+    }
+
+    @Test
     void uploadQueueSuccessDownloadConsumesOnceAndUsesSnapshot() throws Exception {
         JsonNode source = source();
         JsonNode job = create(source, "restoration-success", 202);

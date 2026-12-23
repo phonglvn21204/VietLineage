@@ -20,15 +20,32 @@ public final class RestorationImages {
     }
 
     public static byte[] normalize(byte[] bytes, String mime, int maxBytes) {
-        return normalize(bytes, mime, maxBytes, false);
+        return normalizeImage(bytes, mime, maxBytes);
     }
 
-    /** Provider responses have no declared image MIME; uploads still require an exact MIME match. */
-    public static byte[] normalizeProviderOutput(byte[] bytes, int maxBytes) {
-        return normalize(bytes, null, maxBytes, true);
+    /** Keep provider image bytes intact and return the MIME to use in storage. */
+    public static String providerOutputMime(byte[] bytes, int maxBytes) {
+        if (bytes == null || bytes.length == 0 || bytes.length > maxBytes) {
+            throw RestorationException.invalid();
+        }
+        if (bytes.length >= 8 && bytes[0] == (byte) 0x89 && bytes[1] == 'P'
+                && bytes[2] == 'N' && bytes[3] == 'G' && bytes[4] == 13
+                && bytes[5] == 10 && bytes[6] == 26 && bytes[7] == 10) {
+            return "image/png";
+        }
+        if (bytes.length >= 4 && bytes[0] == (byte) 0xff && bytes[1] == (byte) 0xd8
+                && bytes[2] == (byte) 0xff) {
+            return "image/jpeg";
+        }
+        if (bytes.length >= 12 && bytes[0] == 'R' && bytes[1] == 'I'
+                && bytes[2] == 'F' && bytes[3] == 'F' && bytes[8] == 'W'
+                && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P') {
+            return "image/webp";
+        }
+        throw RestorationException.invalid();
     }
 
-    private static byte[] normalize(byte[] bytes, String mime, int maxBytes, boolean detectMime) {
+    private static byte[] normalizeImage(byte[] bytes, String mime, int maxBytes) {
         if (bytes == null || bytes.length == 0 || bytes.length > maxBytes) {
             throw RestorationException.invalid();
         }
@@ -41,8 +58,8 @@ public final class RestorationImages {
             try {
                 reader.setInput(input);
                 String format = reader.getFormatName();
-                if (!("PNG".equalsIgnoreCase(format) && (detectMime || "image/png".equals(mime)))
-                        && !("JPEG".equalsIgnoreCase(format) && (detectMime || "image/jpeg".equals(mime)))) {
+                if (!("PNG".equalsIgnoreCase(format) && "image/png".equals(mime))
+                        && !("JPEG".equalsIgnoreCase(format) && "image/jpeg".equals(mime))) {
                     throw RestorationException.invalid();
                 }
                 int width = reader.getWidth(0);
