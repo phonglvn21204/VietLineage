@@ -59,11 +59,16 @@ class GenealogyImportDrafts {
                 throw GenealogyImportInput.invalid();
             }
         }
+        Map<Long, List<GenealogyImportCommands.MatchSuggestion>> suggestionsBySource = new HashMap<>();
+        for (var suggestion : suggestions) {
+            suggestionsBySource.computeIfAbsent(suggestion.sourceId(), key -> new ArrayList<>()).add(suggestion);
+        }
         List<GenealogyImportCommands.MatchDecision> decisions = new ArrayList<>();
+        Map<Long, GenealogyImportCommands.MatchDecision> decisionsBySource = new HashMap<>();
         List<GenealogyImportCommands.MemberChoice> members = new ArrayList<>();
         Set<Long> used = new HashSet<>();
         for (var source : scope.people()) {
-            var options = suggestions.stream().filter(s -> s.sourceId().equals(source.getId())).toList();
+            var options = suggestionsBySource.getOrDefault(source.getId(), List.of());
             var decision = supplied.get(source.getId());
             if (decision == null) {
                 Long suggested = options.stream().filter(s -> s.suggested()).map(s -> s.targetId()).findFirst().orElse(null);
@@ -73,6 +78,7 @@ class GenealogyImportDrafts {
                 GenealogyImportAccess.conflict("IMPORT_TARGET_ALREADY_MATCHED");
             }
             decisions.add(decision);
+            decisionsBySource.put(source.getId(), decision);
             Map<String, GenealogyImportCommands.FieldChoice> fields = new HashMap<>();
             for (var field : sourceFields) {
                 fields.put(field, new GenealogyImportCommands.FieldChoice("TARGET", List.of(), null));
@@ -95,7 +101,7 @@ class GenealogyImportDrafts {
             throw GenealogyImportInput.invalid();
         }
         Long rootId = root;
-        Long mappedRoot = decisions.stream().filter(d -> d.sourceId().equals(rootId)).findFirst().orElseThrow().targetId();
+        Long mappedRoot = decisionsBySource.get(rootId).targetId();
         var existing = inventory.branches(r.getTargetTreeId()).stream()
                 .filter(b -> b.getRootMember() != null && b.getRootMember().getId().equals(mappedRoot)
                         && b.getStatus() == BranchStatus.ACTIVE).findFirst();
@@ -111,7 +117,7 @@ class GenealogyImportDrafts {
         List<GenealogyImportCommands.DistinctPair> distinct = new ArrayList<>();
         for (var pair : planning.candidates(scope, targets)) {
             Long sourceId = (Long) pair.get("sourceId"), targetId = (Long) pair.get("targetId");
-            var decision = decisions.stream().filter(d -> d.sourceId().equals(sourceId)).findFirst().orElseThrow();
+            var decision = decisionsBySource.get(sourceId);
             if (disclosedIds.contains(targetId) && decision.reviewed() && !targetId.equals(decision.targetId())) {
                 distinct.add(new GenealogyImportCommands.DistinctPair(sourceId, targetId, "Reviewed as distinct in shared preview"));
             }

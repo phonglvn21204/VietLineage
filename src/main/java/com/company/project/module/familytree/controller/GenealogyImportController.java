@@ -5,6 +5,7 @@ import com.company.project.common.response.PageResponse;
 import com.company.project.module.familytree.dto.request.GenealogyImportCommands;
 import com.company.project.module.familytree.dto.response.GenealogyImportPreviewResponse;
 import com.company.project.module.familytree.dto.response.GenealogyImportResponse;
+import com.company.project.module.familytree.dto.response.GenealogyImportStatusResponse;
 import com.company.project.module.familytree.service.GenealogyImportService;
 import com.company.project.module.familytree.validator.GenealogyImportInput;
 import com.company.project.module.familytree.validator.RequestParameterAllowlist;
@@ -65,6 +66,11 @@ public class GenealogyImportController {
     @GetMapping("/{id}")
     public ApiResponse<GenealogyImportResponse> get(@PathVariable Long id) {
         return ApiResponse.success(service.get(id));
+    }
+
+    @GetMapping("/{id}/status")
+    public ApiResponse<GenealogyImportStatusResponse> status(@PathVariable Long id) {
+        return ApiResponse.success(service.status(id));
     }
 
     @GetMapping("/{id}/result")

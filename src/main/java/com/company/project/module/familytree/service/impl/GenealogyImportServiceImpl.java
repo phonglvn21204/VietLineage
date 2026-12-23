@@ -7,6 +7,7 @@ import com.company.project.module.clan.service.ClanAuthorization;
 import com.company.project.module.familytree.dto.request.GenealogyImportCommands;
 import com.company.project.module.familytree.dto.response.GenealogyImportPreviewResponse;
 import com.company.project.module.familytree.dto.response.GenealogyImportResponse;
+import com.company.project.module.familytree.dto.response.GenealogyImportStatusResponse;
 import com.company.project.module.familytree.entity.GenealogyImport;
 import com.company.project.module.familytree.entity.SourceEvidence;
 import com.company.project.module.familytree.repository.FamilyMemberRepository;
@@ -103,6 +104,14 @@ class GenealogyImportServiceImpl implements GenealogyImportService {
     @Override
     public GenealogyImportResponse get(Long id) {
         return response(access.request(id, true));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GenealogyImportStatusResponse status(Long id) {
+        var request = access.request(id, true);
+        return new GenealogyImportStatusResponse(
+                request.getId(), request.getVersion(), request.getStatus());
     }
 
     @Override

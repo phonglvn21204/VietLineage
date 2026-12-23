@@ -96,6 +96,18 @@ class GenealogyImportIntegrationTest extends GenealogyTestFixture {
     final List<String> fields = List.of("fullName", "birthDate", "lifeStatus");
 
     @Test
+    void statusPollReturnsOnlyVersionAndRequiresImportAccess() throws Exception {
+        long id = ready(false);
+        var status = send(get(base() + "/" + id + "/status"), a, null, 200);
+        assertThat(status.path("id").asLong()).isEqualTo(id);
+        assertThat(status.path("version").asLong()).isEqualTo(version(id));
+        assertThat(status.path("status").asText()).isEqualTo("REVIEW");
+        assertThat(status.has("manifest")).isFalse();
+        assertThat(status.has("plan")).isFalse();
+        send(get(base() + "/" + id + "/status"), outsider, null, 404);
+    }
+
+    @Test
     void draftSuggestsMatchingIdentityAndRequiresReviewBeforeBothOwnersConfirm() throws Exception {
         long id = ready(false);
         var draft = send(post(base() + "/" + id + "/draft"), a,
