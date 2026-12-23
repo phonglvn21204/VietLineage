@@ -58,6 +58,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -1845,6 +1846,39 @@ class GenealogyImportIntegrationTest extends GenealogyTestFixture {
         outsider.setPlatformRole(PlatformRole.PLATFORM_ADMIN);
         users.saveAndFlush(outsider);
         send(get(base() + "/" + id), outsider, null, 404);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void ownerActivityAndReloadDoNotResetConfirmations(boolean sourceFirst) throws Exception {
+        long id = ready(false);
+        String hash = preview(id).path("hash").asText();
+        long reviewedVersion = version(id);
+        confirm(id, sourceFirst ? b : a, sourceFirst ? "SOURCE" : "TARGET", hash);
+
+        for (User owner : List.of(a, b)) {
+            User updated = users.findById(owner.getId()).orElseThrow();
+            updated.setLastInteractiveAt(Instant.now());
+            users.saveAndFlush(updated);
+        }
+
+        JsonNode reloaded = read(id, sourceFirst ? a : b);
+        assertThat(reloaded.path("previewHash").asText()).isEqualTo(hash);
+        assertThat(reloaded.path("sourceConfirmed").asBoolean()).isEqualTo(sourceFirst);
+        assertThat(reloaded.path("targetConfirmed").asBoolean()).isEqualTo(!sourceFirst);
+        assertThat(preview(id).path("hash").asText()).isEqualTo(hash);
+        send(
+                post(base() + "/" + id + "/confirm"),
+                sourceFirst ? a : b,
+                Map.of(
+                        "expectedVersion", reviewedVersion,
+                        "side", sourceFirst ? "TARGET" : "SOURCE",
+                        "previewHash", hash),
+                200);
+        JsonNode both = read(id, a);
+        assertThat(both.path("sourceConfirmed").asBoolean()).isTrue();
+        assertThat(both.path("targetConfirmed").asBoolean()).isTrue();
+        assertThat(execute(id, hash, 200).path("status").asText()).isEqualTo("COMPLETED");
     }
 
     @Test
