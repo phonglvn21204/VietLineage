@@ -45,6 +45,7 @@ public final class GenealogyImportInput {
                                     "memberIds",
                                     "evidenceIds",
                                     "excludedMemberIds");
+                    case "draft" -> Set.of("expectedVersion", "decisions", "rootSourceMemberId", "branchName", "visibility");
                     case "plan" ->
                             Set.of(
                                     "expectedVersion",
@@ -70,6 +71,15 @@ public final class GenealogyImportInput {
         if (result instanceof GenealogyImportCommands.Create c
                 && (c.sourceTreeId() == null || c.targetClanId() == null)) {
             throw invalid();
+        }
+        if (result instanceof GenealogyImportCommands.Draft d) {
+            if (d.branchName() != null && (d.branchName().isBlank() || d.branchName().trim().length() > 120)
+                    || d.visibility() != null && !Set.of("MEMBERS_ONLY", "RESTRICTED").contains(d.visibility())) {
+                throw invalid();
+            }
+            if (d.decisions() != null && d.decisions().stream().anyMatch(choice -> choice.sourceId() == null)) {
+                throw invalid();
+            }
         }
         return result;
     }

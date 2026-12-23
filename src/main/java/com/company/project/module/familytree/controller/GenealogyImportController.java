@@ -100,6 +100,12 @@ public class GenealogyImportController {
                                 body, "plan", json, GenealogyImportCommands.Plan.class)));
     }
 
+    @PostMapping("/{id}/draft")
+    public ApiResponse<GenealogyImportResponse> draft(@PathVariable Long id, @RequestBody JsonNode body) {
+        return ApiResponse.success(service.draft(id,
+                GenealogyImportInput.parse(body, "draft", json, GenealogyImportCommands.Draft.class)));
+    }
+
     @PostMapping("/{id}/preview")
     public ApiResponse<GenealogyImportPreviewResponse> preview(
             @PathVariable Long id, @RequestBody JsonNode body) {

@@ -94,6 +94,98 @@ class GenealogyImportIntegrationTest extends GenealogyTestFixture {
     SourceEvidence proof;
     final List<String> fields = List.of("fullName", "birthDate", "lifeStatus");
 
+    @Test
+    void draftSuggestsMatchingIdentityAndRequiresReviewBeforeBothOwnersConfirm() throws Exception {
+        long id = ready(false);
+        var draft = send(post(base() + "/" + id + "/draft"), a,
+                Map.of("expectedVersion", version(id)), 200);
+        assertThat(draft.at("/plan/review/suggestions/0/suggested").asBoolean()).isTrue();
+        assertThat(draft.at("/plan/review/decisions/0/reviewed").asBoolean()).isFalse();
+        var blockedPreview = preview(id);
+        assertThat(blockedPreview.path("executable").asBoolean()).isFalse();
+        assertThat(blockedPreview.path("blockers").toString()).contains("IMPORT_MATCH_REVIEW_REQUIRED");
+        assertThat(blockedPreview.path("reusedPeople").asInt()).isEqualTo(1);
+        send(post(base() + "/" + id + "/confirm"), a,
+                Map.of("expectedVersion", version(id), "side", "TARGET", "previewHash", blockedPreview.path("hash").asText()), 409);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", version(id), "decisions",
+                List.of(Map.of("sourceId", source.getId(), "targetId", target.getId(), "reviewed", true))), 200);
+        var refreshed = read(id, b);
+        assertThat(refreshed.at("/plan/review/decisions/0/reviewed").asBoolean()).isTrue();
+        assertThat(refreshed.at("/plan/members/0/identityEvidenceIds")).isEmpty();
+        var result = preview(id);
+        assertThat(result.path("executable").asBoolean()).withFailMessage(result.toString()).isTrue();
+        execute(id, result.path("hash").asText(), 409);
+        confirm(id, a, "TARGET", result.path("hash").asText());
+        confirm(id, b, "SOURCE", result.path("hash").asText());
+        assertThat(execute(id, result.path("hash").asText(), 200).path("status").asText()).isEqualTo("COMPLETED");
+        assertThat(targetId(id, "MEMBER", source.getId())).isEqualTo(target.getId());
+    }
+
+    @Test
+    void draftFlagsConflictingBirthYearAndCanKeepPeopleDistinct() throws Exception {
+        target.setDateOfBirth(LocalDate.of(1973, 1, 1));
+        members.saveAndFlush(target);
+        long id = ready(false);
+        var draft = send(post(base() + "/" + id + "/draft"), a,
+                Map.of("expectedVersion", version(id)), 200);
+        assertThat(draft.at("/plan/review/suggestions/0/suggested").asBoolean()).isFalse();
+        assertThat(draft.at("/plan/review/suggestions/0/conflicts").toString()).contains("BIRTH_CONFLICT");
+        assertThat(draft.at("/plan/review/decisions/0/targetId").isNull()).isTrue();
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", version(id), "decisions",
+                List.of(Map.of("sourceId", source.getId(), "reviewed", true))), 200);
+        var result = preview(id);
+        assertThat(result.path("executable").asBoolean()).withFailMessage(result.toString()).isTrue();
+        assertThat(result.path("reusedPeople").asInt()).isZero();
+        assertThat(result.path("newPeople").asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void draftRejectsOtherOwnerUndisclosedTargetAndDuplicateMapping() throws Exception {
+        long id = ready(false);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", version(id), "review", Map.of()), 400);
+        send(post(base() + "/" + id + "/draft"), b, Map.of("expectedVersion", version(id)), 403);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", version(id), "decisions",
+                List.of(Map.of("sourceId", source.getId(), "targetId", secret.getId(), "reviewed", true))), 400);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", version(id), "decisions",
+                List.of(Map.of("sourceId", source.getId(), "targetId", target.getId(), "reviewed", true),
+                        Map.of("sourceId", child.getId(), "targetId", target.getId(), "reviewed", true))), 409);
+    }
+
+    @Test
+    void draftBoundsGeneratedBranchNameForLongRootNames() throws Exception {
+        source.setFullName("Nguyễn " + "An ".repeat(45));
+        members.saveAndFlush(source);
+        long id = ready(false);
+        var draft = send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", version(id)), 200);
+        assertThat(draft.at("/plan/branch/name").asText()).hasSize(120);
+        assertThat(draft.at("/plan/branch/name").asText()).startsWith("Chi Nguyễn ");
+        assertThat(draft.at("/plan/branch/rootSourceMemberId").asLong()).isEqualTo(source.getId());
+    }
+
+    @Test
+    void malformedDraftDoesNotPersistUnreadablePlacement() throws Exception {
+        long id = ready(false);
+        long before = version(id);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", before, "visibility", "PUBLIC"), 400);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", before, "branchName", " "), 400);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", before, "branchName", "x".repeat(121)), 400);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", before, "decisions", List.of(Map.of("reviewed", true))), 400);
+        assertThat(version(id)).isEqualTo(before);
+    }
+
+    @Test
+    void editingDraftInvalidatesPreviousConfirmationsAndOldVersion() throws Exception {
+        long id = ready(false);
+        String hash = approved(id);
+        long oldVersion = version(id);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", oldVersion), 200);
+        var item = read(id, a);
+        assertThat(item.path("sourceConfirmed").asBoolean()).isFalse();
+        assertThat(item.path("targetConfirmed").asBoolean()).isFalse();
+        execute(id, hash, 409);
+        send(post(base() + "/" + id + "/draft"), a, Map.of("expectedVersion", oldVersion), 409);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"wrong-source", "wrong-target", "missing-reason", "blank-reason"})
     void aDistinctPersonDecisionMustIdentifyTheExactDuplicatePairAndExplainIt(String invalid)
@@ -2491,6 +2583,6 @@ class GenealogyImportIntegrationTest extends GenealogyTestFixture {
                 .isEqualTo(expected);
         return response.getContentAsString().isBlank()
                 ? json.nullNode()
-                : json.readTree(response.getContentAsString()).path("data");
+                : json.readTree(response.getContentAsByteArray()).path("data");
     }
 }
