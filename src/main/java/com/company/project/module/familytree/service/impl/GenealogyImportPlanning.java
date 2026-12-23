@@ -802,14 +802,8 @@ class GenealogyImportPlanning {
                 blockers.add("COMMITTEE_REFERENCE_REQUIRES_RESOLUTION");
             }
         }
-        for (Object row : deps.getOrDefault("Event", List.of())) {
-            var values = inventory.fact(row);
-            var end = (LocalDateTime) values.get("endTime");
-            if (!"CANCELLED".equals(String.valueOf(values.get("status")))
-                    && (end == null || !end.isBefore(businessNow))) {
-                blockers.add("EVENT_REFERENCE_REQUIRES_RESOLUTION");
-            }
-        }
+        // KEEP_SOURCE events retain their source profile as an imported historical reference.
+        // Their status and dates do not prevent moving the genealogy.
     }
 
     private void checkOpenRequests(Map<String, List<Object>> deps, List<String> blockers) {

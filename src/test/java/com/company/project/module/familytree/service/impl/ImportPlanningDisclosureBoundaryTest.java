@@ -120,14 +120,14 @@ class ImportPlanningDisclosureBoundaryTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"CANCELLED,future,false", "PUBLISHED,absent,true", "PUBLISHED,past,false", "PUBLISHED,future,true"})
-    void cancelledAndConcludedEventsCanRemainAtSource(String status, String end, boolean blocked) {
+    @CsvSource({"CANCELLED,future", "PUBLISHED,absent", "PUBLISHED,past", "PUBLISHED,future", "DRAFT,absent", "DRAFT,future"})
+    void retainedSourceEventsNeverBlockImportByStatusOrEndTime(String status, String end) {
         var fact = new HashMap<String, Object>();
         fact.put("id", 3L);
         fact.put("status", status);
         fact.put("endTime", end.equals("absent") ? null : LocalDateTime.now().plusDays(end.equals("past") ? -2 : 2));
         dependencies.put("Event", List.of(fact));
-        assertBlocker("EVENT_REFERENCE_REQUIRES_RESOLUTION", blocked);
+        assertBlocker("EVENT_REFERENCE_REQUIRES_RESOLUTION", false);
     }
 
     @ParameterizedTest

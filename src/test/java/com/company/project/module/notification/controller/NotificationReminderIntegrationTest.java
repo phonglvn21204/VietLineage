@@ -215,6 +215,25 @@ class NotificationReminderIntegrationTest extends NotificationIntegrationFixture
     }
 
     @Test
+    void retainedImportReferenceKeepsRemindersAtSourceAndStillRespectsPrivacy() throws Exception {
+        Long destinationTree = newTree(newClan(newUser())).getId();
+        tx(() -> {
+            var historical = em.find(FamilyMember.class, member.getId());
+            historical.setArchived(true);
+            historical.setImportedToTreeId(destinationTree);
+        });
+        plan(due);
+        for (var claim : worker.claim(due, 100)) worker.deliver(claim, due);
+        var inbox = send(reader, "GET", INBOX, null, 200);
+        assertThat(inbox.at("/data/totalElements").longValue()).isEqualTo(1);
+        assertThat(inbox.at("/data/content/0/eventId").longValue()).isEqualTo(reminderEvent.getId());
+        long notice = inbox.at("/data/content/0/id").longValue();
+        tx(() -> em.find(FamilyMember.class, member.getId()).setErasurePending(true));
+        assertThat(send(reader, "GET", INBOX, null, 200).at("/data/totalElements").longValue()).isZero();
+        send(reader, "POST", INBOX + "/" + notice + "/read", null, 404);
+    }
+
+    @Test
     void deliveredNotificationIsHiddenAfterPrivacyHoldAndLocationRestriction() throws Exception {
         plan(due);
         for (var claim : worker.claim(due, 100)) {

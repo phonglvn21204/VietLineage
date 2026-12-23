@@ -98,7 +98,8 @@ public class EventReferenceGuard {
                 throw EventException.invalidReference();
             }
             if (shareable && (member.getVisibility() != GenealogyVisibility.MEMBERS_ONLY
-                    || member.isArchived() || member.getMergedInto() != null)) {
+                    || member.isArchived() && member.getImportedToTreeId() == null
+                    || member.getMergedInto() != null)) {
                 throw EventException.referenceNotShareable();
             }
         }

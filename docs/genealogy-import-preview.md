@@ -40,4 +40,12 @@ Kế hoạch do endpoint draft sinh cho phép hai chủ họ xác nhận danh t�
 
 Không thêm migration. Triển khai BE hỗ trợ draft trước FE mới. FE cũ không hiểu `FOREST`; cần cập nhật cả hai ứng dụng trước khi dùng đề nghị ở định dạng mới.
 
+## Sự kiện giữ tại dòng họ gửi
+
+Sự kiện liên quan không chặn nhập, dù đang nháp, đã công bố, còn diễn ra hoặc chưa có giờ kết thúc. `KEEP_SOURCE` giữ nguyên ID sự kiện, dòng họ sở hữu, lịch, trạng thái, dữ liệu thu chi và liên kết tới hồ sơ nguồn. Hồ sơ đó được lưu trữ như lịch sử sau nhập; không đổi liên kết sang người ở dòng họ nhận và không tạo bản sao sự kiện.
+
+Sự kiện đã liên kết với hồ sơ có `importedToTreeId` tiếp tục được xem, chỉnh sửa và nhắc lịch trong dòng họ gửi theo quyền hiện có. Chỉ ngoại lệ trạng thái lưu trữ do nhập được áp dụng: hồ sơ hạn chế, đang xử lý quyền riêng tư, đã xóa định danh hoặc đã gộp vẫn chịu các kiểm tra tương ứng. Quyền chi, địa điểm và website khách giữ nguyên. Không cho tạo sự kiện mới gắn vào hồ sơ đã lưu trữ. Tạo mới ngày giỗ/lịch kỷ niệm cho hồ sơ đã chuyển vẫn theo quy tắc hồ sơ đang hoạt động.
+
+FE hiển thị số sự kiện giữ tại nguồn như thông tin, không yêu cầu hủy hoặc sửa ngày sự kiện để nhập. Đề nghị cũ đang REVIEW có thể dùng tiếp: sau khi cập nhật BE, tạo lại bản xem trước và xác nhận bình thường. Những xung đột gia phả, quyền chủ, phiên bản và yêu cầu riêng tư khác vẫn có thể chặn nhập.
+
 Kiểm tra nghiệp vụ: `GenealogyImportMatcherTest`, `GenealogyImportIntegrationTest`, `ImportIdentityAndBranchBoundaryTest`, `ImportPlanningDisclosureBoundaryTest`. Kiểm tra trình duyệt ghi thật trên H2 riêng: `ImportPreviewBrowserIT`, bật `-Dimport.browser=true -Dimport.fe-root=<frontend checkout>`; script FE `tests/support/import-preview-live.mjs` chỉ nhận fixture loopback và tài khoản `@example.test` qua stdin.

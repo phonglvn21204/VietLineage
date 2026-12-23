@@ -1,7 +1,6 @@
 package com.company.project.module.familytree.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mockStatic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -10,6 +9,7 @@ import com.company.project.common.time.BusinessTime;
 import com.company.project.module.clan.entity.Clan;
 import com.company.project.module.clan.enums.MembershipStatus;
 import com.company.project.module.event.entity.Event;
+import com.company.project.module.event.enums.EventStatus;
 import com.company.project.module.event.repository.EventRepository;
 import com.company.project.module.familytree.GenealogyTestFixture;
 import com.company.project.module.familytree.entity.ChangeProposal;
@@ -1460,27 +1460,43 @@ class GenealogyImportIntegrationTest extends GenealogyTestFixture {
         }
     }
 
-    @Test
-    void eventReferenceUsesVietnamBusinessTimeEvenWhenRuntimeUsesUtc() throws Exception {
-        LocalDateTime deadline = LocalDateTime.of(2030, 1, 1, 12, 0);
-        events.saveAndFlush(
+    @ParameterizedTest
+    @EnumSource(EventStatus.class)
+    void sourceEventsRemainUsableAfterImportWithoutChangingTheirStatus(EventStatus status) throws Exception {
+        var viewer = newUser();
+        membership(viewer, clanB, MembershipStatus.ACTIVE);
+        var event = events.saveAndFlush(
                 Event.builder()
                         .clan(clanB)
                         .relatedMember(child)
-                        .name("Private source event")
+                        .name("Source event retained after import")
                         .financePlanRequired(false)
-                        .startTime(deadline.minusHours(1))
-                        .endTime(deadline)
+                        .status(status)
+                        .startTime(BusinessTime.nowVietnam().plusDays(1).withNano(0))
                         .build());
         long id = ready(false);
-        try (var clock = mockStatic(BusinessTime.class)) {
-            clock.when(BusinessTime::nowVietnam).thenReturn(deadline.minusSeconds(1));
-            assertThat(preview(id).path("blockers").toString())
-                    .contains("EVENT_REFERENCE_REQUIRES_RESOLUTION");
-            clock.when(BusinessTime::nowVietnam).thenReturn(deadline.plusSeconds(1));
-            assertThat(preview(id).path("blockers").toString())
-                    .doesNotContain("EVENT_REFERENCE_REQUIRES_RESOLUTION");
+        var preview = preview(id);
+        assertThat(preview.path("executable").asBoolean()).withFailMessage(preview.toString()).isTrue();
+        assertThat(preview.at("/dependencies/Event").asInt()).isEqualTo(1);
+        assertThat(preview.toString()).doesNotContain(event.getName());
+        execute(id, approved(id), 200);
+        var retained = events.findById(event.getId()).orElseThrow();
+        assertThat(retained.getClan().getId()).isEqualTo(clanB.getId());
+        assertThat(retained.getRelatedMember().getId()).isEqualTo(child.getId());
+        assertThat(retained.getStatus()).isEqualTo(status);
+        assertThat(retained.getVersion()).isEqualTo(event.getVersion());
+        assertThat(retained.getEndTime()).isNull();
+        assertThat(members.findById(child.getId()).orElseThrow().isArchived()).isTrue();
+        String eventUrl = "/api/v1/clans/" + clanB.getId() + "/events/" + event.getId();
+        send(get(eventUrl), b, null, 200);
+        send(get(eventUrl), viewer, null, status == EventStatus.DRAFT ? 404 : 200);
+        send(get("/api/v1/clans/" + clanA.getId() + "/events/" + event.getId()), a, null, 404);
+        if (status != EventStatus.CANCELLED) {
+            send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(eventUrl), b,
+                    Map.of("expectedVersion", retained.getVersion(), "name", "Updated source event"), 200);
         }
+        send(post("/api/v1/clans/" + clanB.getId() + "/events"), b,
+                Map.of("name", "New attachment is not allowed", "relatedMemberId", child.getId()), 400);
     }
 
     @ParameterizedTest

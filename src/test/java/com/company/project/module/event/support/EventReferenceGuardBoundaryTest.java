@@ -140,6 +140,7 @@ class EventReferenceGuardBoundaryTest {
     void archivedAndMergedMembersCannotBecomePublicReferencesEvenWhenPreviouslyLinked() {
         FamilyMember member = mock(FamilyMember.class);
         when(member.getId()).thenReturn(4L);
+        when(member.getImportedToTreeId()).thenReturn(null);
         doReturn(tree(5L, 2L)).when(member).getFamilyTree();
         when(member.getVisibility()).thenReturn(GenealogyVisibility.MEMBERS_ONLY);
         when(members.findById(4L)).thenReturn(Optional.of(member));
@@ -151,6 +152,25 @@ class EventReferenceGuardBoundaryTest {
         assertThatThrownBy(() -> guard.resolve(2L, values, 4L, true)).isInstanceOf(EventException.class);
         when(member.getMergedInto()).thenReturn(null);
         when(member.getVisibility()).thenReturn(GenealogyVisibility.RESTRICTED);
+        assertThatThrownBy(() -> guard.resolve(2L, values, 4L, true)).isInstanceOf(EventException.class);
+    }
+
+    @Test
+    void importedHistoricalReferenceCanStaySharedButCannotBeNewlyAttachedOrBypassPrivacy() {
+        FamilyMember member = mock(FamilyMember.class);
+        when(member.getId()).thenReturn(4L);
+        doReturn(tree(5L, 2L)).when(member).getFamilyTree();
+        when(member.isArchived()).thenReturn(true);
+        when(member.getImportedToTreeId()).thenReturn(9L);
+        when(member.getVisibility()).thenReturn(GenealogyVisibility.MEMBERS_ONLY);
+        when(members.findById(4L)).thenReturn(Optional.of(member));
+        EventValues values = new EventValues("Event", null, EventType.OTHER, null, null, 4L, null);
+        assertThat(guard.resolve(2L, values, 4L, true).member()).isSameAs(member);
+        assertThatThrownBy(() -> guard.resolve(2L, values, null, true)).isInstanceOf(EventException.class);
+        when(member.getVisibility()).thenReturn(GenealogyVisibility.RESTRICTED);
+        assertThatThrownBy(() -> guard.resolve(2L, values, 4L, true)).isInstanceOf(EventException.class);
+        when(member.getVisibility()).thenReturn(GenealogyVisibility.MEMBERS_ONLY);
+        when(member.isErasurePending()).thenReturn(true);
         assertThatThrownBy(() -> guard.resolve(2L, values, 4L, true)).isInstanceOf(EventException.class);
     }
 
