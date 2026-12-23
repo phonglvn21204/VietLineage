@@ -739,6 +739,17 @@ class GenealogyImportPlanning {
 
     List<Map<String, Object>> candidates(
             GenealogyImportInventory.Scope scope, List<FamilyMember> targets) {
+        Map<String, List<FamilyMember>> targetsByName = new HashMap<>();
+        for (var target : targets) {
+            if (target.isArchived() || target.getMergedInto() != null
+                    || target.isErasurePending() || target.isDirectIdentifiersRemoved()) {
+                continue;
+            }
+            String name = VietnameseNameNormalizer.search(target.getFullName());
+            if (name != null && !name.isBlank()) {
+                targetsByName.computeIfAbsent(name, key -> new ArrayList<>()).add(target);
+            }
+        }
         List<Map<String, Object>> result = new ArrayList<>();
         for (var source : scope.people()) {
             String name = VietnameseNameNormalizer.search(source.getFullName());
@@ -751,16 +762,10 @@ class GenealogyImportPlanning {
                     || name.isBlank()) {
                 continue;
             }
-            for (var target : targets) {
-                if (!target.isArchived()
-                        && target.getMergedInto() == null
-                        && !target.isErasurePending()
-                        && !target.isDirectIdentifiersRemoved()
-                        && name.equals(VietnameseNameNormalizer.search(target.getFullName()))) {
-                    result.add(Map.of("sourceId", source.getId(), "targetId", target.getId()));
-                    if (result.size() > 10000) {
-                        GenealogyImportAccess.conflict("IMPORT_DUPLICATE_LIMIT");
-                    }
+            for (var target : targetsByName.getOrDefault(name, List.of())) {
+                result.add(Map.of("sourceId", source.getId(), "targetId", target.getId()));
+                if (result.size() > 10000) {
+                    GenealogyImportAccess.conflict("IMPORT_DUPLICATE_LIMIT");
                 }
             }
         }

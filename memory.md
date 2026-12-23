@@ -1,3 +1,19 @@
+> Cập nhật lần cuối: 2026-12-23 (Tối ưu bản xem trước Nhập cây hoặc chi và API theo dõi trạng thái.)
+> TRẠNG THÁI HIỆN TẠI: Chỉ phần nhập gia phả thay đổi. BE lập chỉ mục tên hồ sơ đích để tìm cặp trùng, gom gợi ý và quyết định theo ID nguồn, tránh quét lặp khi cây lớn. GET /api/v1/genealogy-imports/{id}/status trả ID, phiên bản, trạng thái sau kiểm tra quyền để FE theo dõi nhẹ; GET chi tiết vẫn kiểm tra bản xem trước và quyền như cũ.
+> VERIFY: Maven clean install H2 tập trung GenealogyImportIntegrationTest 130, ImportIdentityAndBranchBoundaryTest 37, ImportPlanningDisclosureBoundaryTest 30, GenealogyImportMatcherTest 9: 206/206 PASS, 0 lỗi/bỏ qua; bỏ gate JaCoCo toàn repo. FE typecheck, lint, build API/mock, check:api-build, 1.625/1.625 unit và Playwright Chromium nhập cây/chi 3/3 đạt. Prettier tệp sửa đạt; kiểm toàn repo còn 1.072 tệp nền. FE dùng bố trí cây gia phả và chỉ dựng thẻ vùng nhìn thấy; các bộ lọc đối chiếu có tìm kiếm và giới hạn số lựa chọn hiện trên màn hình. Chưa đo hiệu năng với dữ liệu production, chưa triển khai hoặc commit/push.
+
+> Cập nhật lần cuối: 2026-12-23 (Mở mặc định Toàn cây.)
+> TRẠNG THÁI HIỆN TẠI: Trang cây mặc định tải toàn cây và hiển thị đủ dữ liệu đã tải, kể cả khi có chi hoặc cây lớn. Người dùng có thể chọn Theo chi, thu gọn đời hoặc mở liên kết chi cụ thể. Không tự chuyển phạm vi khi kết quả dò chi về.
+> VERIFY: FE typecheck, lint, build API/mock, check:api-build và 1.623/1.623 unit PASS. Chromium nhóm cây 26 đạt, 1 bỏ qua, 1 lỗi thao tác mở chú thích đã sửa và chạy lại 1/1 đạt. Maven clean install H2 UTC tập trung BranchGraphContinuationIntegrationTest 14/14 PASS, bỏ gate JaCoCo toàn repo. Chưa triển khai.
+
+> Cập nhật lần cuối: 2026-12-23 (Sửa hiển thị đường nối người được chọn trong chế độ Theo chi.)
+> TRẠNG THÁI HIỆN TẠI: Khi người được chọn là phối ngẫu của người nằm dưới chi thu gọn, FE giữ người nối và các cha mẹ đã tải trên đường lên chi. Chỉ dùng quan hệ có trong dữ liệu đã tải, không tạo quan hệ mới. Các nhánh khác vẫn thu gọn.
+> VERIFY: Test hồi quy trường hợp hai cha mẹ và phối ngẫu đạt. FE typecheck, lint, build API/mock, check:api-build, 1.623/1.623 unit và 8/8 Playwright Chromium nhóm chi đạt. Maven clean install H2 UTC tập trung BranchGraphContinuationIntegrationTest 14/14 PASS, bỏ gate JaCoCo toàn repo. Chưa kiểm tra dữ liệu website thực tế hoặc triển khai.
+
+> Cập nhật lần cuối: 2026-12-23 (Sửa nút tải tiếp quan hệ trên cây gia phả.)
+> TRẠNG THÁI HIỆN TẠI: FE bỏ nút tải cũ khi một chi đang mở đã chứa đủ quan hệ con hoặc phối ngẫu. Khi thu gọn chi, trạng thái tải của phần tổng quan được khôi phục. Nhãn phối ngẫu ghi rõ thao tác tải quan hệ đã có.
+> VERIFY: FE typecheck, lint, build API/mock, check:api-build và 1.622/1.622 unit PASS. Playwright Chromium 2/2 ca liên quan đạt. Maven clean install H2 UTC tập trung BranchGraphContinuationIntegrationTest 14/14 PASS, bỏ gate JaCoCo toàn repo. Chưa triển khai hoặc commit/push thay đổi này.
+
 > Cập nhật lần cuối: 2026-12-23 (Sửa vòng lặp xác nhận nhập gia phả ở FE và BE.)
 > TRẠNG THÁI HIỆN TẠI: Mã bản xem trước chỉ dùng định danh chủ họ, bỏ thời điểm hoạt động và dữ kiện tài khoản. Tạo lại bản xem trước không đổi giữ nguyên xác nhận và phiên bản. Hai bên xác nhận độc lập trên cùng mã đã kiểm tra, kể cả khi phiên bản tăng do bên kia xác nhận. FE tự cập nhật trạng thái và hiện nút thực hiện khi cả hai đã xác nhận.
 > VERIFY: Maven clean install H2 UTC tập trung 207/207 PASS, gồm 2 lượt Chrome HTTP/H2 với hai tài khoản, cả hai thứ tự xác nhận, tải lại và nhập thành công. Bỏ gate JaCoCo toàn repo. FE typecheck, lint, build API/mock, check:api-build và 1.621/1.621 unit PASS. Kiểm thử đã tái hiện lỗi do hoạt động tài khoản trước khi sửa. Không migration.
