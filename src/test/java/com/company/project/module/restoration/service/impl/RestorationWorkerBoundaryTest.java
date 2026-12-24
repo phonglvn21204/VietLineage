@@ -288,6 +288,93 @@ class RestorationWorkerBoundaryTest {
         verify(journal).append(row, null, "COMPLETED");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"jpeg", "webp"})
+    void providerImageKeepsOriginalBytesAndMime(String format) throws Exception {
+        byte[] image = format.equals("jpeg") ? jpeg()
+                : new byte[]{'R', 'I', 'F', 'F', 8, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' '};
+        String mime = "image/" + format;
+        when(storage.read("synthetic-source")).thenReturn(Optional.of(input));
+        when(provider.restore(any(), any(), any())).thenReturn(image);
+        when(media.saveAndFlush(any())).thenReturn(MediaAsset.builder().id(6L).build());
+
+        worker.process(1L);
+
+        assertThat(row.getStatus()).isEqualTo(RestorationStatus.DONE);
+        verify(storage).write(any(), eq(image), eq(mime));
+        verify(media).saveAndFlush(argThat(asset -> mime.equals(asset.getMimeType())));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2, 3})
+    void explicit503UsesDurableRetryBudgetAndJitteredDelay(int previousRetries) {
+        when(storage.read("synthetic-source")).thenReturn(Optional.of(input));
+        when(provider.restore(any(), any(), any()))
+                .thenThrow(new RestorationProviderException("PROVIDER_HTTP_503", false));
+        when(journal.count(1L, "PROVIDER_503_RETRY")).thenReturn((long) previousRetries);
+        Instant before = Instant.now();
+
+        worker.process(1L);
+
+        if (previousRetries == 3) {
+            assertThat(row.getStatus()).isEqualTo(RestorationStatus.FAILED);
+            assertThat(row.getQuotaState()).isEqualTo(RestorationQuotaState.RELEASED);
+            assertThat(row.getFailureCode()).isEqualTo("PROVIDER_503_RETRIES_EXHAUSTED");
+            verify(journal).append(row, null, "FAILED");
+        } else {
+            long delay = new long[]{2_000, 5_000, 10_000}[previousRetries];
+            assertThat(row.getNextAttemptAt()).isBetween(before.plusMillis(delay),
+                    Instant.now().plusMillis(delay + 1_000));
+            assertThat(row.getStatus()).isEqualTo(RestorationStatus.PENDING);
+            assertThat(row.getQuotaState()).isEqualTo(RestorationQuotaState.RESERVED);
+            assertThat(row.getFailureCode()).isEqualTo("PROVIDER_HTTP_503");
+            assertThat(row.getDispatchToken()).isNull();
+            assertThat(row.getDispatchedAt()).isNull();
+            assertThat(row.getResultKey()).isNull();
+            assertThat(row.getAttemptCount()).isZero();
+            verify(journal).append(row, null, "PROVIDER_503_RETRY");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PROVIDER_HTTP_500", "PROVIDER_OUTCOME_UNKNOWN", "PROVIDER_HTTP_504"})
+    void ambiguousFailuresAreNeverAutomaticallyRetriedOrRefunded(String code) {
+        when(storage.read("synthetic-source")).thenReturn(Optional.of(input));
+        when(provider.restore(any(), any(), any())).thenThrow(new RestorationProviderException(code, false));
+        worker.process(1L);
+        assertThat(row.getStatus()).isEqualTo(RestorationStatus.UNKNOWN);
+        assertThat(row.getQuotaState()).isEqualTo(RestorationQuotaState.RESERVED);
+        verify(journal, never()).count(any(), any());
+    }
+
+    @Test
+    void stale503ResponseCannotRequeueAChangedDispatch() {
+        when(storage.read("synthetic-source")).thenReturn(Optional.of(input));
+        when(provider.restore(any(), any(), any())).thenAnswer(call -> {
+            row.setDispatchToken("newer-dispatch-token");
+            throw new RestorationProviderException("PROVIDER_HTTP_503", false);
+        });
+        worker.process(1L);
+        assertThat(row.getStatus()).isEqualTo(RestorationStatus.PROCESSING);
+        assertThat(row.getDispatchToken()).isEqualTo("newer-dispatch-token");
+        verify(journal, never()).count(any(), any());
+    }
+
+    @Test
+    void reconciliationRechecksDispatchAgeAfterAcquiringTheLock() {
+        row.setStatus(RestorationStatus.UNKNOWN);
+        row.setFailureCode("PROVIDER_HTTP_503");
+        row.setDispatchedAt(Instant.now().minusSeconds(240));
+        doAnswer(call -> {
+            row.setStatus(RestorationStatus.PROCESSING);
+            row.setDispatchedAt(Instant.now());
+            return null;
+        }).when(em).refresh(row, LockModeType.PESSIMISTIC_WRITE);
+        worker.reconcile(1L);
+        assertThat(row.getStatus()).isEqualTo(RestorationStatus.PROCESSING);
+        verifyNoInteractions(storage, providers, journal);
+    }
+
     @Test
     void uncertainResultWriteKeepsReservationForReconciliation() throws Exception {
         when(storage.read("synthetic-source")).thenReturn(Optional.of(input));
@@ -355,6 +442,24 @@ class RestorationWorkerBoundaryTest {
     }
 
     @Test
+    void storedWebpResultCanCompleteAfterWorkerRestart() {
+        byte[] webp = new byte[]{'R', 'I', 'F', 'F', 8, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' '};
+        row.setStatus(RestorationStatus.SAVING);
+        row.setDispatchedAt(Instant.now().minusSeconds(200));
+        row.setDispatchToken("token");
+        row.setResultKey("synthetic-result");
+        row.setResultChecksum(RestorationImages.checksum(webp));
+        when(storage.read("synthetic-result")).thenReturn(Optional.of(webp));
+        when(media.saveAndFlush(any())).thenReturn(MediaAsset.builder().id(6L).build());
+
+        worker.reconcile(1L);
+
+        assertThat(row.getStatus()).isEqualTo(RestorationStatus.DONE);
+        verify(media).saveAndFlush(argThat(asset -> "image/webp".equals(asset.getMimeType())));
+        verifyNoInteractions(providers);
+    }
+
+    @Test
     void repeatedUnknownReconciliationDoesNotAppendDuplicateOutcomeJournal() {
         row.setStatus(RestorationStatus.UNKNOWN);
         row.setDispatchedAt(Instant.now().minusSeconds(200));
@@ -400,6 +505,12 @@ class RestorationWorkerBoundaryTest {
     private byte[] png() throws Exception {
         var output = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB), "png", output);
+        return output.toByteArray();
+    }
+
+    private byte[] jpeg() throws Exception {
+        var output = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB), "jpeg", output);
         return output.toByteArray();
     }
 

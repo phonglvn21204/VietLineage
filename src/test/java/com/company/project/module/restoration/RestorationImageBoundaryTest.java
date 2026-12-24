@@ -97,7 +97,7 @@ class RestorationImageBoundaryTest {
 
     @Test
     void nullEmptyAndTruncatedInputsHaveNoNormalizedOutput() {
-        assertThatThrownBy(() -> RestorationImages.normalizeProviderOutput(null, 100)).isInstanceOf(RestorationException.class);
+        assertThatThrownBy(() -> RestorationImages.providerOutputMime(null, 100)).isInstanceOf(RestorationException.class);
         assertThatThrownBy(() -> RestorationImages.normalize(new byte[]{-1, -40, -1}, "image/jpeg", 100))
                 .isInstanceOf(RestorationException.class);
     }

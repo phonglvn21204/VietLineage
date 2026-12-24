@@ -90,7 +90,7 @@ class CloudflareRestorationProviderTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"jpeg", "png"})
-    void successfulCloudflareImageIsNormalizedToPng(String format) throws Exception {
+    void successfulCloudflareImageKeepsProviderBytes(String format) throws Exception {
         byte[] returned = fixture(format);
         String body = new ObjectMapper().writeValueAsString(Map.of("success", true,
                 "result", Map.of("image", Base64.getEncoder().encodeToString(returned))));
@@ -98,10 +98,22 @@ class CloudflareRestorationProviderTest {
         byte[] output = respondingWith(body).restore(fixture("png"), RestorationMode.RESTORE,
                 config("@cf/black-forest-labs/flux-2-klein-4b"));
 
-        assertThat(output).startsWith(new byte[]{(byte) 137, 80, 78, 71, 13, 10, 26, 10});
+        assertThat(output).isEqualTo(returned);
         var decoded = ImageIO.read(new ByteArrayInputStream(output));
         assertThat(decoded.getWidth()).isEqualTo(3);
         assertThat(decoded.getHeight()).isEqualTo(2);
+    }
+
+    @Test
+    void webpResultIsAcceptedWithoutJavaImageIoDecoding() throws Exception {
+        byte[] webp = new byte[]{'R', 'I', 'F', 'F', 8, 0, 0, 0, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' '};
+        String body = new ObjectMapper().writeValueAsString(Map.of("success", true,
+                "result", Map.of("image", Base64.getEncoder().encodeToString(webp))));
+
+        byte[] output = respondingWith(body).restore(fixture("png"), RestorationMode.RESTORE,
+                config("@cf/black-forest-labs/flux-2-klein-4b"));
+
+        assertThat(output).isEqualTo(webp);
     }
 
     @ParameterizedTest

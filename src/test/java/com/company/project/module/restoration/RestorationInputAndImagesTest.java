@@ -40,8 +40,7 @@ class RestorationInputAndImagesTest {
         ByteBuffer.wrap(png).putInt(29, (int) crc.getValue());
         assertThatThrownBy(() -> RestorationImages.normalize(png, "image/png", 100000))
                 .isInstanceOf(RestorationException.class);
-        assertThatThrownBy(() -> RestorationImages.normalizeProviderOutput(png, 100000))
-                .isInstanceOf(RestorationException.class);
+        assertThat(RestorationImages.providerOutputMime(png, 100000)).isEqualTo("image/png");
     }
 
     @ParameterizedTest
@@ -59,7 +58,7 @@ class RestorationInputAndImagesTest {
         joined.write(exif.toByteArray());
         joined.write(source, 2, source.length - 2);
         byte[] normalized = RestorationImages.normalize(joined.toByteArray(), "image/jpeg", 100000);
-        assertThat(RestorationImages.normalizeProviderOutput(joined.toByteArray(), 100000)).isEqualTo(normalized);
+        assertThat(RestorationImages.providerOutputMime(joined.toByteArray(), 100000)).isEqualTo("image/jpeg");
         var image = ImageIO.read(new ByteArrayInputStream(normalized));
         assertThat(image.getWidth()).isEqualTo(orientation >= 5 ? 2 : 3);
         assertThat(image.getHeight()).isEqualTo(orientation >= 5 ? 3 : 2);
@@ -86,13 +85,13 @@ class RestorationInputAndImagesTest {
     @Test
     void providerDetectionRetainsByteAndFormatLimits() throws Exception {
         byte[] png = png();
-        assertThatThrownBy(() -> RestorationImages.normalizeProviderOutput(png, png.length - 1))
+        assertThatThrownBy(() -> RestorationImages.providerOutputMime(png, png.length - 1))
                 .isInstanceOf(RestorationException.class);
         var gif = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB), "gif", gif);
-        assertThatThrownBy(() -> RestorationImages.normalizeProviderOutput(gif.toByteArray(), 100000))
+        assertThatThrownBy(() -> RestorationImages.providerOutputMime(gif.toByteArray(), 100000))
                 .isInstanceOf(RestorationException.class);
-        assertThatThrownBy(() -> RestorationImages.normalizeProviderOutput(new byte[0], 100000))
+        assertThatThrownBy(() -> RestorationImages.providerOutputMime(new byte[0], 100000))
                 .isInstanceOf(RestorationException.class);
     }
 }

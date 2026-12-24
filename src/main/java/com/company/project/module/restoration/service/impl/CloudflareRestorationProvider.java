@@ -190,10 +190,10 @@ public class CloudflareRestorationProvider implements ImageRestorationProvider {
             if (!data.isTextual()) throw new IOException("Missing image");
             stage = "BASE64";
             byte[] decoded = java.util.Base64.getDecoder().decode(data.textValue());
-            stage = "NORMALIZE";
-            byte[] normalized = RestorationImages.normalizeProviderOutput(decoded, RestorationInput.OUTPUT_BYTES);
-            log.info("Cloudflare result normalized decodedBytes={} pngBytes={}", decoded.length, normalized.length);
-            return normalized;
+            stage = "IMAGE_TYPE";
+            String mime = RestorationImages.providerOutputMime(decoded, RestorationInput.OUTPUT_BYTES);
+            log.info("Cloudflare result accepted decodedBytes={} mime={}", decoded.length, mime);
+            return decoded;
         } catch (Exception ex) {
             log.warn("Cloudflare result rejected stage={} bodyBytes={} errorType={}",
                     stage, body.length, ex.getClass().getSimpleName());
